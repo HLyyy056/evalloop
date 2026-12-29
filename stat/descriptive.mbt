@@ -11,6 +11,7 @@ pub(all) suberror StatError {
   InsufficientSamples(min_required~ : Int32, actual~ : Int32)
   NonFiniteValue(index~ : Int32)
   InvalidParameter(String)
+  InvalidConfig(String)
 }
 
 ///|

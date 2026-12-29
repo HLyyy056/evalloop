@@ -1,4 +1,14 @@
 ///|
+/// Explicit three-state correctness verification status so unverified runs
+/// can never silently masquerade as verified passes.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum AccuracyStatus {
+  Passed
+  Failed
+  Unverified
+}
+
+///|
 /// Semantic role of an evaluation benchmark case inside a multi-case suite.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) enum CaseRole {
@@ -9,16 +19,30 @@ pub(all) enum CaseRole {
 
 ///|
 /// Raw A-B-A measurements and guardrails for one benchmark case.
+/// `accuracy_status` (when supplied) takes precedence over legacy boolean
+/// `accuracy_passed`, enabling explicit `Unverified` rejection.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct CaseMeasurement {
   case_id : String
   weight : Double
   role : CaseRole
   accuracy_passed : Bool
+  accuracy_status : AccuracyStatus?
   max_regression_ratio : Double
   a1 : Array[Double]
   b : Array[Double]
   a2 : Array[Double]
+}
+
+///|
+/// Resolve the effective three-state `AccuracyStatus` of a measurement.
+pub fn CaseMeasurement::effective_accuracy(
+  self : CaseMeasurement,
+) -> AccuracyStatus {
+  match self.accuracy_status {
+    Some(st) => st
+    None => if self.accuracy_passed { Passed } else { Failed }
+  }
 }
 
 ///|
@@ -29,6 +53,7 @@ pub(all) struct CaseEvaluation {
   weight : Double
   role : CaseRole
   accuracy_passed : Bool
+  accuracy_status : AccuracyStatus
   regressed : Bool
   aba : AbaResult
 }
@@ -42,6 +67,7 @@ pub(all) enum MultiCaseVerdict {
   Regress(Array[String])
   DriftHalt(Array[String])
   AccuracyFailed(Array[String])
+  UnverifiedAccuracy(Array[String])
   InsufficientEvidence(Array[String])
 }
 
@@ -204,37 +230,47 @@ fn stratified_weighted_bootstrap(
 }
 
 ///|
+/// Minimum positive case weight accepted to avoid degenerate normalization.
+pub const MIN_CASE_WEIGHT : Double = 1.0e-6
+
+///|
 /// Evaluate a weighted multi-case benchmark suite using strict promotion rules:
-/// 1. Every case must pass `accuracy_passed`.
+/// 1. Every case must pass `AccuracyStatus::Passed` (unless `allow_unverified=true`
+///    for `Unverified`; `Failed` always blocks).
 /// 2. Every case must have `>= min_samples_per_window` post-warmup samples.
 /// 3. Every case must stay within the A-B-A drift circuit breaker.
 /// 4. No individual case may regress beyond its `max_regression_ratio`.
 /// 5. Normalized weighted gain must strictly exceed `max(min_abs_gain, |W_A| * min_rel_gain, W_noise)`.
-/// 6. When `config.require_significance` is enabled, BOTH the stratified
+/// 6. If Primary cases exist, at least one Primary case must individually pass
+///    `AbaVerdict::Promote` (preventing multiple individually `NoGain` Primaries
+///    from combining into a false promotion).
+/// 7. When `config.require_significance` is enabled, BOTH the stratified
 ///    suite-level weighted Bootstrap CI lower bound must be `> 0` AND at least
-///    one positive-gain Primary case must be significant after Holm-Bonferroni
-///    correction across Primary cases.
+///    one individually promoted Primary case must pass Holm-Bonferroni correction.
 pub fn evaluate_multi_case(
   cases : ArrayView[CaseMeasurement],
   config~ : AbaConfig = AbaConfig::default(),
+  allow_unverified~ : Bool = false,
 ) -> MultiCaseResult raise StatError {
   if cases.is_empty() {
     raise StatError::EmptySamples
   }
   let evals : Array[CaseEvaluation] = Array(capacity=cases.length())
   let accuracy_failed : Array[String] = []
+  let accuracy_unverified : Array[String] = []
   let insufficient : Array[String] = []
   let drifted : Array[String] = []
   let regressed : Array[String] = []
   let primary_p_pairs : Array[(String, Double)] = []
+  let mut has_primary = false
   let mut total_weight = 0.0
   let mut weighted_baseline = 0.0
   let mut weighted_candidate = 0.0
   let mut weighted_noise_floor = 0.0
   for c in cases {
-    if !c.weight.is_finite() || c.weight <= 0.0 {
+    if !c.weight.is_finite() || c.weight < MIN_CASE_WEIGHT {
       raise StatError::InvalidParameter(
-        "case \{c.case_id} weight must be positive and finite",
+        "case \{c.case_id} weight must be finite and >= \{MIN_CASE_WEIGHT}",
       )
     }
     let case_cfg : AbaConfig = {
@@ -244,8 +280,11 @@ pub fn evaluate_multi_case(
       seed: derive_seed(config.seed, c.case_id),
     }
     let aba = evaluate_aba(c.a1, c.b, c.a2, config=case_cfg)
-    if !c.accuracy_passed {
-      accuracy_failed.push(c.case_id)
+    let acc_status = c.effective_accuracy()
+    match acc_status {
+      Failed => accuracy_failed.push(c.case_id)
+      Unverified => if !allow_unverified { accuracy_unverified.push(c.case_id) }
+      Passed => ()
     }
     if aba.verdict is InsufficientEvidence {
       insufficient.push(c.case_id)
@@ -259,6 +298,7 @@ pub fn evaluate_multi_case(
       regressed.push(c.case_id)
     }
     if c.role is Primary {
+      has_primary = true
       primary_p_pairs.push((c.case_id, aba.mann_whitney.effective_p_value))
     }
     total_weight += c.weight
@@ -269,12 +309,18 @@ pub fn evaluate_multi_case(
       case_id: c.case_id,
       weight: c.weight,
       role: c.role,
-      accuracy_passed: c.accuracy_passed,
+      accuracy_passed: acc_status is Passed,
+      accuracy_status: acc_status,
       regressed: is_regressed,
       aba,
     })
   }
-  let norm = Double::max(total_weight, 1.0e-12)
+  if total_weight < MIN_CASE_WEIGHT {
+    raise StatError::InvalidParameter(
+      "total_weight must be >= \{MIN_CASE_WEIGHT}",
+    )
+  }
+  let norm = total_weight
   let weighted_baseline = weighted_baseline / norm
   let weighted_candidate = weighted_candidate / norm
   let weighted_noise_floor = weighted_noise_floor / norm
@@ -297,6 +343,11 @@ pub fn evaluate_multi_case(
       MultiCaseVerdict::AccuracyFailed(accuracy_failed),
       "accuracy check failed on cases: \{accuracy_failed.join(", ")}",
     )
+  } else if !accuracy_unverified.is_empty() {
+    (
+      MultiCaseVerdict::UnverifiedAccuracy(accuracy_unverified),
+      "accuracy is Unverified on cases: \{accuracy_unverified.join(", ")} (pass verification or explicit allow_unverified)",
+    )
   } else if !insufficient.is_empty() {
     (
       MultiCaseVerdict::InsufficientEvidence(insufficient),
@@ -313,18 +364,25 @@ pub fn evaluate_multi_case(
       "per-case regression guard violated on cases: \{regressed.join(", ")}",
     )
   } else if weighted_abs_gain > effective_threshold {
-    if config.require_significance {
-      let suite_ci_ok = weighted_bootstrap.abs_gain.low > 0.0
-      let mut any_primary_holm_sig = false
-      for ev in evals {
-        if ev.role is Primary && ev.aba.abs_gain > 0.0 {
-          let p_adj = primary_holm_p_values.get(ev.case_id).unwrap_or(1.0)
-          if p_adj < config.alpha {
-            any_primary_holm_sig = true
-          }
+    let mut any_primary_promoted = !has_primary
+    let mut any_primary_holm_promoted = !has_primary
+    for ev in evals {
+      if ev.role is Primary && ev.aba.verdict is Promote {
+        any_primary_promoted = true
+        let p_adj = primary_holm_p_values.get(ev.case_id).unwrap_or(1.0)
+        if p_adj < config.alpha {
+          any_primary_holm_promoted = true
         }
       }
-      if suite_ci_ok && any_primary_holm_sig {
+    }
+    if !any_primary_promoted {
+      (
+        MultiCaseVerdict::NoGain,
+        "weighted gain \{fmt_fixed(weighted_abs_gain, 3)} (\{fmt_pct(weighted_rel_gain)}) rejected: no Primary case individually cleared promotion criteria",
+      )
+    } else if config.require_significance {
+      let suite_ci_ok = weighted_bootstrap.abs_gain.low > 0.0
+      if suite_ci_ok && any_primary_holm_promoted {
         (
           MultiCaseVerdict::Promote,
           "weighted gain \{fmt_fixed(weighted_abs_gain, 3)} (\{fmt_pct(weighted_rel_gain)}) cleared threshold \{fmt_fixed(effective_threshold, 3)} with suite Boot CI_low=\{fmt_fixed(weighted_bootstrap.abs_gain.low, 3)} & Holm-Bonferroni significance",
@@ -332,7 +390,7 @@ pub fn evaluate_multi_case(
       } else {
         (
           MultiCaseVerdict::NoGain,
-          "weighted gain \{fmt_fixed(weighted_abs_gain, 3)} (\{fmt_pct(weighted_rel_gain)}) failed strict significance (suite Boot CI_low=\{fmt_fixed(weighted_bootstrap.abs_gain.low, 3)}, holm_primary_ok=\{any_primary_holm_sig})",
+          "weighted gain \{fmt_fixed(weighted_abs_gain, 3)} (\{fmt_pct(weighted_rel_gain)}) failed strict significance (suite Boot CI_low=\{fmt_fixed(weighted_bootstrap.abs_gain.low, 3)}, holm_primary_promoted=\{any_primary_holm_promoted})",
         )
       }
     } else {

@@ -116,6 +116,6 @@ cat > "$RUN_DIR/meas1.json" <<'JSON'
   }
 ]
 JSON
-"$BIN" evaluate --run-dir "$RUN_DIR" --measurements "$RUN_DIR/meas1.json" --domain microservice --tags go,worker-pool >/dev/null
+"$BIN" evaluate --run-dir "$RUN_DIR" --job-id ext-job-1 --measurements "$RUN_DIR/meas1.json" --domain microservice --tags go,worker-pool >/dev/null
 "$BIN" report --run-dir "$RUN_DIR" --format html --out "$RUN_DIR/report.html"
 echo "External script template completed cleanly! Artifacts in $RUN_DIR"

@@ -5,43 +5,60 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 [![CI](https://github.com/HLyyy056/evalloop/actions/workflows/ci.yml/badge.svg)](https://github.com/HLyyy056/evalloop/actions/workflows/ci.yml)
 
-**English** | [简体中文](README.zh-CN.md) | [**Live Interactive Workbench (GitHub Pages)**](https://hlyyy056.github.io/evalloop/) | [1,000-Session Impact Benchmark](benchmarks/IMPACT_REPORT.md) | [Judge Guide (2-Min Tour)](docs/JUDGE_GUIDE.md) | [mooncakes.io](https://mooncakes.io/docs/HLyyy056/evalloop)
+**English** | [简体中文](README.zh-CN.md) | [**Live Interactive Workbench (GitHub Pages)**](https://hlyyy056.github.io/evalloop/) | [1,000-Session Impact Benchmark](benchmarks/IMPACT_REPORT.md) | [Real MoonBit Case Study](benchmarks/real_case_study/CASE_STUDY.md) | [Judge Guide (2-Min Tour)](docs/JUDGE_GUIDE.md) | [mooncakes.io](https://mooncakes.io/docs/HLyyy056/evalloop)
 
-**EvalLoop** (`HLyyy056/evalloop`, v0.3.0) is a **pure MoonBit 1.0**, domain-agnostic scientific experimentation, anti-noise statistical verification, crash-safe WAL ledger, multi-format benchmark ingest, live command runner (`exec-aba`), experience knowledge base, and **15-tool JSON-RPC 2.0 MCP Server** engine built for autonomous AI coding and optimization agents.
+**EvalLoop** (`HLyyy056/evalloop`, v0.4.0) is a **pure MoonBit 1.0**, domain-agnostic scientific experimentation, anti-noise statistical verification, crash-safe WAL ledger, multi-format benchmark ingest, live command runner (`exec-aba`), experience knowledge base, and **17-tool JSON-RPC 2.0 MCP Server** engine built for autonomous AI coding and optimization agents.
 
-Whether an AI agent is tuning **Web/microservice latency, SQL query plans, CLI/compiler algorithms, LLM prompts & RAG pass rates, ML hyperparameters, or GPU/NPU kernels**, EvalLoop compiles from a single zero-runtime-dependency MoonBit codebase into both a **native CLI/MCP binary** and an **offline bilingual browser Workbench** ([try it live](https://hlyyy056.github.io/evalloop/)).
+> **Engineering Origin**: EvalLoop was distilled from real-world heterogeneous NPU/GPU kernel tuning loops where autonomous coding agents repeatedly shipped illusory speedups caused by host thermal drift, regressed boundary tensor shapes while improving aggregate averages, or wasted build budgets endlessly tweaking dead optimization tracks. We abstracted those hard-won safeguards into a zero-runtime-dependency pure MoonBit 1.0 engine that works across any quantitative optimization domain. Ready-to-use `CLAUDE.md` / Agent MCP workflow instructions live in [examples/agent_mcp_prompt.md](examples/agent_mcp_prompt.md).
+
+Whether an AI agent is tuning **Web/microservice latency, SQL query plans, CLI/compiler algorithms, LLM prompts & RAG pass rates, ML hyperparameters, or GPU/NPU kernels**, EvalLoop compiles from a single zero-runtime-dependency MoonBit codebase into both a **native CLI/MCP binary** and an **offline bilingual browser Workbench** ([try it live](https://hlyyy056.github.io/evalloop/) — including the live **Real Native CPU MoonBit CSV Parser** replay scenario).
+
+### Weighted performance improved by +4.10% — why did EvalLoop still revert?
+
+![EvalLoop v0.4.0 Guardrail Red-Line Revert Workbench](https://raw.githubusercontent.com/HLyyy056/evalloop/main/docs/assets/workbench-guard-veto.png)
+
+> *In [Step 5 of the live SQL Planner Workbench](https://hlyyy056.github.io/evalloop/?step=5), primary workload `olap_skew_join` improved +5.88% (lifting aggregate weighted latency by +4.10%), yet guard case `oltp_point_lookup` crossed its frozen `40.80 ms` (2.0%) red line (-6.50%). EvalLoop immediately reverted the candidate, preserved `best-1`, and auto-locked the `join_algo` track to guide the next pivot.*
 
 ---
 
 ## Quantitative Impact Proof (1,000 Monte Carlo Sessions on Real Native Binary)
 
-Reproduced directly by `scripts/benchmark_eval_impact.py` invoking the compiled native `evalloop` binary across **1,000 sessions** (200 sessions × 5 stress regimes, identical relative measurement noise, seed `202612`; full methodology in [benchmarks/IMPACT_REPORT.md](benchmarks/IMPACT_REPORT.md)):
+Reproduced directly by `scripts/benchmark_eval_impact.py` invoking the compiled native `evalloop` binary across **1,000 sessions** (200 sessions × 5 stress regimes, identical relative measurement noise and **shared AR(1)+drift realizations** across A-B-A and ABBA, seed `202612`; full methodology in [benchmarks/IMPACT_REPORT.md](benchmarks/IMPACT_REPORT.md)):
 
-| Stress Regime (200 Sessions Each) | Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.3.0** |
+| Stress Regime (200 Sessions Each) | Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.4.0** |
 |---|---|---:|---:|---:|
-| **1. Pure Null Noise** (0% gain, 8 rounds/session) | Session False Positive Rate (FPR ↓) | 89.5% | 91.0% | **0.5%** |
-| **2. Thermal / Temporal Drift + AR(1) ($\rho=0.75$)** | Drift False Positive Rate (FPR ↓) | 98.5% | 98.5% | **0.0%** (A-B-A & ABBA) |
-| **3. Heavy-Tail Outlier Spikes** (8% 6× stalls) | Null FPR (↓) / True +10% TPR (↑) | 33.0% / 62.0% | 13.0% / 100.0% | **0.0% / 86.0%** |
+| **1. Pure Null Noise** (0% gain, 8 rounds/session) | Session False Positive Rate (FPR ↓) | 89.5% | 91.0% | **0.5%** (1/200) |
+| **2. Thermal / Temporal Drift + AR(1) ($\rho=0.75$)** (identical sequence) | Drift False Positive Rate (FPR ↓) | 99.5% | 98.5% | **0.0%** (`0/200` observed, A-B-A & ABBA) |
+| **3. Heavy-Tail Outlier Spikes** (8% 6× stalls) | Null FPR (↓) / True +10% TPR (↑) | 33.0% / 62.0% | 13.0% / 100.0% | **0.0%** (`0/100` observed) / **86.0%** |
 | **4. Guard-Case Regression Traps** (+12% Primary, -8% Guard) | Guard Interception Rate (↑) | 0.0% | 0.0% | **100.0%** |
-| **5. Full 10-Proposal Agent Loop** (Wins + Dups + Dead Track) | Benchmark Budget Saved (↑) | 0.0% | 0.0% | **40.0%** (800/2,000 skipped) |
-| **5. Full 10-Proposal Agent Loop** | Total False Promotions (↓) / TPR (↑) | 163 / 100.0% | 186 / 100.0% | **0 / 95.3%** |
+| **5. Full 10-Proposal Agent Loop** (Wins + Dups + Dead Track) | Candidate Build/Eval Rounds Reduced (↑) | 0.0% (2,000) | 0.0% (2,000) | **40.0%** (1,200 / 2,000 rounds) |
+| **5. Full 10-Proposal Agent Loop** | Total Sample Executions vs Naive (incl. A2 & cal) | 24,000 (0.0%) | 24,000 (0.0%) | **22,800** (5.0% net; 10.0% excl. cal) |
+| **5. Full 10-Proposal Agent Loop** | Total False Promotions (↓) / TPR (↑) | 163 / 100.0% | 186 / 100.0% | **0 observed / 95.3%** |
+
+> *Note: `0.0%` (`0/200` or `0/100`) indicates that no false promotions were observed across that synthetic 200-session run under seed `202612`, not a claim of absolute zero false-positive risk across arbitrary noise distributions.*
 
 ---
 
-## What Makes v0.3.0 Production-Grade
+## Reproducible Real-World MoonBit Optimization Case Study
 
-- **Frozen Server-Side Evaluation Protocol**: `evaluate_aba()` rejects unknown, duplicate, or missing `case_id`s, overwrites caller-supplied weights/roles/regression limits from the frozen `ExperimentConfig.cases`, validates inputs **before mutating budget or phase** (Validate-Before-Mutate), enforces strict `job_id` binding, and actively enforces `Hypothesis.falsification.min_expected_rel_gain`.
-- **Statistical Rigor Verified Against Python SciPy**:
-  - **Stratified 3-Window Conservative Bootstrap CI** `(A1*, B*, A2*)` aligned strictly with the conservative estimator;
-  - **Exact $O((n+m)\log(n+m)\log R)$ Hodges-Lehmann Shift** (zero heuristic discontinuity across >20,000 pairs) + **Exact DP Mann-Whitney U** precedence (`effective_p_value`);
-  - **Stratified Suite-Level Weighted Bootstrap CI + Holm-Bonferroni** multiple-testing correction across `Primary` cases;
-  - **Session-Level Geometric Alpha-Spending** ($\sum \alpha_k = \alpha_{\text{budget}}$) + **Lag-1 Autocorrelation** ($n_{\text{eff}}$ & noise-floor inflation) + `min_samples_per_window` guard;
-  - **Counterbalanced Multi-Block `ABBA` Design** (`evaluate_interleaved_blocks`, exact/asymptotic Wilcoxon Signed-Rank) & **Live Shell Executor** (`evalloop exec-aba`);
-  - **Paired Binary Per-Item Evaluation** (`stat/paired_binary.mbt`: exact McNemar + Newcombe-Wilson Method 10 CI) for LLM/RAG pass/fail benchmarks;
-  - **Chained Environment-Shift Normalization**: Tracks `compounded_gain_factor` and `last_env_shift_ratio` so cross-round host load/thermal shifts never cause a valid promotion to degrade cumulative `best_metric`.
-- **Cross-Process Safe Persistence & Offline Audit Integrity**:
-  - Atomic directory lock (`.evalloop.lock` with stale-lock reclamation) + **strict read/write separation** so read-only MCP requests (`ping`, `get_status`, `query_kb`) never clobber concurrent CLI mutations;
-  - Local SHA-256 hash-chained JSONL WAL with `ExperimentConfig` fingerprint verification for accidental corruption detection and offline audit integrity (not an external cryptographic notary): torn incomplete tail writes are safely truncated (`TruncatedTornTail`), while complete records with mismatched hashes raise `HashChainBroken`.
+Run end-to-end with `bash benchmarks/real_case_study/run_case_study.sh` using compiled `evalloop exec-aba --order abba --blocks 10 --check-stdout-match --run-dir ...` on a real pure-MoonBit 240k-row telemetry CSV parser ([CASE_STUDY.md](benchmarks/real_case_study/CASE_STUDY.md), [session.wal.jsonl](benchmarks/real_case_study/artifacts/session.wal.jsonl), [report.md](benchmarks/real_case_study/artifacts/report.md), or replay directly in the [Live Workbench (`?scenario=moonbit_csv_real`)](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)):
+
+| Round | Candidate (`track`) | Baseline → Candidate | ABBA Gain (`p-value`) | Stdout SHA-256 | Unified Three-Layer Verdict (`stat` / `contract` / `final`) |
+|---|---|---:|---:|---|---|
+| **1** | `h-01-broken-fast` (`quick_hacks`) | 105.44 → 62.25 ms | +40.82% (`0.0020`) | **MISMATCH** (exit 0 bug!) | `AccuracyFailed` / `NotApplicable` / **`Revert`** |
+| **2** | `h-02-noisy-noop` (`quick_hacks`) | 105.70 → 102.86 ms | +2.51% (`< 3%` gate) | Exact Match | `NoGain` / `NotApplicable` / **`Revert`** → **Track Locked** |
+| **3** | `h-03-zero-alloc-scan` (`zero_alloc_scanner`) | 107.13 → 14.08 ms | **+86.86%** (`0.0020`) | **Exact Match** | `Promote` / `Satisfied` / **`Promote`** → **`GoalReached`** |
+
+---
+
+## What Makes v0.4.0 Production-Grade
+
+- **Single Authoritative Three-Layer Decision (`EvaluationDecision`)**: Both `evaluate_aba` and native `evaluate_abba` return `statistical_verdict`, `contract_outcome` (`Satisfied` / `Falsified` / `NotApplicable`), and `final_decision` (`Promote` / `PendingConfirmation` / `Revert` / `RetryFix` / `DriftHalt`). Engine, WAL, CLI, MCP, and Web all consume `final_decision` identically — eliminating split-brain when a statistically positive gain fails the candidate's declared `min_expected_rel_gain` falsification contract.
+- **Native ABBA Settlement, Order-Bias Guard & Three-State `AccuracyStatus` (`Passed | Failed | Unverified`)**: `ExperimentEngine::evaluate_abba` enforces single-Primary-case sessions (preventing multi-case Guard bypasses) and settles paired ABBA blocks directly into the WAL (`AbbaEvalCompleted`) while `evaluate_interleaved_blocks` enforces unique `block_id`s, counterbalanced `|AB - BA| <= 1` ordering, and order-bias protection. `evalloop exec-aba --run-dir` performs **atomic task reservation** (`EvalStarted` + `runner_owner` lock before running any shell command, blocking concurrent double-runs at 0 executed commands), renews only `.evalloop.lease.json` per block, settles via strict CAS on `(job_id, hypothesis_id, attempt)` so stale runs can never promote a newer candidate, and marks `Passed` only when `--verify-cmd` succeeds or `--check-stdout-match` confirms bit-identical SHA-256 stdout between A and B.
+- **Dual-MCP Concurrency, Active Lease Heartbeat & Strict Confirmation/Failure Binding**: Live task leases (`.evalloop.lease.json` with `runner_owner`) let a second MCP server or `evalloop recover` observe active `Evaluating` jobs without halting them; explicit `evalloop heartbeat` / `evalloop_heartbeat` (`McpAccessKind::LeaseRenew`) renew leases without rewriting the WAL while keeping `ping` strictly read-only. Both settling (`evaluate_aba`/`evaluate_abba`) and failure reporting (`record_eval_failure`, CLI `record-failure --job-id`, MCP `evalloop_record_eval_failure`) strictly require a matching non-empty `job_id`, while `AwaitingConfirmation` forbids anonymous/implicit evaluation until `start_eval()` issues a fresh confirmation `job_id` (with `completed_job_ids` blocking replay).
+- **LLM Paired Binary Completeness Guard**: `ingest_llm_paired_jsonl` and `stat/paired_binary.mbt` strictly reject duplicate item IDs and enforce `min_coverage = 1.0` (`PairedBinaryVerdict::IncompleteDataset` when cherry-picked subsets omit benchmark items).
+- **Frozen Server-Side Protocol & Confirmation Gates**: `ExperimentConfig::validate()` enforces `direction == aba.direction` and `weight >= 1e-6`, distinguishes `GoalReachedNormalized` (under cross-round host shift) from raw `GoalReached`, supports optional two-stage independent confirmation (`require_confirmation_run`), enforces Validate-Before-Mutate, requires at least one individually promoting `Primary` case in multi-case suites, and verifies local SHA-256 WAL integrity (offline audit integrity & accidental corruption detection, not an external notary).
+- **Verified Multi-Target Test Coverage**: **78 unit & property tests** executed identically on `wasm-gc`, `js`, and `native` (including **17 `moonbitlang/quickcheck` properties totaling 1,340 generated cases per backend**), cross-validated against Python `SciPy` (`<= 1e-9` tolerance) plus full dual-MCP / heartbeat / preflight `exec-aba` / CLI E2E suites.
 
 ---
 
@@ -57,9 +74,9 @@ HLyyy056/evalloop (root facade)
 ├── kb/            Verified wins & anti-patterns registry, feature-weighted RBF+Jaccard retrieval, Markdown export
 ├── report/        Pure-MoonBit light/dark SVG charts (trajectory, A-B-A box-whisker, tracks), Markdown & HTML reports
 ├── ingest/        Zero-dep adapters: RFC-4180 CSV, hyperfine JSON, LLM Eval JSONL (+ paired McNemar), JSON Path + thin presets
-├── mcp/           Backend-agnostic JSON-RPC 2.0 MCP Server (15 tools with nested JSON Schemas + 4 resources + R/W classifier)
-├── cmd/evalloop/  Native CLI (--run-dir cross-process locked lifecycle, exec-aba, paired-binary) & auto-resuming stdio MCP binary
-└── cmd/web/       JS foreign library powering the bilingual GitHub Pages Workbench (`docs/index.html`)
+├── mcp/           Backend-agnostic JSON-RPC 2.0 MCP Server (17 tools incl. evaluate_abba & heartbeat + 4 resources + R/W classifier)
+├── cmd/evalloop/  Native CLI (--run-dir locked + live task leases + heartbeat, preflight exec-aba, paired-binary) & stdio MCP binary
+└── cmd/web/       JS foreign library powering the 5-scenario bilingual GitHub Pages Workbench (`docs/index.html`)
 ```
 
 ---
@@ -140,6 +157,7 @@ test "readme: end-to-end engine promotion and torn-WAL recovery" {
         max_regression_ratio: 0.02,
       },
     ],
+    require_confirmation_run: None,
   }
   let eng = @evalloop.ExperimentEngine::new(cfg, timestamp_ms=10L)
   let _ = eng.calibrate_baseline(
@@ -176,6 +194,7 @@ test "readme: end-to-end engine promotion and torn-WAL recovery" {
         weight: 7.0,
         role: Primary,
         accuracy_passed: true,
+        accuracy_status: Some(Passed),
         max_regression_ratio: 0.02,
         a1: [100.0, 100.2, 99.8, 100.1, 99.9],
         b: [80.0, 80.2, 79.8, 80.1, 79.9],
@@ -184,7 +203,7 @@ test "readme: end-to-end engine promotion and torn-WAL recovery" {
     ],
     timestamp_ms=40L,
   )
-  debug_inspect(res.verdict, content="Promote")
+  debug_inspect(res.final_decision, content="Promote")
   debug_inspect(eng.status().halt_kind, content="Some(GoalReached)")
   let crashed_wal = eng.export_wal_jsonl() + "{\"seq\":999,\"torn\":"
   let (recovered, outcome) = @evalloop.ExperimentEngine::recover_from_wal(
@@ -218,22 +237,23 @@ cd evalloop
 moon build --deny-warn --target native --release cmd/evalloop
 BIN=_build/native/release/build/cmd/evalloop/evalloop.exe
 
-# 1. Live counterbalanced ABBA command benchmarking with real SHA-256 source fingerprint
-$BIN exec-aba --cmd-a "./bench_base" --cmd-b "./bench_cand" --blocks 6 --order abba --source-files src/core.mbt
+# 1. Live counterbalanced ABBA command benchmarking with SHA-256 stdout match & source fingerprint
+$BIN exec-aba --cmd-a "./bench_base" --cmd-b "./bench_cand" --blocks 10 --order abba --check-stdout-match --source-files src/core.mbt
 
-# 2. Paired binary LLM/Agent JSONL pass-rate evaluation (Exact McNemar + Newcombe-Wilson CI)
+# 2. Paired binary LLM/Agent JSONL pass-rate evaluation (Exact McNemar + coverage=1.0 completeness gate)
 $BIN paired-binary --base eval_v0.jsonl --cand eval_v1.jsonl
 
-# 3. Full cross-process-locked --run-dir lifecycle (safe alongside a live MCP server!)
+# 3. Full cross-process-locked + lease-protected --run-dir lifecycle (safe alongside dual MCP servers!)
 $BIN init --run-dir ./run --config ./config.json
 $BIN calibrate --run-dir ./run --snapshot base-0 --samples ./base.json --bottlenecks latency_ms
 $BIN propose --run-dir ./run --hypothesis ./hyp.json
 $BIN start-eval --run-dir ./run --job-id job-1
-$BIN evaluate --run-dir ./run --measurements ./meas.json --domain web-api --tags cache
+$BIN heartbeat --run-dir ./run --job-id job-1 --lease-ttl-ms 60000
+$BIN evaluate --run-dir ./run --job-id job-1 --measurements ./meas.json --domain web-api --tags cache
 $BIN report --run-dir ./run --format html --theme light --out ./run/report.html
 ```
 
-### Option C — Auto-Resuming Stdio MCP Server (15 Tools + 4 Resources)
+### Option C — Auto-Resuming Stdio MCP Server (17 Tools + 4 Resources)
 
 ```json
 {
@@ -263,6 +283,7 @@ moon build --deny-warn --target native --release cmd/evalloop
 python3 scripts/verify_stat_scipy.py --cli _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/benchmark_eval_impact.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+bash benchmarks/real_case_study/run_case_study.sh
 ```
 
 ---

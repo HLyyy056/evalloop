@@ -123,8 +123,13 @@ pub fn KnowledgeBase::harvest_from_engine(
   numeric_profile~ : Map[String, Double] = Map([]),
 ) -> Array[KbEntry] {
   let harvested : Array[KbEntry] = []
+  let eff_profile = numeric_profile.copy()
+  if eff_profile.is_empty() && engine.baseline_metric is Some(base_m) {
+    eff_profile["baseline_metric"] = base_m
+  }
   let hyp_by_id : Map[String, (@gate.Hypothesis, String?, String)] = Map([])
   let pval_by_hyp : Map[String, Double] = Map([])
+  let gain_by_hyp : Map[String, Double] = Map([])
   for e in engine.wal.entries {
     match e.event {
       @ledger.LedgerEventKind::ProposalAdmitted(
@@ -137,10 +142,28 @@ pub fn KnowledgeBase::harvest_from_engine(
           Some(bucket_key),
           source_fingerprint,
         )
-      @ledger.LedgerEventKind::EvalCompleted(hypothesis_id~, result~, ..) =>
+      @ledger.LedgerEventKind::EvalCompleted(hypothesis_id~, result~, ..) => {
+        gain_by_hyp[hypothesis_id] = result.weighted_rel_gain
         if !result.cases.is_empty() {
-          pval_by_hyp[hypothesis_id] = result.cases[0].aba.mann_whitney.effective_p_value
+          let mut chosen_p : Double? = None
+          for c in result.cases {
+            if c.role is Primary {
+              let p = c.aba.mann_whitney.effective_p_value
+              chosen_p = match chosen_p {
+                Some(prev) => Some(Double::min(prev, p))
+                None => Some(p)
+              }
+            }
+          }
+          pval_by_hyp[hypothesis_id] = chosen_p.unwrap_or(
+            result.cases[0].aba.mann_whitney.effective_p_value,
+          )
         }
+      }
+      @ledger.LedgerEventKind::AbbaEvalCompleted(hypothesis_id~, result~, ..) => {
+        pval_by_hyp[hypothesis_id] = result.wilcoxon_p_value
+        gain_by_hyp[hypothesis_id] = result.rel_gain
+      }
       @ledger.LedgerEventKind::PromotionApplied(
         hypothesis_id~,
         track~,
@@ -169,7 +192,7 @@ pub fn KnowledgeBase::harvest_from_engine(
           context: {
             domain,
             tags: tags.copy(),
-            numeric_profile: numeric_profile.copy(),
+            numeric_profile: eff_profile.copy(),
             bottleneck,
           },
           timestamp_ms: e.timestamp_ms,
@@ -203,14 +226,14 @@ pub fn KnowledgeBase::harvest_from_engine(
           title,
           mechanism,
           lesson: "[\{verdict_label}] \{reason}",
-          rel_gain: 0.0,
+          rel_gain: gain_by_hyp.get(hypothesis_id).unwrap_or(0.0),
           p_value: pval_by_hyp.get(hypothesis_id),
           source_fingerprint: fp,
           bucket_key,
           context: {
             domain,
             tags: tags.copy(),
-            numeric_profile: numeric_profile.copy(),
+            numeric_profile: eff_profile.copy(),
             bottleneck,
           },
           timestamp_ms: e.timestamp_ms,

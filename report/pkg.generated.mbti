@@ -15,7 +15,9 @@ pub fn fmt_fixed(Double, Int32) -> String
 
 pub fn fmt_signed_pct(Double) -> String
 
-pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32, theme? : String) -> String
+pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32, theme? : String, direction? : @stat.MetricDirection, max_regression_ratio? : Double, samples_a1? : Array[Double], samples_b? : Array[Double], samples_a2? : Array[Double], show_title? : Bool) -> String
+
+pub fn render_abba_blocks_svg(String, @stat.InterleavedResult, Array[@stat.InterleavedBlock], accuracy_passed? : Bool, width? : Int32, height? : Int32, theme? : String, show_title? : Bool, show_footer? : Bool) -> String
 
 pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch], theme? : String) -> String
 

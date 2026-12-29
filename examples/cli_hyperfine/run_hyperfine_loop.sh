@@ -39,7 +39,7 @@ echo "==> 3. Calibrate baseline -> Propose -> Start Eval -> Evaluate A-B-A"
 "$BIN" calibrate --run-dir "$RUN_DIR" --snapshot base-0 --samples "$RUN_DIR/baseline_samples.json" --bottlenecks execution_time >/dev/null
 "$BIN" propose --run-dir "$RUN_DIR" --hypothesis "$EX_DIR/hypothesis.json" >/dev/null
 "$BIN" start-eval --run-dir "$RUN_DIR" --job-id job-hf-1 >/dev/null
-"$BIN" evaluate --run-dir "$RUN_DIR" --measurements "$RUN_DIR/aba_measurements.json" --domain cli-parser --tags hyperfine,swar >/dev/null
+"$BIN" evaluate --run-dir "$RUN_DIR" --job-id job-hf-1 --measurements "$RUN_DIR/aba_measurements.json" --domain cli-parser --tags hyperfine,swar >/dev/null
 
 echo "==> 4. Generate Markdown & HTML diagnostic reports"
 "$BIN" report --run-dir "$RUN_DIR" --format md --out "$RUN_DIR/report.md"

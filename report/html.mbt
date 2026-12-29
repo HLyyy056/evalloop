@@ -13,13 +13,54 @@ pub fn render_html_report(
   let tracks_svg = render_tracks_svg(st.tracks, theme~)
   let dist_sb = StringBuilder()
   if engine.last_eval_result is Some(last_eval) {
+    let dir = engine.config.direction
+    let limit_by_id : Map[String, Double] = Map([])
+    for sp in engine.config.cases {
+      limit_by_id[sp.case_id] = sp.max_regression_ratio
+    }
     for c in last_eval.cases {
       dist_sb.write_string("<div class=\"chart-card\">")
-      dist_sb.write_string(
-        render_aba_distribution_svg(c.case_id, c.aba, theme~),
-      )
+      let show_limit = c.role is Guard || c.role is Boundary || c.regressed
+      if show_limit {
+        let lim = limit_by_id.get(c.case_id).unwrap_or(0.02)
+        dist_sb.write_string(
+          render_aba_distribution_svg(
+            c.case_id,
+            c.aba,
+            theme~,
+            direction=dir,
+            max_regression_ratio=lim,
+          ),
+        )
+      } else {
+        dist_sb.write_string(
+          render_aba_distribution_svg(c.case_id, c.aba, theme~, direction=dir),
+        )
+      }
       dist_sb.write_string("</div>\n")
     }
+  }
+  if engine.last_abba_result is Some(abba) {
+    let case_id = if engine.config.cases.is_empty() {
+      "primary"
+    } else {
+      engine.config.cases[0].case_id
+    }
+    let ci = abba.bootstrap_gain
+    let verdict_s = match abba.verdict {
+      Promote => "Promote"
+      NoGain => "NoGain"
+      Regress => "Regress"
+      DriftHalt => "DriftHalt"
+      InsufficientEvidence => "InsufficientEvidence"
+    }
+    dist_sb.write_string(
+      "<section class=\"panel\"><h2>Latest ABBA Interleaved Breakdown</h2><table><thead><tr><th>Case</th><th>Blocks (AB/BA)</th><th>Baseline Med</th><th>Candidate Med</th><th>Median Gain</th><th>Rel Gain</th><th>Order Bias</th><th>Wilcoxon p</th><th>95% Block CI</th><th>Verdict</th></tr></thead><tbody>",
+    )
+    dist_sb.write_string(
+      "<tr><td><code>\{escape_xml(case_id)}</code></td><td>\{abba.blocks_count} (\{abba.ab_count}/\{abba.ba_count})</td><td>\{fmt_fixed(abba.baseline_median, 3)}</td><td>\{fmt_fixed(abba.candidate_median, 3)}</td><td>\{fmt_fixed(abba.median_gain, 3)}</td><td>\{fmt_signed_pct(abba.rel_gain)}</td><td>\{fmt_fixed(abba.order_bias_abs, 3)}</td><td>\{fmt_fixed(abba.wilcoxon_p_value, 4)}</td><td>[\{fmt_fixed(ci.low, 2)}, \{fmt_fixed(ci.high, 2)}]</td><td><strong>\{verdict_s}</strong></td></tr>",
+    )
+    dist_sb.write_string("</tbody></table></section>\n")
   }
   let base_s = match st.baseline_metric {
     Some(v) => fmt_fixed(v, 3)
@@ -65,9 +106,9 @@ pub fn render_html_report(
     "Integrity Failed"
   }
   let css = if theme == "dark" {
-    "body{margin:0;padding:28px;background:#020617;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;line-height:1.55}main{max-width:1100px;margin:0 auto}h1,h2{color:#f8fafc;letter-spacing:-0.02em}.meta{color:#94a3b8;font-size:13px}.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin:20px 0}.kpi{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px}.kpi .lbl{font-size:11.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;font-weight:600}.kpi .val{font-size:23px;font-weight:800;margin-top:6px;color:#f8fafc;font-family:ui-monospace,monospace}.kpi .val.good{color:#34d399}.chart-card{margin:18px 0;overflow-x:auto}.panel{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:20px;margin:18px 0}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #1e293b;text-align:left}th{color:#94a3b8;font-weight:600}code{background:#1e293b;padding:2px 6px;border-radius:6px;font-size:12px}.badge{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#334155;color:#e2e8f0}.badge-promoted{background:#065f46;color:#6ee7b7}.badge-no_gain{background:#78350f;color:#fcd34d}.badge-regress{background:#7f1d1d;color:#fca5a5}.badge-drift_halt{background:#581c87;color:#d8b4fe}"
+    "body{margin:0;padding:28px;background:#0B0E14;color:#E8EDF5;font-family:system-ui,-apple-system,sans-serif;line-height:1.58}main{max-width:1100px;margin:0 auto}h1,h2{color:#E8EDF5;letter-spacing:-0.02em}.meta{color:#94A3B8;font-size:13.5px}.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin:20px 0}.kpi{background:#111620;border:1px solid #252D3B;border-radius:12px;padding:16px}.kpi .lbl{font-size:11.5px;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;font-weight:600}.kpi .val{font-size:24px;font-weight:800;margin-top:6px;color:#E8EDF5;font-family:ui-monospace,monospace}.kpi .val.good{color:#32D5A4}.chart-card{margin:18px 0;overflow-x:auto}.panel{background:#111620;border:1px solid #252D3B;border-radius:12px;padding:20px;margin:18px 0}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #252D3B;text-align:left}th{color:#94A3B8;font-weight:600}code{background:#171D28;padding:2px 6px;border-radius:6px;font-size:12px}.badge{padding:3px 9px;border-radius:6px;font-size:11.5px;font-weight:700;background:#171D28;color:#E8EDF5}.badge-promoted{background:rgba(50,213,164,0.14);color:#32D5A4}.badge-no_gain,.badge-gate_rejected,.badge-insufficient_evidence{background:rgba(245,185,76,0.14);color:#F5B94C}.badge-regress,.badge-accuracy_failed,.badge-falsified,.badge-unverified_accuracy{background:rgba(249,112,102,0.14);color:#F97066}.badge-drift_halt{background:rgba(192,132,252,0.14);color:#C084FC}"
   } else {
-    "body{margin:0;padding:28px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;line-height:1.55}main{max-width:1100px;margin:0 auto}h1,h2{color:#0f172a;letter-spacing:-0.02em}.meta{color:#475569;font-size:13.5px}.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin:20px 0}.kpi{background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}.kpi .lbl{font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;font-weight:600}.kpi .val{font-size:23px;font-weight:800;margin-top:6px;color:#0f172a;font-family:ui-monospace,monospace}.kpi .val.good{color:#059669}.chart-card{margin:18px 0;overflow-x:auto}.panel{background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin:18px 0;box-shadow:0 1px 2px rgba(15,23,42,.04)}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left}th{color:#475569;font-weight:600;background:#f8fafc}code{background:#f1f5f9;color:#0f172a;padding:2px 6px;border-radius:6px;font-size:12px;border:1px solid #e2e8f0}.badge{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#334155}.badge-promoted{background:#d1fae5;color:#047857}.badge-no_gain{background:#fef3c7;color:#b45309}.badge-regress{background:#fee2e2;color:#b91c1c}.badge-drift_halt{background:#f3e8ff;color:#6d28d9}"
+    "body{margin:0;padding:28px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;line-height:1.55}main{max-width:1100px;margin:0 auto}h1,h2{color:#0f172a;letter-spacing:-0.02em}.meta{color:#475569;font-size:13.5px}.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin:20px 0}.kpi{background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}.kpi .lbl{font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;font-weight:600}.kpi .val{font-size:23px;font-weight:800;margin-top:6px;color:#0f172a;font-family:ui-monospace,monospace}.kpi .val.good{color:#059669}.chart-card{margin:18px 0;overflow-x:auto}.panel{background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin:18px 0;box-shadow:0 1px 2px rgba(15,23,42,.04)}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left}th{color:#475569;font-weight:600;background:#f8fafc}code{background:#f1f5f9;color:#0f172a;padding:2px 6px;border-radius:6px;font-size:12px;border:1px solid #e2e8f0}.badge{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#334155}.badge-promoted{background:#d1fae5;color:#047857}.badge-no_gain,.badge-gate_rejected,.badge-insufficient_evidence{background:#fef3c7;color:#b45309}.badge-regress,.badge-accuracy_failed,.badge-falsified,.badge-unverified_accuracy{background:#fee2e2;color:#b91c1c}.badge-drift_halt{background:#f3e8ff;color:#6d28d9}"
   }
   let sb = StringBuilder()
   sb.write_string("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n")

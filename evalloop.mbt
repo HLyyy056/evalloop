@@ -1,12 +1,13 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.3.0"
+pub const VERSION : String = "0.4.0"
 
 ///|
 pub using @stat {
   type AbaConfig,
   type AbaResult,
   type AbaVerdict,
+  type AccuracyStatus,
   type Alternative,
   type CaseMeasurement,
   type CaseRole,
@@ -20,8 +21,10 @@ pub using @stat {
   type MultiCaseVerdict,
   type PairedBinaryCounts,
   type PairedBinaryResult,
+  type PairedBinaryVerdict,
   type SampleSummary,
   type StatError,
+  MIN_CASE_WEIGHT,
   autocorr_lag1,
   bootstrap_aba_conservative_ci,
   bootstrap_diff_ci,
@@ -81,14 +84,18 @@ pub using @ledger {
 ///|
 pub using @engine {
   type CaseSpec,
+  type ContractOutcome,
   type EngineError,
   type EnginePhase,
   type EngineStatus,
+  type EvaluationDecision,
   type ExperimentConfig,
   type ExperimentEngine,
+  type FinalDecision,
   type HaltKind,
   type RecoveryOutcome,
   type SessionDiagnostics,
+  type StatisticalVerdict,
   alpha_for_test,
   classify_halt_kind,
   diagnose_session,

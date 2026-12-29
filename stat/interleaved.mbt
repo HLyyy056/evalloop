@@ -156,7 +156,14 @@ pub fn evaluate_interleaved_blocks(
   let gains : Array[Double] = Array(capacity=blocks.length())
   let ab_gains : Array[Double] = []
   let ba_gains : Array[Double] = []
+  let seen_block_ids : Map[Int32, Bool] = Map([])
   for idx, blk in blocks {
+    if seen_block_ids.contains(blk.block_id) {
+      raise StatError::InvalidConfig(
+        "duplicate block_id \{blk.block_id} in interleaved ABBA blocks",
+      )
+    }
+    seen_block_ids[blk.block_id] = true
     if !blk.baseline_value.is_finite() || !blk.candidate_value.is_finite() {
       raise StatError::NonFiniteValue(index=idx)
     }
@@ -165,10 +172,14 @@ pub fn evaluate_interleaved_blocks(
     let g = signed_gain(blk.baseline_value, blk.candidate_value, direction)
     gains.push(g)
     let ord = blk.order.trim().to_upper().to_owned()
-    if ord == "BA" {
+    if ord == "AB" {
+      ab_gains.push(g)
+    } else if ord == "BA" {
       ba_gains.push(g)
     } else {
-      ab_gains.push(g)
+      raise StatError::InvalidConfig(
+        "invalid block order '\{blk.order}' at block_id=\{blk.block_id}; expected 'AB' or 'BA'",
+      )
     }
   }
   let baseline_median = median(base_vals)
@@ -187,25 +198,39 @@ pub fn evaluate_interleaved_blocks(
     confidence=1.0 - alpha,
     seed~,
   )
+  let significant_order_bias = order_bias_abs > median_gain.abs() * 0.5 &&
+    order_bias_abs > baseline_median.abs() * min_rel_gain
   let (verdict, reason) : (AbaVerdict, String) = if blocks.length() < min_blocks {
     (
       AbaVerdict::InsufficientEvidence,
       "only \{blocks.length()} interleaved blocks (< min_blocks=\{min_blocks})",
+    )
+  } else if ab_gains.is_empty() ||
+    ba_gains.is_empty() ||
+    (ab_gains.length() - ba_gains.length()).abs() > 1 {
+    (
+      AbaVerdict::InsufficientEvidence,
+      "unbalanced interleaved blocks: requires both AB and BA orders with |AB - BA| <= 1 (got \{ab_gains.length()} AB / \{ba_gains.length()} BA)",
     )
   } else if rel_gain < -max_regression_ratio {
     (
       AbaVerdict::Regress,
       "paired block median regressed by \{fmt_pct(-rel_gain)} (Wilcoxon p=\{fmt_fixed(p_val, 4)})",
     )
+  } else if significant_order_bias {
+    (
+      AbaVerdict::NoGain,
+      "significant AB/BA execution-order bias detected (order_bias_abs=\{fmt_fixed(order_bias_abs, 3)} exceeds 50% of |median_gain|=\{fmt_fixed(median_gain.abs(), 3)} and threshold \{fmt_fixed(baseline_median.abs() * min_rel_gain, 3)}); auto-promotion blocked",
+    )
   } else if rel_gain > min_rel_gain && p_val < alpha && boot.low > 0.0 {
     (
       AbaVerdict::Promote,
-      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) significant (Wilcoxon p=\{fmt_fixed(p_val, 4)}, Boot CI [\{fmt_fixed(boot.low, 3)}, \{fmt_fixed(boot.high, 3)}])",
+      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) significant (Wilcoxon p=\{fmt_fixed(p_val, 4)} < alpha=\{fmt_fixed(alpha, 4)}, Boot CI [\{fmt_fixed(boot.low, 3)}, \{fmt_fixed(boot.high, 3)}])",
     )
   } else {
     (
       AbaVerdict::NoGain,
-      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) did not pass threshold/significance (Wilcoxon p=\{fmt_fixed(p_val, 4)}, Boot CI_low=\{fmt_fixed(boot.low, 3)})",
+      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) did not pass threshold/significance (Wilcoxon p=\{fmt_fixed(p_val, 4)} vs alpha=\{fmt_fixed(alpha, 4)}, Boot CI_low=\{fmt_fixed(boot.low, 3)})",
     )
   }
   {

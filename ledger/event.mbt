@@ -31,7 +31,24 @@ pub(all) enum LedgerEventKind {
     hypothesis_id~ : String,
     track~ : String,
     result~ : @stat.MultiCaseResult,
+    allow_unverified~ : Bool,
     new_bottlenecks~ : Array[String],
+  )
+  AbbaEvalCompleted(
+    job_id~ : String,
+    hypothesis_id~ : String,
+    track~ : String,
+    case_id~ : String,
+    result~ : @stat.InterleavedResult,
+    accuracy_status~ : @stat.AccuracyStatus,
+    allow_unverified~ : Bool,
+    new_bottlenecks~ : Array[String],
+  )
+  ConfirmationRequested(
+    hypothesis_id~ : String,
+    track~ : String,
+    initial_rel_gain~ : Double,
+    reason~ : String,
   )
   EvalFailed(
     job_id~ : String,
@@ -47,6 +64,7 @@ pub(all) enum LedgerEventKind {
     snapshot_id~ : String,
     prev_metric~ : Double,
     new_metric~ : Double,
+    raw_metric~ : Double,
     rel_gain~ : Double,
     env_shift_ratio~ : Double,
     new_bottlenecks~ : Array[String],

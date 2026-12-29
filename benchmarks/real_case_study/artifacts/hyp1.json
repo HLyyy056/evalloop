@@ -1,0 +1,16 @@
+{
+  "hypothesis_id": "h-01-broken-fast",
+  "track": "quick_hacks",
+  "title": "Skip odd rows shortcut (buggy fast candidate)",
+  "mechanism": "Skips half the input records while exiting with status 0",
+  "target_metric": "heap_alloc_ms",
+  "params": { "strategy": ["Text", "skip_odd_shortcut"] },
+  "target_files": ["benchmarks/real_case_study/workload/main.mbt"],
+  "patch_content": "fn parse_broken_fast(data) { if idx % 2 == 1 { continue } }",
+  "falsification": {
+    "expected_direction": "LowerIsBetter",
+    "min_expected_rel_gain": 0.10,
+    "falsify_if": "stdout checksum diverges or gain < 10%",
+    "guard_invariants": ["bit_exact_stdout_checksum"]
+  }
+}

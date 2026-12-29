@@ -28,6 +28,7 @@ test "quickcheck: WAL serialize -> parse -> replay is lossless and crash-at-tail
           snapshot_id="best-\{i}",
           prev_metric=prev,
           new_metric=cur,
+          raw_metric=cur,
           rel_gain=(prev - cur) / prev,
           env_shift_ratio=0.0,
           new_bottlenecks=["latency"],

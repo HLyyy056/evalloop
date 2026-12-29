@@ -1,0 +1,299 @@
+{
+  "order": "abba",
+  "unit": "ms",
+  "warmup_runs": 2,
+  "accuracy_status": "Passed",
+  "check_stdout_match": true,
+  "stdout_matched": true,
+  "a1_ms": [
+    105.46725,
+    105.390125,
+    105.57229099999996,
+    105.873125,
+    105.69675
+  ],
+  "b_ms": [
+    104.016042,
+    102.75633400000001,
+    101.95008299999999,
+    102.212333,
+    103.020292,
+    102.919709,
+    102.579583,
+    102.79704200000002,
+    104.460333,
+    105.899792
+  ],
+  "a2_ms": [
+    105.7025,
+    106.088083,
+    105.35879200000001,
+    105.936166,
+    106.170875
+  ],
+  "baseline_stdout_hash": "bbc8b588c2e88418b39bf222e372431993c173270c23e11ded32375877fa6dad",
+  "candidate_stdout_hash": "bbc8b588c2e88418b39bf222e372431993c173270c23e11ded32375877fa6dad",
+  "source_fingerprint": "a92ab180d0c3b92c0a95c08a340400269d284aa71856f642422f2f9049e650b9",
+  "source_files": [
+    "/Users/heyichong/Desktop/算子开发/evalloop/benchmarks/real_case_study/workload/main.mbt"
+  ],
+  "blocks": [
+    {
+      "block_id": 1,
+      "order": "AB",
+      "baseline_value": 105.46725,
+      "candidate_value": 104.016042
+    },
+    {
+      "block_id": 2,
+      "order": "BA",
+      "baseline_value": 105.390125,
+      "candidate_value": 102.75633400000001
+    },
+    {
+      "block_id": 3,
+      "order": "BA",
+      "baseline_value": 105.57229099999996,
+      "candidate_value": 101.95008299999999
+    },
+    {
+      "block_id": 4,
+      "order": "AB",
+      "baseline_value": 105.873125,
+      "candidate_value": 102.212333
+    },
+    {
+      "block_id": 5,
+      "order": "AB",
+      "baseline_value": 105.69675,
+      "candidate_value": 103.020292
+    },
+    {
+      "block_id": 6,
+      "order": "BA",
+      "baseline_value": 105.7025,
+      "candidate_value": 102.919709
+    },
+    {
+      "block_id": 7,
+      "order": "BA",
+      "baseline_value": 106.088083,
+      "candidate_value": 102.579583
+    },
+    {
+      "block_id": 8,
+      "order": "AB",
+      "baseline_value": 105.35879200000001,
+      "candidate_value": 102.79704200000002
+    },
+    {
+      "block_id": 9,
+      "order": "AB",
+      "baseline_value": 105.936166,
+      "candidate_value": 104.460333
+    },
+    {
+      "block_id": 10,
+      "order": "BA",
+      "baseline_value": 106.170875,
+      "candidate_value": 105.899792
+    }
+  ],
+  "statistical_verdict": "NoGain",
+  "contract_outcome": "NotApplicable",
+  "final_decision": [
+    "Revert",
+    {
+      "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+    }
+  ],
+  "decision": {
+    "statistical_verdict": "NoGain",
+    "contract_outcome": "NotApplicable",
+    "final_decision": [
+      "Revert",
+      {
+        "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+      }
+    ],
+    "weighted_baseline": 105.699625,
+    "weighted_candidate": 102.85837550000001,
+    "weighted_rel_gain": 0.025119526204563095,
+    "accuracy_status": "Passed",
+    "abba_detail": {
+      "verdict": "NoGain",
+      "blocks_count": 10,
+      "ab_count": 5,
+      "ba_count": 5,
+      "baseline_median": 105.699625,
+      "candidate_median": 102.85837550000001,
+      "median_gain": 2.6551244999999923,
+      "rel_gain": 0.025119526204563095,
+      "order_bias_abs": 0.2210410000000138,
+      "wilcoxon_w_pos": 55,
+      "wilcoxon_w_neg": 0,
+      "wilcoxon_p_value": 0.001953125,
+      "bootstrap_gain": {
+        "point": 2.6551244999999923,
+        "low": 1.458786086680901,
+        "high": 3.565353999999985,
+        "confidence": 0.9907598015589767,
+        "resamples": 1000,
+        "seed": "13008828676317100447"
+      },
+      "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+    },
+    "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+  },
+  "interleaved_result": {
+    "verdict": "NoGain",
+    "blocks_count": 10,
+    "ab_count": 5,
+    "ba_count": 5,
+    "baseline_median": 105.699625,
+    "candidate_median": 102.85837550000001,
+    "median_gain": 2.6551244999999923,
+    "rel_gain": 0.025119526204563095,
+    "order_bias_abs": 0.2210410000000138,
+    "wilcoxon_w_pos": 55,
+    "wilcoxon_w_neg": 0,
+    "wilcoxon_p_value": 0.001953125,
+    "bootstrap_gain": {
+      "point": 2.6551244999999923,
+      "low": 1.458786086680901,
+      "high": 3.565353999999985,
+      "confidence": 0.9907598015589767,
+      "resamples": 1000,
+      "seed": "13008828676317100447"
+    },
+    "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+  },
+  "run_dir_sync": {
+    "recorded": true,
+    "statistical_verdict": "NoGain",
+    "contract_outcome": "NotApplicable",
+    "final_decision": [
+      "Revert",
+      {
+        "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+      }
+    ],
+    "decision": {
+      "statistical_verdict": "NoGain",
+      "contract_outcome": "NotApplicable",
+      "final_decision": [
+        "Revert",
+        {
+          "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+        }
+      ],
+      "weighted_baseline": 105.699625,
+      "weighted_candidate": 102.85837550000001,
+      "weighted_rel_gain": 0.025119526204563095,
+      "accuracy_status": "Passed",
+      "abba_detail": {
+        "verdict": "NoGain",
+        "blocks_count": 10,
+        "ab_count": 5,
+        "ba_count": 5,
+        "baseline_median": 105.699625,
+        "candidate_median": 102.85837550000001,
+        "median_gain": 2.6551244999999923,
+        "rel_gain": 0.025119526204563095,
+        "order_bias_abs": 0.2210410000000138,
+        "wilcoxon_w_pos": 55,
+        "wilcoxon_w_neg": 0,
+        "wilcoxon_p_value": 0.001953125,
+        "bootstrap_gain": {
+          "point": 2.6551244999999923,
+          "low": 1.458786086680901,
+          "high": 3.565353999999985,
+          "confidence": 0.9907598015589767,
+          "resamples": 1000,
+          "seed": "13008828676317100447"
+        },
+        "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+      },
+      "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+    },
+    "status": {
+      "session_id": "moonbit-csv-parser-case-study",
+      "title": "Pure-MoonBit Telemetry CSV Parser Optimization (Real Native ABBA)",
+      "phase": "Ready",
+      "best_snapshot_id": "base-0",
+      "baseline_metric": 103.686,
+      "best_metric": 103.686,
+      "last_raw_best_metric": 103.686,
+      "goal_metric": 51.84,
+      "cumulative_rel_gain": 0,
+      "compounded_gain_factor": 1,
+      "awaiting_confirmation": false,
+      "alpha_budget": 0.05,
+      "alpha_spent": 0.020790446492302404,
+      "next_eval_alpha": 0.007392158752818634,
+      "evals_used": 3,
+      "evals_remaining": 7,
+      "proposals_used": 2,
+      "proposals_remaining": 6,
+      "promotions_count": 0,
+      "rejections_count": 0,
+      "reversions_count": 2,
+      "current_bottlenecks": [
+        "heap_alloc_ms",
+        "split_overhead_ms"
+      ],
+      "tracks": [
+        {
+          "name": "quick_hacks",
+          "max_proposals": 4,
+          "used_proposals": 2,
+          "consecutive_failures": 2,
+          "max_consecutive_failures": 2,
+          "wins": 0,
+          "locked": true,
+          "lock_reason": "locked after 2 consecutive failures (latest: no_gain)"
+        },
+        {
+          "name": "zero_alloc_scanner",
+          "max_proposals": 4,
+          "used_proposals": 0,
+          "consecutive_failures": 0,
+          "max_consecutive_failures": 2,
+          "wins": 0,
+          "locked": false
+        }
+      ],
+      "available_tracks": [
+        "zero_alloc_scanner"
+      ],
+      "wal_entries": 11,
+      "wal_tip_hash": "544457807ba7cf7accbbee89b42ecb36ed243362ea71a41dd34f4376ef3e719b",
+      "trials": [
+        {
+          "seq": "6",
+          "hypothesis_id": "h-01-broken-fast",
+          "track": "quick_hacks",
+          "title": "Skip odd rows shortcut (buggy fast candidate)",
+          "verdict": "accuracy_failed",
+          "weighted_metric": 62.249875,
+          "rel_gain": 0.40818679899097704,
+          "bucket_key": "track=quick_hacks|strategy=e:skip_odd_shortcut",
+          "source_fingerprint": "086188c5f69c6c6a6c96c21ad2ddb3017a6dae227e61ede4c1d1f08df336fb57",
+          "reason": "accuracy failed on cases: csv_telemetry_parse"
+        },
+        {
+          "seq": "10",
+          "hypothesis_id": "h-02-noisy-noop",
+          "track": "quick_hacks",
+          "title": "Cosmetic Array(capacity=5) wrapper (retains split allocations)",
+          "verdict": "no_gain",
+          "weighted_metric": 102.85837550000001,
+          "rel_gain": 0.025119526204563095,
+          "bucket_key": "track=quick_hacks|strategy=e:prealloc_vec",
+          "source_fingerprint": "86164146f13a2142271ef6bb04eb5e854941ed827f4f99cc5b07464460bd96a3",
+          "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+        }
+      ]
+    }
+  }
+}

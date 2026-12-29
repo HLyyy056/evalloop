@@ -82,7 +82,8 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
   let mut halted = false
   let mut halt_reason : String? = None
   let trials : Array[TrialRecord] = []
-  let last_eval_by_hyp : Map[String, @stat.MultiCaseResult] = Map([])
+  let last_eval_by_hyp : Map[String, (Double, Double)] = Map([])
+  let last_case_medians_by_hyp : Map[String, Array[(String, Double)]] = Map([])
   for e in entries {
     match e.event {
       SessionInit(session_id=sid, title=t, config_json=_) => {
@@ -133,12 +134,52 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         inflight_job = Some({ job_id, hypothesis_id, track, attempt, })
         pending_completed_eval = None
       }
-      EvalCompleted(job_id~, hypothesis_id~, track=_, result~, new_bottlenecks~) => {
-        last_eval_by_hyp[hypothesis_id] = result
+      EvalCompleted(
+        job_id~,
+        hypothesis_id~,
+        track=_,
+        result~,
+        allow_unverified=_,
+        new_bottlenecks~,
+      ) => {
+        last_eval_by_hyp[hypothesis_id] = (
+          result.weighted_candidate,
+          result.weighted_rel_gain,
+        )
+        let cm : Array[(String, Double)] = []
+        for c in result.cases {
+          cm.push((c.case_id, c.aba.candidate_median))
+        }
+        last_case_medians_by_hyp[hypothesis_id] = cm
         pending_completed_eval = Some((job_id, result, new_bottlenecks.copy()))
         if inflight_job is Some(job) && job.job_id == job_id {
           inflight_job = None
         }
+      }
+      AbbaEvalCompleted(
+        job_id~,
+        hypothesis_id~,
+        track=_,
+        case_id~,
+        result~,
+        accuracy_status=_,
+        allow_unverified=_,
+        new_bottlenecks=_,
+      ) => {
+        last_eval_by_hyp[hypothesis_id] = (
+          result.candidate_median,
+          result.rel_gain,
+        )
+        last_case_medians_by_hyp[hypothesis_id] = [
+          (case_id, result.candidate_median),
+        ]
+        if inflight_job is Some(job) && job.job_id == job_id {
+          inflight_job = None
+        }
+      }
+      ConfirmationRequested(..) => {
+        inflight_job = None
+        pending_completed_eval = None
       }
       EvalFailed(
         job_id=_,
@@ -160,6 +201,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         snapshot_id~,
         prev_metric=_,
         new_metric~,
+        raw_metric=_,
         rel_gain~,
         env_shift_ratio=_,
         new_bottlenecks~,
@@ -170,9 +212,9 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         if !new_bottlenecks.is_empty() {
           current_bottlenecks = new_bottlenecks.copy()
         }
-        if last_eval_by_hyp.get(hypothesis_id) is Some(res) {
-          for c in res.cases {
-            best_case_medians[c.case_id] = c.aba.candidate_median
+        if last_case_medians_by_hyp.get(hypothesis_id) is Some(cms) {
+          for pair in cms {
+            best_case_medians[pair.0] = pair.1
           }
         }
         let h_title = match active_hypothesis {
@@ -207,8 +249,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         }
         let fp = active_fingerprint.unwrap_or("")
         let (metric_opt, gain_opt) = match last_eval_by_hyp.get(hypothesis_id) {
-          Some(res) =>
-            (Some(res.weighted_candidate), Some(res.weighted_rel_gain))
+          Some((cand, rg)) => (Some(cand), Some(rg))
           None => (None, None)
         }
         trials.push({

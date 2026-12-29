@@ -7,7 +7,65 @@ pub(all) enum EnginePhase {
   PendingCandidate(hypothesis_id~ : String, track~ : String)
   Evaluating(job_id~ : String, hypothesis_id~ : String, track~ : String)
   Fixing(hypothesis_id~ : String, track~ : String, attempts_used~ : Int32)
+  AwaitingConfirmation(
+    hypothesis_id~ : String,
+    track~ : String,
+    initial_rel_gain~ : Double,
+  )
   Halted(reason~ : String)
+}
+
+///|
+/// Pure statistical outcome before applying hypothesis falsification contracts
+/// or session execution policies.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum StatisticalVerdict {
+  Promote
+  NoGain
+  Regress(Array[String])
+  DriftHalt(Array[String])
+  AccuracyFailed(Array[String])
+  UnverifiedAccuracy(Array[String])
+  InsufficientEvidence(Array[String])
+}
+
+///|
+/// Evaluation of the candidate's declared `Hypothesis.falsification` contract.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum ContractOutcome {
+  Satisfied
+  Falsified(reason~ : String)
+  NotApplicable
+}
+
+///|
+/// Single authoritative execution decision consumed identically by Engine,
+/// WAL, CLI, MCP, and Web UI — eliminates any split between statistical gain
+/// and engine action.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum FinalDecision {
+  Promote
+  PendingConfirmation
+  Revert(reason~ : String)
+  RetryFix(stage~ : String, attempt~ : Int32)
+  DriftHalt(reason~ : String)
+}
+
+///|
+/// Unified three-layer evaluation outcome returned by both `evaluate_aba` and
+/// `evaluate_abba`.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct EvaluationDecision {
+  statistical_verdict : StatisticalVerdict
+  contract_outcome : ContractOutcome
+  final_decision : FinalDecision
+  weighted_baseline : Double
+  weighted_candidate : Double
+  weighted_rel_gain : Double
+  accuracy_status : @stat.AccuracyStatus
+  aba_detail : @stat.MultiCaseResult?
+  abba_detail : @stat.InterleavedResult?
+  reason : String
 }
 
 ///|
@@ -38,6 +96,7 @@ pub(all) enum RecoveryOutcome {
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) enum HaltKind {
   GoalReached
+  GoalReachedNormalized
   DriftCircuitBreaker
   EvalBudgetExhausted
   ProposalBudgetExhausted
@@ -49,7 +108,9 @@ pub(all) enum HaltKind {
 ///|
 /// Classify a halt reason string into a structured `HaltKind`.
 pub fn classify_halt_kind(reason : String) -> HaltKind {
-  if reason.has_prefix("goal reached") {
+  if reason.has_prefix("goal reached (normalized)") {
+    GoalReachedNormalized
+  } else if reason.has_prefix("goal reached") {
     GoalReached
   } else if reason.has_prefix("A-B-A drift circuit breaker") {
     DriftCircuitBreaker
@@ -77,10 +138,12 @@ pub(all) struct EngineStatus {
   best_snapshot_id : String?
   baseline_metric : Double?
   best_metric : Double?
+  last_raw_best_metric : Double?
   goal_metric : Double?
   cumulative_rel_gain : Double?
   compounded_gain_factor : Double
   last_env_shift_ratio : Double?
+  awaiting_confirmation : Bool
   alpha_budget : Double
   alpha_spent : Double
   next_eval_alpha : Double
@@ -111,14 +174,29 @@ pub struct ExperimentEngine {
   mut best_snapshot_id : String?
   mut baseline_metric : Double?
   mut best_metric : Double?
+  mut last_raw_best_metric : Double?
   mut compounded_gain_factor : Double
   mut last_env_shift_ratio : Double?
+  mut awaiting_confirmation : Bool
   best_case_medians : Map[String, Double]
   mut active_hypothesis : @gate.Hypothesis?
   mut active_bucket_key : String?
   mut active_fingerprint : String?
   mut inflight_job : @ledger.InflightJob?
-  mut pending_completed_eval : (String, @stat.MultiCaseResult, Array[String])?
+  mut pending_completed_eval : (
+    String,
+    @stat.MultiCaseResult,
+    Bool,
+    Array[String],
+  )?
+  mut pending_completed_abba : (
+    String,
+    String,
+    @stat.InterleavedResult,
+    @stat.AccuracyStatus,
+    Bool,
+    Array[String],
+  )?
   mut fix_attempts : Int32
   mut evals_used : Int32
   mut stat_tests_conducted : Int32
@@ -127,6 +205,8 @@ pub struct ExperimentEngine {
   mut rejections_count : Int32
   mut reversions_count : Int32
   mut last_eval_result : @stat.MultiCaseResult?
+  mut last_abba_result : @stat.InterleavedResult?
+  completed_job_ids : Map[String, Bool]
   mut eval_counter : Int32
 }
 
@@ -187,6 +267,7 @@ pub fn EnginePhase::label(self : EnginePhase) -> String {
     PendingCandidate(..) => "PendingCandidate"
     Evaluating(..) => "Evaluating"
     Fixing(..) => "Fixing"
+    AwaitingConfirmation(..) => "AwaitingConfirmation"
     Halted(..) => "Halted"
   }
 }
@@ -199,6 +280,7 @@ pub fn EnginePhase::semantic_label(self : EnginePhase) -> String {
     Halted(reason~) =>
       match classify_halt_kind(reason) {
         GoalReached => "GoalReached"
+        GoalReachedNormalized => "GoalReachedNormalized"
         DriftCircuitBreaker => "DriftHalted"
         EvalBudgetExhausted => "EvalBudgetExhausted"
         ProposalBudgetExhausted => "ProposalBudgetExhausted"
@@ -235,14 +317,17 @@ pub fn ExperimentEngine::new(
     best_snapshot_id: None,
     baseline_metric: None,
     best_metric: None,
+    last_raw_best_metric: None,
     compounded_gain_factor: 1.0,
     last_env_shift_ratio: None,
+    awaiting_confirmation: false,
     best_case_medians: Map([]),
     active_hypothesis: None,
     active_bucket_key: None,
     active_fingerprint: None,
     inflight_job: None,
     pending_completed_eval: None,
+    pending_completed_abba: None,
     fix_attempts: 0,
     evals_used: 0,
     stat_tests_conducted: 0,
@@ -251,6 +336,8 @@ pub fn ExperimentEngine::new(
     rejections_count: 0,
     reversions_count: 0,
     last_eval_result: None,
+    last_abba_result: None,
+    completed_job_ids: Map([]),
     eval_counter: 0,
   }
 }
@@ -291,10 +378,12 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     best_snapshot_id: self.best_snapshot_id,
     baseline_metric: self.baseline_metric,
     best_metric: self.best_metric,
+    last_raw_best_metric: self.last_raw_best_metric,
     goal_metric: self.config.goal_metric,
     cumulative_rel_gain,
     compounded_gain_factor: self.compounded_gain_factor,
     last_env_shift_ratio: self.last_env_shift_ratio,
+    awaiting_confirmation: self.awaiting_confirmation,
     alpha_budget: self.config.aba.alpha,
     alpha_spent: self.alpha_spent,
     next_eval_alpha: self.next_eval_alpha(),

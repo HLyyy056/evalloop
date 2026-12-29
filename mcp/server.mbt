@@ -6,12 +6,13 @@
 pub(all) enum McpAccessKind {
   StatelessRead
   SessionRead
+  LeaseRenew
   SessionMutate
 }
 
 ///|
 /// Classify a raw JSON-RPC 2.0 MCP line into `StatelessRead`, `SessionRead`,
-/// or `SessionMutate`.
+/// `LeaseRenew`, or `SessionMutate`.
 pub fn classify_mcp_request(line : String) -> McpAccessKind {
   let trimmed = line.trim().to_owned()
   if trimmed.is_empty() {
@@ -39,8 +40,10 @@ pub fn classify_mcp_request(line : String) -> McpAccessKind {
                 | "evalloop_start_eval"
                 | "evalloop_record_eval_failure"
                 | "evalloop_evaluate_aba"
+                | "evalloop_evaluate_abba"
                 | "evalloop_cancel_candidate"
                 | "evalloop_recover_wal" => SessionMutate
+                "evalloop_heartbeat" => LeaseRenew
                 "evalloop_get_status"
                 | "evalloop_query_kb"
                 | "evalloop_generate_report" => SessionRead
@@ -318,6 +321,10 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::Number(d, ..)) => d
         _ => 0.02
       }
+      let min_cov = match args.get("min_coverage") {
+        Some(Json::Number(d, ..)) => d
+        _ => 1.0
+      }
       let res : Result[@stat.PairedBinaryResult, String] = if args.get("counts")
         is Some(cj) {
         try {
@@ -328,6 +335,7 @@ fn EvalLoopMcpServer::call_tool(
               alpha~,
               min_abs_gain=min_abs,
               max_regression=max_reg,
+              min_coverage=min_cov,
             ),
           )
         } catch {
@@ -342,6 +350,7 @@ fn EvalLoopMcpServer::call_tool(
             alpha~,
             min_abs_gain=min_abs,
             max_regression=max_reg,
+            min_coverage=min_cov,
           ),
         ) catch {
           err => Err("paired binary JSONL error: \{Repr(err)}")
@@ -358,6 +367,7 @@ fn EvalLoopMcpServer::call_tool(
               alpha~,
               min_abs_gain=min_abs,
               max_regression=max_reg,
+              min_coverage=min_cov,
             ),
           )
         } catch {
@@ -519,17 +529,74 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => s
         _ => return tool_err("missing required string 'message'")
       }
+      let job_id = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        Some(_) =>
+          return tool_err("required 'job_id' must be a non-empty string")
+        None => return tool_err("missing required non-empty string 'job_id'")
+      }
       let ts = self.next_ts(args)
-      try eng.record_eval_failure(stage, message, timestamp_ms=ts) catch {
-        err => tool_err("record_eval_failure error: \{Repr(err)}")
+      let res = try
+        Ok(eng.record_eval_failure(stage, message, job_id~, timestamp_ms=ts))
+      catch {
+        err => Err("record_eval_failure error: \{Repr(err)}")
       } noraise {
-        phase => {
+        x => x
+      }
+      match res {
+        Err(msg) => tool_err(msg)
+        Ok(phase) => {
           let payload = Json::object({
             "phase": @json.to_json(phase),
             "status": @json.to_json(eng.status()),
           })
           tool_ok(payload.stringify(indent=2), payload)
         }
+      }
+    }
+    "evalloop_heartbeat" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let req_job = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => return tool_err("missing required non-empty string 'job_id'")
+      }
+      let ttl_opt : Int64? = match args.get("lease_ttl_ms") {
+        Some(Json::Number(n, ..)) => {
+          let v = n.to_int64()
+          if v <= 0L {
+            return tool_err("lease_ttl_ms must be > 0")
+          }
+          Some(v)
+        }
+        Some(_) => return tool_err("lease_ttl_ms must be a positive integer")
+        None => None
+      }
+      match eng.phase {
+        Evaluating(job_id=active_job, hypothesis_id~, track~) =>
+          if req_job != active_job {
+            tool_err(
+              "heartbeat rejected: active evaluating job is '\{active_job}', got '\{req_job}'",
+            )
+          } else {
+            let obj : Map[String, Json] = {
+              "renewed": Json::boolean(true),
+              "job_id": Json::string(active_job),
+              "hypothesis_id": Json::string(hypothesis_id),
+              "track": Json::string(track),
+            }
+            if ttl_opt is Some(ttl) {
+              obj["lease_ttl_ms"] = Json::number(ttl.to_double())
+            }
+            let payload = Json::object(obj)
+            tool_ok(payload.stringify(indent=2), payload)
+          }
+        other =>
+          tool_err(
+            "heartbeat rejected: session is in phase '\{other.label()}', not Evaluating",
+          )
       }
     }
     "evalloop_ingest_benchmark" => {
@@ -734,6 +801,10 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => []
       }
+      let allow_unverified = match args.get("allow_unverified") {
+        Some(Json::True) => true
+        _ => false
+      }
       let ts = self.next_ts(args)
       let eval_res = match args.get("job_id") {
         Some(Json::String(jid)) if !@gate.is_blank(jid) =>
@@ -741,6 +812,7 @@ fn EvalLoopMcpServer::call_tool(
             eng.evaluate_aba(
               measurements,
               job_id=jid,
+              allow_unverified~,
               new_bottlenecks~,
               timestamp_ms=ts,
             ),
@@ -748,7 +820,14 @@ fn EvalLoopMcpServer::call_tool(
             err => Err("evaluation error: \{Repr(err)}")
           }
         _ =>
-          Ok(eng.evaluate_aba(measurements, new_bottlenecks~, timestamp_ms=ts)) catch {
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              allow_unverified~,
+              new_bottlenecks~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
             err => Err("evaluation error: \{Repr(err)}")
           }
       }
@@ -757,7 +836,149 @@ fn EvalLoopMcpServer::call_tool(
         Ok(res) => {
           let harvested = self.kb.harvest_from_engine(eng, domain~, tags~)
           let payload = Json::object({
-            "evaluation": @json.to_json(res),
+            "statistical_verdict": @json.to_json(res.statistical_verdict),
+            "contract_outcome": @json.to_json(res.contract_outcome),
+            "final_decision": @json.to_json(res.final_decision),
+            "decision": @json.to_json(res),
+            "harvested_kb_entries": Json::number(harvested.length().to_double()),
+            "status": @json.to_json(eng.status()),
+          })
+          tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
+    "evalloop_evaluate_abba" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let blocks_json = match args.get("blocks") {
+        Some(j) => j
+        None => return tool_err("missing required array 'blocks'")
+      }
+      let blocks : Array[@stat.InterleavedBlock] = try
+        @json.from_json(blocks_json)
+      catch {
+        err => return tool_err("invalid InterleavedBlock array: \{err}")
+      } noraise {
+        b => b
+      }
+      let accuracy_status : @stat.AccuracyStatus = match
+        args.get("accuracy_status") {
+        Some(Json::String("Passed")) => Passed
+        Some(Json::String("Failed")) => Failed
+        Some(Json::String("Unverified")) | None => Unverified
+        Some(other) =>
+          return tool_err(
+            "invalid accuracy_status '\{other.stringify()}'; use Passed, Failed, or Unverified",
+          )
+      }
+      let allow_unverified = match args.get("allow_unverified") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let min_blocks = match args.get("min_blocks") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 4
+      }
+      let new_bottlenecks : Array[String] = match args.get("new_bottlenecks") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            bs => bs
+          }
+        None => []
+      }
+      let domain = match args.get("domain") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => "general"
+      }
+      let tags : Array[String] = match args.get("tags") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            t => t
+          }
+        None => []
+      }
+      let case_id_opt : String? = match args.get("case_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let job_id_opt : String? = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let ts = self.next_ts(args)
+      let eval_res = match (case_id_opt, job_id_opt) {
+        (Some(cid), Some(jid)) =>
+          Ok(
+            eng.evaluate_abba(
+              blocks,
+              case_id=cid,
+              job_id=jid,
+              accuracy_status~,
+              allow_unverified~,
+              min_blocks~,
+              new_bottlenecks~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("abba evaluation error: \{Repr(err)}")
+          }
+        (Some(cid), None) =>
+          Ok(
+            eng.evaluate_abba(
+              blocks,
+              case_id=cid,
+              accuracy_status~,
+              allow_unverified~,
+              min_blocks~,
+              new_bottlenecks~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("abba evaluation error: \{Repr(err)}")
+          }
+        (None, Some(jid)) =>
+          Ok(
+            eng.evaluate_abba(
+              blocks,
+              job_id=jid,
+              accuracy_status~,
+              allow_unverified~,
+              min_blocks~,
+              new_bottlenecks~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("abba evaluation error: \{Repr(err)}")
+          }
+        (None, None) =>
+          Ok(
+            eng.evaluate_abba(
+              blocks,
+              accuracy_status~,
+              allow_unverified~,
+              min_blocks~,
+              new_bottlenecks~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("abba evaluation error: \{Repr(err)}")
+          }
+      }
+      match eval_res {
+        Err(msg) => tool_err(msg)
+        Ok(res) => {
+          let harvested = self.kb.harvest_from_engine(eng, domain~, tags~)
+          let payload = Json::object({
+            "statistical_verdict": @json.to_json(res.statistical_verdict),
+            "contract_outcome": @json.to_json(res.contract_outcome),
+            "final_decision": @json.to_json(res.final_decision),
+            "decision": @json.to_json(res),
             "harvested_kb_entries": Json::number(harvested.length().to_double()),
             "status": @json.to_json(eng.status()),
           })
@@ -867,9 +1088,41 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String("dark")) => "dark"
         _ => "light"
       }
+      let kb_matches = if self.kb.entries.is_empty() {
+        []
+      } else {
+        let st = eng.status()
+        let first_bn = if st.current_bottlenecks.is_empty() {
+          None
+        } else {
+          Some(st.current_bottlenecks[0])
+        }
+        let prof : Map[String, Double] = Map([])
+        if eng.baseline_metric is Some(b) {
+          prof["baseline_metric"] = b
+        }
+        let mut domain = self.kb.entries[self.kb.entries.length() - 1].context.domain
+        let mut idx = self.kb.entries.length() - 1
+        while idx >= 0 {
+          if self.kb.entries[idx].session_id == eng.config.session_id {
+            domain = self.kb.entries[idx].context.domain
+            break
+          }
+          idx -= 1
+        }
+        self.kb.query({
+          domain,
+          track: None,
+          bottleneck: first_bn,
+          tags: [],
+          numeric_profile: prof,
+          outcome_filter: None,
+          top_k: 5,
+        })
+      }
       let output : String = match fmt {
-        "markdown" => @report.render_markdown_report(eng)
-        "html" => @report.render_html_report(eng, theme~)
+        "markdown" => @report.render_markdown_report(eng, kb_matches~)
+        "html" => @report.render_html_report(eng, kb_matches~, theme~)
         "svg_trajectory" => @report.render_trajectory_svg(eng.status(), theme~)
         "svg_tracks" => @report.render_tracks_svg(eng.status().tracks, theme~)
         "svg_aba" =>
@@ -973,7 +1226,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.3.0"),
+          "version": Json::string("0.4.0"),
         }),
       })
       Some(encode_result(id, result))
