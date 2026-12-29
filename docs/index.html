@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EvalLoop — Pure MoonBit 1.0 Scientific Experimentation Engine</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #0f172a 0%, #020617 55%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--surface-2);
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #10b981);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: #020617;
+      font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      color: var(--accent);
+    }
+    main {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--surface-2);
+      padding-bottom: 12px;
+    }
+    nav.tabs button {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--surface-2);
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.15s ease;
+    }
+    nav.tabs button:hover { color: var(--text); border-color: var(--border); }
+    nav.tabs button.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(16, 185, 129, 0.2));
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .btn {
+      background: var(--accent);
+      color: #020617;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .lbl {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi .val {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .val.good { color: var(--good); }
+    .val.warn { color: var(--warn); }
+    .val.bad { color: var(--bad); }
+    .val.purple { color: var(--purple); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin: 0 0 12px 0; font-size: 16px; }
+    .svg-box { overflow-x: auto; }
+    .svg-box svg { max-width: 100%; height: auto; display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--surface-2);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+    .badge-promoted, .badge-Promote { background: #065f46; color: #6ee7b7; }
+    .badge-no_gain, .badge-NoGain { background: #78350f; color: #fcd34d; }
+    .badge-regress, .badge-Regress { background: #7f1d1d; color: #fca5a5; }
+    .badge-drift_halt, .badge-DriftHalt { background: #581c87; color: #d8b4fe; }
+    .badge-gate_rejected { background: #334155; color: #cbd5e1; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      background: #020617;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+    textarea { resize: vertical; }
+    pre {
+      background: #020617;
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 420px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    footer {
+      max-width: 1220px;
+      margin: 12px auto 32px;
+      padding: 0 24px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">EL</div>
+        <div>
+          <h1>EvalLoop Workbench</h1>
+          <div class="sub">Pure MoonBit 1.0 Scientific Experimentation, Anti-Noise A-B-A &amp; MCP Engine</div>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill" id="engine-ver">MoonBit 1.0 · loading...</span>
+        <span class="pill">100% Offline · Zero External Runtime Deps</span>
+        <span class="pill">MIT · HLyyy056/evalloop</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs">
+      <button class="active" data-tab="scenario">1. Scenario Workbench</button>
+      <button data-tab="aba">2. Live A-B-A Anti-Noise Lab</button>
+      <button data-tab="wal">3. Crash-Safe WAL Recovery</button>
+      <button data-tab="kb">4. Experience KB Retrieval</button>
+      <button data-tab="mcp">5. MCP JSON-RPC 2.0 Playground</button>
+    </nav>
+
+    <!-- TAB 1: SCENARIO WORKBENCH -->
+    <section id="tab-scenario" class="tab-panel active">
+      <div class="controls">
+        <button class="btn" onclick="loadScenario('sql_planner')">SQL Planner Optimization (Full Lifecycle)</button>
+        <button class="btn btn-secondary" onclick="loadScenario('llm_prompt')">LLM Tool-Calling (HigherIsBetter)</button>
+        <button class="btn btn-warn" onclick="loadScenario('drift_breaker')">Thermal Drift Circuit Breaker</button>
+        <button class="btn btn-secondary" onclick="downloadMarkdown()">Download Markdown Report</button>
+      </div>
+      <div class="kpi-grid" id="scenario-kpis"></div>
+      <div class="card">
+        <h2>Pure-MoonBit SVG Trajectory</h2>
+        <div class="svg-box" id="scenario-traj-svg"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Track Budgets, Wins &amp; Consecutive-Failure Locks</h3>
+          <div class="svg-box" id="scenario-tracks-svg"></div>
+        </div>
+        <div class="card">
+          <h3>Latest A-B-A Distribution (Box-Whisker + MAD Band)</h3>
+          <div class="svg-box" id="scenario-aba-svg"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Trial Audit Ledger</h3>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>Seq</th><th>Hypothesis</th><th>Track</th><th>Verdict</th><th>Metric</th><th>Rel Gain</th><th>Reason</th></tr>
+            </thead>
+            <tbody id="scenario-trials"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Generated Markdown Diagnostic Report</h3>
+        <pre id="scenario-md"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE A-B-A LAB -->
+    <section id="tab-aba" class="tab-panel">
+      <div class="controls">
+        <button class="btn" onclick="applyAbaPreset('win')">Preset: Verified Win</button>
+        <button class="btn btn-warn" onclick="applyAbaPreset('noise')">Preset: Noise Illusion (High MAD)</button>
+        <button class="btn btn-danger" onclick="applyAbaPreset('drift')">Preset: Thermal Drift (+14%)</button>
+        <button class="btn btn-secondary" onclick="applyAbaPreset('outlier')">Preset: Heavy-Tail Outlier</button>
+      </div>
+      <div class="card">
+        <h2>Interleaved A1 &rarr; B &rarr; A2 Sample Inputs</h2>
+        <div class="form-row">
+          <div>
+            <label for="aba-a1">A1 (Pre-Control samples, comma-separated)</label>
+            <input id="aba-a1" value="100.2, 100.5, 99.8, 100.1, 99.9, 100.3, 100.0" />
+          </div>
+          <div>
+            <label for="aba-b">B (Candidate samples)</label>
+            <input id="aba-b" value="90.1, 90.4, 89.7, 90.0, 89.9, 90.2, 90.3" />
+          </div>
+          <div>
+            <label for="aba-a2">A2 (Post-Control samples)</label>
+            <input id="aba-a2" value="100.1, 100.4, 99.9, 100.2, 100.0, 100.1, 99.8" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="aba-dir">Metric Direction</label>
+            <select id="aba-dir">
+              <option value="LowerIsBetter">LowerIsBetter (Latency / Memory)</option>
+              <option value="HigherIsBetter">HigherIsBetter (Throughput / Accuracy)</option>
+            </select>
+          </div>
+          <div>
+            <label for="aba-drift">Max A1-A2 Drift Ratio</label>
+            <input id="aba-drift" type="number" step="0.01" value="0.05" />
+          </div>
+          <div>
+            <label for="aba-noise">MAD Noise Multiplier</label>
+            <input id="aba-noise" type="number" step="0.5" value="2.0" />
+          </div>
+          <div>
+            <label for="aba-rel">Min Relative Gain</label>
+            <input id="aba-rel" type="number" step="0.01" value="0.02" />
+          </div>
+        </div>
+        <button class="btn" onclick="runLiveAba()">Run Pure-MoonBit A-B-A Analysis</button>
+      </div>
+      <div class="kpi-grid" id="aba-kpis"></div>
+      <div class="card">
+        <h3>Live A-B-A Distribution SVG</h3>
+        <div class="svg-box" id="aba-live-svg"></div>
+      </div>
+      <div class="card">
+        <h3>Full Statistical Evidence JSON (Median, Consistent MAD, IQR, Mann-Whitney U, Hodges-Lehmann, Bootstrap 95% CI)</h3>
+        <pre id="aba-json"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: WAL CRASH RECOVERY -->
+    <section id="tab-wal" class="tab-panel">
+      <div class="controls">
+        <button class="btn" onclick="runWalRecovery()">Verify &amp; Recover WAL</button>
+        <button class="btn btn-warn" onclick="injectTornTail()">Chaos: Inject Torn Tail (SIGKILL)</button>
+        <button class="btn btn-danger" onclick="tamperLine1()">Chaos: Tamper Entry #1 (Break SHA-256)</button>
+        <button class="btn btn-secondary" onclick="restoreCleanWal()">Reset Clean WAL</button>
+      </div>
+      <div class="card">
+        <h2>SHA-256 Hash-Chained JSONL Write-Ahead Log</h2>
+        <textarea id="wal-editor" rows="12"></textarea>
+      </div>
+      <div class="card">
+        <h3>MoonBit Recovery Engine Output</h3>
+        <pre id="wal-result"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXPERIENCE KB -->
+    <section id="tab-kb" class="tab-panel">
+      <div class="card">
+        <h2>Context-Aware Feature-Weighted Experience Retrieval</h2>
+        <div class="form-row">
+          <div>
+            <label for="kb-domain">Domain</label>
+            <input id="kb-domain" value="sql-engine" />
+          </div>
+          <div>
+            <label for="kb-track">Track (optional)</label>
+            <input id="kb-track" value="caching" />
+          </div>
+          <div>
+            <label for="kb-bn">Bottleneck</label>
+            <input id="kb-bn" value="hash_probe_ms" />
+          </div>
+          <div>
+            <label for="kb-tags">Tags (comma-separated)</label>
+            <input id="kb-tags" value="olap, skew-join, p95" />
+          </div>
+        </div>
+        <button class="btn" onclick="runKbQuery()">Query Knowledge Base</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Top Ranked Matches</h3>
+          <pre id="kb-matches"></pre>
+        </div>
+        <div class="card">
+          <h3>Exported Markdown Playbook</h3>
+          <pre id="kb-markdown"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MCP PLAYGROUND -->
+    <section id="tab-mcp" class="tab-panel">
+      <div class="controls">
+        <button class="btn" onclick="sendMcpPreset('initialize')">1. initialize</button>
+        <button class="btn btn-secondary" onclick="sendMcpPreset('tools_list')">2. tools/list</button>
+        <button class="btn btn-secondary" onclick="sendMcpPreset('analyze')">3. tools/call: analyze_samples</button>
+        <button class="btn btn-secondary" onclick="sendMcpPreset('resources')">4. resources/list</button>
+        <button class="btn btn-warn" onclick="resetMcp()">Reset Server</button>
+      </div>
+      <div class="card">
+        <h2>JSON-RPC 2.0 Request</h2>
+        <textarea id="mcp-req" rows="5">{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"browser-workbench","version":"1.0"}}}</textarea>
+        <div style="margin-top:10px">
+          <button class="btn" onclick="sendMcpCustom()">Send to Pure-MoonBit MCP Server</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>JSON-RPC 2.0 Response</h3>
+        <pre id="mcp-resp"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Built with 100% pure MoonBit 1.0 (<code>HLyyy056/evalloop</code>) — compiled to Native CLI/MCP &amp; Browser JS.</span>
+    <span><a href="https://github.com/HLyyy056/evalloop" target="_blank" rel="noreferrer">github.com/HLyyy056/evalloop</a></span>
+  </footer>
+
+  <script src="./evalloop_web.js"></script>
+  <script>
+    let currentScenario = null;
+    let cleanWalBackup = "";
+
+    document.querySelectorAll("nav.tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function parseNums(str) {
+      return str.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n));
+    }
+
+    function fmtNum(v, d = 2) {
+      return typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "—";
+    }
+
+    function fmtPct(v) {
+      if (typeof v !== "number" || !Number.isFinite(v)) return "—";
+      const pct = v * 100;
+      return (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+    }
+
+    function phaseLabel(phase) {
+      if (typeof phase === "string") return phase;
+      if (Array.isArray(phase)) return phase[0];
+      return "Unknown";
+    }
+
+    function loadScenario(name) {
+      const data = JSON.parse(globalThis.evalloop_run_scenario(name));
+      currentScenario = data;
+      cleanWalBackup = data.wal_jsonl || "";
+      const st = data.status;
+      document.getElementById("scenario-kpis").innerHTML = `
+        <div class="kpi"><div class="lbl">Phase</div><div class="val">${phaseLabel(st.phase)}</div></div>
+        <div class="kpi"><div class="lbl">Baseline Metric</div><div class="val">${fmtNum(st.baseline_metric, 2)}</div></div>
+        <div class="kpi"><div class="lbl">Best Metric</div><div class="val good">${fmtNum(st.best_metric, 2)}</div></div>
+        <div class="kpi"><div class="lbl">Cumulative Gain</div><div class="val good">${fmtPct(st.cumulative_rel_gain)}</div></div>
+        <div class="kpi"><div class="lbl">Promotions / Rejections</div><div class="val">${st.promotions_count} / ${st.rejections_count}</div></div>
+        <div class="kpi"><div class="lbl">WAL Integrity</div><div class="val ${data.diagnostics.wal_integrity_ok ? 'good' : 'bad'}">${data.diagnostics.wal_integrity_ok ? 'SHA-256 OK' : 'BROKEN'}</div></div>
+      `;
+      document.getElementById("scenario-traj-svg").innerHTML = data.trajectory_svg || "";
+      document.getElementById("scenario-tracks-svg").innerHTML = data.tracks_svg || "";
+      document.getElementById("scenario-aba-svg").innerHTML = data.aba_svg || "<p style='color:#94a3b8'>No A-B-A window yet.</p>";
+      document.getElementById("scenario-md").textContent = data.markdown_report || "";
+      document.getElementById("scenario-trials").innerHTML = (st.trials || []).map((t) => `
+        <tr>
+          <td>#${t.seq}</td>
+          <td><code>${t.hypothesis_id}</code></td>
+          <td><code>${t.track}</code></td>
+          <td><span class="badge badge-${t.verdict}">${t.verdict}</span></td>
+          <td>${fmtNum(t.weighted_metric, 3)}</td>
+          <td>${fmtPct(t.rel_gain)}</td>
+          <td>${t.reason}</td>
+        </tr>
+      `).join("");
+      document.getElementById("wal-editor").value = cleanWalBackup;
+      document.getElementById("kb-markdown").textContent = data.kb_markdown || "";
+      if (name === "llm_prompt") {
+        document.getElementById("kb-domain").value = "llm-agent";
+        document.getElementById("kb-track").value = "few_shot";
+        document.getElementById("kb-bn").value = "tool_select_pct";
+        document.getElementById("kb-tags").value = "tool-calling, json-schema";
+      } else {
+        document.getElementById("kb-domain").value = "sql-engine";
+        document.getElementById("kb-track").value = "caching";
+        document.getElementById("kb-bn").value = "hash_probe_ms";
+        document.getElementById("kb-tags").value = "olap, skew-join, p95";
+      }
+      runWalRecovery();
+      runKbQuery();
+    }
+
+    function downloadMarkdown() {
+      if (!currentScenario) return;
+      const blob = new Blob([currentScenario.markdown_report], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (currentScenario.status.session_id || "evalloop") + "-report.md";
+      a.click();
+    }
+
+    function applyAbaPreset(kind) {
+      document.getElementById("aba-dir").value = "LowerIsBetter";
+      if (kind === "win") {
+        document.getElementById("aba-a1").value = "100.2, 100.5, 99.8, 100.1, 99.9, 100.3, 100.0";
+        document.getElementById("aba-b").value  = "90.1, 90.4, 89.7, 90.0, 89.9, 90.2, 90.3";
+        document.getElementById("aba-a2").value = "100.1, 100.4, 99.9, 100.2, 100.0, 100.1, 99.8";
+      } else if (kind === "noise") {
+        document.getElementById("aba-a1").value = "100.0, 91.5, 108.5, 93.0, 107.0, 95.0, 105.0";
+        document.getElementById("aba-b").value  = "96.5, 88.0, 104.5, 90.0, 103.0, 91.5, 101.0";
+        document.getElementById("aba-a2").value = "100.5, 92.0, 109.0, 94.0, 106.5, 95.5, 104.5";
+      } else if (kind === "drift") {
+        document.getElementById("aba-a1").value = "100.0, 100.2, 99.8, 100.1, 99.9, 100.0";
+        document.getElementById("aba-b").value  = "92.0, 92.2, 91.8, 92.1, 91.9, 92.0";
+        document.getElementById("aba-a2").value = "114.2, 114.5, 113.9, 114.1, 114.0, 114.3";
+      } else if (kind === "outlier") {
+        document.getElementById("aba-a1").value = "100.0, 100.3, 99.9, 100.1, 480.0, 99.8, 100.2";
+        document.getElementById("aba-b").value  = "88.0, 88.2, 87.9, 88.1, 88.0, 390.0, 87.8";
+        document.getElementById("aba-a2").value = "100.1, 99.9, 100.2, 100.0, 99.8, 100.3, 100.0";
+      }
+      runLiveAba();
+    }
+
+    function runLiveAba() {
+      const payload = {
+        case_id: "interactive_lab",
+        a1: parseNums(document.getElementById("aba-a1").value),
+        b: parseNums(document.getElementById("aba-b").value),
+        a2: parseNums(document.getElementById("aba-a2").value),
+        direction: document.getElementById("aba-dir").value,
+        max_drift_ratio: Number(document.getElementById("aba-drift").value),
+        noise_multiplier: Number(document.getElementById("aba-noise").value),
+        min_rel_gain: Number(document.getElementById("aba-rel").value),
+      };
+      const out = JSON.parse(globalThis.evalloop_analyze_aba(JSON.stringify(payload)));
+      if (out.error) {
+        document.getElementById("aba-json").textContent = "Error: " + out.error;
+        return;
+      }
+      const r = out.result;
+      const vClass = r.verdict === "Promote" ? "good" : r.verdict === "DriftHalt" ? "purple" : r.verdict === "Regress" ? "bad" : "warn";
+      document.getElementById("aba-kpis").innerHTML = `
+        <div class="kpi"><div class="lbl">Verdict</div><div class="val ${vClass}">${r.verdict}</div></div>
+        <div class="kpi"><div class="lbl">Relative Gain</div><div class="val">${fmtPct(r.rel_gain)}</div></div>
+        <div class="kpi"><div class="lbl">A1-A2 Drift</div><div class="val ${r.drift_exceeded ? 'purple' : ''}">${(r.drift_ratio * 100).toFixed(2)}%</div></div>
+        <div class="kpi"><div class="lbl">Noise Floor (2&times;MAD)</div><div class="val">${fmtNum(r.noise_floor, 3)}</div></div>
+        <div class="kpi"><div class="lbl">Mann-Whitney p</div><div class="val">${r.mann_whitney.p_value.toExponential(2)}</div></div>
+        <div class="kpi"><div class="lbl">95% Bootstrap CI</div><div class="val">[${fmtNum(r.bootstrap_diff.abs_gain.low, 2)}, ${fmtNum(r.bootstrap_diff.abs_gain.high, 2)}]</div></div>
+      `;
+      document.getElementById("aba-live-svg").innerHTML = out.svg;
+      document.getElementById("aba-json").textContent = JSON.stringify(r, null, 2);
+    }
+
+    function runWalRecovery() {
+      if (!currentScenario) return;
+      const cfg = JSON.stringify(currentScenario.config);
+      const wal = document.getElementById("wal-editor").value;
+      const res = JSON.parse(globalThis.evalloop_recover_wal(cfg, wal));
+      document.getElementById("wal-result").textContent = JSON.stringify(res, null, 2);
+    }
+
+    function injectTornTail() {
+      const ta = document.getElementById("wal-editor");
+      ta.value = cleanWalBackup + '{"seq":999,"timestamp_ms":12345,"prev_hash":"torn_mid_write';
+      runWalRecovery();
+    }
+
+    function tamperLine1() {
+      const ta = document.getElementById("wal-editor");
+      ta.value = cleanWalBackup.replace("Optimization", "TAMPERED_TITLE");
+      runWalRecovery();
+    }
+
+    function restoreCleanWal() {
+      document.getElementById("wal-editor").value = cleanWalBackup;
+      runWalRecovery();
+    }
+
+    function runKbQuery() {
+      const q = {
+        domain: document.getElementById("kb-domain").value.trim(),
+        track: document.getElementById("kb-track").value.trim() || undefined,
+        bottleneck: document.getElementById("kb-bn").value.trim() || undefined,
+        tags: document.getElementById("kb-tags").value.split(",").map((s) => s.trim()).filter(Boolean),
+        numeric_profile: {},
+        top_k: 5,
+      };
+      const out = JSON.parse(globalThis.evalloop_query_kb(JSON.stringify(q)));
+      document.getElementById("kb-matches").textContent = JSON.stringify(out, null, 2);
+    }
+
+    function sendMcpPreset(kind) {
+      const reqs = {
+        initialize: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "browser", version: "1.0" } } },
+        tools_list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
+        analyze: {
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: {
+            name: "evalloop_analyze_samples",
+            arguments: {
+              a1: [100.0, 100.2, 99.8, 100.1, 99.9],
+              b: [86.0, 86.2, 85.8, 86.1, 85.9],
+              a2: [100.1, 100.0, 99.9, 100.2, 99.8],
+            },
+          },
+        },
+        resources: { jsonrpc: "2.0", id: 4, method: "resources/list" },
+      };
+      document.getElementById("mcp-req").value = JSON.stringify(reqs[kind]);
+      sendMcpCustom();
+    }
+
+    function sendMcpCustom() {
+      const line = document.getElementById("mcp-req").value.trim();
+      const raw = globalThis.evalloop_mcp_handle(line);
+      try {
+        document.getElementById("mcp-resp").textContent = raw ? JSON.stringify(JSON.parse(raw), null, 2) : "(Notification — no response)";
+      } catch {
+        document.getElementById("mcp-resp").textContent = raw;
+      }
+    }
+
+    function resetMcp() {
+      globalThis.evalloop_mcp_reset();
+      document.getElementById("mcp-resp").textContent = "Server state reset.";
+    }
+
+    // Boot
+    document.getElementById("engine-ver").textContent = "MoonBit 1.0 · v" + globalThis.evalloop_version();
+    loadScenario("sql_planner");
+    runLiveAba();
+    sendMcpPreset("tools_list");
+  </script>
+</body>
+</html>
