@@ -15,7 +15,11 @@ import {
 // Values
 pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
-pub const VERSION : String = "0.4.0"
+pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
+
+pub const VERSION : String = "0.4.1"
+
+pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
 pub fn alpha_for_test(Double, Int32, Int32) -> Double
 
@@ -33,6 +37,8 @@ pub fn classify_mcp_request(String) -> @mcp.McpAccessKind
 
 pub fn compute_json_hash(@json.Json) -> String
 
+pub fn compute_raw_bytes_sha256(Bytes) -> String
+
 pub fn compute_source_fingerprint(String, ArrayView[String]) -> String
 
 pub fn consistent_mad(ArrayView[Double]) -> Double raise @stat.StatError
@@ -49,7 +55,7 @@ pub fn encode_csv(ArrayView[Array[String]]) -> String
 
 pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : @stat.AbaConfig) -> @stat.AbaResult raise @stat.StatError
 
-pub fn evaluate_interleaved_blocks(ArrayView[@stat.InterleavedBlock], direction? : @stat.MetricDirection, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> @stat.InterleavedResult raise @stat.StatError
+pub fn evaluate_interleaved_blocks(ArrayView[@stat.InterleavedBlock], direction? : @stat.MetricDirection, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> @stat.InterleavedResult raise @stat.StatError
 
 pub fn evaluate_multi_case(ArrayView[@stat.CaseMeasurement], config? : @stat.AbaConfig, allow_unverified? : Bool) -> @stat.MultiCaseResult raise @stat.StatError
 
@@ -85,6 +91,8 @@ pub fn ingest_llm_paired_jsonl(String, String, alpha? : Double, min_abs_gain? : 
 
 pub fn iqr(ArrayView[Double]) -> Double raise @stat.StatError
 
+pub fn mann_whitney_min_two_sided_p(Int32, Int32) -> Double
+
 pub fn mann_whitney_u(ArrayView[Double], ArrayView[Double], alternative? : @stat.Alternative, continuity? : Bool) -> @stat.MannWhitneyResult raise @stat.StatError
 
 pub fn mcnemar_exact_p(Int32, Int32) -> Double
@@ -95,6 +103,8 @@ pub fn parse_csv(String) -> Array[Array[String]] raise @ingest.IngestError
 
 pub fn parse_jsonl(String, tolerate_torn_tail? : Bool) -> @ledger.WalParseReport raise @ledger.WalError
 
+pub fn plan_statistical_evaluation(protocol? : String, alpha? : Double, require_significance? : Bool, planned_units? : Int32, min_required_units? : Int32, warmup_runs? : Int32, warmup_drop? : Int32, primary_cases? : Int32) -> @stat.EvaluationPlan raise @stat.StatError
+
 pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32, theme? : String, direction? : @stat.MetricDirection, max_regression_ratio? : Double, samples_a1? : Array[Double], samples_b? : Array[Double], samples_a2? : Array[Double], show_title? : Bool) -> String
 
 pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch], theme? : String) -> String
@@ -103,13 +113,15 @@ pub fn render_markdown_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.
 
 pub fn render_tracks_svg(Array[@gate.TrackStatus], width? : Int32, theme? : String) -> String
 
-pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32, theme? : String) -> String
+pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32, theme? : String, show_title? : Bool) -> String
 
 pub fn replay_entries(ArrayView[@ledger.LedgerEntry]) -> @ledger.ReplaySummary
 
 pub fn summarize(ArrayView[Double]) -> @stat.SampleSummary raise @stat.StatError
 
 pub fn verify_integrity(ArrayView[@ledger.LedgerEntry]) -> Bool
+
+pub fn wilcoxon_min_two_sided_p(Int32) -> Double
 
 pub fn wilcoxon_signed_rank(ArrayView[Double]) -> (Double, Double, Double) raise @stat.StatError
 
@@ -159,6 +171,8 @@ pub using @engine {type EngineStatus}
 pub using @mcp {type EvalLoopMcpServer}
 
 pub using @engine {type EvaluationDecision}
+
+pub using @stat {type EvaluationPlan}
 
 pub using @engine {type ExperimentConfig}
 
@@ -235,6 +249,8 @@ pub using @stat {type SampleSummary}
 pub using @kb {type ScoredKbMatch}
 
 pub using @engine {type SessionDiagnostics}
+
+pub using @engine {type SessionEvalPlan}
 
 pub using @stat {type StatError}
 

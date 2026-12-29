@@ -1,4 +1,4 @@
-# EvalLoop v0.4.0 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
+# EvalLoop v0.4.1 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
 
 > **在线零后端交互工作台**：[https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)（含[真实 CPU CSV 解析器实测回放剧场](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)）  
 > **1,000 场量化收益报告**：[benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)  
@@ -10,7 +10,7 @@
 
 ## 1. 一句话定位
 
-**EvalLoop** 是一个 **100% 纯 MoonBit 1.0、零外部运行时依赖、完全领域无关** 的 AI Agent 科学实验闭环引擎。无论 AI Agent 正在优化 **SQL 查询计划、微服务吞吐、CLI/编译器算法、大模型 Prompt/Agent 逐题通过率，还是异构 GPU/NPU 多 Shape 算子**，EvalLoop 都为其提供同一套经 Python SciPy 验证的抗噪声统计裁决、强类型假设门禁、统一三层权威决策（`final_decision`）、双进程活租约与原子任务预留保护的崩溃恢复账本、带三态正确性校验与 CAS 结算的命令行交错压测器（`exec-aba`）与 **17 工具标准 MCP Server**（含无 WAL 改写续租工具 `evalloop_heartbeat`）。
+**EvalLoop** 是一个 **100% 纯 MoonBit 1.0、零外部运行时依赖、完全领域无关** 的 AI Agent 科学实验闭环引擎。无论 AI Agent 正在优化 **SQL 查询计划、微服务吞吐、CLI/编译器算法、大模型 Prompt/Agent 逐题通过率，还是异构 GPU/NPU 多 Shape 算子**，EvalLoop 都为其提供同一套经 Python SciPy 验证的抗噪声统计裁决、强类型假设门禁、统一三层权威决策（`final_decision`）、双进程活租约与原子任务预留保护的崩溃恢复账本、带原始字节 SHA-256 三态正确性校验与 CAS 结算的命令行交错压测器（`exec-aba`）、实验前样本量规划器（`evalloop plan`）与 **18 工具标准 MCP Server**（含 `evalloop_plan_evaluation` 与无 WAL 改写续租工具 `evalloop_heartbeat`）。
 
 ---
 
@@ -18,7 +18,7 @@
 
 直接调用编译后的 Native `evalloop` 二进制实跑 **1,000 场会话**（Regime 2 中 A-B-A 与 ABBA 使用完全同一条 AR(1)+漂移噪声序列；Regime 5 同步公开轮次减少与总采样执行次数，详见 [benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)）：
 
-| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.4.0** |
+| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.4.1** |
 |---|---|---:|---:|---:|
 | **纯噪声零收益（8 轮）** | 会话假阳性率 FPR (↓) | 89.5% | 91.0% | **0.5%**（1/200） |
 | **热漂移 + AR(1)（同一序列）** | 漂移假阳性率 FPR (↓) | 99.5% | 98.5% | **0.0%**（A-B-A 与 ABBA 本次 200 场均未观察到误晋升） |
@@ -30,7 +30,7 @@
 **真实纯 MoonBit 热点优化实证**（`bash benchmarks/real_case_study/run_case_study.sh`，240,000 行 CSV 解析器；亦可在[在线工作台第 5 剧场](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)实时重算回放）：
 - Round 1 `broken_fast`（105.44 → 62.25 ms，退出码 0 但结果错误）→ `--check-stdout-match` 抓获 SHA-256 不一致 → `AccuracyFailed / Revert`；
 - Round 2 `noisy_noop`（105.70 → 102.86 ms，+2.51% < 3%）→ `NoGain / Revert` + `TrackLocked`；
-- Round 3 `optimized`（本轮实测中位 107.13 → 14.08 ms，**+86.86%**，按初始基线 103.69 ms 链式归一化最佳 **13.62 ms**，`p = 0.0020`，stdout SHA-256 完全一致，抗 Block `#7 234.4ms` OS 毛刺）→ 原生 `AbbaEvalCompleted` 入账 `Promote` → `GoalReached`。
+- Round 3 `optimized`（本轮实测中位 107.13 → 14.08 ms，**+86.86%**，按初始基线 103.69 ms 链式归一化最佳 **13.62 ms**，`p = 0.0020`，stdout SHA-256 完全一致，抗 Block `#7 234.4ms` 基准异常值）→ 原生 `AbbaEvalCompleted` 入账 `Promote` → `GoalReached`。
 
 ---
 
@@ -47,9 +47,10 @@
 | **跨轮环境漂移链式归一化 (P0-3)** | 累乘局部相对收益 `compounded_gain_factor`，记录 `last_env_shift_ratio`，确保合法晋升后有效 `best_metric` 严格单调变优 | QuickCheck 随机 `[0.7x, 1.8x]` 环境整体偏移属性测试 |
 | **统一三层裁决 (`EvaluationDecision`)** | 对外统一返回 `statistical_verdict`、`contract_outcome`（`Satisfied / Falsified / NotApplicable`）与唯一权威 `final_decision`（`Promote / PendingConfirmation / Revert / RetryFix / DriftHalt`） | 单元测试 + MCP/CLI 证伪反例 E2E（承诺 5% 实测 3.4% → `Promote / Falsified / Revert`） |
 | **原子任务预留、活租约续租 & 强制 `job_id`** | `.evalloop.lease.json`（含执行器 `runner_owner` 互斥锁）保护在途 `Evaluating` 任务，新接入 MCP/recover 只读观察绝不误杀；`evalloop heartbeat` / `evalloop_heartbeat`（第 17 工具）无 WAL 改写续租且 `ping` 零落盘；`exec-aba --run-dir` 先原子预留并按 `(job_id, hypothesis_id, attempt)` CAS 结算防双跑与跨候选误晋升；结算与 `record_eval_failure` 强制绑定非空 `job_id`，`AwaitingConfirmation` 禁止匿名回传且 `completed_job_ids` 防重放 | 双 MCP 并发、跨候选重叠 CAS、同 `job_id` 并发双跑（0 执行）、匿名确认/缺失 `job_id` 失败回调拒收及短租约保活全套 E2E |
-| **原生 ABBA 入账 & 三态正确性 (P0-3)** | `ExperimentEngine::evaluate_abba`（强制单 Primary 防绕过护栏）与 `AbbaEvalCompleted` 直接入账；`AccuracyStatus = Passed / Failed / Unverified`，`exec-aba` 支持 `--check-stdout-match` 与 `--verify-cmd` | `exec-aba` E2E + 多用例 ABBA 拦截单测 + 240k 行纯 MoonBit CSV 热点真实案例实跑 |
-| **配对二元完整度 & ID 唯一性 (P0-4)** | 拒绝重复题目 ID 与混合无 ID 行；`coverage = matched / union < min_coverage (1.0)` 返回 `IncompleteDataset` 禁止误晋升 | 100 题缺 90 题反例单测 + CLI/MCP E2E |
-| **测试与 QuickCheck 精确口径** | 3 后端（`wasm-gc` / `js` / `native`）各 **78 项测试**，其中含 **17 项 QuickCheck 属性（每后端 1,340 组随机生成用例）** + Python SciPy 精确对拍 | CI 全量自动化门禁 |
+| **原生 ABBA 入账、原始字节 stdout 与三态正确性统一** | `ExperimentEngine::evaluate_abba`（强制单 Primary 防绕过护栏、与 MCP 统一默认 `accuracy_status=Unverified`、同步执行 `min_abs_gain`）与 `AbbaEvalCompleted` 直接入账；`exec-aba --check-stdout-match` 默认对原始 `stdout` 字节流做 SHA-256（捕获前导空格、TSV 末尾 Tab、CRLF/LF 与二进制差异，可选 `--stdout-ignore-whitespace`） | `exec-aba` 原始字节 E2E + 库/MCP 一致性单测 + 240k 行纯 MoonBit CSV 热点真实案例实跑 |
+| **实验前样本量与显著性可达规划 (`evalloop plan`)** | 与实测引擎共享精确与渐近检验分支（ABBA Wilcoxon：`n <= 18` 精确 `2 / 2^n`、`n > 18` 连续性校正正态渐近；A-B-A Mann-Whitney：`2*k^2 <= 400` 精确 `2 / C(3k, k)`、其上连续性校正正态渐近，多主用例同步乘以 Holm-Bonferroni 因子 `m`），对照当前轮次 `next_eval_alpha`、冻结 `warmup_drop` 与 `min_samples_per_window` 判定必要下界，分开给出数学最小可达值与完全平衡建议值及预计命令执行次数；暴露 CLI `evalloop plan` 与第 18 工具 `evalloop_plan_evaluation` | 单元测试 + 多主用例 Holm、冻结配置对齐、精确/渐近分界与 MCP/CLI E2E |
+| **配对二元完整度 & ID 唯一性 (P0-4)** | 拒绝重复题目 ID 与混合无 ID 行；`coverage = matched / union < min_coverage (1.0)` 返回 `IncompleteDataset` 禁止误晋升；置信区间标签随 `α` 与 Alpha-Spending 动态显示真实置信水平（如 `98.85%` / `99%`） | 100 题缺 90 题反例单测 + 动态 CI 渲染验证 |
+| **测试与 QuickCheck 精确口径** | 3 后端（`wasm-gc` / `js` / `native`）各 **84 项测试**，其中含 **20 项 QuickCheck 属性（每后端 1,640 组随机生成用例，含 ABBA 阈值单调性与小样本含并列值精确置换下界属性）** + Python SciPy 精确对拍（含 `PermutationMethod(inf)`）+ CI 全 5 剧场与四端版本一致性门禁 | CI 全量自动化门禁 |
 
 ---
 

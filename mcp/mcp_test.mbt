@@ -327,13 +327,14 @@ test "MCP v0.3.0 exposes 15 tools, paired binary, interleaved ABBA, and R/W requ
 }
 
 ///|
-test "MCP v0.4.0 exposes 17 tools, unified three-layer falsification, native evaluate_abba, LeaseRenew heartbeat, and P0-4 coverage gate" {
+test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native evaluate_abba, plan_evaluation, LeaseRenew heartbeat, and P0-4 coverage gate" {
   let srv = @mcp.EvalLoopMcpServer::new()
   let list_raw = srv
     .handle_line("{\"jsonrpc\":\"2.0\",\"id\":300,\"method\":\"tools/list\"}")
     .unwrap()
   assert_true(list_raw.contains("evalloop_evaluate_abba"))
   assert_true(list_raw.contains("evalloop_heartbeat"))
+  assert_true(list_raw.contains("evalloop_plan_evaluation"))
   let parsed_list = @json.parse(list_raw)
   guard parsed_list
     is Json::Object(
@@ -341,7 +342,13 @@ test "MCP v0.4.0 exposes 17 tools, unified three-layer falsification, native eva
     ) else {
     fail("expected tools/list array")
   }
-  inspect(tools.length(), content="17")
+  inspect(tools.length(), content="18")
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_plan_evaluation\",\"arguments\":{}}}",
+    ),
+    content="SessionRead",
+  )
   debug_inspect(
     @mcp.classify_mcp_request(
       "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_evaluate_abba\",\"arguments\":{}}}",
@@ -648,4 +655,25 @@ test "MCP v0.4.0 exposes 17 tools, unified three-layer falsification, native eva
     )
     .unwrap()
   assert_true(fail_ok.contains("\"isError\":false"))
+  // P1-2: evalloop_plan_evaluation reports exact Wilcoxon reachability & recommended blocks
+  // Active session (alpha=0.05): 4 ABBA blocks -> p_min=0.125 >= 0.05 -> unreachable!
+  let plan_resp = srv
+    .handle_line(
+      "{\"jsonrpc\":\"2.0\",\"id\":314,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_plan_evaluation\",\"arguments\":{\"protocol\":\"abba\",\"planned_units\":4,\"accuracy_configured\":true}}}",
+    )
+    .unwrap()
+  assert_true(plan_resp.contains("\"isError\":false"))
+  assert_true(plan_resp.contains("\"min_possible_p\":0.125"))
+  assert_true(plan_resp.contains("\"significance_reachable\":false"))
+  // Standalone server at strict alpha=0.007392: 6 ABBA blocks -> p_min=0.03125 -> recommends 10 blocks!
+  let standalone = @mcp.EvalLoopMcpServer::new()
+  let plan_strict = standalone
+    .handle_line(
+      "{\"jsonrpc\":\"2.0\",\"id\":315,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_plan_evaluation\",\"arguments\":{\"protocol\":\"abba\",\"planned_units\":6,\"alpha\":0.007392,\"warmup_runs\":1}}}",
+    )
+    .unwrap()
+  assert_true(plan_strict.contains("\"isError\":false"))
+  assert_true(plan_strict.contains("\"min_possible_p\":0.03125"))
+  assert_true(plan_strict.contains("\"significance_reachable\":false"))
+  assert_true(plan_strict.contains("\"recommended_units\":10"))
 }

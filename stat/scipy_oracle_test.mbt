@@ -216,6 +216,14 @@ test "scipy oracle: heavy_tails_outliers" {
       absolute_tolerance=1.0e-12,
     ),
   )
+  guard mw_two.exact_p_value is Some(ex_p) else { fail("expected exact p") }
+  assert_true(
+    ex_p.is_close(
+      0.0009959081166511508,
+      relative_tolerance=1.0e-11,
+      absolute_tolerance=1.0e-12,
+    ),
+  )
 }
 
 ///|
@@ -301,6 +309,14 @@ test "scipy oracle: tied_discrete_scores" {
   assert_true(
     mw_nc.p_value.is_close(
       0.18003267714760818,
+      relative_tolerance=1.0e-11,
+      absolute_tolerance=1.0e-12,
+    ),
+  )
+  guard mw_two.exact_p_value is Some(ex_p) else { fail("expected exact p") }
+  assert_true(
+    ex_p.is_close(
+      0.21243201243201243,
       relative_tolerance=1.0e-11,
       absolute_tolerance=1.0e-12,
     ),

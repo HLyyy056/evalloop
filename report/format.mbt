@@ -39,6 +39,22 @@ pub fn fmt_signed_pct(ratio : Double) -> String {
 }
 
 ///|
+/// Format a nominal confidence level (e.g. `0.95` -> `"95%"`, `0.99` -> `"99%"`,
+/// `0.98845` -> `"98.85%"`) without hardcoding `"95%"` under alpha-spending.
+pub fn fmt_confidence_pct(confidence : Double) -> String {
+  if !confidence.is_finite() {
+    return "95%"
+  }
+  let pct = confidence * 100.0
+  let nearest_int = @math.round(pct)
+  if (pct - nearest_int).abs() < 0.005 {
+    "\{nearest_int.to_int64()}%"
+  } else {
+    "\{fmt_fixed(pct, 2)}%"
+  }
+}
+
+///|
 /// Escape text for safe embedding inside SVG/HTML text nodes and attributes.
 pub fn escape_xml(raw : String) -> String {
   @html.encode(raw)

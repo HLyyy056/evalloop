@@ -31,8 +31,38 @@ pub(all) struct InterleavedResult {
 }
 
 ///|
+/// Maximum non-zero, untied paired block count using exact dynamic programming
+/// in `wilcoxon_signed_rank` (above this threshold, continuity-corrected
+/// asymptotic normal approximation is used). Shared with the sample-size
+/// planner so reachability predictions match actual test dispatch exactly.
+pub const WILCOXON_EXACT_MAX_N : Int32 = 18
+
+///|
+/// Continuity-corrected two-sided asymptotic Wilcoxon signed-rank p-value.
+fn wilcoxon_asymptotic_two_sided(
+  n : Int32,
+  w_pos : Double,
+  tie_term : Double,
+) -> Double {
+  let nd = n.to_double()
+  let mu = nd * (nd + 1.0) / 4.0
+  let var_w = nd * (nd + 1.0) * (2.0 * nd + 1.0) / 24.0 - tie_term / 48.0
+  if var_w <= 0.0 {
+    1.0
+  } else {
+    let z = ((w_pos - mu).abs() - 0.5) / var_w.sqrt()
+    let raw_p = 2.0 * normal_sf(if z < 0.0 { 0.0 } else { z })
+    if raw_p > 1.0 {
+      1.0
+    } else {
+      raw_p
+    }
+  }
+}
+
+///|
 /// Exact two-sided Wilcoxon signed-rank p-value when there are no ties and
-/// `n <= 18` via dynamic programming over signed rank sums.
+/// `n <= WILCOXON_EXACT_MAX_N` via dynamic programming over signed rank sums.
 fn wilcoxon_exact_two_sided(n : Int32, w_min : Int32) -> Double {
   let max_sum = n * (n + 1) / 2
   if w_min < 0 {
@@ -64,8 +94,48 @@ fn wilcoxon_exact_two_sided(n : Int32, w_min : Int32) -> Double {
 }
 
 ///|
+/// Exact two-sided permutation p-value for Wilcoxon Signed-Rank with arbitrary
+/// ties when `n <= WILCOXON_EXACT_MAX_N` (`n <= 18`).
+/// Uses exact doubled mid-ranks (`2 * avg_rank = i + 1 + j`, sum <= 342) and
+/// matches `scipy.stats.wilcoxon(..., method=PermutationMethod(n_resamples=inf))`.
+fn wilcoxon_exact_permutation_two_sided(
+  doubled_ranks : Array[Int32],
+  obs_min_doubled : Int32,
+) -> Double {
+  let n = doubled_ranks.length()
+  if n <= 0 || obs_min_doubled < 0 {
+    return 1.0
+  }
+  let dp : Array[Double] = Array::make(obs_min_doubled + 1, 0.0)
+  dp[0] = 1.0
+  for dr in doubled_ranks {
+    let mut s = obs_min_doubled
+    while s >= dr {
+      dp[s] += dp[s - dr]
+      s -= 1
+    }
+  }
+  let mut fav = 0.0
+  for s in 0..<=obs_min_doubled {
+    fav += dp[s]
+  }
+  let total = @math.pow(2.0, n.to_double())
+  let p = 2.0 * fav / total
+  if p > 1.0 {
+    1.0
+  } else if p < 0.0 {
+    0.0
+  } else {
+    p
+  }
+}
+
+///|
 /// Compute two-sided Wilcoxon Signed-Rank test on paired differences `gains`.
 /// Drops exact-zero differences per standard Pratt/Wilcoxon convention.
+/// Uses exact DP (including exact sign-flip permutation DP under ties) for
+/// `n <= WILCOXON_EXACT_MAX_N`, and continuity-corrected normal approximation
+/// above that threshold.
 pub fn wilcoxon_signed_rank(
   gains : ArrayView[Double],
 ) -> (Double, Double, Double) raise StatError {
@@ -86,6 +156,14 @@ pub fn wilcoxon_signed_rank(
     return (0.0, 0.0, 1.0)
   }
   non_zero.sort_by((a, b) => a.0.compare(b.0))
+  let collect_exact = n <= WILCOXON_EXACT_MAX_N
+  let doubled_ranks : Array[Int32] = if collect_exact {
+    Array(capacity=n)
+  } else {
+    []
+  }
+  let mut obs_dr_pos = 0
+  let mut obs_dr_neg = 0
   let mut w_pos = 0.0
   let mut w_neg = 0.0
   let mut tie_term = 0.0
@@ -102,34 +180,40 @@ pub fn wilcoxon_signed_rank(
       let t = cnt.to_double()
       tie_term += t * t * t - t
     }
-    let avg_rank = (i + 1 + j).to_double() / 2.0
+    let dr = i + 1 + j
+    let avg_rank = dr.to_double() / 2.0
     for k in i..<j {
+      if collect_exact {
+        doubled_ranks.push(dr)
+      }
       if non_zero[k].1 > 0.0 {
         w_pos += avg_rank
+        if collect_exact {
+          obs_dr_pos += dr
+        }
       } else {
         w_neg += avg_rank
+        if collect_exact {
+          obs_dr_neg += dr
+        }
       }
     }
     i = j
   }
   let w_min = Double::min(w_pos, w_neg)
-  let p = if !has_ties && n <= 18 {
-    wilcoxon_exact_two_sided(n, @math.round(w_min).to_int())
-  } else {
-    let nd = n.to_double()
-    let mu = nd * (nd + 1.0) / 4.0
-    let var_w = nd * (nd + 1.0) * (2.0 * nd + 1.0) / 24.0 - tie_term / 48.0
-    if var_w <= 0.0 {
-      1.0
+  let p = if collect_exact {
+    if !has_ties {
+      wilcoxon_exact_two_sided(n, @math.round(w_min).to_int())
     } else {
-      let z = ((w_pos - mu).abs() - 0.5) / var_w.sqrt()
-      let raw_p = 2.0 * normal_sf(if z < 0.0 { 0.0 } else { z })
-      if raw_p > 1.0 {
-        1.0
+      let obs_min_dr = if obs_dr_pos <= obs_dr_neg {
+        obs_dr_pos
       } else {
-        raw_p
+        obs_dr_neg
       }
+      wilcoxon_exact_permutation_two_sided(doubled_ranks, obs_min_dr)
     }
+  } else {
+    wilcoxon_asymptotic_two_sided(n, w_pos, tie_term)
   }
   (w_pos, w_neg, p)
 }
@@ -141,6 +225,7 @@ pub fn wilcoxon_signed_rank(
 pub fn evaluate_interleaved_blocks(
   blocks : ArrayView[InterleavedBlock],
   direction~ : MetricDirection = LowerIsBetter,
+  min_abs_gain~ : Double = 0.0,
   min_rel_gain~ : Double = 0.01,
   max_regression_ratio~ : Double = 0.02,
   alpha~ : Double = 0.05,
@@ -150,6 +235,16 @@ pub fn evaluate_interleaved_blocks(
 ) -> InterleavedResult raise StatError {
   if blocks.is_empty() {
     raise StatError::EmptySamples
+  }
+  if !min_abs_gain.is_finite() ||
+    min_abs_gain < 0.0 ||
+    !min_rel_gain.is_finite() ||
+    min_rel_gain < 0.0 ||
+    !max_regression_ratio.is_finite() ||
+    max_regression_ratio < 0.0 {
+    raise StatError::InvalidParameter(
+      "interleaved thresholds (min_abs_gain, min_rel_gain, max_regression_ratio) must be finite and non-negative",
+    )
   }
   let base_vals : Array[Double] = Array(capacity=blocks.length())
   let cand_vals : Array[Double] = Array(capacity=blocks.length())
@@ -186,6 +281,8 @@ pub fn evaluate_interleaved_blocks(
   let candidate_median = median(cand_vals)
   let median_gain = median(gains)
   let rel_gain = median_gain / Double::max(baseline_median.abs(), 1.0e-12)
+  let rel_threshold = baseline_median.abs() * min_rel_gain
+  let effective_threshold = Double::max(min_abs_gain, rel_threshold)
   let order_bias_abs = if !ab_gains.is_empty() && !ba_gains.is_empty() {
     (median(ab_gains) - median(ba_gains)).abs()
   } else {
@@ -198,8 +295,12 @@ pub fn evaluate_interleaved_blocks(
     confidence=1.0 - alpha,
     seed~,
   )
+  // Independent order-bias floor (strictly decoupled from min_abs_gain and
+  // min_rel_gain so raising business gain requirements can NEVER turn a
+  // rejected/order-biased candidate into Promote!).
+  let order_bias_floor = Double::max(baseline_median.abs() * 0.01, 1.0e-9)
   let significant_order_bias = order_bias_abs > median_gain.abs() * 0.5 &&
-    order_bias_abs > baseline_median.abs() * min_rel_gain
+    order_bias_abs > order_bias_floor
   let (verdict, reason) : (AbaVerdict, String) = if blocks.length() < min_blocks {
     (
       AbaVerdict::InsufficientEvidence,
@@ -220,17 +321,17 @@ pub fn evaluate_interleaved_blocks(
   } else if significant_order_bias {
     (
       AbaVerdict::NoGain,
-      "significant AB/BA execution-order bias detected (order_bias_abs=\{fmt_fixed(order_bias_abs, 3)} exceeds 50% of |median_gain|=\{fmt_fixed(median_gain.abs(), 3)} and threshold \{fmt_fixed(baseline_median.abs() * min_rel_gain, 3)}); auto-promotion blocked",
+      "significant AB/BA execution-order bias detected (order_bias_abs=\{fmt_fixed(order_bias_abs, 3)} exceeds 50% of |median_gain|=\{fmt_fixed(median_gain.abs(), 3)} and order_bias_floor=\{fmt_fixed(order_bias_floor, 3)}); auto-promotion blocked",
     )
-  } else if rel_gain > min_rel_gain && p_val < alpha && boot.low > 0.0 {
+  } else if median_gain > effective_threshold && p_val < alpha && boot.low > 0.0 {
     (
       AbaVerdict::Promote,
-      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) significant (Wilcoxon p=\{fmt_fixed(p_val, 4)} < alpha=\{fmt_fixed(alpha, 4)}, Boot CI [\{fmt_fixed(boot.low, 3)}, \{fmt_fixed(boot.high, 3)}])",
+      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) cleared threshold \{fmt_fixed(effective_threshold, 3)} and significance (Wilcoxon p=\{fmt_fixed(p_val, 4)} < alpha=\{fmt_fixed(alpha, 4)}, Boot CI [\{fmt_fixed(boot.low, 3)}, \{fmt_fixed(boot.high, 3)}])",
     )
   } else {
     (
       AbaVerdict::NoGain,
-      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) did not pass threshold/significance (Wilcoxon p=\{fmt_fixed(p_val, 4)} vs alpha=\{fmt_fixed(alpha, 4)}, Boot CI_low=\{fmt_fixed(boot.low, 3)})",
+      "interleaved \{blocks.length()}-block median gain \{fmt_fixed(median_gain, 3)} (\{fmt_pct(rel_gain)}) did not pass threshold \{fmt_fixed(effective_threshold, 3)} or significance (Wilcoxon p=\{fmt_fixed(p_val, 4)} vs alpha=\{fmt_fixed(alpha, 4)}, Boot CI_low=\{fmt_fixed(boot.low, 3)})",
     )
   }
   {

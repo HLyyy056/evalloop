@@ -56,7 +56,7 @@ fn schema_object(
 }
 
 ///|
-/// Return the static MCP `tools/list` catalog exposed by EvalLoop (17 tools)
+/// Return the static MCP `tools/list` catalog exposed by EvalLoop (18 tools)
 /// with structured nested JSON Schema definitions for strict client validation.
 pub fn mcp_tools_catalog() -> Json {
   let num_arr = (desc : String) => {
@@ -258,6 +258,9 @@ pub fn mcp_tools_catalog() -> Json {
         "direction": schema_enum(
           ["LowerIsBetter", "HigherIsBetter"],
           "Optional optimization direction (default LowerIsBetter).",
+        ),
+        "min_abs_gain": schema_prop(
+          "number", "Minimum absolute median improvement (default 0.0).",
         ),
         "min_rel_gain": schema_prop(
           "number", "Minimum relative median gain (default 0.01).",
@@ -573,6 +576,44 @@ pub fn mcp_tools_catalog() -> Json {
       "evalloop_get_status",
       "Return the active session's EngineStatus (including alpha-spending and env-shift metrics), forensic diagnostics, and WAL hash integrity.",
       { "session_id": schema_prop("string", "Optional session_id.") },
+      [],
+    ),
+    tool_descriptor(
+      "evalloop_plan_evaluation",
+      "Pre-execution sample-size and statistical feasibility planner. Mirrors the live engine's exact vs. asymptotic test dispatch (Wilcoxon exact 2/2^n for n<=18, continuity-corrected normal for n>18; Mann-Whitney exact 2/C(3k,k) for 2*k^2<=400, continuity-corrected normal above) plus Holm-Bonferroni scaling across Primary cases against the active session's next alpha-spending threshold (or standalone alpha), enforces frozen min_samples_per_window & warmup_drop, verifies lifecycle phase and accuracy readiness, and separates exact minimum reachable units from balanced recommendations before spending compute.",
+      {
+        "session_id": schema_prop(
+          "string", "Optional session_id (if omitted with an active session, uses active session; if no session exists, computes standalone plan).",
+        ),
+        "protocol": schema_enum(
+          ["abba", "aba"],
+          "Evaluation protocol: 'abba' (default) or 'aba'.",
+        ),
+        "planned_units": schema_prop(
+          "integer", "Planned ABBA block count or A-B-A samples per window (default 6).",
+        ),
+        "min_required_units": schema_prop(
+          "integer", "Minimum required blocks (ABBA default 4) or samples/window (ABA default 3).",
+        ),
+        "warmup_runs": schema_prop(
+          "integer", "Unrecorded warmup iterations per side (default 1).",
+        ),
+        "warmup_drop": schema_prop(
+          "integer", "Standalone post-capture leading samples dropped per window for 'aba' (ignored when active session supplies frozen aba.warmup_drop).",
+        ),
+        "primary_cases": schema_prop(
+          "integer", "Standalone Primary case count for Holm-Bonferroni adjustment on 'aba' (ignored when active session supplies frozen cases).",
+        ),
+        "alpha": schema_prop(
+          "number", "Standalone significance threshold (ignored when active session supplies alpha-spending).",
+        ),
+        "require_significance": schema_prop(
+          "boolean", "Standalone strict significance flag (default true).",
+        ),
+        "accuracy_configured": schema_prop(
+          "boolean", "Whether stdout/verify-cmd correctness checking is configured (default false).",
+        ),
+      },
       [],
     ),
     tool_descriptor(

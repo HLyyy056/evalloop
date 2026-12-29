@@ -517,9 +517,87 @@
     .chart-hd > div { min-width: 0; }
     .chart-title { font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chart-delta { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--text-2); margin-top: 2px; }
-    .svg-box { width: 100%; overflow: hidden; border-radius: 8px; margin-top: auto; }
+    .svg-box { width: 100%; overflow: hidden; border-radius: 8px; margin-top: auto; position: relative; cursor: zoom-in; }
     .svg-box svg { display: block; width: 100%; height: auto; }
-    .svg-contained { max-width: 680px; margin: 0 auto; }
+    .svg-contained { max-width: 640px; margin: 0 auto; }
+    .zoom-hint {
+      display: none;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chart-hd-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    details.evidence-fold {
+      margin-top: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
+    }
+    details.evidence-fold summary {
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      list-style: none;
+    }
+    details.evidence-fold summary::-webkit-details-marker { display: none; }
+    details.evidence-fold summary::before { content: "▸ "; color: var(--muted); }
+    details.evidence-fold[open] summary::before { content: "▾ "; }
+    details.evidence-fold .verdict-desc { padding: 0 10px 9px; font-size: 12.5px; }
+
+    /* Chart Zoom Lightbox (crisp full-size SVG inspection on mobile & desktop) */
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(9, 12, 18, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox-backdrop.open { display: flex; }
+    .lightbox-dialog {
+      width: min(960px, 100%);
+      max-height: 92vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .lightbox-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .lightbox-body {
+      padding: 14px;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg);
+    }
+    .lightbox-body svg { display: block; width: 100%; min-width: 640px; height: auto; }
 
     .abba-legend {
       display: flex;
@@ -777,6 +855,18 @@
       .responsive-cards td::before { content: attr(data-label); font-size: 11px; font-weight: 600; color: var(--muted); text-align: left; flex-shrink: 0; }
       .responsive-cards td.card-wide { flex-direction: column; align-items: flex-start; text-align: left; }
     }
+    @media (max-width: 768px) {
+      .zoom-hint { display: inline-flex; }
+    }
+    @media (max-width: 640px) {
+      .verdict-card { padding: 11px 13px; gap: 6px; }
+      .verdict-title { font-size: 15px; line-height: 1.28; }
+      .verdict-desc { font-size: 12.5px; line-height: 1.45; }
+      .metrics-strip { gap: 8px 10px; padding-top: 7px; }
+      .metric-val { font-size: 16px; }
+      .metric-sub { font-size: 10.5px; }
+      .svg-box .abba-order-lbl { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -793,7 +883,7 @@
           <circle cx="10.5" cy="18.5" r="2.0" fill="#FB7185"/>
         </svg>
         <span class="sb-name">EvalLoop</span>
-        <span class="sb-ver" id="brandVer">v0.4.0</span>
+        <span class="sb-ver" id="brandVer">v0.4.1</span>
       </div>
 
       <!-- Primary Workspace Navigation (4 Crisp Items) -->
@@ -1031,7 +1121,7 @@
                 <div><button class="btn btn-primary" id="btnRunBinary" data-i18n="btn_run_bin">计算</button></div>
               </div>
               <div class="surface-card" style="display:flex;flex-direction:column;gap:10px">
-                <div class="surface-hd" style="margin-bottom:0"><h2 class="surface-title" data-i18n="bin_out">裁决与 95% CI</h2></div>
+                <div class="surface-hd" style="margin-bottom:0"><h2 class="surface-title" data-i18n="bin_out">裁决与置信区间</h2></div>
                 <div id="binResultBox"></div>
                 <details class="raw-fold">
                   <summary data-i18n="lbl_raw_json">原始 JSON</summary>
@@ -1144,7 +1234,7 @@
                     <th data-i18n="mc_c2">指标</th>
                     <th data-i18n="mc_c3">均值贪心</th>
                     <th data-i18n="mc_c4">简单中位数</th>
-                    <th>EvalLoop v0.4.0</th>
+                    <th>EvalLoop v0.4.1</th>
                   </tr>
                 </thead>
                 <tbody id="mcTableBody"></tbody>
@@ -1197,6 +1287,10 @@
               </div>
               <pre class="code-snippet" id="qsCliCode">moon install HLyyy056/evalloop/cmd/evalloop
 
+# Pre-check sample size &amp; alpha reachability
+evalloop plan --protocol abba --blocks 8 --alpha 0.05
+
+# Run live ABBA benchmark + raw-byte stdout SHA-256 check
 evalloop exec-aba \
   --cmd-a "./old_version" \
   --cmd-b "./new_version" \
@@ -1211,7 +1305,7 @@ evalloop exec-aba \
               <div class="surface-hd" style="margin-bottom:0">
                 <div>
                   <h2 class="surface-title" data-i18n="qs2_t">Claude Code / Cursor MCP 配置</h2>
-                  <div class="surface-sub" data-i18n="qs2_w">提供 17 个实验治理工具，支持跨进程文件锁、任务活租约与 WAL 恢复</div>
+                  <div class="surface-sub" data-i18n="qs2_w">提供 18 个实验治理工具，支持样本量规划、跨进程文件锁、任务活租约与 WAL 恢复</div>
                 </div>
                 <button class="btn btn-sm" data-copy-target="mcpConfigPre" data-i18n="btn_copy">复制</button>
               </div>
@@ -1241,14 +1335,15 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
           <div id="setup-mode-console" style="display:none">
             <div class="surface-card" style="display:flex;flex-direction:column;gap:12px">
               <div class="surface-hd" style="margin-bottom:0">
-                <h2 class="surface-title" data-i18n="mcp_dbg_hdr">17 工具 JSON-RPC 2.0 控制台</h2>
-                <span class="pill pill-brand">17 tools</span>
+                <h2 class="surface-title" data-i18n="mcp_dbg_hdr">18 工具 JSON-RPC 2.0 控制台</h2>
+                <span class="pill pill-brand">18 tools</span>
               </div>
               <div class="two-col" style="gap:12px">
                 <div style="display:flex;flex-direction:column;gap:8px">
                   <div style="display:flex;flex-wrap:wrap;gap:5px">
                     <button class="btn btn-sm" data-mcp-preset="init">initialize</button>
-                    <button class="btn btn-sm" data-mcp-preset="list">tools/list (17)</button>
+                    <button class="btn btn-sm" data-mcp-preset="list">tools/list (18)</button>
+                    <button class="btn btn-sm" data-mcp-preset="plan">plan_evaluation</button>
                     <button class="btn btn-sm" data-mcp-preset="aba">analyze_samples</button>
                     <button class="btn btn-sm" data-mcp-preset="abba">evaluate_interleaved</button>
                     <button class="btn btn-sm" data-mcp-preset="binary">evaluate_paired_binary</button>
@@ -1259,12 +1354,26 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
                     <button class="btn btn-sm" id="btnResetMcp" data-i18n="btn_reset_mcp">重置</button>
                   </div>
                 </div>
-                <pre class="code-out" id="mcpRespOut" style="border-radius:9px;border:1px solid var(--code-border);max-height:270px"></pre>
+                <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+                  <div id="mcpPlanSummary" style="display:none"></div>
+                  <pre class="code-out" id="mcpRespOut" style="border-radius:9px;border:1px solid var(--code-border);max-height:270px"></pre>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
+    </div>
+  </div>
+
+  <!-- Full-size SVG Chart Lightbox (for mobile & detailed inspection) -->
+  <div class="lightbox-backdrop" id="chartLightbox" role="dialog" aria-modal="true" aria-label="Chart zoom">
+    <div class="lightbox-dialog">
+      <div class="lightbox-hd">
+        <span id="lightboxTitle">Chart</span>
+        <button class="btn btn-sm" id="btnCloseLightbox" aria-label="Close">✕</button>
+      </div>
+      <div class="lightbox-body" id="lightboxBody"></div>
     </div>
   </div>
 
@@ -1286,6 +1395,12 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       if (r === null || r === undefined || Number.isNaN(Number(r))) return "—";
       const p = Number(r) * 100;
       return (p > 0 ? "+" : "") + p.toFixed(d) + "%";
+    }
+    function fmtConfPct(conf) {
+      const c = Number(conf);
+      if (!Number.isFinite(c) || c <= 0 || c >= 1) return "95%";
+      const pct = c * 100;
+      return Math.abs(pct - Math.round(pct)) < 0.005 ? `${Math.round(pct)}%` : `${pct.toFixed(2)}%`;
     }
     function sanitizeText(s) {
       return String(s == null ? "" : s).replace(/(-?\d+\.\d{5,})/g, (m) => Number(m).toFixed(2));
@@ -1321,7 +1436,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         btn_run_aba: "计算", lbl_raw_json: "原始 JSON",
         abba_hdr: "ABBA 交错区组", abba_out: "Wilcoxon 裁决",
         abba_pre_win: "温升漂移真提速", abba_pre_null: "纯线性漂移", abba_pre_few: "区组不足 (2)", btn_run_abba: "计算",
-        bin_hdr: "配对二元检验 (McNemar)", bin_out: "裁决与 95% CI",
+        bin_hdr: "配对二元检验 (McNemar)", bin_out: "裁决与置信区间",
         bin_pre_win: "改善 (+12 / -1)", bin_pre_noise: "波动 (+4 / -3)", bin_pre_reg: "退化 (+1 / -10)",
         lbl_min_abs: "最小增量", lbl_max_reg: "最大退化", btn_run_bin: "计算",
         ing_hdr: "基准数据解析", ing_warm: "Warmup", ing_col: "指标列 / 目标", btn_run_ingest: "解析", ing_out: "解析结果",
@@ -1336,10 +1451,10 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         setup_h1: "接入指南", setup_sub: "选择一种方式集成 EvalLoop：CLI、MCP Server 或 MoonBit 库",
         sm_lib: "MoonBit 库", sm_console: "MCP 调试",
         qs1_t: "命令行直接压测 (exec-aba)", qs1_w: "交替 ABBA 计时 + stdout SHA-256 输出一致性校验",
-        qs2_t: "Claude Code / Cursor MCP 配置", qs2_w: "提供 17 个实验治理工具，支持跨进程文件锁、任务活租约与 WAL 恢复",
-        qs3_t: "作为 MoonBit 库引入", qs3_w: "235 KB 精简包 · 零外部运行时依赖 · mooncakes.io/docs/HLyyy056/evalloop",
+        qs2_t: "Claude Code / Cursor MCP 配置", qs2_w: "提供 18 个实验治理工具，支持样本量规划、跨进程文件锁、任务活租约与 WAL 恢复",
+        qs3_t: "作为 MoonBit 库引入", qs3_w: "精简零依赖包 · 三后端一致 · mooncakes.io/docs/HLyyy056/evalloop",
         btn_copy: "复制", copied: "已复制 ✓",
-        mcp_dbg_hdr: "17 工具 JSON-RPC 2.0 控制台", btn_send_mcp: "发送", btn_reset_mcp: "重置"
+        mcp_dbg_hdr: "18 工具 JSON-RPC 2.0 控制台", btn_send_mcp: "发送", btn_reset_mcp: "重置"
       },
       en: {
         nav_replay: "Replay", nav_calc: "Calculator", nav_audit: "Audit", nav_setup: "Setup",
@@ -1355,7 +1470,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         btn_run_aba: "Evaluate", lbl_raw_json: "Raw JSON",
         abba_hdr: "ABBA Blocks", abba_out: "Wilcoxon Verdict",
         abba_pre_win: "Gain Under Drift", abba_pre_null: "Pure Drift", abba_pre_few: "Too Few (2)", btn_run_abba: "Evaluate",
-        bin_hdr: "Paired Binary (McNemar)", bin_out: "Verdict & 95% CI",
+        bin_hdr: "Paired Binary (McNemar)", bin_out: "Verdict & CI",
         bin_pre_win: "Gain (+12 / -1)", bin_pre_noise: "Noise (+4 / -3)", bin_pre_reg: "Regress (+1 / -10)",
         lbl_min_abs: "Min Gain", lbl_max_reg: "Max Regress", btn_run_bin: "Evaluate",
         ing_hdr: "Benchmark Ingest", ing_warm: "Warmup", ing_col: "Metric / Target", btn_run_ingest: "Parse", ing_out: "Parsed Output",
@@ -1370,10 +1485,10 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         setup_h1: "Quick Setup", setup_sub: "Integrate EvalLoop via CLI, MCP Server, or MoonBit library",
         sm_lib: "Library", sm_console: "MCP Console",
         qs1_t: "CLI Benchmark Runner (exec-aba)", qs1_w: "Counterbalanced ABBA timing + SHA-256 stdout verification",
-        qs2_t: "Claude Code / Cursor MCP Config", qs2_w: "17 governance tools with file locks, live leases, and WAL recovery",
-        qs3_t: "MoonBit Library Package", qs3_w: "235 KB lean package · zero runtime deps · mooncakes.io/docs/HLyyy056/evalloop",
+        qs2_t: "Claude Code / Cursor MCP Config", qs2_w: "18 governance tools with sample-size planning, file locks, live leases, and WAL recovery",
+        qs3_t: "MoonBit Library Package", qs3_w: "Lean zero-dep package · 3 backends · mooncakes.io/docs/HLyyy056/evalloop",
         btn_copy: "Copy", copied: "Copied ✓",
-        mcp_dbg_hdr: "17-Tool JSON-RPC 2.0 Console", btn_send_mcp: "Send", btn_reset_mcp: "Reset"
+        mcp_dbg_hdr: "18-Tool JSON-RPC 2.0 Console", btn_send_mcp: "Send", btn_reset_mcp: "Reset"
       }
     };
 
@@ -1651,11 +1766,8 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       // 1. Slim Top Strip: Title + Goal + Compact Inline Stepper Pills
       document.getElementById("stageTitle").textContent = isZh ? meta.zh : meta.en;
       const dirArrow = cfg.direction === "HigherIsBetter" ? "≥" : "≤";
-      const bestNow = st.best_metric != null ? fmtNum(st.best_metric, 1) : fmtNum(st.baseline_metric, 1);
-      const gainStr = st.cumulative_rel_gain > 0 ? ` <span class="accent-good">(${fmtPct(st.cumulative_rel_gain, 1)})</span>` : "";
-      document.getElementById("stageGoal").innerHTML =
-        `${fmtNum(st.baseline_metric, 1)} → ${dirArrow} ${fmtNum(st.goal_metric, 1)} ${unit}` +
-        (st.promotions_count > 0 ? ` · Best ${bestNow}${gainStr}` : "");
+      document.getElementById("stageGoal").textContent =
+        `${fmtNum(st.baseline_metric, 1)} → ${dirArrow} ${fmtNum(st.goal_metric, 1)} ${unit}`;
 
       const pillsEl = document.getElementById("stepperPills");
       pillsEl.innerHTML = steps.map((s, i) => {
@@ -1694,6 +1806,17 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
           <div class="metric-cell"><span class="metric-lbl">${isZh ? "目标" : "Goal"}</span><span class="metric-val" style="color:var(--brand)">${fmtNum(st.goal_metric, 1)} ${unit}</span><span class="metric-sub">${fmtNum(gapPct, 1)}%</span></div>
           <div class="metric-cell"><span class="metric-lbl">${isZh ? "瓶颈" : "Bottlenecks"}</span><span class="metric-val" style="font-size:15px;padding-top:5px">${esc((st.current_bottlenecks || []).join(" · "))}</span><span class="metric-sub">FWER α=${fmtNum(st.alpha_budget, 2)}</span></div>
         `;
+      } else if (cases.length === 1) {
+        const c = cases[0];
+        const accFail = c.accuracy_passed === false;
+        const gainCls = accFail ? "bad" : (c.verdict === "Promote" ? "good" : (c.verdict === "Regress" ? "bad" : "warn"));
+        const hasNormDiff = st.last_raw_best_metric != null && st.best_metric != null && Math.abs(st.best_metric - st.last_raw_best_metric) > 0.05;
+        metricsHtml += `<div class="metric-cell"><span class="metric-lbl">${isZh ? "实测耗时" : "Measured"}</span><span class="metric-val">${fmtNum(c.candidate_median, 2)} ${unit}</span><span class="metric-sub">${fmtNum(c.baseline_median, 2)} → ${fmtNum(c.candidate_median, 2)} ${unit}</span></div>`;
+        metricsHtml += `<div class="metric-cell"><span class="metric-lbl">${isZh ? "相对变化" : "Paired Gain"}</span><span class="metric-val ${gainCls}">${esc(c.rel_gain_fmt)}</span><span class="metric-sub">${c.mode === "abba" ? `${c.blocks_count} ${isZh ? "组配对" : "paired blocks"}` : `p=${esc(c.p_value_fmt)}`}</span></div>`;
+        metricsHtml += `<div class="metric-cell"><span class="metric-lbl">${isZh ? "正确性" : "Correctness"}</span><span class="metric-val ${accFail ? "bad" : "good"}">${accFail ? (isZh ? "不匹配" : "Failed") : (isZh ? "通过" : "Passed")}</span><span class="metric-sub">${accFail ? (isZh ? "SHA-256 失败" : "SHA-256 mismatch") : (isZh ? "输出一致" : "Bit-exact stdout")}</span></div>`;
+        if (hasNormDiff) {
+          metricsHtml += `<div class="metric-cell"><span class="metric-lbl">${isZh ? "链式归一化" : "Chained Norm"}</span><span class="metric-val" style="font-size:16px;color:var(--text-2);padding-top:4px">${fmtNum(st.best_metric, 2)} ${unit}</span><span class="metric-sub">${isZh ? "相对初始基线" : "vs initial base"} · ${esc(st.best_snapshot_id || "—")}</span></div>`;
+        }
       } else {
         if (typeof step.eval_weighted_rel_gain === "number") {
           const g = step.eval_weighted_rel_gain;
@@ -1712,6 +1835,12 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         metricsHtml += `<div class="metric-cell"><span class="metric-lbl">${hasNormDiff ? (isZh ? "归一化最佳" : "Norm Best") : (isZh ? "当前最佳" : "Best")}</span><span class="metric-val">${fmtNum(st.best_metric, 2)} ${unit}</span><span class="metric-sub">${hasNormDiff ? `${isZh ? "实测" : "raw"} ${fmtNum(st.last_raw_best_metric, 2)} ${unit}` : `${esc(st.best_snapshot_id || "—")} · ${fmtPct(st.cumulative_rel_gain, 1)}`}</span></div>`;
       }
 
+      const expText = sanitizeText(isZh ? step.explanation_zh : step.explanation_en);
+      const isLongExp = (isZh && expText.length > 110) || (!isZh && expText.length > 200);
+      const descBlock = isLongExp
+        ? `<details class="evidence-fold"><summary>${isZh ? "查看实验依据与计算说明" : "View evidence & attribution details"}</summary><p class="verdict-desc">${esc(expText)}</p></details>`
+        : `<p class="verdict-desc">${esc(expText)}</p>`;
+
       const verdictHtml = `
         <div class="verdict-card t-${tone}">
           <div class="verdict-top">
@@ -1719,7 +1848,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
             ${lockBadge}
           </div>
           <h2 class="verdict-title">${statusIcon(tone, 19)}<span>${esc(sanitizeText(isZh ? step.verdict_zh : step.verdict_en))}</span></h2>
-          <p class="verdict-desc">${esc(sanitizeText(isZh ? step.explanation_zh : step.explanation_en))}</p>
+          ${descBlock}
           <div class="metrics-strip">${metricsHtml}</div>
         </div>
       `;
@@ -1738,9 +1867,20 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
 
       let bodyContent = "";
       if (state.stageView === "trajectory") {
+        const netLbl = st.cumulative_rel_gain != null ? `Net ${fmtPct(st.cumulative_rel_gain, 2)}` : (isZh ? "基线" : "Baseline");
         bodyContent = `
           <div class="chart-card">
-            <div class="svg-box svg-contained">${step.trajectory_svg}</div>
+            <div class="chart-hd">
+              <div>
+                <div class="chart-title">${esc(isZh ? "优化轨迹" : "Optimization Trajectory")}</div>
+                <div class="chart-delta">${fmtNum(st.baseline_metric, 1)} → ${dirArrow} ${fmtNum(st.goal_metric, 1)} ${unit}</div>
+              </div>
+              <div class="chart-hd-actions">
+                <span class="zoom-hint" data-open-zoom="1">${isZh ? "点击放大" : "Tap to zoom"}</span>
+                <span class="pill pill-good">${esc(netLbl)}</span>
+              </div>
+            </div>
+            <div class="svg-box svg-contained" data-zoom-title="${esc(isZh ? "优化轨迹" : "Optimization Trajectory")}">${step.trajectory_svg}</div>
           </div>
         `;
       } else if (state.stageView === "ledger") {
@@ -1869,9 +2009,12 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
                     ${fmtNum(c.baseline_median, 1)} → ${fmtNum(c.candidate_median, 1)} ${unit} (${esc(c.rel_gain_fmt)})
                   </div>
                 </div>
-                ${caseVerdictPill(c, unit, isZh)}
+                <div class="chart-hd-actions">
+                  <span class="zoom-hint" data-open-zoom="1">${isZh ? "点击放大" : "Tap to zoom"}</span>
+                  ${caseVerdictPill(c, unit, isZh)}
+                </div>
               </div>
-              <div class="svg-box">${c.svg}</div>
+              <div class="svg-box" data-zoom-title="${esc(role)} · ${esc(c.case_id)}">${c.svg}</div>
             </div>
           `;
         };
@@ -1889,12 +2032,13 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
             <span class="abba-legend-item"><span class="abba-dash"></span>${isZh ? "中位数" : "Median"}</span>
           </div>
         ` : "";
+        const ciLbl = fmtConfPct(c.ci_confidence != null ? c.ci_confidence : 0.95);
         const stats = c.mode === "abba" ? `
           <div class="abba-stats ${c.accuracy_passed === false ? "is-bad" : ""}">
             <span>${c.blocks_count} ${isZh ? "组" : "Blocks"} (${c.ab_count} AB / ${c.ba_count} BA) · Wilcoxon p=${esc(c.p_value_fmt)}</span>
             <span>${c.accuracy_passed === false
               ? (isZh ? "SHA-256 不一致 · 强制回滚" : "SHA-256 MISMATCH · Forced Revert")
-              : `95% CI [${c.ci_low >= 0 ? "+" : ""}${fmtNum(c.ci_low, 2)}, ${c.ci_high >= 0 ? "+" : ""}${fmtNum(c.ci_high, 2)}] ${unit}`}</span>
+              : `${ciLbl} CI [${c.ci_low >= 0 ? "+" : ""}${fmtNum(c.ci_low, 2)}, ${c.ci_high >= 0 ? "+" : ""}${fmtNum(c.ci_high, 2)}] ${unit}`}</span>
           </div>
         ` : "";
         return `
@@ -1903,13 +2047,16 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
               <div>
                 <div class="chart-title">${esc(c.case_id)}${c.mode === "abba" ? " · ABBA" : ""}</div>
                 <div class="chart-delta" style="color:${isVeto ? "var(--bad)" : (c.verdict === "Promote" ? "var(--good)" : "var(--text-2)")}">
-                  ${fmtNum(c.baseline_median, 2)} → ${fmtNum(c.candidate_median, 2)} ${unit} (${esc(c.rel_gain_fmt)})
+                  ${fmtNum(c.baseline_median, 2)} → ${fmtNum(c.candidate_median, 2)} ${unit}
                 </div>
               </div>
-              ${caseVerdictPill(c, unit, isZh)}
+              <div class="chart-hd-actions">
+                <span class="zoom-hint" data-open-zoom="1">${isZh ? "点击放大" : "Tap to zoom"}</span>
+                ${caseVerdictPill(c, unit, isZh)}
+              </div>
             </div>
             ${legend}
-            <div class="svg-box svg-contained">${c.svg}</div>
+            <div class="svg-box svg-contained" data-zoom-title="${esc(c.case_id)}">${c.svg}</div>
             ${stats}
           </div>
           ${realStrip}
@@ -2004,8 +2151,9 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       const tone = r.verdict === "Promote" ? "good" : (r.verdict === "Regress" ? "bad" : (r.verdict === "DriftHalt" ? "purple" : "warn"));
       const vTitle = isZh ? ({ Promote: "准予晋升", NoGain: "噪声拦截", Regress: "性能退化", DriftHalt: "漂移熔断", InsufficientEvidence: "样本不足" }[r.verdict] || r.verdict) : r.verdict;
       const ciDisp = isLowN ? "N/A (n < 3)" : `[${fmtNum(r.bootstrap_diff.abs_gain.low, 2)}, ${fmtNum(r.bootstrap_diff.abs_gain.high, 2)}]`;
+      const ciLbl = fmtConfPct(r.bootstrap_diff && r.bootstrap_diff.abs_gain ? r.bootstrap_diff.abs_gain.confidence : 0.95);
       const pDisp = isLowN ? "N/A" : `p=${fmtNum(r.mann_whitney.effective_p_value, 4)}`;
-      document.getElementById("abaStatMeta").textContent = `${pDisp} · CI ${ciDisp}`;
+      document.getElementById("abaStatMeta").textContent = `${pDisp} · ${ciLbl} CI ${ciDisp}`;
       document.getElementById("abaVerdictCard").innerHTML = `
         <div class="verdict-card t-${tone}" style="padding:12px 14px;gap:6px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -2057,7 +2205,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
           <div class="kv-grid" style="margin-top:10px">
             <div class="kv-item"><div class="kv-k">Blocks (AB / BA)</div><div class="kv-v">${res.blocks_count} (${res.ab_count}/${res.ba_count})</div></div>
             <div class="kv-item"><div class="kv-k">Wilcoxon p</div><div class="kv-v">${fmtNum(res.wilcoxon_p_value, 4)}</div></div>
-            <div class="kv-item"><div class="kv-k">Block 95% CI</div><div class="kv-v">${esc(ciTxt)}</div></div>
+            <div class="kv-item"><div class="kv-k">Block ${fmtConfPct(res.bootstrap_gain ? res.bootstrap_gain.confidence : 0.95)} CI</div><div class="kv-v">${esc(ciTxt)}</div></div>
             <div class="kv-item"><div class="kv-k">${isZh ? "顺序偏差" : "Order Bias"}</div><div class="kv-v">${fmtNum(res.order_bias_abs, 3)}</div></div>
           </div>
         `;
@@ -2101,7 +2249,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
           <p class="verdict-desc" style="font-size:12.5px">${fmtPct(res.baseline_pass_rate, 1)} → ${fmtPct(res.candidate_pass_rate, 1)} · Exact McNemar p=${fmtNum(res.mcnemar_exact_p, 5)}</p>
         </div>
         <div style="margin-top:10px">
-          <div style="font-size:12px;color:var(--muted)">Newcombe-Wilson 95% CI: <span class="mono" style="color:var(--text)">[${fmtPct(res.ci_low, 2)}, ${fmtPct(res.ci_high, 2)}]</span></div>
+          <div style="font-size:12px;color:var(--muted)">Newcombe-Wilson ${fmtConfPct(res.confidence != null ? res.confidence : (1 - req.alpha))} CI: <span class="mono" style="color:var(--text)">[${fmtPct(res.ci_low, 2)}, ${fmtPct(res.ci_high, 2)}]</span></div>
           <div class="ci-track">
             <div class="ci-zero" style="left:${x0}%"></div>
             <div class="ci-span" style="left:${xLo}%;width:${Math.max(2, xHi - xLo)}%;background:${barCol};opacity:0.45"></div>
@@ -2263,17 +2411,112 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     }, null, 2);
 
     const MCP_PRESETS = {
-      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.4.0" } } },
+      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.4.1" } } },
       list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
-      aba: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "evalloop_analyze_samples", arguments: { a1: [100.2, 100.4, 99.8, 100.1, 99.9, 100.0], b: [88.8, 89.1, 88.5, 89.0, 88.7, 88.9], a2: [100.1, 100.3, 99.9, 100.0, 100.2, 100.1], require_significance: true } } },
-      abba: { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evalloop_evaluate_interleaved", arguments: { blocks: ABBA_PRESETS.drift_win.slice(0, 6) } } },
-      binary: { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "evalloop_evaluate_paired_binary", arguments: { counts: { both_pass: 70, base_only_pass: 1, cand_only_pass: 12, both_fail: 17 } } } }
+      plan: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "evalloop_plan_evaluation", arguments: { protocol: "abba", planned_units: 6, alpha: 0.007392, warmup_runs: 1 } } },
+      aba: { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evalloop_analyze_samples", arguments: { a1: [100.2, 100.4, 99.8, 100.1, 99.9, 100.0], b: [88.8, 89.1, 88.5, 89.0, 88.7, 88.9], a2: [100.1, 100.3, 99.9, 100.0, 100.2, 100.1], require_significance: true } } },
+      abba: { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "evalloop_evaluate_interleaved", arguments: { blocks: ABBA_PRESETS.drift_win.slice(0, 6) } } },
+      binary: { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "evalloop_evaluate_paired_binary", arguments: { counts: { both_pass: 70, base_only_pass: 1, cand_only_pass: 12, both_fail: 17 } } } }
     };
+
+    function renderMcpPlanSummary(parsed) {
+      state.lastMcpParsed = parsed || null;
+      const box = document.getElementById("mcpPlanSummary");
+      if (!box) return;
+      if (!parsed || !parsed.result || parsed.result.isError) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      const sc = parsed.result.structuredContent;
+      const isSession = Boolean(sc && sc.stat_plan);
+      const sp = sc && (sc.stat_plan || (typeof sc.min_possible_p === "number" ? sc : null));
+      if (!sp || typeof sp.recommended_units !== "number") {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      const isZh = state.lang === "zh";
+      const proto = String(sp.protocol || "").toLowerCase();
+      const abbaBlocked = isSession && proto === "abba" && sc.abba_compatible === false;
+      const sigDisabled = sp.require_significance === false;
+      const pVal = typeof sp.min_possible_holm_p === "number" ? sp.min_possible_holm_p : sp.min_possible_p;
+      let tone = "warn";
+      let badge = isZh ? "不可达" : "Unreachable";
+      let metaNote = `α=${fmtNum(sp.effective_alpha, 6)} · p_min=${fmtNum(pVal, 6)}`;
+      let warnNote = "";
+      if (abbaBlocked) {
+        tone = "bad";
+        badge = isZh ? "协议不兼容 · 请切换 ABA" : "ABBA Incompatible · Use ABA";
+        metaNote = isZh ? `${sc.cases_count} 用例会话仅支持 ABA` : `${sc.cases_count}-case suite requires ABA`;
+        warnNote = isZh
+          ? "ABBA 仅支持单 Primary 用例会话；请改用 protocol='aba' 执行多用例规划与评测。"
+          : "ABBA supports single-Primary sessions only; switch to protocol='aba' for multi-case suites.";
+      } else if (sigDisabled) {
+        const floorOk = Boolean(sp.significance_reachable) && (!isSession || sc.ready_to_run !== false);
+        tone = floorOk ? "info" : "warn";
+        badge = floorOk
+          ? (isZh ? "仅校验样本下限" : "Sample Floor Only")
+          : (isZh ? "下限/阶段未就绪" : "Floor / Phase Blocked");
+        metaNote = isZh
+          ? `显著性已关闭 · 最小样本 ≥ ${sp.min_required_units}`
+          : `Significance off · floor ≥ ${sp.min_required_units}`;
+        if (!floorOk && isSession && Array.isArray(sc.warnings) && sc.warnings.length) {
+          warnNote = sc.warnings[0];
+        }
+      } else if (isSession) {
+        if (!sc.statistically_feasible || !sp.significance_reachable) {
+          tone = "warn";
+          badge = isZh ? "不可达" : "Unreachable";
+        } else if (sc.ready_to_run === false) {
+          tone = "warn";
+          const ph = sc.phase || "NotReady";
+          badge = isZh ? `统计可达 · ${ph} 未就绪` : `Feasible · ${ph}`;
+          if (Array.isArray(sc.warnings) && sc.warnings.length) warnNote = sc.warnings[0];
+        } else {
+          tone = "good";
+          badge = isZh ? "可执行" : "Ready";
+        }
+      } else {
+        const ok = Boolean(sp.significance_reachable);
+        tone = ok ? "good" : "warn";
+        badge = ok ? (isZh ? "可达" : "Feasible") : (isZh ? "不可达" : "Unreachable");
+      }
+      const multiCase = isSession && typeof sc.cases_count === "number" && sc.cases_count > 1 && typeof sc.recommended_suite_command_runs === "number";
+      const recSub = multiCase
+        ? (isZh
+            ? `每用例 ${sp.recommended_command_runs} 次 · 全套 ${sc.recommended_suite_command_runs} 次`
+            : `${sp.recommended_command_runs}/case · ${sc.recommended_suite_command_runs} suite`)
+        : `${sp.recommended_command_runs} ${isZh ? "次调用" : "runs"}`;
+      const minLbl = sigDisabled ? (isZh ? "最小下限" : "Min Floor") : (isZh ? "最低可达" : "Min Reachable");
+      const recLbl = proto === "abba" ? (isZh ? "平衡建议" : "Recommended") : (isZh ? "建议样本" : "Recommended");
+      box.style.display = "block";
+      box.innerHTML = `
+        <div class="verdict-card t-${tone}" style="padding:10px 12px;gap:6px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span class="pill pill-${tone === "info" ? "brand" : tone}">${esc(badge)} · ${esc(proto.toUpperCase())}</span>
+            <span class="mono" style="font-size:11.5px;color:var(--muted)">${esc(metaNote)}</span>
+          </div>
+          <div class="metrics-strip" style="padding-top:6px;gap:8px 18px">
+            <div class="metric-cell"><span class="metric-lbl">${isZh ? "计划" : "Planned"}</span><span class="metric-val" style="font-size:16px">${sp.planned_units}</span></div>
+            <div class="metric-cell"><span class="metric-lbl">${esc(minLbl)}</span><span class="metric-val" style="font-size:16px">${sp.min_reachable_units}</span></div>
+            <div class="metric-cell"><span class="metric-lbl">${esc(recLbl)}</span><span class="metric-val ${abbaBlocked ? "bad" : (sigDisabled ? "" : "good")}" style="font-size:16px">${abbaBlocked ? "—" : sp.recommended_units}</span><span class="metric-sub">${abbaBlocked ? (isZh ? "请改用 ABA" : "Use ABA") : esc(recSub)}</span></div>
+          </div>
+          ${warnNote ? `<div style="font-size:11.5px;color:var(--text-2);line-height:1.45">${esc(warnNote)}</div>` : ""}
+        </div>
+      `;
+    }
 
     function sendMcp() {
       const resp = globalThis.evalloop_mcp_handle(document.getElementById("mcpReqInput").value.trim());
-      try { document.getElementById("mcpRespOut").textContent = JSON.stringify(JSON.parse(resp), null, 2); }
-      catch (_) { document.getElementById("mcpRespOut").textContent = resp || "(no response)"; }
+      try {
+        const parsed = JSON.parse(resp);
+        renderMcpPlanSummary(parsed);
+        document.getElementById("mcpRespOut").textContent = JSON.stringify(parsed, null, 2);
+      } catch (_) {
+        renderMcpPlanSummary(null);
+        document.getElementById("mcpRespOut").textContent = resp || "(no response)";
+      }
     }
 
     function toggleTheme() {
@@ -2288,6 +2531,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     function toggleLang() {
       state.lang = state.lang === "zh" ? "en" : "zh";
       applyI18n();
+      if (state.lastMcpParsed) renderMcpPlanSummary(state.lastMcpParsed);
       syncUrlState();
     }
 
@@ -2377,7 +2621,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         b.onclick = () => { document.getElementById("mcpReqInput").value = JSON.stringify(MCP_PRESETS[b.dataset.mcpPreset], null, 2); sendMcp(); };
       });
       document.getElementById("btnSendMcp").onclick = sendMcp;
-      document.getElementById("btnResetMcp").onclick = () => { globalThis.evalloop_mcp_reset(); document.getElementById("mcpRespOut").textContent = '{"reset": true}'; };
+      document.getElementById("btnResetMcp").onclick = () => { globalThis.evalloop_mcp_reset(); renderMcpPlanSummary(null); document.getElementById("mcpRespOut").textContent = '{"reset": true}'; };
 
       // URL params (backward compatible with all old & new links) + browser locale fallback
       const qp = new URLSearchParams(window.location.search);
@@ -2390,8 +2634,39 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         state.lang = "en";
       }
 
-      // Keyboard shortcuts for Replay tab (Left/Right step nav, Space play/pause)
+      // SVG Chart Click-to-Zoom Lightbox (delegated so dynamic charts & mobile header hint work automatically)
+      const lb = document.getElementById("chartLightbox");
+      const lbBody = document.getElementById("lightboxBody");
+      const lbTitle = document.getElementById("lightboxTitle");
+      const closeLightbox = () => { lb.classList.remove("open"); lbBody.innerHTML = ""; };
+      const openLightboxFromBox = (box) => {
+        if (!box) return;
+        const svg = box.querySelector("svg");
+        if (!svg) return;
+        stopAutoPlay();
+        lbTitle.textContent = box.dataset.zoomTitle || (state.lang === "zh" ? "图表放大预览" : "Chart Preview");
+        lbBody.innerHTML = svg.outerHTML;
+        lb.classList.add("open");
+      };
+      document.getElementById("btnCloseLightbox").onclick = closeLightbox;
+      lb.onclick = (e) => { if (e.target === lb) closeLightbox(); };
+      document.addEventListener("click", (e) => {
+        const hint = e.target && e.target.closest ? e.target.closest("[data-open-zoom]") : null;
+        if (hint) {
+          const card = hint.closest(".chart-card");
+          openLightboxFromBox(card ? card.querySelector(".svg-box") : null);
+          return;
+        }
+        const box = e.target && e.target.closest ? e.target.closest(".svg-box") : null;
+        if (box) openLightboxFromBox(box);
+      });
+
+      // Keyboard shortcuts for Replay tab & strict Lightbox modal lock
       window.addEventListener("keydown", (ev) => {
+        if (lb.classList.contains("open")) {
+          if (ev.key === "Escape") { ev.preventDefault(); closeLightbox(); }
+          return;
+        }
         if (state.activeTab !== "replay" || !state.data) return;
         const tag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : "";
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (ev.target && ev.target.isContentEditable)) return;

@@ -96,9 +96,16 @@ pub fn render_markdown_report(
     sb.write_string("\n")
   }
   if engine.last_eval_result is Some(last_eval) {
+    let ci_lbl = if !last_eval.cases.is_empty() {
+      fmt_confidence_pct(
+        last_eval.cases[0].aba.bootstrap_diff.abs_gain.confidence,
+      )
+    } else {
+      "95%"
+    }
     sb.write_string("## Latest A-B-A Case Breakdown\n\n")
     sb.write_string(
-      "| Case | Role | Weight | A1 Med | B Med | A2 Med | Drift | Noise Floor | Rel Gain | MWU p | 95% Boot CI |\n",
+      "| Case | Role | Weight | A1 Med | B Med | A2 Med | Drift | Noise Floor | Rel Gain | MWU p | \{ci_lbl} Boot CI |\n",
     )
     sb.write_string("|---|---|---|---|---|---|---|---|---|---|---|\n")
     for c in last_eval.cases {
@@ -129,9 +136,10 @@ pub fn render_markdown_report(
       DriftHalt => "DriftHalt"
       InsufficientEvidence => "InsufficientEvidence"
     }
+    let ci_lbl = fmt_confidence_pct(ci.confidence)
     sb.write_string("## Latest ABBA Interleaved Breakdown\n\n")
     sb.write_string(
-      "| Case | Blocks (AB/BA) | Baseline Med | Candidate Med | Median Gain | Rel Gain | Order Bias | Wilcoxon p | 95% Block Boot CI | Verdict |\n",
+      "| Case | Blocks (AB/BA) | Baseline Med | Candidate Med | Median Gain | Rel Gain | Order Bias | Wilcoxon p | \{ci_lbl} Block Boot CI | Verdict |\n",
     )
     sb.write_string("|---|---|---|---|---|---|---|---|---|---|\n")
     sb.write_string(

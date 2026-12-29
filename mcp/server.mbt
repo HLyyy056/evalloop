@@ -45,6 +45,7 @@ pub fn classify_mcp_request(line : String) -> McpAccessKind {
                 | "evalloop_recover_wal" => SessionMutate
                 "evalloop_heartbeat" => LeaseRenew
                 "evalloop_get_status"
+                | "evalloop_plan_evaluation"
                 | "evalloop_query_kb"
                 | "evalloop_generate_report" => SessionRead
                 _ => StatelessRead
@@ -274,6 +275,10 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String("HigherIsBetter")) => HigherIsBetter
         _ => LowerIsBetter
       }
+      let min_abs = match args.get("min_abs_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
       let min_rel = match args.get("min_rel_gain") {
         Some(Json::Number(d, ..)) => d
         _ => 0.01
@@ -294,6 +299,7 @@ fn EvalLoopMcpServer::call_tool(
         @stat.evaluate_interleaved_blocks(
           blocks,
           direction~,
+          min_abs_gain=min_abs,
           min_rel_gain=min_rel,
           max_regression_ratio=max_reg,
           alpha~,
@@ -1050,6 +1056,131 @@ fn EvalLoopMcpServer::call_tool(
       })
       tool_ok(payload.stringify(indent=2), payload)
     }
+    "evalloop_plan_evaluation" => {
+      let protocol = match args.get("protocol") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => "abba"
+      }
+      let planned_opt : Int32? = match args.get("planned_units") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let min_req_opt : Int32? = match args.get("min_required_units") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let warmup_runs = match args.get("warmup_runs") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 1
+      }
+      let accuracy_configured = match args.get("accuracy_configured") {
+        Some(Json::True) => true
+        _ => false
+      }
+      match self.resolve_engine(args) {
+        Ok(eng) => {
+          let res = match (planned_opt, min_req_opt) {
+            (Some(u), Some(m)) =>
+              Ok(
+                eng.plan_evaluation(
+                  protocol~,
+                  planned_units=u,
+                  min_required_units=m,
+                  warmup_runs~,
+                  accuracy_configured~,
+                ),
+              ) catch {
+                err => Err("plan error: \{Repr(err)}")
+              }
+            (Some(u), None) =>
+              Ok(
+                eng.plan_evaluation(
+                  protocol~,
+                  planned_units=u,
+                  warmup_runs~,
+                  accuracy_configured~,
+                ),
+              ) catch {
+                err => Err("plan error: \{Repr(err)}")
+              }
+            (None, Some(m)) =>
+              Ok(
+                eng.plan_evaluation(
+                  protocol~,
+                  min_required_units=m,
+                  warmup_runs~,
+                  accuracy_configured~,
+                ),
+              ) catch {
+                err => Err("plan error: \{Repr(err)}")
+              }
+            (None, None) =>
+              Ok(
+                eng.plan_evaluation(
+                  protocol~,
+                  warmup_runs~,
+                  accuracy_configured~,
+                ),
+              ) catch {
+                err => Err("plan error: \{Repr(err)}")
+              }
+          }
+          match res {
+            Err(m) => tool_err(m)
+            Ok(plan) => {
+              let j = @json.to_json(plan)
+              tool_ok(j.stringify(indent=2), j)
+            }
+          }
+        }
+        Err(err_msg) =>
+          if args.get("session_id") is Some(Json::String(sid)) &&
+            !@gate.is_blank(sid) {
+            tool_err(err_msg)
+          } else {
+            let alpha = match args.get("alpha") {
+              Some(Json::Number(d, ..)) => d
+              _ => 0.05
+            }
+            let req_sig = match args.get("require_significance") {
+              Some(Json::False) => false
+              _ => true
+            }
+            let warmup_drop = match args.get("warmup_drop") {
+              Some(Json::Number(d, ..)) => d.to_int()
+              _ => 0
+            }
+            let primary_cases = match args.get("primary_cases") {
+              Some(Json::Number(d, ..)) => d.to_int()
+              _ => 1
+            }
+            let def_min = if protocol.trim().to_lower() == "aba" {
+              3
+            } else {
+              4
+            }
+            try
+              @stat.plan_statistical_evaluation(
+                protocol~,
+                alpha~,
+                require_significance=req_sig,
+                planned_units=planned_opt.unwrap_or(6),
+                min_required_units=min_req_opt.unwrap_or(def_min),
+                warmup_runs~,
+                warmup_drop~,
+                primary_cases~,
+              )
+            catch {
+              err => tool_err("plan error: \{Repr(err)}")
+            } noraise {
+              plan => {
+                let j = @json.to_json(plan)
+                tool_ok(j.stringify(indent=2), j)
+              }
+            }
+          }
+      }
+    }
     "evalloop_query_kb" => {
       let q_json = match args.get("query") {
         Some(j) => j
@@ -1226,7 +1357,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.4.0"),
+          "version": Json::string("0.4.1"),
         }),
       })
       Some(encode_result(id, result))

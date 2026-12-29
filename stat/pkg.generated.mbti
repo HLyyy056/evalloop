@@ -11,6 +11,10 @@ pub const CONSISTENT_MAD_SCALE : Double = 1.4826022185056018
 
 pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
+pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
+
+pub const WILCOXON_EXACT_MAX_N : Int32 = 18
+
 pub fn autocorr_lag1(ArrayView[Double]) -> Double raise StatError
 
 pub fn bootstrap_aba_conservative_ci(ArrayView[Double], ArrayView[Double], ArrayView[Double], direction? : MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> DiffConfidenceInterval raise StatError
@@ -31,7 +35,7 @@ pub fn erfc(Double) -> Double
 
 pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : AbaConfig) -> AbaResult raise StatError
 
-pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : MetricDirection, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> InterleavedResult raise StatError
+pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : MetricDirection, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> InterleavedResult raise StatError
 
 pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig, allow_unverified? : Bool) -> MultiCaseResult raise StatError
 
@@ -49,6 +53,8 @@ pub fn holm_bonferroni(ArrayView[(String, Double)]) -> Map[String, Double]
 
 pub fn iqr(ArrayView[Double]) -> Double raise StatError
 
+pub fn mann_whitney_min_two_sided_p(Int32, Int32) -> Double
+
 pub fn mann_whitney_u(ArrayView[Double], ArrayView[Double], alternative? : Alternative, continuity? : Bool) -> MannWhitneyResult raise StatError
 
 pub fn mcnemar_exact_p(Int32, Int32) -> Double
@@ -61,6 +67,8 @@ pub fn normal_cdf(Double) -> Double
 
 pub fn normal_sf(Double) -> Double
 
+pub fn plan_statistical_evaluation(protocol? : String, alpha? : Double, require_significance? : Bool, planned_units? : Int32, min_required_units? : Int32, warmup_runs? : Int32, warmup_drop? : Int32, primary_cases? : Int32) -> EvaluationPlan raise StatError
+
 pub fn quantile(ArrayView[Double], Double) -> Double raise StatError
 
 pub fn raw_mad(ArrayView[Double]) -> Double raise StatError
@@ -70,6 +78,8 @@ pub fn signed_gain(Double, Double, MetricDirection) -> Double
 pub fn summarize(ArrayView[Double]) -> SampleSummary raise StatError
 
 pub fn trimmed_mean(ArrayView[Double], proportion_to_cut? : Double) -> Double raise StatError
+
+pub fn wilcoxon_min_two_sided_p(Int32) -> Double
 
 pub fn wilcoxon_signed_rank(ArrayView[Double]) -> (Double, Double, Double) raise StatError
 
@@ -200,6 +210,29 @@ pub(all) struct DiffConfidenceInterval {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct EvaluationPlan {
+  protocol : String
+  test_method : String
+  effective_alpha : Double
+  require_significance : Bool
+  primary_cases : Int32
+  planned_units : Int32
+  warmup_drop : Int32
+  effective_units : Int32
+  min_required_units : Int32
+  warmup_runs : Int32
+  min_possible_p : Double
+  min_possible_holm_p : Double
+  significance_reachable : Bool
+  min_reachable_units : Int32
+  recommended_units : Int32
+  estimated_command_runs : Int32
+  recommended_command_runs : Int32
+  warnings : Array[String]
+  recommendation : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct InterleavedBlock {
   block_id : Int32
   order : String
@@ -294,6 +327,7 @@ pub(all) struct PairedBinaryResult {
   baseline_pass_rate : Double
   candidate_pass_rate : Double
   pass_rate_diff : Double
+  confidence : Double
   ci_low : Double
   ci_high : Double
   mcnemar_exact_p : Double

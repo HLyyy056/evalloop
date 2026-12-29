@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.4.0"
+const CLI_VERSION : String = "0.4.1"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,7 +41,7 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.4.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.4.1 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop init --run-dir <dir> --config <config.json>
@@ -53,15 +53,18 @@ fn usage_text() -> String {
     #|  evalloop evaluate --run-dir <dir> --measurements <meas.json> [--job-id <id>] [--allow-unverified] \
     #|                    [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
     #|  evalloop status --run-dir <dir>
+    #|  evalloop plan [--run-dir <dir>] [--protocol abba|aba] [--blocks N | --samples N] [--min-blocks N] \
+    #|                [--warmup 1] [--warmup-drop 0] [--primary-cases 1] [--alpha 0.05] \
+    #|                [--require-significance true|false] [--check-stdout-match] [--verify-cmd <cmd>]
     #|  evalloop recover (--run-dir <dir> [--force-recover] | --config <config.json> --wal <session.wal.jsonl>)
     #|  evalloop kb-query --run-dir <dir> --query <query.json> [--markdown]
     #|  evalloop report (--run-dir <dir> | --config <cfg> --wal <wal>) [--format md|html|svg] [--theme light|dark] [--out <file>]
     #|
     #|LIVE INTERLEAVED BENCHMARK RUNNER & PAIRED BINARY EVAL:
     #|  evalloop exec-aba --cmd-a <cmd> --cmd-b <cmd> [--blocks 6] [--order abba|aba] [--warmup 1] \
-    #|                    [--verify-cmd <cmd>] [--check-stdout-match] [--allow-unverified] \
-    #|                    [--source-files f1,f2] [--alpha 0.05] [--min-rel-gain 0.01] [--max-regression 0.02] \
-    #|                    [--min-blocks 4] [--run-dir <dir>] [--case-id <id>] [--job-id <id>] \
+    #|                    [--verify-cmd <cmd>] [--check-stdout-match] [--stdout-ignore-whitespace] [--allow-unverified] \
+    #|                    [--source-files f1,f2] [--alpha 0.05] [--min-abs-gain 0.0] [--min-rel-gain 0.01] \
+    #|                    [--max-regression 0.02] [--min-blocks 4] [--run-dir <dir>] [--case-id <id>] [--job-id <id>] \
     #|                    [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
     #|  evalloop paired-binary --base <base.jsonl> --cand <cand.jsonl> [--alpha 0.05] \
     #|                         [--min-abs-gain 0.0] [--max-regression 0.02] [--min-coverage 1.0]
@@ -75,7 +78,7 @@ fn usage_text() -> String {
     #|
     #|MCP SERVER & STANDALONE TOOLS:
     #|  evalloop mcp [--run-dir <dir>] [--force-recover] [--lease-ttl-ms N] [--wal <path>] [--kb <path>]
-    #|      Start standard JSON-RPC 2.0 stdio MCP Server (17 tools + 4 resources).
+    #|      Start standard JSON-RPC 2.0 stdio MCP Server (18 tools + 4 resources).
     #|      With --run-dir, uses cross-process lock, live task leases, and strict R/W separation.
     #|  evalloop stat (--json <payload> | --file <payload.json>)
     #|  evalloop demo [--out-dir <dir>]
@@ -1547,11 +1550,11 @@ async fn run_recover_cmd(
 
 ///|
 /// Execute a shell command once via `/bin/sh -c` and return wall-clock
-/// duration in milliseconds along with optional stdout capture.
+/// duration in milliseconds along with optional raw stdout bytes.
 async fn time_shell_command(
   cmd : String,
   capture_stdout~ : Bool = false,
-) -> (Double, String) {
+) -> (Double, Bytes) {
   let start = @bench.monotonic_clock_start()
   let res = @process.run(
     "/bin/sh",
@@ -1567,22 +1570,8 @@ async fn time_shell_command(
   if res.exit_code != 0 {
     fail("command exited with code \{res.exit_code}: \{cmd}")
   }
-  let out_text = if capture_stdout {
-    res.stdout_text() catch {
-      _ => {
-        let bs = res.stdout_binary()
-        let sb = StringBuilder()
-        for b in bs {
-          sb.write_string(b.to_int().to_string())
-          sb.write_char(',')
-        }
-        sb.to_string()
-      }
-    }
-  } else {
-    ""
-  }
-  (elapsed_us / 1000.0, out_text)
+  let out_bytes = if capture_stdout { res.stdout_binary() } else { b"" }
+  (elapsed_us / 1000.0, out_bytes)
 }
 
 ///|
@@ -1714,13 +1703,21 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   if cmd_a.is_empty() || cmd_b.is_empty() {
     fail("evalloop exec-aba requires --cmd-a <cmd> --cmd-b <cmd>")
   }
-  let blocks_n = match find_flag_value(args, "--blocks") {
-    Some(s) => @string.parse_int(s)
-    None => 6
+  let blocks_flag : Int32? = match find_flag_value(args, "--blocks") {
+    Some(s) => Some(@string.parse_int(s))
+    None =>
+      match find_flag_value(args, "--samples") {
+        Some(s) => Some(@string.parse_int(s))
+        None => None
+      }
   }
-  let min_blocks = match find_flag_value(args, "--min-blocks") {
-    Some(s) => @string.parse_int(s)
-    None => 4
+  let min_blocks_flag : Int32? = match find_flag_value(args, "--min-blocks") {
+    Some(s) => Some(@string.parse_int(s))
+    None =>
+      match find_flag_value(args, "--min-samples") {
+        Some(s) => Some(@string.parse_int(s))
+        None => None
+      }
   }
   let warmup_n = match find_flag_value(args, "--warmup") {
     Some(s) => @string.parse_int(s)
@@ -1734,31 +1731,65 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   if order != "abba" && order != "aba" {
     fail("exec-aba --order must be 'abba' or 'aba' (got '\{order}')")
   }
-  if blocks_n <= 0 {
-    fail("exec-aba --blocks must be > 0 (got \{blocks_n})")
+  if blocks_flag is Some(b) && b <= 0 {
+    fail("exec-aba --blocks must be > 0 (got \{b})")
   }
+  if min_blocks_flag is Some(m) && m <= 0 {
+    fail("exec-aba --min-blocks must be > 0 (got \{m})")
+  }
+  let mut blocks_n = blocks_flag.unwrap_or(6)
+  let mut min_blocks = min_blocks_flag.unwrap_or(
+    if order == "aba" {
+      3
+    } else {
+      4
+    },
+  )
   if order == "abba" && blocks_n < 2 {
     fail(
       "exec-aba --order abba requires at least 2 counterbalanced blocks (got --blocks \{blocks_n})",
     )
   }
-  if min_blocks <= 0 {
-    fail("exec-aba --min-blocks must be > 0 (got \{min_blocks})")
+  if order == "abba" && blocks_flag is Some(b) && b < min_blocks {
+    fail(
+      "preflight failed: --blocks \{b} is less than --min-blocks \{min_blocks}; evaluation would deterministically return InsufficientEvidence (0 commands executed)",
+    )
   }
   if warmup_n < 0 {
     fail("exec-aba --warmup must be >= 0 (got \{warmup_n})")
   }
-  let alpha = match find_flag_value(args, "--alpha") {
+  let alpha_flag = find_flag_value(args, "--alpha")
+  let alpha = match alpha_flag {
     Some(s) => @string.parse_double(s)
     None => 0.05
   }
-  let min_rel = match find_flag_value(args, "--min-rel-gain") {
+  let min_abs_flag = find_flag_value(args, "--min-abs-gain")
+  let min_abs = match min_abs_flag {
+    Some(s) => @string.parse_double(s)
+    None => 0.0
+  }
+  let min_rel_flag = find_flag_value(args, "--min-rel-gain")
+  let min_rel = match min_rel_flag {
     Some(s) => @string.parse_double(s)
     None => 0.01
   }
-  let max_reg = match find_flag_value(args, "--max-regression") {
+  let max_reg_flag = find_flag_value(args, "--max-regression")
+  let max_reg = match max_reg_flag {
     Some(s) => @string.parse_double(s)
     None => 0.02
+  }
+  let run_dir_opt = find_flag_value(args, "--run-dir")
+  if run_dir_opt is None {
+    if order == "abba" && blocks_n < min_blocks {
+      fail(
+        "preflight failed: --blocks \{blocks_n} is less than --min-blocks \{min_blocks}; evaluation would deterministically return InsufficientEvidence (0 commands executed)",
+      )
+    }
+    if order == "aba" && blocks_n < min_blocks {
+      fail(
+        "preflight failed: standalone exec-aba --order aba requires at least \{min_blocks} samples per window (got --blocks \{blocks_n}; 0 commands executed)",
+      )
+    }
   }
   let lease_ttl_override : Int64? = match
     find_flag_value(args, "--lease-ttl-ms") {
@@ -1772,6 +1803,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     None => None
   }
   let check_stdout = has_flag(args, "--check-stdout-match")
+  let stdout_ignore_ws = has_flag(args, "--stdout-ignore-whitespace")
   let verify_cmd = find_flag_value(args, "--verify-cmd")
   let allow_unverified = has_flag(args, "--allow-unverified")
   let job_id_opt = find_flag_value(args, "--job-id")
@@ -1780,7 +1812,6 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   )
   let tags = split_csv_arg(find_flag_value(args, "--tags"))
   let source_files = split_csv_arg(find_flag_value(args, "--source-files"))
-  let run_dir_opt = find_flag_value(args, "--run-dir")
   // Compute source fingerprint BEFORE acquiring reservation so missing files
   // never leave a dangling EvalStarted in WAL.
   let source_fingerprint : String? = if source_files.is_empty() {
@@ -1821,9 +1852,64 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
               "preflight failed: --case-id '\{cid}' does not match sole configured case '\{sole_case.case_id}'",
             )
           }
+          // Share authoritative unit & frozen-minimum resolution with `evalloop plan`!
+          let (res_blocks, res_min_eff, res_wdrop, _) = match
+            (blocks_flag, min_blocks_flag) {
+            (Some(b), Some(m)) =>
+              eng.resolve_eval_units(
+                order,
+                planned_units=b,
+                min_required_units=m,
+              )
+            (Some(b), None) => eng.resolve_eval_units(order, planned_units=b)
+            (None, Some(m)) =>
+              eng.resolve_eval_units(order, min_required_units=m)
+            (None, None) => eng.resolve_eval_units(order)
+          }
+          blocks_n = res_blocks
+          min_blocks = res_min_eff
           if order != "aba" && blocks_n < 2 {
             fail(
               "preflight failed: --order abba requires at least 2 counterbalanced blocks (got --blocks \{blocks_n})",
+            )
+          }
+          if order != "aba" && blocks_n < min_blocks {
+            fail(
+              "preflight failed: --blocks \{blocks_n} is less than --min-blocks \{min_blocks}; evaluation would deterministically return InsufficientEvidence (0 commands executed)",
+            )
+          }
+          // P1-4: Catch deterministic ABA post-warmup sample shortage before spending budget!
+          if order == "aba" {
+            let eff_s = blocks_n - res_wdrop
+            if eff_s < res_min_eff {
+              fail(
+                "preflight failed: --order aba with --blocks \{blocks_n} and frozen warmup_drop=\{res_wdrop} leaves only \{eff_s} effective samples/window (< frozen min_samples_per_window=\{res_min_eff}); pass --blocks \{res_min_eff + res_wdrop} or higher (0 commands executed)",
+              )
+            }
+          }
+          // P1-5: Fail loudly if explicit CLI thresholds conflict with the frozen --run-dir protocol!
+          if alpha_flag is Some(_) &&
+            (alpha - eng.config.aba.alpha).abs() > 1.0e-12 {
+            fail(
+              "preflight failed: CLI --alpha \{alpha} conflicts with frozen session config alpha=\{eng.config.aba.alpha} (with --run-dir, frozen ExperimentConfig is authoritative; omit conflicting threshold flags or re-init session)",
+            )
+          }
+          if min_abs_flag is Some(_) &&
+            (min_abs - eng.config.aba.min_abs_gain).abs() > 1.0e-12 {
+            fail(
+              "preflight failed: CLI --min-abs-gain \{min_abs} conflicts with frozen session config min_abs_gain=\{eng.config.aba.min_abs_gain} (with --run-dir, frozen ExperimentConfig is authoritative; omit conflicting threshold flags or re-init session)",
+            )
+          }
+          if min_rel_flag is Some(_) &&
+            (min_rel - eng.config.aba.min_rel_gain).abs() > 1.0e-12 {
+            fail(
+              "preflight failed: CLI --min-rel-gain \{min_rel} conflicts with frozen session config min_rel_gain=\{eng.config.aba.min_rel_gain} (with --run-dir, frozen ExperimentConfig is authoritative; omit conflicting threshold flags or re-init session)",
+            )
+          }
+          if max_reg_flag is Some(_) &&
+            (max_reg - sole_case.max_regression_ratio).abs() > 1.0e-12 {
+            fail(
+              "preflight failed: CLI --max-regression \{max_reg} conflicts with frozen case '\{sole_case.case_id}' max_regression_ratio=\{sole_case.max_regression_ratio} (with --run-dir, frozen ExperimentConfig is authoritative; omit conflicting threshold flags or re-init session)",
             )
           }
           let base_runner_id = "exec-\{@async.now()}-\{next_local_nonce()}"
@@ -1953,11 +2039,15 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   let mut stdout_matched = true
   let mut stdout_mismatch_detail : String? = None
   let mut verify_exit_code : Int32? = None
-  let check_out = fn(label : String, raw_out : String) {
+  let check_out = fn(label : String, raw_out : Bytes) {
     if !check_stdout {
       return
     }
-    let h = @gate.compute_source_fingerprint(raw_out, ["stdout"])
+    let h = if stdout_ignore_ws {
+      @gate.compute_relaxed_output_sha256(raw_out)
+    } else {
+      @gate.compute_raw_bytes_sha256(raw_out)
+    }
     if label == "A" {
       match ref_stdout_hash {
         None => ref_stdout_hash = Some(h)
@@ -2086,6 +2176,13 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     "warmup_runs": Json::number(warmup_n.to_double()),
     "accuracy_status": @json.to_json(accuracy_status),
     "check_stdout_match": Json::boolean(check_stdout),
+    "stdout_compare_mode": Json::string(
+      if stdout_ignore_ws {
+        "ignore_whitespace"
+      } else {
+        "raw_bytes"
+      },
+    ),
     "stdout_matched": Json::boolean(stdout_matched),
     "a1_ms": @json.to_json(a1),
     "b_ms": @json.to_json(b_samples),
@@ -2220,6 +2317,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
         a2,
         config=@stat.AbaConfig::default(
           alpha~,
+          min_abs_gain=min_abs,
           min_rel_gain=min_rel,
           max_regression_ratio=max_reg,
           require_significance=true,
@@ -2246,6 +2344,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     } else {
       let inter_res = @stat.evaluate_interleaved_blocks(
         blocks,
+        min_abs_gain=min_abs,
         min_rel_gain=min_rel,
         max_regression_ratio=max_reg,
         alpha~,
@@ -2272,6 +2371,104 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     }
   }
   @stdio.stdout.text.write("\{Json::object(obj).stringify(indent=2)}\n")
+}
+
+///|
+/// Pre-execution sample size and statistical feasibility planner (`evalloop plan`).
+async fn run_plan_cmd(args : Array[String]) -> Unit {
+  let protocol = find_flag_value(args, "--protocol")
+    .unwrap_or("abba")
+    .trim()
+    .to_lower()
+    .to_owned()
+  let warmup_runs = match find_flag_value(args, "--warmup") {
+    Some(s) => @string.parse_int(s)
+    None => 1
+  }
+  let units_opt : Int32? = match find_flag_value(args, "--blocks") {
+    Some(s) => Some(@string.parse_int(s))
+    None =>
+      match find_flag_value(args, "--samples") {
+        Some(s) => Some(@string.parse_int(s))
+        None => None
+      }
+  }
+  let min_req_opt : Int32? = match find_flag_value(args, "--min-blocks") {
+    Some(s) => Some(@string.parse_int(s))
+    None =>
+      match find_flag_value(args, "--min-samples") {
+        Some(s) => Some(@string.parse_int(s))
+        None => None
+      }
+  }
+  let acc_cfg = has_flag(args, "--check-stdout-match") ||
+    find_flag_value(args, "--verify-cmd") is Some(_)
+  match find_flag_value(args, "--run-dir") {
+    Some(run_dir) => {
+      let (eng, _, _) = load_run_dir(run_dir)
+      let plan = match (units_opt, min_req_opt) {
+        (Some(u), Some(m)) =>
+          eng.plan_evaluation(
+            protocol~,
+            planned_units=u,
+            min_required_units=m,
+            warmup_runs~,
+            accuracy_configured=acc_cfg,
+          )
+        (Some(u), None) =>
+          eng.plan_evaluation(
+            protocol~,
+            planned_units=u,
+            warmup_runs~,
+            accuracy_configured=acc_cfg,
+          )
+        (None, Some(m)) =>
+          eng.plan_evaluation(
+            protocol~,
+            min_required_units=m,
+            warmup_runs~,
+            accuracy_configured=acc_cfg,
+          )
+        (None, None) =>
+          eng.plan_evaluation(
+            protocol~,
+            warmup_runs~,
+            accuracy_configured=acc_cfg,
+          )
+      }
+      @stdio.stdout.text.write("\{@json.to_json(plan).stringify(indent=2)}\n")
+    }
+    None => {
+      let alpha = match find_flag_value(args, "--alpha") {
+        Some(s) => @string.parse_double(s)
+        None => 0.05
+      }
+      let req_sig = match find_flag_value(args, "--require-significance") {
+        Some(s) => s.trim().to_lower() != "false"
+        None => true
+      }
+      let warmup_drop = match find_flag_value(args, "--warmup-drop") {
+        Some(s) => @string.parse_int(s)
+        None => 0
+      }
+      let primary_cases = match find_flag_value(args, "--primary-cases") {
+        Some(s) => @string.parse_int(s)
+        None => 1
+      }
+      let default_min = if protocol == "aba" { 3 } else { 4 }
+      let plan = @stat.plan_statistical_evaluation(
+        protocol~,
+        alpha~,
+        require_significance=req_sig,
+        planned_units=units_opt.unwrap_or(6),
+        min_required_units=min_req_opt.unwrap_or(default_min),
+        warmup_runs~,
+        warmup_drop~,
+        primary_cases~,
+      )
+      @stdio.stdout.text.write("\{@json.to_json(plan).stringify(indent=2)}\n")
+    }
+  }
 }
 
 ///|
@@ -2520,6 +2717,7 @@ fn main {
       }
       run_status_cmd(run_dir)
     }
+    "plan" => run_plan_cmd(args)
     "kb-query" => {
       let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
       let q = find_flag_value(args, "--query").unwrap_or("")

@@ -14,6 +14,10 @@ pub fn canonicalize_source(String) -> String
 
 pub fn compute_param_bucket_key(String, Map[String, ParamValue], ArrayView[ParamSchema], strict_params? : Bool) -> (String?, Array[GateViolation])
 
+pub fn compute_raw_bytes_sha256(Bytes) -> String
+
+pub fn compute_relaxed_output_sha256(Bytes) -> String
+
 pub fn compute_source_fingerprint(String, ArrayView[String]) -> String
 
 pub fn is_blank(String) -> Bool

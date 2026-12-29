@@ -952,3 +952,378 @@ test "P0-2 & P1-1: confirmation run rejects replayed job_id, promotes with fresh
   debug_inspect(out2, content="Clean")
   assert_eq(rep2.completed_job_ids, eng.completed_job_ids)
 }
+
+///|
+test "v0.4.1 P0-2, P1-1 & P1-2: evaluate_abba defaults to Unverified, enforces min_abs_gain, and plan_evaluation flags unreachable blocks" {
+  let base_cfg = make_demo_config(goal=70.0)
+  let single_cfg : @engine.ExperimentConfig = {
+    ..base_cfg,
+    session_id: "v041-abba-parity",
+    max_evals: 10,
+    max_fix_attempts: 0,
+    aba: @stat.AbaConfig::default(
+      min_abs_gain=20.0,
+      min_rel_gain=0.02,
+      alpha=0.05,
+      require_significance=true,
+      bootstrap_resamples=200,
+    ),
+    cases: [
+      {
+        case_id: "main",
+        weight: 1.0,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+    ],
+  }
+  let eng = @engine.ExperimentEngine::new(single_cfg, timestamp_ms=1L)
+  let _ = eng.calibrate_baseline(
+    "base-0",
+    { "main": [100.0, 100.1, 99.9, 100.0, 100.0] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  // P1-3: In Ready phase (no active candidate yet), statistically_feasible can be true
+  // but can_start_new_job=false & ready_to_run=false!
+  let plan_ready_phase = eng.plan_evaluation(
+    protocol="abba",
+    planned_units=10,
+    accuracy_configured=true,
+  )
+  inspect(plan_ready_phase.statistically_feasible, content="true")
+  inspect(plan_ready_phase.can_start_new_job, content="false")
+  inspect(plan_ready_phase.can_settle_active_job, content="false")
+  inspect(plan_ready_phase.ready_to_run, content="false")
+  // P0-2: Omitting accuracy_status in direct MoonBit library call MUST default to Unverified -> Revert (matching MCP)!
+  assert_true(
+    eng.propose(
+      make_hyp("h-omit-acc", "indexing", 32.0, "p_omit"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  // P1-2: Now in PendingCandidate, max_evals=10 & alpha=0.05 -> alpha_1 ~ 0.01155 -> 6 blocks UNREACHABLE, 10 blocks ready!
+  let plan6 = eng.plan_evaluation(protocol="abba", planned_units=6)
+  inspect(plan6.statistically_feasible, content="false")
+  inspect(plan6.ready_to_run, content="false")
+  inspect(plan6.stat_plan.significance_reachable, content="false")
+  inspect(plan6.stat_plan.min_reachable_units, content="8")
+  inspect(plan6.stat_plan.recommended_units, content="10")
+  let plan10 = eng.plan_evaluation(
+    protocol="abba",
+    planned_units=10,
+    accuracy_configured=true,
+  )
+  inspect(plan10.statistically_feasible, content="true")
+  inspect(plan10.can_start_new_job, content="true")
+  inspect(plan10.ready_to_run, content="true")
+  inspect(plan10.stat_plan.significance_reachable, content="true")
+  let big_blocks : Array[@stat.InterleavedBlock] = []
+  for i in 0..<10 {
+    big_blocks.push({
+      block_id: i + 1,
+      order: if i % 4 == 1 || i % 4 == 2 {
+        "BA"
+      } else {
+        "AB"
+      },
+      baseline_value: 100.0 + i.to_double() * 0.05,
+      candidate_value: 60.0 + i.to_double() * 0.05,
+    })
+  }
+  let d_omit = eng.evaluate_abba(big_blocks, timestamp_ms=4L)
+  debug_inspect(d_omit.accuracy_status, content="Unverified")
+  debug_inspect(
+    d_omit.statistical_verdict,
+    content="UnverifiedAccuracy([\"main\"])",
+  )
+  assert_true(d_omit.final_decision is Revert(..))
+  inspect(eng.status().promotions_count, content="0")
+  // P1-1: Explicit accuracy_status=Passed with +9.55 ms gain (< min_abs_gain=20.0) MUST be NoGain -> Revert!
+  assert_true(
+    eng.propose(
+      make_hyp("h-small-abs", "caching", 48.0, "p_abs"),
+      timestamp_ms=5L,
+    )
+    is Admitted(..),
+  )
+  let small_abs_blocks : Array[@stat.InterleavedBlock] = []
+  for i in 0..<10 {
+    small_abs_blocks.push({
+      block_id: i + 1,
+      order: if i % 4 == 1 || i % 4 == 2 {
+        "BA"
+      } else {
+        "AB"
+      },
+      baseline_value: 100.0 + i.to_double() * 0.05,
+      candidate_value: 90.45 + i.to_double() * 0.05,
+    })
+  }
+  let d_abs = eng.evaluate_abba(
+    small_abs_blocks,
+    accuracy_status=Passed,
+    timestamp_ms=6L,
+  )
+  debug_inspect(d_abs.statistical_verdict, content="NoGain")
+  assert_true(d_abs.final_decision is Revert(..))
+  inspect(eng.status().promotions_count, content="0")
+  // P1-1 & P1-3: Session with warmup_drop=2 and max_evals=2 (1 cal + 1 last reserved job)
+  let tight_cfg : @engine.ExperimentConfig = {
+    ..single_cfg,
+    session_id: "v041-last-slot",
+    max_evals: 2,
+    aba: {
+      ..@stat.AbaConfig::default(
+        min_rel_gain=0.02,
+        alpha=0.05,
+        require_significance=true,
+        bootstrap_resamples=100,
+      ),
+      warmup_drop: Some(2),
+      min_samples_per_window: Some(3),
+    },
+  }
+  let eng_t = @engine.ExperimentEngine::new(tight_cfg, timestamp_ms=1L)
+  let _ = eng_t.calibrate_baseline(
+    "base-0",
+    { "main": [100.0, 100.0, 100.0, 100.0, 100.0] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng_t.propose(
+      make_hyp("h-last", "indexing", 32.0, "p_last"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  // P1-1: 4 raw samples with warmup_drop=2 leaves only 2 effective (< 3) -> NOT feasible!
+  let p_drop = eng_t.plan_evaluation(
+    protocol="aba",
+    planned_units=4,
+    warmup_runs=1,
+    accuracy_configured=true,
+  )
+  inspect(p_drop.stat_plan.effective_units, content="2")
+  inspect(p_drop.stat_plan.estimated_command_runs, content="14")
+  inspect(p_drop.statistically_feasible, content="false")
+  inspect(p_drop.ready_to_run, content="false")
+  // Reserve the final evaluation slot (evals_remaining becomes 0!) -> can_settle_active_job=true!
+  let _ = eng_t.start_eval(job_id="final-job", timestamp_ms=4L)
+  inspect(eng_t.status().evals_remaining, content="0")
+  let p_active = eng_t.plan_evaluation(
+    protocol="aba",
+    planned_units=6,
+    warmup_runs=1,
+    accuracy_configured=true,
+  )
+  inspect(p_active.can_start_new_job, content="false")
+  inspect(p_active.can_settle_active_job, content="true")
+  inspect(p_active.budget_available, content="true")
+  inspect(p_active.statistically_feasible, content="true")
+  inspect(p_active.ready_to_run, content="true")
+  // Multi-Primary Holm-Bonferroni & frozen min_samples_per_window=7 enforcement
+  let ppp_cfg : @engine.ExperimentConfig = {
+    ..single_cfg,
+    session_id: "v041-ppp-holm",
+    max_evals: 10,
+    aba: @stat.AbaConfig::default(
+      min_rel_gain=0.02,
+      alpha=0.05,
+      require_significance=true,
+      bootstrap_resamples=100,
+    ),
+    cases: [
+      { case_id: "p1", weight: 1.0, role: Primary, max_regression_ratio: 0.02, },
+      { case_id: "p2", weight: 1.0, role: Primary, max_regression_ratio: 0.02, },
+      { case_id: "p3", weight: 1.0, role: Primary, max_regression_ratio: 0.02, },
+    ],
+  }
+  let eng_ppp = @engine.ExperimentEngine::new(ppp_cfg, timestamp_ms=1L)
+  let _ = eng_ppp.calibrate_baseline(
+    "base-0",
+    {
+      "p1": [100.0, 100.0, 100.0, 100.0],
+      "p2": [100.0, 100.0, 100.0, 100.0],
+      "p3": [100.0, 100.0, 100.0, 100.0],
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng_ppp.propose(
+      make_hyp("h-ppp", "indexing", 32.0, "p_ppp"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  let plan_ppp4 = eng_ppp.plan_evaluation(protocol="aba", planned_units=4)
+  inspect(plan_ppp4.primary_cases_count, content="3")
+  inspect(plan_ppp4.statistically_feasible, content="false")
+  inspect(plan_ppp4.stat_plan.min_reachable_units, content="5")
+  let plan_ppp5 = eng_ppp.plan_evaluation(protocol="aba", planned_units=5)
+  inspect(plan_ppp5.statistically_feasible, content="true")
+  // Frozen min_samples_per_window=7 cannot be relaxed by caller min_required_units=3
+  let frz_cfg : @engine.ExperimentConfig = {
+    ..single_cfg,
+    session_id: "v041-frozen-min7",
+    aba: {
+      ..@stat.AbaConfig::default(
+        min_rel_gain=0.02,
+        alpha=0.05,
+        require_significance=true,
+        bootstrap_resamples=100,
+      ),
+      min_samples_per_window: Some(7),
+    },
+  }
+  let eng_frz = @engine.ExperimentEngine::new(frz_cfg, timestamp_ms=1L)
+  let _ = eng_frz.calibrate_baseline(
+    "base-0",
+    { "main": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng_frz.propose(
+      make_hyp("h-frz", "indexing", 32.0, "p_frz"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  let p_frz_def = eng_frz.plan_evaluation(protocol="aba")
+  inspect(p_frz_def.stat_plan.planned_units, content="7")
+  inspect(p_frz_def.stat_plan.min_required_units, content="7")
+  inspect(p_frz_def.ready_to_run, content="true")
+  let p_frz_exp = eng_frz.plan_evaluation(
+    protocol="aba",
+    planned_units=6,
+    min_required_units=3,
+  )
+  inspect(p_frz_exp.stat_plan.min_required_units, content="7")
+  inspect(p_frz_exp.statistically_feasible, content="false")
+  inspect(p_frz_exp.ready_to_run, content="false")
+  // Exact tie-aware permutation DP closes coarse-timer planner/engine mismatch:
+  // P3-tied (1 Primary, k=3) and PPP4-tied (3 Primaries, k=4) MUST Revert;
+  // PPP5-tied (3 Primaries, k=5) MUST Promote!
+  let tied_p3 = @engine.ExperimentEngine::new(
+    {
+      ..single_cfg,
+      session_id: "v041-p3-tied",
+      max_evals: 10,
+      aba: @stat.AbaConfig::default(
+        min_rel_gain=0.02,
+        alpha=0.05,
+        require_significance=true,
+        bootstrap_resamples=100,
+      ),
+    },
+    timestamp_ms=1L,
+  )
+  let _ = tied_p3.calibrate_baseline(
+    "base-0",
+    { "main": [100.0, 100.0, 100.0] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    tied_p3.propose(
+      make_hyp("h-p3-tied", "indexing", 32.0, "p3_tied"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  inspect(
+    tied_p3.plan_evaluation(protocol="aba", planned_units=3).statistically_feasible,
+    content="false",
+  )
+  let d_p3 = tied_p3.evaluate_aba(
+    [
+      {
+        case_id: "main",
+        weight: 1.0,
+        role: Primary,
+        a1: [100.0, 100.0, 100.0],
+        b: [80.0, 80.0, 80.0],
+        a2: [100.0, 100.0, 100.0],
+        max_regression_ratio: 0.02,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+      },
+    ],
+    new_bottlenecks=["scan_ms"],
+    timestamp_ms=4L,
+  )
+  assert_true(d_p3.final_decision is Revert(..))
+  // PPP4-tied -> Revert (Holm 3 * 2/495 = 0.012121 >= 0.011550)
+  let tied_ppp4 = @engine.ExperimentEngine::new(
+    { ..ppp_cfg, session_id: "v041-ppp4-tied", },
+    timestamp_ms=1L,
+  )
+  let _ = tied_ppp4.calibrate_baseline(
+    "base-0",
+    {
+      "p1": [100.0, 100.0, 100.0, 100.0],
+      "p2": [100.0, 100.0, 100.0, 100.0],
+      "p3": [100.0, 100.0, 100.0, 100.0],
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    tied_ppp4.propose(
+      make_hyp("h-ppp4-tied", "indexing", 32.0, "ppp4_tied"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  let mk_tied_cases = (k : Int32) => {
+    ["p1", "p2", "p3"].map(cid => @stat.CaseMeasurement::{
+      case_id: cid,
+      weight: 1.0,
+      role: Primary,
+      a1: Array::make(k, 100.0),
+      b: Array::make(k, 80.0),
+      a2: Array::make(k, 100.0),
+      max_regression_ratio: 0.02,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+    })
+  }
+  let d_ppp4 = tied_ppp4.evaluate_aba(
+    mk_tied_cases(4),
+    new_bottlenecks=["scan_ms"],
+    timestamp_ms=4L,
+  )
+  assert_true(d_ppp4.final_decision is Revert(..))
+  // PPP5-tied -> Promote (Holm 3 * 2/3003 = 0.001998 < 0.011550)
+  let tied_ppp5 = @engine.ExperimentEngine::new(
+    { ..ppp_cfg, session_id: "v041-ppp5-tied", },
+    timestamp_ms=1L,
+  )
+  let _ = tied_ppp5.calibrate_baseline(
+    "base-0",
+    {
+      "p1": [100.0, 100.0, 100.0, 100.0, 100.0],
+      "p2": [100.0, 100.0, 100.0, 100.0, 100.0],
+      "p3": [100.0, 100.0, 100.0, 100.0, 100.0],
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    tied_ppp5.propose(
+      make_hyp("h-ppp5-tied", "indexing", 32.0, "ppp5_tied"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  let d_ppp5 = tied_ppp5.evaluate_aba(
+    mk_tied_cases(5),
+    new_bottlenecks=["scan_ms"],
+    timestamp_ms=4L,
+  )
+  assert_true(d_ppp5.final_decision is Promote)
+}
