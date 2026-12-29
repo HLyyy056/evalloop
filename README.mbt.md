@@ -5,51 +5,40 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 [![CI](https://github.com/HLyyy056/evalloop/actions/workflows/ci.yml/badge.svg)](https://github.com/HLyyy056/evalloop/actions/workflows/ci.yml)
 
-**English** | [简体中文](README.zh-CN.md) | [**Live Interactive Workbench (GitHub Pages)**](https://hlyyy056.github.io/evalloop/) | [mooncakes.io](https://mooncakes.io/docs/HLyyy056/evalloop)
+**English** | [简体中文](README.zh-CN.md) | [**Live Interactive Workbench (GitHub Pages)**](https://hlyyy056.github.io/evalloop/) | [Judge Guide (2-Min Tour)](docs/JUDGE_GUIDE.md) | [mooncakes.io](https://mooncakes.io/docs/HLyyy056/evalloop)
 
-**EvalLoop** (`HLyyy056/evalloop`, v0.2.0) is a **pure MoonBit 1.0**, domain-agnostic scientific experimentation, anti-noise A-B-A verification, crash-safe WAL ledger, experience knowledge base, and **JSON-RPC 2.0 MCP Server** engine built for autonomous AI coding and optimization agents.
+**EvalLoop** (`HLyyy056/evalloop`, v0.2.0) is a **pure MoonBit 1.0**, domain-agnostic scientific experimentation, anti-noise A-B-A verification, crash-safe WAL ledger, multi-format benchmark ingest, experience knowledge base, and **13-tool JSON-RPC 2.0 MCP Server** engine built for autonomous AI coding and optimization agents.
 
-Whether an AI agent is tuning SQL query plans, LLM system prompts, compiler passes, microservice concurrency pools, ML hyperparameters, or compute kernels, EvalLoop enforces statistical rigor, hypothesis discipline, crash resilience, and visual auditability—compiling from one pure MoonBit codebase to a **1.5 MB native CLI/MCP binary** and an **offline bilingual browser Workbench** ([try it live](https://hlyyy056.github.io/evalloop/)).
+Whether an AI agent is tuning **Web/microservice latency, SQL query plans, CLI/compiler algorithms, LLM prompts & RAG agents, ML hyperparameters, or GPU/NPU kernels**, EvalLoop compiles from a single zero-runtime-dependency MoonBit codebase into both a **1.5 MB native CLI/MCP binary** and an **offline bilingual browser Workbench** ([try it live](https://hlyyy056.github.io/evalloop/)).
 
 ---
 
 ## The 6-Step Closed-Loop Workflow
 
-Experience the complete 6-step loop interactively in the [Story Player on GitHub Pages](https://hlyyy056.github.io/evalloop/):
+Explore **4 balanced cross-domain scenarios** (SQL/Backend, LLM Prompt/Agent, CLI Thermal Drift, Multi-Shape Kernel) interactively in the [Story Player on GitHub Pages](https://hlyyy056.github.io/evalloop/):
 
-1. **Baseline Calibration** — Freezes initial weighted metrics & Top-K bottlenecks in a SHA-256 hash-chained WAL.
-2. **Verified Promotion** — Interleaved `A1 → B → A2` window passes drift check, `2×Consistent MAD` noise floor, guard tolerances, Mann-Whitney U, and deterministic Bootstrap CI.
-3. **Zero-Cost Gate Deduplication** — Near-duplicate parameter tweaks (same numeric step bucket) or whitespace-identical patches (SHA-256) are rejected before spending benchmark budget.
-4. **Noise-Illusion Rejection** — High-jitter apparent speedups that fail to clear `2×Consistent MAD` are reverted instead of polluting the best snapshot.
-5. **Guard Veto & Auto Track Lock** — Any guard-case regression triggers rollback; consecutive failures automatically `LOCK` the dead-end track so the agent pivots.
-6. **Track Switch & Goal Reached** — Switching tracks breaks through the target line, halting cleanly with `HaltKind::GoalReached` and harvesting verified wins & anti-patterns into the Knowledge Base.
-
----
-
-## Why EvalLoop?
-
-| Agent Failure Mode | EvalLoop Safeguard | Package |
-|---|---|---|
-| **Chasing Noise / Thermal Drift** | Interleaved **A1 → B → A2** window, drift circuit breaker, conservative baseline (`min(A1, A2)` / `max(A1, A2)`), Gaussian-consistent `1.4826×MAD` noise floor, tie-corrected **Mann-Whitney U** (+ exact DP p-value), **Hodges-Lehmann** shift, and deterministic **SplitMix64 Bootstrap CI** | `stat` |
-| **Hypothesis Thrashing & Loops** | Strongly-typed `Hypothesis` schema with mandatory falsification contracts, fixed-width numeric & enum **parameter bucketing**, canonical **SHA-256 source fingerprinting**, file allowlists, and **consecutive-failure track locking** | `gate` |
-| **Crash / SIGKILL Data Loss** | Append-only **SHA-256 hash-chained JSONL WAL** with tamper detection, torn-tail recovery, separate `promotions_count` / `rejections_count` / `reversions_count`, semantic `HaltKind`, and strict QuickCheck-verified `live == replay` equivalence | `ledger`, `engine` |
-| **Cross-Run Amnesia** | Evidence-backed **Knowledge Base** automatically harvesting verified wins & refuted anti-patterns, retrieved by context **feature-weighted similarity** (domain, track, bottleneck, Jaccard tags, Gaussian RBF numeric profile) | `kb` |
-| **Opaque Decisions & Tool Glue** | Pure-MoonBit light/dark themed **SVG trajectory / A-B-A box-whisker / track budget charts**, Markdown & self-contained HTML reports, plus a **10-tool JSON-RPC 2.0 stdio MCP Server** | `report`, `mcp` |
+1. **Baseline Calibration** — Freezes normalized multi-case weighted metrics (supporting arbitrary positive weights & `warmup_drop`) and Top-K bottlenecks into a SHA-256 hash-chained WAL.
+2. **Verified Promotion** — Interleaved `A1 → B → A2` window passes drift check, `2×Consistent MAD` noise floor, guard tolerances, Mann-Whitney U, and deterministic Bootstrap CI; promotion clears old-baseline parameter buckets while keeping permanent source fingerprint dedup.
+3. **Noise-Illusion Rejection** — High-jitter apparent gains masked by `2×Consistent MAD` are reverted instead of polluting the best snapshot.
+4. **Zero-Cost Gate Deduplication** — Near-duplicate parameter tweaks (same step bucket) or whitespace-identical patches (SHA-256) are blocked before spending benchmark budget.
+5. **Guard Veto & Auto Track Lock** — Any guard-case regression vetoes the patch; consecutive failures automatically `LOCK` the dead-end track so the agent pivots.
+6. **Track Switch & Goal Reached** — Switching tracks crosses the goal threshold, halting cleanly as `HaltKind::GoalReached` and harvesting verified wins & anti-patterns into the Knowledge Base.
 
 ---
 
-## Architecture
+## Architecture (8 Cohesive Pure MoonBit Packages)
 
 ```text
 HLyyy056/evalloop (root facade)
-├── stat/          Median, consistent MAD, IQR, Mann-Whitney U, SplitMix64 Bootstrap CI, A-B-A & multi-case gate
+├── stat/          Median, consistent MAD, IQR, Mann-Whitney U, SplitMix64 Bootstrap CI, A-B-A, normalized multi-case & warmup_drop
 ├── gate/          Hypothesis schema, numeric/enum bucketing, SHA-256 fingerprinting, track budgets & locking
 ├── ledger/        SHA-256 hash-chained JSONL WAL, torn-tail recovery, deterministic event replay
 ├── engine/        Deterministic FSM, HaltKind semantics, live==replay invariant & session forensics
 ├── kb/            Verified wins & anti-patterns registry, feature-weighted RBF+Jaccard retrieval, Markdown export
 ├── report/        Pure-MoonBit light/dark SVG charts (trajectory, A-B-A box-whisker, tracks), Markdown & HTML reports
-├── mcp/           Backend-agnostic JSON-RPC 2.0 MCP Server (10 tools + 4 live resources)
-├── cmd/evalloop/  Native CLI & stdio MCP Server executable (`moon build --target native --release`)
+├── ingest/        Zero-dep multi-format adapters: RFC-4180 CSV, hyperfine JSON, LLM Eval JSONL, JSON Path + thin CSV presets
+├── mcp/           Backend-agnostic JSON-RPC 2.0 MCP Server (13 tools + 4 live resources)
+├── cmd/evalloop/  Native CLI (--run-dir atomic lifecycle) & auto-resuming stdio MCP Server binary
 └── cmd/web/       JS foreign library powering the bilingual GitHub Pages Workbench (`docs/index.html`)
 ```
 
@@ -59,17 +48,19 @@ HLyyy056/evalloop (root facade)
 
 Every MoonBit snippet below is **type-checked and executed** by `moon test`:
 
-### 1. Anti-Noise A-B-A Statistical Verification
+### 1. Anti-Noise A-B-A Verification & Hyperfine Ingestion
 
 ```mbt check
 ///|
-test "readme: A-B-A anti-noise verification and drift breaker" {
-  // Genuine latency improvement (~10% drop, low MAD, zero drift) -> Promote
-  let win = @evalloop.evaluate_aba(
-    [100.0, 100.3, 99.8, 100.1, 99.9],
-    [90.0, 90.2, 89.8, 90.1, 89.9],
-    [100.2, 100.0, 99.9, 100.3, 99.8],
-  )
+test "readme: hyperfine ingest and A-B-A anti-noise verification" {
+  let hf =
+    #|{"results":[
+    #|  {"command":"base","times":[0.150,0.100,0.101,0.099,0.100,0.102]},
+    #|  {"command":"cand","times":[0.130,0.088,0.089,0.087,0.088,0.089]},
+    #|  {"command":"base2","times":[0.145,0.101,0.100,0.099,0.101,0.100]}
+    #|]}
+  let (a1, b, a2) = @evalloop.ingest_hyperfine_aba(hf, warmup_drop=1)
+  let win = @evalloop.evaluate_aba(a1, b, a2)
   debug_inspect(win.verdict, content="Promote")
   assert_true(win.mann_whitney.p_value < 0.01)
   assert_true(win.bootstrap_diff.excludes_zero)
@@ -115,7 +106,7 @@ test "readme: end-to-end engine promotion and torn-WAL recovery" {
     cases: [
       {
         case_id: "large_json",
-        weight: 1.0,
+        weight: 7.0,
         role: Primary,
         max_regression_ratio: 0.02,
       },
@@ -153,7 +144,7 @@ test "readme: end-to-end engine promotion and torn-WAL recovery" {
     [
       {
         case_id: "large_json",
-        weight: 1.0,
+        weight: 7.0,
         role: Primary,
         accuracy_passed: true,
         max_regression_ratio: 0.02,
@@ -166,7 +157,6 @@ test "readme: end-to-end engine promotion and torn-WAL recovery" {
   )
   debug_inspect(res.verdict, content="Promote")
   debug_inspect(eng.status().halt_kind, content="Some(GoalReached)")
-  // Simulate crash mid-write on WAL tail -> safely recovered!
   let crashed_wal = eng.export_wal_jsonl() + "{\"seq\":999,\"torn\":"
   let (recovered, outcome) = @evalloop.ExperimentEngine::recover_from_wal(
     cfg, crashed_wal,
@@ -181,48 +171,42 @@ test "readme: end-to-end engine promotion and torn-WAL recovery" {
 
 ---
 
-## Dual-Form Execution
+## Multi-Domain Integration Guide
 
-### 1. Native CLI & Stdio MCP Server
+### 1. Native CLI (`--run-dir` Universal Lifecycle)
 
 ```bash
-# Install as MoonBit library
 moon add HLyyy056/evalloop
-
-# Or build release native executable (~1.5 MB, zero runtime dependencies)
 moon build --deny-warn --target native --release cmd/evalloop
-
 BIN=_build/native/release/build/cmd/evalloop/evalloop.exe
 
-# Run complete 6-step walkthrough and emit SVG / HTML / Markdown / WAL / KB artifacts
-$BIN demo --out-dir ./tmp/demo_out
-
-# Standalone statistical A-B-A evaluation
-$BIN stat --json '{"a1":[100,100.2,99.8,100.1,99.9],"b":[88,88.1,87.9,88.2,88.0],"a2":[100.1,100.0,99.9,100.2,99.8]}'
-
-# Launch standard JSON-RPC 2.0 stdio MCP Server for Claude Code / Codex / Cursor / Antigravity
-$BIN mcp --wal ./session.wal.jsonl --kb ./experience_kb.jsonl
+# Universal lifecycle (see examples/cli_hyperfine/ & examples/external_script_loop/)
+$BIN init --run-dir ./run --config ./config.json
+$BIN ingest --format hyperfine --input ./bench.json --warmup-drop 1
+$BIN calibrate --run-dir ./run --snapshot base-0 --samples ./base.json --bottlenecks latency_ms
+$BIN propose --run-dir ./run --hypothesis ./hyp.json
+$BIN start-eval --run-dir ./run --job-id job-1
+$BIN evaluate --run-dir ./run --measurements ./meas.json --domain web-api --tags cache
+$BIN report --run-dir ./run --format html --theme light --out ./run/report.html
 ```
 
-**MCP Client Configuration** (Claude Code / Cursor / Antigravity):
+### 2. Auto-Resuming Stdio MCP Server (13 Tools + 4 Resources)
 
 ```json
 {
   "mcpServers": {
     "evalloop": {
       "command": "/path/to/evalloop.exe",
-      "args": ["mcp", "--wal", "/path/to/session.wal.jsonl", "--kb", "/path/to/kb.jsonl"]
+      "args": ["mcp", "--run-dir", "/path/to/evalloop_run"]
     }
   }
 }
 ```
 
-### 2. Offline Bilingual Browser Workbench (GitHub Pages)
+### 3. Offline Bilingual Browser Workbench (GitHub Pages)
 
-- **Live Online Demo**: [https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)
-- **Local Build**: `./scripts/build_web.sh` → open `docs/index.html` directly via `file://` (100% offline, zero CDN).
-
-Includes 5 interactive labs: **6-Step Story Player**, **A-B-A Anti-Noise Lab**, **Visual SHA-256 WAL Crash & Tamper Lab**, **Feature-Weighted Experience KB**, and **MCP Playground with 1-Click Client Config**.
+- **Live Online**: [https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)
+- **Local Build**: `./scripts/build_web.sh` → open `docs/index.html` directly (100% offline, zero CDN).
 
 ---
 
