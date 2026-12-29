@@ -22,10 +22,8 @@ jobs:
       - name: Print MoonBit toolchain versions
         run: moon version --all
 
-      - name: Fetch mooncakes registry & dependencies
-        run: |
-          moon update
-          moon install
+      - name: Fetch mooncakes registry index
+        run: moon update
 
       - name: Check formatting
         run: moon fmt --check
