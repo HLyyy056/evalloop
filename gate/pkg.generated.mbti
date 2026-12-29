@@ -1,0 +1,154 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/gate"
+
+import {
+  "HLyyy056/evalloop/stat",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn bucket_param_value(String, ParamValue, ParamBucketSpec) -> Result[String, GateViolation]
+
+pub fn canonicalize_source(String) -> String
+
+pub fn compute_param_bucket_key(String, Map[String, ParamValue], ArrayView[ParamSchema], strict_params? : Bool) -> (String?, Array[GateViolation])
+
+pub fn compute_source_fingerprint(String, ArrayView[String]) -> String
+
+pub fn is_blank(String) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum AdmissionDecision {
+  Admitted(hypothesis_id~ : String, track~ : String, bucket_key~ : String, source_fingerprint~ : String)
+  Rejected(hypothesis_id~ : String, violations~ : Array[GateViolation], bucket_key~ : String?, source_fingerprint~ : String)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub struct AdmissionGate {
+  config : GateConfig
+  mut top_bottlenecks : Array[String]
+  track_states : Map[String, TrackStatus]
+  mut used_global_proposals : Int32
+  seen_buckets : Map[String, String]
+  seen_fingerprints : Map[String, String]
+  blacklist : Map[String, Bool]
+}
+pub fn AdmissionGate::available_tracks(Self) -> Array[String]
+pub fn AdmissionGate::is_exhausted(Self) -> Bool
+pub fn AdmissionGate::new(GateConfig) -> Self
+pub fn AdmissionGate::record_promotion(Self, String, new_bottlenecks? : Array[String]) -> Unit
+pub fn AdmissionGate::record_track_failure(Self, String, String) -> Bool
+pub fn AdmissionGate::remaining_global_proposals(Self) -> Int32
+pub fn AdmissionGate::submit(Self, Hypothesis) -> AdmissionDecision
+pub fn AdmissionGate::track_status(Self, String) -> TrackStatus?
+pub fn AdmissionGate::update_bottlenecks(Self, Array[String]) -> Unit
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct FalsificationSpec {
+  expected_direction : @stat.MetricDirection
+  min_expected_rel_gain : Double
+  falsify_if : String
+  guard_invariants : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct GateConfig {
+  tracks : Array[TrackPolicy]
+  global_proposal_budget : Int32
+  top_bottlenecks : Array[String]
+  allowed_files : Array[String]
+  param_schemas : Array[ParamSchema]
+  strict_params : Bool
+  permanent_blacklist : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum GateViolation {
+  EmptyField(field~ : String)
+  UnknownTrack(track~ : String)
+  TrackLocked(track~ : String, consecutive_failures~ : Int32)
+  TrackBudgetExhausted(track~ : String, max_proposals~ : Int32)
+  GlobalProposalBudgetExhausted(max_proposals~ : Int32)
+  InvalidTargetMetric(metric~ : String, top_bottlenecks~ : Array[String])
+  DisallowedFile(path~ : String)
+  MissingRequiredParam(param~ : String)
+  UnknownParam(param~ : String)
+  ParamTypeMismatch(param~ : String, expected~ : String)
+  InvalidEnumValue(param~ : String, value~ : String, allowed~ : Array[String])
+  NonFiniteParam(param~ : String)
+  InvalidFalsification(String)
+  DuplicateParamBucket(bucket_key~ : String, prior_hypothesis_id~ : String)
+  DuplicateSourceFingerprint(fingerprint~ : String, prior_hypothesis_id~ : String)
+  BlacklistedPattern(key~ : String)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Hypothesis {
+  hypothesis_id : String
+  track : String
+  title : String
+  mechanism : String
+  target_metric : String
+  cross_bottleneck_reason : String?
+  params : Map[String, ParamValue]
+  target_files : Array[String]
+  patch_content : String
+  falsification : FalsificationSpec
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ParamBucketSpec {
+  NumericStep(step~ : Double, origin~ : Double)
+  EnumSet(allowed~ : Array[String])
+  BooleanFlag
+  FreeText(max_len~ : Int32)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ParamSchema {
+  name : String
+  required : Bool
+  spec : ParamBucketSpec
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ParamValue {
+  Number(Double)
+  Integer(Int64)
+  Text(String)
+  Flag(Bool)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct TrackPolicy {
+  name : String
+  max_proposals : Int32
+  max_consecutive_failures : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct TrackStatus {
+  name : String
+  max_proposals : Int32
+  mut used_proposals : Int32
+  mut consecutive_failures : Int32
+  max_consecutive_failures : Int32
+  mut wins : Int32
+  mut locked : Bool
+  mut lock_reason : String?
+}
+pub fn TrackStatus::consume_proposal(Self) -> Unit
+pub fn TrackStatus::from_policy(TrackPolicy) -> Self
+pub fn TrackStatus::is_available(Self) -> Bool
+pub fn TrackStatus::record_failure(Self, String) -> Bool
+pub fn TrackStatus::record_promotion(Self) -> Unit
+pub fn TrackStatus::remaining_proposals(Self) -> Int32
+pub fn TrackStatus::reset_on_new_best(Self) -> Unit
+
+// Type aliases
+
+// Traits

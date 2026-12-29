@@ -1,0 +1,12 @@
+import {
+  "HLyyy056/evalloop/stat",
+  "moonbitlang/core/crypto/sha256",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/math",
+}
+
+import {
+  "moonbitlang/quickcheck" @qc,
+  "moonbitlang/core/quickcheck" @qc_gen,
+} for "test"
