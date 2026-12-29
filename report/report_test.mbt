@@ -81,12 +81,24 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
   let traj = @report.render_trajectory_svg(eng.status())
   assert_true(traj.has_prefix("<svg "))
   assert_true(traj.contains("&lt;P95&gt;"))
+  assert_true(traj.contains("fill=\"#ffffff\""))
+  assert_true(traj.contains("Goal 75.0"))
   assert_true(traj.contains("</svg>"))
+  let traj_dark = @report.render_trajectory_svg(eng.status(), theme="dark")
+  assert_true(traj_dark.contains("fill=\"#0f172a\""))
   let dist = @report.render_aba_distribution_svg("api_hot", res.cases[0].aba)
   assert_true(dist.contains("A-B-A Window Distribution: api_hot"))
   assert_true(dist.contains("PROMOTE"))
+  let dist_dark = @report.render_aba_distribution_svg(
+    "api_hot",
+    res.cases[0].aba,
+    theme="dark",
+  )
+  assert_true(dist_dark.contains("fill=\"#0f172a\""))
   let trks = @report.render_tracks_svg(eng.status().tracks)
   assert_true(trks.contains("pool"))
+  let trks_dark = @report.render_tracks_svg(eng.status().tracks, theme="dark")
+  assert_true(trks_dark.contains("fill=\"#0f172a\""))
   let md = @report.render_markdown_report(eng)
   assert_true(md.contains("VERIFIED (SHA-256 chain intact)"))
   assert_true(md.contains("h-pool-8"))

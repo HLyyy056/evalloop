@@ -13,7 +13,7 @@ pub fn render_markdown_report(
   sb.write_string("## Executive Summary\n\n")
   sb.write_string("| Field | Value |\n|---|---|\n")
   sb.write_string("| Session ID | `\{st.session_id}` |\n")
-  sb.write_string("| Phase | `\{st.phase.label()}` |\n")
+  sb.write_string("| Phase | `\{st.phase.semantic_label()}` |\n")
   let base_s = match st.baseline_metric {
     Some(v) => fmt_fixed(v, 4)
     None => "N/A"
@@ -38,7 +38,7 @@ pub fn render_markdown_report(
     "| Proposal Budget | `\{st.proposals_used}` used / `\{st.proposals_remaining}` remaining |\n",
   )
   sb.write_string(
-    "| Promotions / Gate Rejections | `\{st.promotions_count}` promoted / `\{st.rejections_count}` rejected |\n",
+    "| Promotions / Gate Rejections / Eval Reversions | `\{st.promotions_count}` promoted / `\{st.rejections_count}` gate-rejected / `\{st.reversions_count}` reverted |\n",
   )
   let wal_badge = if diag.wal_integrity_ok {
     "VERIFIED (SHA-256 chain intact)"
