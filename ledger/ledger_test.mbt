@@ -1,0 +1,44 @@
+///|
+test "WAL hash chaining, JSONL round-trip, and torn-tail crash recovery" {
+  let wal = @ledger.WalLedger::new()
+  let _ = wal.append(
+    SessionInit(session_id="s-1", title="Latency Tuning", config_json={}),
+    timestamp_ms=1000L,
+  )
+  let _ = wal.append(
+    BaselineCalibrated(
+      snapshot_id="baseline-0",
+      weighted_metric=100.0,
+      case_medians={ "c1": 100.0 },
+      bottlenecks=["p95_latency"],
+    ),
+    timestamp_ms=2000L,
+  )
+  let _ = wal.append(
+    EvalStarted(job_id="job-1", hypothesis_id="h-1", track="algo", attempt=1),
+    timestamp_ms=3000L,
+  )
+  let jsonl = wal.to_jsonl()
+  let parsed = @ledger.parse_jsonl(jsonl)
+  assert_true(parsed.hash_chain_valid)
+  assert_eq(parsed.truncated_tail_line, None)
+  assert_eq(parsed.entries, wal.entries)
+  let snap = @ledger.replay_entries(parsed.entries)
+  inspect(snap.calibrated, content="true")
+  debug_inspect(snap.best_metric, content="Some(100)")
+  assert_true(snap.inflight_job is Some({ job_id: "job-1", .. }))
+  // Simulate a torn write on the final line (SIGKILL mid-flush)
+  let crashed = jsonl + "{\"seq\":4,\"timestamp_ms\":4000,\"prev_hash\":\"ab"
+  let recovered = @ledger.parse_jsonl(crashed, tolerate_torn_tail=true)
+  assert_true(recovered.hash_chain_valid)
+  assert_eq(recovered.entries.length(), 3)
+  assert_true(recovered.truncated_tail_line is Some(_))
+  // Tampering with an earlier line must be caught by hash chain validation!
+  let tampered = jsonl.replace(old="Latency Tuning", new="Tampered Title")
+  try @ledger.parse_jsonl(tampered, tolerate_torn_tail=false) catch {
+    @ledger.WalError::HashChainBroken(line=1, ..) => ()
+    other => fail("expected HashChainBroken at line 1, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected tamper detection failure")
+  }
+}

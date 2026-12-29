@@ -1,0 +1,162 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/engine"
+
+import {
+  "HLyyy056/evalloop/gate",
+  "HLyyy056/evalloop/ledger",
+  "HLyyy056/evalloop/stat",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn diagnose_session(ExperimentEngine) -> SessionDiagnostics
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror EngineError {
+  InvalidPhase(expected~ : String, actual~ : String)
+  StatFailure(@stat.StatError)
+  WalFailure(@ledger.WalError)
+  ConfigMismatch(String)
+  NoActiveCandidate
+  BudgetExhausted(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct CaseSpec {
+  case_id : String
+  weight : Double
+  role : @stat.CaseRole
+  max_regression_ratio : Double
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum EnginePhase {
+  Uninitialized
+  Ready
+  PendingCandidate(hypothesis_id~ : String, track~ : String)
+  Evaluating(job_id~ : String, hypothesis_id~ : String, track~ : String)
+  Fixing(hypothesis_id~ : String, track~ : String, attempts_used~ : Int32)
+  Halted(reason~ : String)
+}
+pub fn EnginePhase::label(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct EngineStatus {
+  session_id : String
+  title : String
+  phase : EnginePhase
+  best_snapshot_id : String?
+  baseline_metric : Double?
+  best_metric : Double?
+  goal_metric : Double?
+  cumulative_rel_gain : Double?
+  evals_used : Int32
+  evals_remaining : Int32
+  proposals_used : Int32
+  proposals_remaining : Int32
+  promotions_count : Int32
+  rejections_count : Int32
+  current_bottlenecks : Array[String]
+  tracks : Array[@gate.TrackStatus]
+  available_tracks : Array[String]
+  wal_entries : Int32
+  wal_tip_hash : String
+  trials : Array[@ledger.TrialRecord]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ExperimentConfig {
+  session_id : String
+  title : String
+  description : String
+  direction : @stat.MetricDirection
+  goal_metric : Double?
+  max_evals : Int32
+  max_fix_attempts : Int32
+  aba : @stat.AbaConfig
+  gate : @gate.GateConfig
+  cases : Array[CaseSpec]
+}
+pub fn ExperimentConfig::goal_reached(Self, Double) -> Bool
+pub fn ExperimentConfig::validate(Self) -> Unit raise EngineError
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub struct ExperimentEngine {
+  config : ExperimentConfig
+  gate : @gate.AdmissionGate
+  wal : @ledger.WalLedger
+  mut phase : EnginePhase
+  mut best_snapshot_id : String?
+  mut baseline_metric : Double?
+  mut best_metric : Double?
+  best_case_medians : Map[String, Double]
+  mut active_hypothesis : @gate.Hypothesis?
+  mut active_bucket_key : String?
+  mut active_fingerprint : String?
+  mut inflight_job : @ledger.InflightJob?
+  mut pending_completed_eval : (String, @stat.MultiCaseResult)?
+  mut fix_attempts : Int32
+  mut evals_used : Int32
+  mut promotions_count : Int32
+  mut rejections_count : Int32
+  mut last_eval_result : @stat.MultiCaseResult?
+  mut eval_counter : Int32
+}
+pub fn ExperimentEngine::calibrate_baseline(Self, String, Map[String, Array[Double]], Array[String], timestamp_ms? : Int64) -> Double raise EngineError
+pub fn ExperimentEngine::cancel_candidate(Self, String, timestamp_ms? : Int64) -> Unit raise EngineError
+pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, new_bottlenecks? : Array[String], timestamp_ms? : Int64) -> @stat.MultiCaseResult raise EngineError
+pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
+pub fn ExperimentEngine::new(ExperimentConfig, timestamp_ms? : Int64) -> Self raise EngineError
+pub fn ExperimentEngine::propose(Self, @gate.Hypothesis, timestamp_ms? : Int64) -> @gate.AdmissionDecision raise EngineError
+pub fn ExperimentEngine::record_eval_failure(Self, String, String, timestamp_ms? : Int64) -> EnginePhase raise EngineError
+pub fn ExperimentEngine::recover_from_wal(ExperimentConfig, String, timestamp_ms? : Int64) -> (Self, RecoveryOutcome) raise EngineError
+pub fn ExperimentEngine::start_eval(Self, job_id? : String, timestamp_ms? : Int64) -> String raise EngineError
+pub fn ExperimentEngine::status(Self) -> EngineStatus
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum FailureCategory {
+  WithinNoise
+  GuardRegression
+  AccuracyFailure
+  DriftIncident
+  GateRejection
+  BuildOrRuntimeFailure
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum RecoveryOutcome {
+  Clean
+  TruncatedTornTail(discarded_line~ : String)
+  SettledCompletedEval(job_id~ : String, verdict~ : String)
+  HaltedInterruptedEval(job_id~ : String, reason~ : String)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct SessionDiagnostics {
+  session_id : String
+  wal_integrity_ok : Bool
+  total_trials : Int32
+  drift_incidents : Int32
+  track_diagnostics : Array[TrackDiagnostic]
+  next_actions : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct TrackDiagnostic {
+  track : String
+  wins : Int32
+  no_gain_count : Int32
+  regress_count : Int32
+  accuracy_fail_count : Int32
+  gate_reject_count : Int32
+  locked : Bool
+  dominant_failure : FailureCategory?
+  recommendation : String
+}
+
+// Type aliases
+
+// Traits

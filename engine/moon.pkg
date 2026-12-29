@@ -1,0 +1,11 @@
+import {
+  "HLyyy056/evalloop/stat",
+  "HLyyy056/evalloop/gate",
+  "HLyyy056/evalloop/ledger",
+  "moonbitlang/core/json",
+}
+
+import {
+  "moonbitlang/quickcheck" @qc,
+  "moonbitlang/core/quickcheck" @qc_gen,
+} for "test"

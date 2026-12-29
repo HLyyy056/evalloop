@@ -43,6 +43,8 @@ pub fn AdmissionGate::new(GateConfig) -> Self
 pub fn AdmissionGate::record_promotion(Self, String, new_bottlenecks? : Array[String]) -> Unit
 pub fn AdmissionGate::record_track_failure(Self, String, String) -> Bool
 pub fn AdmissionGate::remaining_global_proposals(Self) -> Int32
+pub fn AdmissionGate::replay_admitted(Self, String, String, String, String) -> Unit
+pub fn AdmissionGate::replay_rejected(Self) -> Unit
 pub fn AdmissionGate::submit(Self, Hypothesis) -> AdmissionDecision
 pub fn AdmissionGate::track_status(Self, String) -> TrackStatus?
 pub fn AdmissionGate::update_bottlenecks(Self, Array[String]) -> Unit

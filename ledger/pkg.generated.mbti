@@ -1,0 +1,127 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/ledger"
+
+import {
+  "HLyyy056/evalloop/gate",
+  "HLyyy056/evalloop/stat",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const GENESIS_HASH : String = "genesis"
+
+pub fn compute_entry_hash(Int64, Int64, String, LedgerEventKind) -> String
+
+pub fn format_entry_line(LedgerEntry) -> String
+
+pub fn parse_jsonl(String, tolerate_torn_tail? : Bool) -> WalParseReport raise WalError
+
+pub fn replay_entries(ArrayView[LedgerEntry]) -> ReplaySummary
+
+pub fn verify_integrity(ArrayView[LedgerEntry]) -> Bool
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror WalError {
+  MalformedJson(line~ : Int32, detail~ : String)
+  DecodeFailed(line~ : Int32, detail~ : String)
+  SequenceMismatch(line~ : Int32, expected~ : Int64, actual~ : Int64)
+  HashChainBroken(line~ : Int32, expected~ : String, actual~ : String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct InflightJob {
+  job_id : String
+  hypothesis_id : String
+  track : String
+  attempt : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct LedgerEntry {
+  seq : Int64
+  timestamp_ms : Int64
+  prev_hash : String
+  entry_hash : String
+  event : LedgerEventKind
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum LedgerEventKind {
+  SessionInit(session_id~ : String, title~ : String, config_json~ : @json.Json)
+  BaselineCalibrated(snapshot_id~ : String, weighted_metric~ : Double, case_medians~ : Map[String, Double], bottlenecks~ : Array[String])
+  ProposalAdmitted(hypothesis~ : @gate.Hypothesis, bucket_key~ : String, source_fingerprint~ : String)
+  ProposalRejected(hypothesis_id~ : String, track~ : String, violations~ : Array[@gate.GateViolation], source_fingerprint~ : String)
+  EvalStarted(job_id~ : String, hypothesis_id~ : String, track~ : String, attempt~ : Int32)
+  EvalCompleted(job_id~ : String, hypothesis_id~ : String, track~ : String, result~ : @stat.MultiCaseResult)
+  EvalFailed(job_id~ : String, hypothesis_id~ : String, track~ : String, stage~ : String, message~ : String, retryable~ : Bool)
+  PromotionApplied(hypothesis_id~ : String, track~ : String, snapshot_id~ : String, prev_metric~ : Double, new_metric~ : Double, rel_gain~ : Double, new_bottlenecks~ : Array[String])
+  CandidateReverted(hypothesis_id~ : String, track~ : String, verdict_label~ : String, reason~ : String)
+  CandidateCancelled(hypothesis_id~ : String, track~ : String, reason~ : String)
+  TrackLocked(track~ : String, consecutive_failures~ : Int32, reason~ : String)
+  SessionHalted(reason~ : String)
+  RecoveryApplied(recovered_job_id~ : String?, action~ : String)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ReplaySummary {
+  session_id : String
+  title : String
+  calibrated : Bool
+  best_snapshot_id : String?
+  baseline_metric : Double?
+  best_metric : Double?
+  best_case_medians : Map[String, Double]
+  current_bottlenecks : Array[String]
+  active_hypothesis : @gate.Hypothesis?
+  active_bucket_key : String?
+  active_fingerprint : String?
+  inflight_job : InflightJob?
+  pending_completed_eval : (String, @stat.MultiCaseResult)?
+  fix_attempts : Int32
+  evals_used : Int32
+  proposals_used : Int32
+  promotions_count : Int32
+  rejections_count : Int32
+  halted : Bool
+  halt_reason : String?
+  trials : Array[TrialRecord]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct TrialRecord {
+  seq : Int64
+  hypothesis_id : String
+  track : String
+  title : String
+  verdict : String
+  weighted_metric : Double?
+  rel_gain : Double?
+  bucket_key : String?
+  source_fingerprint : String
+  reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub struct WalLedger {
+  entries : Array[LedgerEntry]
+}
+pub fn WalLedger::append(Self, LedgerEventKind, timestamp_ms? : Int64) -> LedgerEntry
+pub fn WalLedger::from_entries(Array[LedgerEntry]) -> Self
+pub fn WalLedger::length(Self) -> Int32
+pub fn WalLedger::new() -> Self
+pub fn WalLedger::tip_hash(Self) -> String
+pub fn WalLedger::to_jsonl(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct WalParseReport {
+  entries : Array[LedgerEntry]
+  truncated_tail_line : String?
+  hash_chain_valid : Bool
+}
+
+// Type aliases
+
+// Traits

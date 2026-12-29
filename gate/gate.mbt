@@ -107,6 +107,33 @@ pub fn AdmissionGate::track_status(
 }
 
 ///|
+/// Replay a previously admitted proposal from a WAL without re-validating.
+pub fn AdmissionGate::replay_admitted(
+  self : AdmissionGate,
+  hypothesis_id : String,
+  track : String,
+  bucket_key : String,
+  source_fingerprint : String,
+) -> Unit {
+  if self.used_global_proposals < self.config.global_proposal_budget {
+    self.used_global_proposals += 1
+  }
+  if self.track_states.get(track) is Some(st) {
+    st.consume_proposal()
+  }
+  self.seen_buckets[bucket_key] = hypothesis_id
+  self.seen_fingerprints[source_fingerprint] = hypothesis_id
+}
+
+///|
+/// Replay a previously rejected proposal from a WAL (accounting global budget).
+pub fn AdmissionGate::replay_rejected(self : AdmissionGate) -> Unit {
+  if self.used_global_proposals < self.config.global_proposal_budget {
+    self.used_global_proposals += 1
+  }
+}
+
+///|
 /// Update the active Top-K bottleneck metrics (e.g., after a promotion).
 pub fn AdmissionGate::update_bottlenecks(
   self : AdmissionGate,
