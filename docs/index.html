@@ -459,15 +459,16 @@
       <button data-tab="aba" data-i18n="tab_2">2. A-B-A 抗噪声裁判台</button>
       <button data-tab="wal" data-i18n="tab_3">3. 断电与篡改恢复演练</button>
       <button data-tab="kb" data-i18n="tab_4">4. 经验知识库检索</button>
-      <button data-tab="mcp" data-i18n="tab_5">5. MCP 插件体验 &amp; 一键接入</button>
+      <button data-tab="mcp" data-i18n="tab_5">5. MCP 插件 &amp; 通用数据解析</button>
     </nav>
 
     <!-- TAB 1: SCENARIO & 6-STEP STORY PLAYER -->
     <section id="tab-scenario" class="tab-panel active">
       <div class="controls">
-        <button class="btn" id="sc-sql_planner" onclick="loadScenario('sql_planner')" data-i18n="sc_sql">SQL 查询优化（6 步完整闭环）</button>
-        <button class="btn btn-secondary" id="sc-llm_prompt" onclick="loadScenario('llm_prompt')" data-i18n="sc_llm">LLM 工具调用（越高越好）</button>
-        <button class="btn btn-warn" id="sc-drift_breaker" onclick="loadScenario('drift_breaker')" data-i18n="sc_drift">热降频漂移熔断演练</button>
+        <button class="btn" id="sc-sql_planner" onclick="loadScenario('sql_planner')" data-i18n="sc_sql">① SQL/后端延迟优化（6 步）</button>
+        <button class="btn btn-secondary" id="sc-llm_prompt" onclick="loadScenario('llm_prompt')" data-i18n="sc_llm">② 大模型 Agent/Prompt 调优</button>
+        <button class="btn btn-warn" id="sc-drift_breaker" onclick="loadScenario('drift_breaker')" data-i18n="sc_drift">③ CLI/算法热漂移熔断</button>
+        <button class="btn btn-secondary" id="sc-hetero_kernel" onclick="loadScenario('hetero_kernel')" data-i18n="sc_kernel">④ 异构算子多 Shape 调优</button>
         <button class="btn btn-secondary" onclick="downloadMarkdown()" data-i18n="btn_dl_md">⬇ 导出 Markdown 报告</button>
       </div>
 
@@ -672,8 +673,7 @@
       "command": "/path/to/evalloop.exe",
       "args": [
         "mcp",
-        "--wal", "./session.wal.jsonl",
-        "--kb", "./experience_kb.jsonl"
+        "--run-dir", "./evalloop_run"
       ]
     }
   }
@@ -694,7 +694,46 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
       </div>
 
       <div class="card">
-        <h2 data-i18n="mcp_tools_title">浏览器内实时调测 10 个纯 MoonBit MCP 工具</h2>
+        <h2 data-i18n="ingest_title">现场体验通用多格式基准解析（零依赖纯 MoonBit `ingest` 适配器）</h2>
+        <div class="controls">
+          <button class="btn" onclick="applyIngestPreset('hyperfine_json')" data-i18n="ing_hf">预设：Hyperfine CLI JSON</button>
+          <button class="btn btn-secondary" onclick="applyIngestPreset('llm_eval_jsonl')" data-i18n="ing_llm">预设：大模型评测 JSONL（自动提取 Top-2 失败瓶颈）</button>
+          <button class="btn btn-secondary" onclick="applyIngestPreset('generic_csv')" data-i18n="ing_csv">预设：通用微服务 RFC-4180 CSV</button>
+          <button class="btn btn-secondary" onclick="applyIngestPreset('ascend_msprof')" data-i18n="ing_msprof">预设：算子 msprof CSV 映射</button>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="ing-format" data-i18n="lbl_ing_fmt">数据格式</label>
+            <select id="ing-format">
+              <option value="hyperfine_json">hyperfine_json (CLI / 算法基准)</option>
+              <option value="llm_eval_jsonl">llm_eval_jsonl (大模型 Prompt / Agent 评测)</option>
+              <option value="generic_csv">generic_csv (通用 RFC-4180 CSV)</option>
+              <option value="generic_json">generic_json (pytest-benchmark / k6 / wrk)</option>
+              <option value="ascend_msprof">ascend_msprof (薄列映射预设)</option>
+              <option value="nvidia_ncu">nvidia_ncu (薄列映射预设)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing-warmup" data-i18n="lbl_ing_warm">冷启动丢弃条数 (warmup_drop)</label>
+            <input id="ing-warmup" type="number" min="0" value="1" />
+          </div>
+          <div>
+            <label for="ing-extra" data-i18n="lbl_ing_extra">指标列 / JSON 路径 / 目标过滤名</label>
+            <input id="ing-extra" value="latency_ms" />
+          </div>
+        </div>
+        <label for="ing-input" data-i18n="lbl_ing_raw">粘贴原始 CSV / JSON / JSONL 基准数据</label>
+        <textarea id="ing-input" rows="5" style="margin-bottom:10px"></textarea>
+        <button class="btn" onclick="runLiveIngest()" data-i18n="btn_run_ing">即时解析并提取统计摘要与 Top-2 瓶颈</button>
+        <div class="kpi-grid" id="ing-kpis" style="margin-top:14px"></div>
+        <details>
+          <summary data-i18n="det_ing_json">展开查看完整 IngestResult JSON</summary>
+          <pre id="ing-json"></pre>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="mcp_tools_title">浏览器内实时调测 13 个纯 MoonBit MCP 工具</h2>
         <div class="controls">
           <button class="btn" onclick="sendMcpPreset('initialize')">1. initialize</button>
           <button class="btn btn-secondary" onclick="sendMcpPreset('tools_list')">2. tools/list</button>
@@ -732,11 +771,11 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
         p1_t: "强类型假设门禁 (Gate)", p1_d: "参数分桶去重 + SHA-256 指纹查重 + 连败自动封轨，制止无效试错",
         p2_t: "A1→B→A2 抗噪声统计 (Stat)", p2_d: "一致 MAD 噪声底线 + 漂移熔断 + Mann-Whitney U + 确定性 Bootstrap CI",
         p3_t: "哈希链 WAL 崩溃恢复 (Ledger)", p3_d: "追加式 SHA-256 防篡改账本，断电半行自动恢复，杜绝重复评测",
-        p4_t: "经验沉淀 & MCP 闭环 (KB/MCP)", p4_d: "胜招/反例特征检索 + 纯 MoonBit SVG 报表 + 10 工具标准 MCP Server",
-        tab_1: "1. 闭环剧场（6 步推演）", tab_2: "2. A-B-A 抗噪声裁判台",
-        tab_3: "3. 断电与篡改恢复演练", tab_4: "4. 经验知识库检索", tab_5: "5. MCP 插件体验 & 一键接入",
-        sc_sql: "SQL 查询优化（6 步完整闭环）", sc_llm: "LLM 工具调用（越高越好）",
-        sc_drift: "热降频漂移熔断演练", btn_dl_md: "⬇ 导出 Markdown 报告",
+        p4_t: "经验沉淀 & MCP 闭环 (KB/MCP)", p4_d: "多格式数据解析 + 经验特征检索 + 纯 MoonBit SVG + 13 工具标准 MCP Server",
+        tab_1: "1. 闭环剧场（4 领域推演）", tab_2: "2. A-B-A 抗噪声裁判台",
+        tab_3: "3. 断电与篡改恢复演练", tab_4: "4. 经验知识库检索", tab_5: "5. MCP 插件 & 通用数据解析",
+        sc_sql: "① SQL/后端延迟优化（6 步）", sc_llm: "② 大模型 Agent/Prompt 调优",
+        sc_drift: "③ CLI/算法热漂移熔断", sc_kernel: "④ 异构算子多 Shape 调优", btn_dl_md: "⬇ 导出 Markdown 报告",
         story_heading: "交互式步进推演器（亲眼见证 AI 如何在 EvalLoop 护航下收敛达标）",
         btn_prev: "← 上一步", btn_next: "下一步 →",
         chart_traj: "纯 MoonBit 生成 · 优化轨迹图（含目标线避让与关键节点标注）",
@@ -762,7 +801,13 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
         btn_kb_query: "检索匹配经验", kb_matches_title: "高匹配度实测胜招与反例警示卡",
         det_kb_md: "展开查看导出的完整 Markdown 经验手册", det_kb_json: "展开查看原始检索结果 JSON",
         mcp_setup_title: "一键接入主流 AI 编程助手（标准 JSON-RPC 2.0 Stdio MCP Server）",
-        mcp_build_t: "从源码编译 1.5 MB 原生二进制", mcp_tools_title: "浏览器内实时调测 10 个纯 MoonBit MCP 工具",
+        mcp_build_t: "从源码编译 1.5 MB 原生二进制", mcp_tools_title: "浏览器内实时调测 13 个纯 MoonBit MCP 工具",
+        ingest_title: "现场体验通用多格式基准解析（零依赖纯 MoonBit `ingest` 适配器）",
+        ing_hf: "预设：Hyperfine CLI JSON", ing_llm: "预设：大模型评测 JSONL（自动提取 Top-2 失败瓶颈）",
+        ing_csv: "预设：通用微服务 RFC-4180 CSV", ing_msprof: "预设：算子 msprof CSV 映射",
+        lbl_ing_fmt: "数据格式", lbl_ing_warm: "冷启动丢弃条数 (warmup_drop)", lbl_ing_extra: "指标列 / JSON 路径 / 目标过滤名",
+        lbl_ing_raw: "粘贴原始 CSV / JSON / JSONL 基准数据", btn_run_ing: "即时解析并提取统计摘要与 Top-2 瓶颈",
+        det_ing_json: "展开查看完整 IngestResult JSON",
         btn_mcp_reset: "重置 Server 状态", lbl_mcp_req: "自定义 JSON-RPC 2.0 请求",
         btn_mcp_send: "发送至纯 MoonBit MCP Server", lbl_mcp_resp: "JSON-RPC 2.0 响应结果",
         footer_left: "100% 纯 MoonBit 1.0 构建（HLyyy056/evalloop · MIT）—— 单代码库编译 Native CLI/MCP 与浏览器离线工作台",
@@ -774,11 +819,11 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
         p1_t: "Typed Hypothesis Gate", p1_d: "Numeric bucketing + SHA-256 fingerprinting + auto track locking stop thrashing",
         p2_t: "A1→B→A2 Anti-Noise Stat", p2_d: "Consistent MAD floor + drift breaker + Mann-Whitney U + deterministic Bootstrap CI",
         p3_t: "Hash-Chained WAL Ledger", p3_d: "Tamper-evident SHA-256 WAL with torn-tail recovery and zero duplicate evals",
-        p4_t: "Experience KB & MCP", p4_d: "Feature-weighted win/anti-pattern retrieval + pure MoonBit SVG + 10-tool MCP Server",
-        tab_1: "1. Story Player (6-Step Loop)", tab_2: "2. A-B-A Anti-Noise Lab",
-        tab_3: "3. Crash & Tamper WAL Lab", tab_4: "4. Experience KB Retrieval", tab_5: "5. MCP Playground & Setup",
-        sc_sql: "SQL Planner (6-Step Full Loop)", sc_llm: "LLM Tool-Calling (HigherIsBetter)",
-        sc_drift: "Thermal Drift Circuit Breaker", btn_dl_md: "⬇ Download Markdown Report",
+        p4_t: "Experience KB & MCP", p4_d: "Multi-format ingest + feature-weighted KB + pure MoonBit SVG + 13-tool MCP Server",
+        tab_1: "1. Story Player (4 Domains)", tab_2: "2. A-B-A Anti-Noise Lab",
+        tab_3: "3. Crash & Tamper WAL Lab", tab_4: "4. Experience KB Retrieval", tab_5: "5. MCP & Universal Ingest",
+        sc_sql: "1. SQL / Backend Latency (6-Step)", sc_llm: "2. LLM Agent / Prompt Eval",
+        sc_drift: "3. CLI / Algo Thermal Drift", sc_kernel: "4. Multi-Shape Kernel Tuning", btn_dl_md: "⬇ Download Markdown Report",
         story_heading: "Interactive Step-by-Step Story Player (Watch EvalLoop Guide an AI Agent to Target)",
         btn_prev: "← Prev", btn_next: "Next →",
         chart_traj: "Pure-MoonBit SVG · Optimization Trajectory (Auto-Avoid Goal Pill & Labels)",
@@ -804,7 +849,13 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
         btn_kb_query: "Query Knowledge Base", kb_matches_title: "Top Ranked Verified Wins & Anti-Patterns",
         det_kb_md: "Inspect Exported Markdown Playbook", det_kb_json: "Inspect Raw Retrieval JSON",
         mcp_setup_title: "1-Click Setup for AI Coding Agents (Standard JSON-RPC 2.0 Stdio MCP Server)",
-        mcp_build_t: "Build 1.5 MB Native Binary from Source", mcp_tools_title: "Interactive Browser Playground for All 10 Pure-MoonBit MCP Tools",
+        mcp_build_t: "Build 1.5 MB Native Binary from Source", mcp_tools_title: "Interactive Browser Playground for All 13 Pure-MoonBit MCP Tools",
+        ingest_title: "Live Universal Multi-Format Benchmark Ingest (Zero-Dep Pure MoonBit)",
+        ing_hf: "Preset: Hyperfine CLI JSON", ing_llm: "Preset: LLM Eval JSONL (Auto Top-2 Failure Bottlenecks)",
+        ing_csv: "Preset: Generic Microservice CSV", ing_msprof: "Preset: Kernel msprof CSV Mapping",
+        lbl_ing_fmt: "Format", lbl_ing_warm: "Warmup Drop", lbl_ing_extra: "Metric Column / JSON Path / Target Name",
+        lbl_ing_raw: "Paste Raw CSV / JSON / JSONL Telemetry", btn_run_ing: "Parse Samples, Summary & Top-2 Bottlenecks",
+        det_ing_json: "Inspect Full IngestResult JSON",
         btn_mcp_reset: "Reset Server State", lbl_mcp_req: "Custom JSON-RPC 2.0 Request",
         btn_mcp_send: "Send to Pure-MoonBit MCP Server", lbl_mcp_resp: "JSON-RPC 2.0 Response",
         footer_left: "100% Pure MoonBit 1.0 (HLyyy056/evalloop · MIT) — Single codebase compiling to Native CLI/MCP & Offline Browser Workbench",
@@ -967,7 +1018,7 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
     function loadScenario(name, preserveStep = null) {
       stopAutoPlay();
       scenarioName = name;
-      ["sql_planner", "llm_prompt", "drift_breaker"].forEach((k) => {
+      ["sql_planner", "llm_prompt", "drift_breaker", "hetero_kernel"].forEach((k) => {
         const el = document.getElementById("sc-" + k);
         if (el) el.className = k === name ? "btn" : (k === "drift_breaker" ? "btn btn-warn" : "btn btn-secondary");
       });
@@ -986,6 +1037,16 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
         document.getElementById("kb-track").value = "few_shot";
         document.getElementById("kb-bn").value = "tool_select_pct";
         document.getElementById("kb-tags").value = "tool-calling, json-schema";
+      } else if (name === "hetero_kernel") {
+        document.getElementById("kb-domain").value = "hetero-kernel";
+        document.getElementById("kb-track").value = "pipelining";
+        document.getElementById("kb-bn").value = "mte2_stall_ratio";
+        document.getElementById("kb-tags").value = "multi-shape, double-buffer";
+      } else if (name === "drift_breaker") {
+        document.getElementById("kb-domain").value = "cli-algorithm";
+        document.getElementById("kb-track").value = "join_algo";
+        document.getElementById("kb-bn").value = "hash_probe_ms";
+        document.getElementById("kb-tags").value = "hyperfine, drift";
       } else {
         document.getElementById("kb-domain").value = "sql-engine";
         document.getElementById("kb-track").value = "caching";
@@ -1347,10 +1408,82 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
       document.getElementById("mcp-resp").textContent = lang === "zh" ? "MCP Server 状态已重置。" : "MCP Server state reset.";
     }
 
+    // TAB 5: LIVE UNIVERSAL INGEST PLAYGROUND
+    function applyIngestPreset(fmt) {
+      document.getElementById("ing-format").value = fmt;
+      if (fmt === "hyperfine_json") {
+        document.getElementById("ing-warmup").value = "1";
+        document.getElementById("ing-extra").value = "";
+        document.getElementById("ing-input").value = JSON.stringify({
+          results: [{ command: "./parser_fast large.json", times: [0.068, 0.0424, 0.0421, 0.0425, 0.0423, 0.0422] }]
+        }, null, 2);
+      } else if (fmt === "llm_eval_jsonl") {
+        document.getElementById("ing-warmup").value = "0";
+        document.getElementById("ing-extra").value = "";
+        document.getElementById("ing-input").value = [
+          '{"id":"q1","pass":true,"score":1.0,"latency_ms":420,"category":"sql"}',
+          '{"id":"q2","pass":false,"score":0.0,"latency_ms":890,"error_type":"schema_mismatch","category":"tool"}',
+          '{"id":"q3","pass":false,"score":0.1,"latency_ms":760,"error_type":"schema_mismatch","category":"tool"}',
+          '{"id":"q4","pass":false,"score":0.0,"latency_ms":910,"error_type":"hallucinated_arg","category":"tool"}',
+          '{"id":"q5","pass":true,"score":0.95,"latency_ms":410,"category":"sql"}'
+        ].join("\n");
+      } else if (fmt === "generic_csv") {
+        document.getElementById("ing-warmup").value = "1";
+        document.getElementById("ing-extra").value = "latency_ms";
+        document.getElementById("ing-input").value = [
+          'service,latency_ms,db_wait_ms,json_parse_ms,gc_pause_ms',
+          '"api,v1",280.0,15.0,4.0,1.0',
+          '"api,v1",42.1,26.5,11.2,2.1',
+          '"api,v1",41.8,25.9,11.5,1.9',
+          '"api,v1",42.3,27.0,11.0,2.0'
+        ].join("\n");
+      } else {
+        document.getElementById("ing-warmup").value = "1";
+        document.getElementById("ing-extra").value = "MyKernel";
+        document.getElementById("ing-input").value = [
+          'OP Name,Task Duration(us),aic_vec_ratio,aic_mte2_ratio,aic_scalar_ratio',
+          'MyKernel,95.0,0.20,0.82,0.10',
+          'MyKernel,48.5,0.25,0.81,0.11',
+          'MyKernel,49.0,0.24,0.80,0.10',
+          'MyKernel,48.2,0.26,0.79,0.12'
+        ].join("\n");
+      }
+      runLiveIngest();
+    }
+
+    function runLiveIngest() {
+      const fmt = document.getElementById("ing-format").value;
+      const extra = document.getElementById("ing-extra").value.trim();
+      const payload = {
+        format: fmt,
+        content: document.getElementById("ing-input").value,
+        warmup_drop: Number(document.getElementById("ing-warmup").value) || 0,
+        metric_column: extra || "latency_ms",
+        path: extra || "benchmarks[0].stats.data",
+        target_name: extra,
+        bottleneck_columns: fmt === "generic_csv" ? ["db_wait_ms", "json_parse_ms", "gc_pause_ms"] : [],
+      };
+      const out = JSON.parse(globalThis.evalloop_ingest_demo(JSON.stringify(payload)));
+      document.getElementById("ing-json").textContent = JSON.stringify(out, null, 2);
+      if (out.error) {
+        document.getElementById("ing-kpis").innerHTML = `<div class="kpi"><div class="lbl">Error</div><div class="val bad" style="font-size:14px">${esc(out.error)}</div></div>`;
+        return;
+      }
+      const bns = (out.top_bottlenecks || []).length ? out.top_bottlenecks.join(", ") : "—";
+      document.getElementById("ing-kpis").innerHTML = `
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "来源格式" : "Format"}</div><div class="val accent" style="font-size:16px">${esc(out.source_format)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "有效样本 / 丢弃预热" : "Valid / Warmup Dropped"}</div><div class="val">${out.samples.length} / ${out.dropped_warmup}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "中位数 (Median)" : "Median"}</div><div class="val good">${fmtNum(out.summary.median, 3)} ${esc(out.unit)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "一致 MAD" : "Consistent MAD"}</div><div class="val">${fmtNum(out.summary.consistent_mad, 3)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "自动识别 Top-2 瓶颈" : "Auto Top-2 Bottlenecks"}</div><div class="val purple" style="font-size:14px">${esc(bns)}</div></div>
+      `;
+    }
+
     // Boot
     document.getElementById("engine-ver").textContent = "MoonBit 1.0 · v" + globalThis.evalloop_version();
     renderToolCards();
     loadScenario("sql_planner");
+    applyIngestPreset("llm_eval_jsonl");
     applyI18n();
     sendMcpPreset("analyze");
   </script>

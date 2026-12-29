@@ -343,30 +343,30 @@ async fn run_demo(out_dir : String?) -> Unit {
   @stdio.stdout.text.write(
     "2. h-01-bloom (after compile fix retry): \{Repr(r1.verdict)} -> best = \{@report.fmt_fixed(eng.status().best_metric.unwrap(), 2)} ms\n",
   )
-  let d_dup = eng.propose(
+  let _ = eng.propose(
     demo_hyp(
-      "h-02-dup-bucket", "join_algo", "Minor tweak width=39", "Tests slight width adjustment",
-      39.0, "bloom", "src/planner.mbt", "enable_bloom_prefilter(width=39)",
+      "h-02-noisy", "join_algo", "Robin-Hood probe width=64", "Reduces probe variance under load",
+      64.0, "robin_hood", "src/planner.mbt", "use_robin_hood(width=64)",
     ),
     timestamp_ms=5000L,
   )
-  @stdio.stdout.text.write(
-    "3. h-02-dup-bucket: \{Repr(d_dup is Rejected(..))} (blocked by param bucketing)\n",
-  )
-  let _ = eng.propose(
-    demo_hyp(
-      "h-03-noisy", "join_algo", "Robin-Hood probe width=64", "Reduces probe variance under load",
-      64.0, "robin_hood", "src/planner.mbt", "use_robin_hood(width=64)",
-    ),
+  let r2 = eng.evaluate_aba(
+    demo_meas(102.0, 99.5, 40.0, 40.0, hot_jitter=4.5),
+    job_id="job-02",
     timestamp_ms=6000L,
   )
-  let r3 = eng.evaluate_aba(
-    demo_meas(102.0, 99.5, 40.0, 40.0, hot_jitter=4.5),
-    job_id="job-03",
+  @stdio.stdout.text.write(
+    "3. h-02-noisy: \{Repr(r2.verdict)} (noise floor blocked false positive)\n",
+  )
+  let d_dup = eng.propose(
+    demo_hyp(
+      "h-03-dup-bucket", "join_algo", "Minor tweak width=71", "Tests slight width adjustment in same failed bucket b4",
+      71.0, "robin_hood", "src/planner.mbt", "use_robin_hood(width=71)",
+    ),
     timestamp_ms=7000L,
   )
   @stdio.stdout.text.write(
-    "4. h-03-noisy: \{Repr(r3.verdict)} (noise floor blocked false positive)\n",
+    "4. h-03-dup-bucket: \{Repr(d_dup is Rejected(..))} (blocked by param bucketing on best-1)\n",
   )
   let _ = eng.propose(
     demo_hyp(

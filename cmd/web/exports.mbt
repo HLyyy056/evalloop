@@ -200,6 +200,65 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
           },
         ],
       }
+    "hetero_kernel" =>
+      {
+        session_id: "web-hetero-kernel-opt",
+        title: "Heterogeneous Kernel Multi-Shape Optimization",
+        description: "Multi-shape weighted (6:2:2 normalized) optimization protecting boundary & fallback shapes",
+        direction: LowerIsBetter,
+        goal_metric: Some(86.0),
+        max_evals: 14,
+        max_fix_attempts: 2,
+        aba: @stat.AbaConfig::default(
+          direction=LowerIsBetter,
+          max_drift_ratio=0.05,
+          noise_multiplier=2.0,
+          min_rel_gain=0.02,
+          bootstrap_resamples=400,
+        ),
+        gate: {
+          tracks: [
+            { name: "tiling", max_proposals: 5, max_consecutive_failures: 2, },
+            {
+              name: "pipelining",
+              max_proposals: 5,
+              max_consecutive_failures: 2,
+            },
+          ],
+          global_proposal_budget: 10,
+          top_bottlenecks: ["mte2_stall_ratio", "vec_util_ratio"],
+          allowed_files: ["kernel/tiling.h", "kernel/compute.cpp"],
+          param_schemas: [
+            {
+              name: "tile_len",
+              required: true,
+              spec: NumericStep(step=32.0, origin=0.0),
+            },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "primary_large_shape",
+            weight: 6.0,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "boundary_tail_shape",
+            weight: 2.0,
+            role: Boundary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "fallback_small_shape",
+            weight: 2.0,
+            role: Guard,
+            max_regression_ratio: 0.02,
+          },
+        ],
+      }
     _ =>
       {
         session_id: "web-sql-planner-opt",
@@ -515,9 +574,154 @@ pub fn evalloop_run_scenario_themed(
       )
       let _ = kb.harvest_from_engine(
         eng,
-        domain="sql-engine",
-        tags=["drift", "thermal-throttle"],
+        domain="cli-algorithm",
+        tags=["hyperfine", "drift", "thermal-throttle"],
         numeric_profile={ "baseline_ms": 96.0 },
+      )
+    } else if name == "hetero_kernel" {
+      let _ = eng.calibrate_baseline(
+        "kernel-base-0",
+        {
+          "primary_large_shape": [140.0, 140.4, 139.6, 140.2, 139.8],
+          "boundary_tail_shape": [90.0, 90.2, 89.8, 90.1, 89.9],
+          "fallback_small_shape": [50.0, 50.1, 49.9, 50.0, 50.0],
+        },
+        ["mte2_stall_ratio", "vec_util_ratio"],
+        timestamp_ms=2000L,
+      )
+      steps.push(
+        capture_step(
+          1, "baseline", "① 多 Shape 加权基线标定（6:2:2 归一化）",
+          "1. Multi-Shape Baseline (6:2:2 Normalized)", "冻结初始算子快照 kernel-base-0，采集主族大 Shape（权重 6，140 us）、边界尾块 Shape（权重 2，90 us）与小 Shape 回退族（权重 2，50 us）。",
+          "Freeze kernel-base-0 across Primary large shape (w=6, 140 us), Boundary tail shape (w=2, 90 us), and Guard small shape (w=2, 50 us).",
+          "归一化加权基线 112.0 us · 目标 ≤ 86.0 us", "Normalized Baseline 112.0 us · Goal ≤ 86.0 us",
+          "权重 [6, 2, 2] 自动按总权重 10.0 归一化，加权指标与目标线保持同一量纲（us），避免权重和不为 1 导致的尺度偏差。",
+          "Arbitrary positive weights [6, 2, 2] automatically normalize by total_weight=10.0 so metrics stay aligned with goal_metric.",
+          eng, theme,
+        ),
+      )
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-tile-64",
+          track: "tiling",
+          title: "Align tile_len=64 to vector lane width",
+          mechanism: "Eliminates unaligned tail vector padding on primary shapes",
+          target_metric: "vec_util_ratio",
+          cross_bottleneck_reason: None,
+          params: { "tile_len": Number(64.0) },
+          target_files: ["kernel/tiling.h"],
+          patch_content: "#define TILE_LEN 64",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.04,
+            falsify_if: "weighted duration fails to drop >= 4% or boundary/fallback regresses",
+            guard_invariants: ["max_abs_err<=1e-3"],
+          },
+        },
+        timestamp_ms=3000L,
+      )
+      let _ = eng.evaluate_aba(
+        [
+          mk_case("primary_large_shape", 6.0, Primary, 140.0, 114.0, 0.35),
+          mk_case("boundary_tail_shape", 2.0, Boundary, 90.0, 89.5, 0.2),
+          mk_case("fallback_small_shape", 2.0, Guard, 50.0, 49.8, 0.1),
+        ],
+        timestamp_ms=4000L,
+      )
+      steps.push(
+        capture_step(
+          2, "promoted", "② 向量对齐分块晋升", "2. Vector-Aligned Tiling Promoted",
+          "AI 在 tiling 轨道提交 h-tile-64（tile_len=64 对齐向量宽），消除主族大 Shape 未对齐开销。",
+          "Agent proposes h-tile-64 on tiling track: align tile_len=64 to vector lanes.",
+          "验证晋升 best-1 · 96.3 us (+14.0%)", "Promoted best-1 · 96.3 us (+14.0%)",
+          "主族大 Shape 从 140 us 降至 114 us，边界与回退 Shape 均零退化，晋升后同时清空旧基线的参数分桶去重缓存。",
+          "Primary dropped 140 → 114 us with zero boundary/guard regression; promotion also clears old-baseline seen_buckets.",
+          eng, theme,
+        ),
+      )
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-tile-128",
+          track: "tiling",
+          title: "Oversized tile_len=128 causes tail overflow",
+          mechanism: "Larger tiles reduce launch count on large shapes",
+          target_metric: "vec_util_ratio",
+          cross_bottleneck_reason: None,
+          params: { "tile_len": Number(128.0) },
+          target_files: ["kernel/tiling.h"],
+          patch_content: "#define TILE_LEN 128",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.04,
+            falsify_if: "boundary_tail_shape regresses > 2%",
+            guard_invariants: ["max_abs_err<=1e-3"],
+          },
+        },
+        timestamp_ms=5000L,
+      )
+      let _ = eng.evaluate_aba(
+        [
+          mk_case("primary_large_shape", 6.0, Primary, 114.0, 108.0, 0.3),
+          mk_case("boundary_tail_shape", 2.0, Boundary, 89.5, 94.8, 0.2),
+          mk_case("fallback_small_shape", 2.0, Guard, 49.8, 50.0, 0.1),
+        ],
+        timestamp_ms=6000L,
+      )
+      steps.push(
+        capture_step(
+          3, "regress", "③ 边界尾块退化触发一票否决", "3. Boundary Tail Regression Vetoed",
+          "AI 继续增大分块至 tile_len=128，主族大 Shape 虽快了 6 us，但边界尾块 Shape 暴涨 +5.9%（超 2% 退化红线）。",
+          "Agent bumps tile_len=128: primary gains 6 us, but boundary_tail_shape regresses +5.9% (> 2% guard limit).",
+          "实测回滚 Regress · 守住边界 Shape", "Reverted (Regress) · Boundary Shape Protected",
+          "多用例门禁逐例检查退化容限，精准拦截「牺牲边界/回退族刷均值」的作弊改动，保留 best-1 快照。",
+          "Per-case regression guard vetoes sacrificing boundary shapes for average gain; best-1 snapshot remains intact.",
+          eng, theme,
+        ),
+      )
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-dblbuf-pipe",
+          track: "pipelining",
+          title: "Double-buffered DMA hides MTE2 memory stalls",
+          mechanism: "Overlaps next-tile DMA load with current-tile vector compute",
+          target_metric: "mte2_stall_ratio",
+          cross_bottleneck_reason: None,
+          params: { "tile_len": Number(64.0) },
+          target_files: ["kernel/compute.cpp"],
+          patch_content: "enable_double_buffer_pipeline(64)",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.05,
+            falsify_if: "weighted duration fails to drop >= 5%",
+            guard_invariants: ["max_abs_err<=1e-3"],
+          },
+        },
+        timestamp_ms=7000L,
+      )
+      let _ = eng.evaluate_aba(
+        [
+          mk_case("primary_large_shape", 6.0, Primary, 114.0, 92.0, 0.3),
+          mk_case("boundary_tail_shape", 2.0, Boundary, 89.5, 81.0, 0.2),
+          mk_case("fallback_small_shape", 2.0, Guard, 49.8, 49.2, 0.1),
+        ],
+        timestamp_ms=8000L,
+      )
+      steps.push(
+        capture_step(
+          4, "goal_reached", "④ 换轨双缓冲流水线破局达标", "4. Double-Buffer Pipeline Reaches Goal",
+          "AI 切换至 pipelining 轨道，针对 Top-1 瓶颈 mte2_stall_ratio 引入双缓冲异步流水，三族 Shape 全面提速。",
+          "Agent pivots to pipelining track to hide mte2_stall_ratio via double-buffered DMA across all 3 shape families.",
+          "已达标停机 best-2 · 81.2 us (+27.5%)", "Goal Reached best-2 · 81.2 us (+27.5%)",
+          "加权耗时降至 81.2 us（≤ 86.0 us 目标线），累计提速 +27.5%，自动触发 GoalReached 并沉淀胜招/反例入库。",
+          "Weighted duration hits 81.2 us (≤ 86.0 us target, +27.5% net gain), halting cleanly as GoalReached.",
+          eng, theme,
+        ),
+      )
+      let _ = kb.harvest_from_engine(
+        eng,
+        domain="hetero-kernel",
+        tags=["multi-shape", "double-buffer", "tiling"],
+        numeric_profile={ "baseline_us": 112.0 },
       )
     } else {
       // Flagship 6-step SQL Planner story!
@@ -579,42 +783,10 @@ pub fn evalloop_run_scenario_themed(
           eng, theme,
         ),
       )
-      // Step 3: Duplicate bucket blocked by Gate!
+      // Step 3: Noise-masked no-gain on best-1 (width=64 -> bucket b4, failure #1)
       let _ = eng.propose(
         {
-          hypothesis_id: "h-02-dup",
-          track: "join_algo",
-          title: "Duplicate bucket width=39",
-          mechanism: "Same 16-wide bucket as 32",
-          target_metric: "hash_probe_ms",
-          cross_bottleneck_reason: None,
-          params: { "bucket_width": Number(39.0) },
-          target_files: ["src/planner.mbt"],
-          patch_content: "bloom_prefilter(39)",
-          falsification: {
-            expected_direction: LowerIsBetter,
-            min_expected_rel_gain: 0.03,
-            falsify_if: "gain < 3%",
-            guard_invariants: ["exact_rows"],
-          },
-        },
-        timestamp_ms=5000L,
-      )
-      steps.push(
-        capture_step(
-          3, "gate_rejected", "③ 重复微调被门禁零成本秒拦", "3. Near-Duplicate Tweak Blocked by Gate",
-          "AI 试图做无意义的细粒度调参 h-02-dup（把 bucket_width 从 32 微调为 39）。",
-          "Agent attempts trivial parameter thrashing h-02-dup (nudging bucket_width from 32 to 39).",
-          "门禁拦截 DuplicateParamBucket · 0 评测消耗", "Gate Rejected (DuplicateParamBucket) · 0 Evals Spent",
-          "参数分桶规则（步长 16）将 32 与 39 映射至同一分桶 b2，门禁在编译与运行前直接秒拦，省下昂贵的实测预算！",
-          "Step-16 bucketing maps both 32 and 39 to bucket b2; AdmissionGate rejects immediately before spending any benchmark budget.",
-          eng, theme,
-        ),
-      )
-      // Step 4: Noisy false-positive caught by 2x Consistent MAD!
-      let _ = eng.propose(
-        {
-          hypothesis_id: "h-03-noisy",
+          hypothesis_id: "h-02-noisy",
           track: "join_algo",
           title: "Robin-Hood probe width=64",
           mechanism: "Flattens probe variance",
@@ -630,23 +802,55 @@ pub fn evalloop_run_scenario_themed(
             guard_invariants: ["exact_rows"],
           },
         },
-        timestamp_ms=6000L,
+        timestamp_ms=5000L,
       )
       let _ = eng.evaluate_aba(
         [
           mk_case("olap_skew_join", 0.7, Primary, 102.0, 99.5, 4.5),
           mk_case("oltp_point_lookup", 0.3, Guard, 40.0, 40.0, 0.05),
         ],
+        timestamp_ms=6000L,
+      )
+      steps.push(
+        capture_step(
+          3, "no_gain", "③ 高抖动假提速被 A-B-A 识破", "3. Noisy False-Positive Caught by MAD Floor",
+          "AI 在新基线 best-1 上提交 h-02-noisy（Robin-Hood 哈希探测，width=64），表观中位数从 102 ms 降到 99.5 ms。",
+          "On new best-1, agent submits h-02-noisy (Robin-Hood, width=64); raw median looks 2.5 ms faster (102 → 99.5 ms).",
+          "实测回滚 NoGain · 未越过 2×MAD 噪声门槛", "Reverted (NoGain) · Masked by 2×MAD Noise Floor",
+          "本轮样本抖动极大（MAD ≈ 3.3 ms），2×MAD 噪声底线高于表观收益，EvalLoop 识破「噪声幻觉」并登记当前基线分桶 b4，记 join_algo 连败 1/2。",
+          "High sample jitter pushes the 2×Consistent MAD noise floor above the apparent gain; EvalLoop reverts, records bucket b4, and logs streak 1/2.",
+          eng, theme,
+        ),
+      )
+      // Step 4: Duplicate parameter bucket on SAME best-1 (width=71 -> same bucket b4 as 64!) rejected at zero eval cost!
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-03-dup",
+          track: "join_algo",
+          title: "Minor tweak width=71 (same bucket b4)",
+          mechanism: "Nudges bucket width inside already-failed bucket [64, 80)",
+          target_metric: "hash_probe_ms",
+          cross_bottleneck_reason: None,
+          params: { "bucket_width": Number(71.0) },
+          target_files: ["src/planner.mbt"],
+          patch_content: "robin_hood(71)",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.03,
+            falsify_if: "gain < 3%",
+            guard_invariants: ["exact_rows"],
+          },
+        },
         timestamp_ms=7000L,
       )
       steps.push(
         capture_step(
-          4, "no_gain", "④ 高抖动假提速被 A-B-A 识破", "4. Noisy False-Positive Caught by MAD Floor",
-          "AI 提交 h-03-noisy（Robin-Hood 哈希探测，width=64），表观中位数从 102 ms 降到 99.5 ms。",
-          "Agent submits h-03-noisy (Robin-Hood probing, width=64); raw median looks 2.5 ms faster (102 → 99.5 ms).",
-          "实测回滚 NoGain · 未越过 2×MAD 噪声门槛", "Reverted (NoGain) · Masked by 2×MAD Noise Floor",
-          "本轮样本抖动极大（MAD ≈ 3.3 ms），2×MAD 噪声门槛高于表观收益 1.75 ms，EvalLoop 识破「噪声幻觉」并记 join_algo 连败 1/2。",
-          "High sample jitter pushes the 2×Consistent MAD noise floor well above the apparent gain; EvalLoop reverts and logs streak 1/2.",
+          4, "gate_rejected", "④ 重复微调被门禁零成本秒拦", "4. Near-Duplicate Tweak Blocked by Gate",
+          "AI 试图做无意义的微调 h-03-dup（把刚失败的 width=64 微调为 71，仍在同一 16 宽分桶 b4 内）。",
+          "Agent attempts trivial thrashing h-03-dup (nudging width 64 → 71 inside the same failed 16-wide bucket b4).",
+          "门禁拦截 DuplicateParamBucket · 0 评测消耗", "Gate Rejected (DuplicateParamBucket) · 0 Evals Spent",
+          "步长 16 分桶规则将 64 与 71 映射至同一分桶 b4，门禁在编译与运行前直接秒拦，省下昂贵的实测配额！",
+          "Step-16 bucketing maps both 64 and 71 to bucket b4 on best-1; AdmissionGate rejects instantly without spending benchmark budget.",
           eng, theme,
         ),
       )
@@ -960,6 +1164,82 @@ pub fn evalloop_query_kb(query_json : String) -> String {
       "matches": @json.to_json(matches),
       "total": Json::number(web_kb.val.length().to_double()),
     }).stringify()
+  } catch {
+    err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
+  }
+}
+
+///|
+#export_name("evalloop_ingest_demo")
+pub fn evalloop_ingest_demo(req_json : String) -> String {
+  try {
+    let parsed = @json.parse(req_json)
+    guard parsed is Object(obj) else {
+      return Json::object({
+        "error": Json::string("request must be JSON object"),
+      }).stringify()
+    }
+    let fmt = match obj.get("format") {
+      Some(Json::String(s)) => s.trim().to_lower().to_owned()
+      _ =>
+        return Json::object({ "error": Json::string("missing 'format'") }).stringify()
+    }
+    let content = match obj.get("content") {
+      Some(Json::String(s)) => s
+      _ =>
+        return Json::object({ "error": Json::string("missing 'content'") }).stringify()
+    }
+    let warmup_drop = match obj.get("warmup_drop") {
+      Some(Json::Number(d, ..)) => d.to_int()
+      _ => 0
+    }
+    let res = match fmt {
+      "hyperfine_json" => @ingest.ingest_hyperfine_json(content, warmup_drop~)
+      "llm_eval_jsonl" =>
+        @ingest.ingest_llm_eval_jsonl(content, warmup_drop~, min_pass_rate=0.8)
+      "generic_csv" => {
+        let col = match obj.get("metric_column") {
+          Some(Json::String(s)) if !s.trim().is_empty() => s
+          _ => "latency_ms"
+        }
+        let bn_cols : Array[String] = match obj.get("bottleneck_columns") {
+          Some(j) => @json.from_json(j) catch { _ => [] }
+          None => []
+        }
+        @ingest.ingest_generic_csv(
+          content,
+          options=@ingest.CsvIngestOptions::default(
+            metric_column=col,
+            warmup_drop~,
+            bottleneck_columns=bn_cols,
+          ),
+        )
+      }
+      "generic_json" => {
+        let path = match obj.get("path") {
+          Some(Json::String(s)) => s
+          _ => "benchmarks[0].stats.data"
+        }
+        @ingest.ingest_generic_json(content, path~, warmup_drop~)
+      }
+      "ascend_msprof" | "nvidia_ncu" => {
+        let target = match obj.get("target_name") {
+          Some(Json::String(s)) => s
+          _ => ""
+        }
+        @ingest.ingest_csv_preset(
+          content,
+          fmt,
+          target_name=target,
+          warmup_drop~,
+        )
+      }
+      other =>
+        return Json::object({
+          "error": Json::string("unsupported format: \{other}"),
+        }).stringify()
+    }
+    @json.to_json(res).stringify()
   } catch {
     err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
   }
