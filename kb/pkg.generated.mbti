@@ -1,0 +1,99 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/kb"
+
+import {
+  "HLyyy056/evalloop/engine",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn score_entry(KbEntry, KbQuery, weights? : FeatureWeights) -> ScoredKbMatch
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror KbError {
+  ParseFailure(line~ : Int32, detail~ : String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ContextFeatures {
+  domain : String
+  tags : Array[String]
+  numeric_profile : Map[String, Double]
+  bottleneck : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct FeatureWeights {
+  domain_weight : Double
+  track_weight : Double
+  bottleneck_weight : Double
+  tags_weight : Double
+  numeric_weight : Double
+  numeric_scales : Map[String, Double]
+  win_priority_bonus : Double
+}
+pub fn FeatureWeights::default() -> Self
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct KbEntry {
+  entry_id : String
+  session_id : String
+  hypothesis_id : String
+  track : String
+  outcome : KbOutcome
+  title : String
+  mechanism : String
+  lesson : String
+  rel_gain : Double
+  p_value : Double?
+  source_fingerprint : String
+  bucket_key : String?
+  context : ContextFeatures
+  timestamp_ms : Int64
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum KbOutcome {
+  VerifiedWin
+  RefutedAntiPattern
+  DriftIncident
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct KbQuery {
+  domain : String
+  track : String?
+  bottleneck : String?
+  tags : Array[String]
+  numeric_profile : Map[String, Double]
+  outcome_filter : KbOutcome?
+  top_k : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub struct KnowledgeBase {
+  entries : Array[KbEntry]
+}
+pub fn KnowledgeBase::add(Self, KbEntry) -> Bool
+pub fn KnowledgeBase::export_markdown(Self, title? : String) -> String
+pub fn KnowledgeBase::from_jsonl(String) -> Self raise KbError
+pub fn KnowledgeBase::harvest_from_engine(Self, @engine.ExperimentEngine, domain~ : String, tags? : Array[String], numeric_profile? : Map[String, Double]) -> Array[KbEntry]
+pub fn KnowledgeBase::length(Self) -> Int32
+pub fn KnowledgeBase::new() -> Self
+pub fn KnowledgeBase::query(Self, KbQuery, weights? : FeatureWeights) -> Array[ScoredKbMatch]
+pub fn KnowledgeBase::to_jsonl(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ScoredKbMatch {
+  entry : KbEntry
+  score : Double
+  matched_tags : Array[String]
+  explanation : String
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,132 @@
+///|
+/// Render a comprehensive Markdown handoff & diagnostic report for an
+/// `ExperimentEngine` session, including WAL integrity verification, track
+/// diagnostics, trial ledger, latest A-B-A breakdown, and matched KB guidance.
+pub fn render_markdown_report(
+  engine : @engine.ExperimentEngine,
+  kb_matches~ : Array[@kb.ScoredKbMatch] = [],
+) -> String {
+  let st = engine.status()
+  let diag = @engine.diagnose_session(engine)
+  let sb = StringBuilder()
+  sb.write_string("# EvalLoop Diagnostic Report — \{st.title}\n\n")
+  sb.write_string("## Executive Summary\n\n")
+  sb.write_string("| Field | Value |\n|---|---|\n")
+  sb.write_string("| Session ID | `\{st.session_id}` |\n")
+  sb.write_string("| Phase | `\{st.phase.label()}` |\n")
+  let base_s = match st.baseline_metric {
+    Some(v) => fmt_fixed(v, 4)
+    None => "N/A"
+  }
+  let best_s = match st.best_metric {
+    Some(v) => fmt_fixed(v, 4)
+    None => "N/A"
+  }
+  let gain_s = match st.cumulative_rel_gain {
+    Some(g) => fmt_signed_pct(g)
+    None => "N/A"
+  }
+  sb.write_string("| Baseline Weighted Metric | `\{base_s}` |\n")
+  sb.write_string(
+    "| Current Best Metric | `\{best_s}` (`\{st.best_snapshot_id.unwrap_or("none")}`) |\n",
+  )
+  sb.write_string("| Cumulative Improvement | **\{gain_s}** |\n")
+  sb.write_string(
+    "| Evaluation Budget | `\{st.evals_used}` used / `\{st.evals_remaining}` remaining |\n",
+  )
+  sb.write_string(
+    "| Proposal Budget | `\{st.proposals_used}` used / `\{st.proposals_remaining}` remaining |\n",
+  )
+  sb.write_string(
+    "| Promotions / Gate Rejections | `\{st.promotions_count}` promoted / `\{st.rejections_count}` rejected |\n",
+  )
+  let wal_badge = if diag.wal_integrity_ok {
+    "VERIFIED (SHA-256 chain intact)"
+  } else {
+    "COMPROMISED"
+  }
+  sb.write_string(
+    "| WAL Integrity | \{wal_badge} (`\{st.wal_entries}` entries, tip `\{st.wal_tip_hash[0:12].to_owned()}`) |\n\n",
+  )
+  sb.write_string("## Track Status & Diagnostics\n\n")
+  sb.write_string(
+    "| Track | Wins | Used / Max | Streak | Status | Recommendation |\n",
+  )
+  sb.write_string("|---|---|---|---|---|---|\n")
+  for idx, t in st.tracks {
+    let rec = if idx < diag.track_diagnostics.length() {
+      diag.track_diagnostics[idx].recommendation
+    } else {
+      ""
+    }
+    let state_lbl = if t.locked { "LOCKED" } else { "OPEN" }
+    sb.write_string(
+      "| `\{t.name}` | \{t.wins} | \{t.used_proposals}/\{t.max_proposals} | \{t.consecutive_failures}/\{t.max_consecutive_failures} | \{state_lbl} | \{rec} |\n",
+    )
+  }
+  sb.write_string("\n## Trial Ledger\n\n")
+  if st.trials.is_empty() {
+    sb.write_string("_No trials recorded yet._\n\n")
+  } else {
+    sb.write_string(
+      "| Seq | Hypothesis | Track | Verdict | Weighted Metric | Rel Gain | Reason |\n",
+    )
+    sb.write_string("|---|---|---|---|---|---|---|\n")
+    for tr in st.trials {
+      let m_s = match tr.weighted_metric {
+        Some(v) => fmt_fixed(v, 3)
+        None => "—"
+      }
+      let g_s = match tr.rel_gain {
+        Some(v) => fmt_signed_pct(v)
+        None => "—"
+      }
+      sb.write_string(
+        "| #\{tr.seq} | `\{tr.hypothesis_id}` | `\{tr.track}` | **\{tr.verdict}** | \{m_s} | \{g_s} | \{tr.reason} |\n",
+      )
+    }
+    sb.write_string("\n")
+  }
+  if engine.last_eval_result is Some(last_eval) {
+    sb.write_string("## Latest A-B-A Case Breakdown\n\n")
+    sb.write_string(
+      "| Case | Role | Weight | A1 Med | B Med | A2 Med | Drift | Noise Floor | Rel Gain | MWU p | 95% Boot CI |\n",
+    )
+    sb.write_string("|---|---|---|---|---|---|---|---|---|---|---|\n")
+    for c in last_eval.cases {
+      let a = c.aba
+      let role_s = match c.role {
+        Primary => "Primary"
+        Boundary => "Boundary"
+        Guard => "Guard"
+      }
+      let ci = a.bootstrap_diff.abs_gain
+      sb.write_string(
+        "| `\{c.case_id}` | \{role_s} | \{fmt_fixed(c.weight, 2)} | \{fmt_fixed(a.a1.median, 3)} | \{fmt_fixed(a.b.median, 3)} | \{fmt_fixed(a.a2.median, 3)} | \{fmt_fixed(a.drift_ratio * 100.0, 2)}% | \{fmt_fixed(a.noise_floor, 3)} | \{fmt_signed_pct(a.rel_gain)} | \{fmt_fixed(a.mann_whitney.p_value, 4)} | [\{fmt_fixed(ci.low, 2)}, \{fmt_fixed(ci.high, 2)}] |\n",
+      )
+    }
+    sb.write_string("\n")
+  }
+  if !kb_matches.is_empty() {
+    sb.write_string("## Relevant Knowledge Base Guidance\n\n")
+    for m in kb_matches {
+      let kind = match m.entry.outcome {
+        VerifiedWin => "WIN"
+        RefutedAntiPattern => "ANTI-PATTERN"
+        DriftIncident => "DRIFT"
+      }
+      sb.write_string(
+        "- **[\{kind} · score \{fmt_fixed(m.score, 2)}]** `\{m.entry.title}` (\{m.explanation}): \{m.entry.lesson}\n",
+      )
+    }
+    sb.write_string("\n")
+  }
+  if !diag.next_actions.is_empty() {
+    sb.write_string("## Recommended Next Actions\n\n")
+    for act in diag.next_actions {
+      sb.write_string("- \{act}\n")
+    }
+    sb.write_string("\n")
+  }
+  sb.to_string()
+}

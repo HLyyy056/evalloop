@@ -1,0 +1,34 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/report"
+
+import {
+  "HLyyy056/evalloop/engine",
+  "HLyyy056/evalloop/gate",
+  "HLyyy056/evalloop/kb",
+  "HLyyy056/evalloop/stat",
+}
+
+// Values
+pub fn escape_xml(String) -> String
+
+pub fn fmt_fixed(Double, Int32) -> String
+
+pub fn fmt_signed_pct(Double) -> String
+
+pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32) -> String
+
+pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
+
+pub fn render_markdown_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
+
+pub fn render_tracks_svg(Array[@gate.TrackStatus], width? : Int32) -> String
+
+pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
