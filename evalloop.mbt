@@ -96,4 +96,24 @@ pub using @report {
 }
 
 ///|
+pub using @ingest {
+  type CsvFilter,
+  type CsvIngestOptions,
+  type FilterOp,
+  type IngestError,
+  type IngestResult,
+  type LlmMetricField,
+  encode_csv,
+  extract_json_path,
+  ingest_csv_preset,
+  ingest_generic_csv,
+  ingest_generic_json,
+  ingest_generic_jsonl,
+  ingest_hyperfine_aba,
+  ingest_hyperfine_json,
+  ingest_llm_eval_jsonl,
+  parse_csv,
+}
+
+///|
 pub using @mcp {type EvalLoopMcpServer}

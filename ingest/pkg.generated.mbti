@@ -1,0 +1,99 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/ingest"
+
+import {
+  "HLyyy056/evalloop/stat",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn encode_csv(ArrayView[Array[String]]) -> String
+
+pub fn extract_json_path(@json.Json, String) -> @json.Json raise IngestError
+
+pub fn ingest_csv_preset(String, String, target_name? : String, warmup_drop? : Int32) -> IngestResult raise IngestError
+
+pub fn ingest_generic_csv(String, options~ : CsvIngestOptions) -> IngestResult raise IngestError
+
+pub fn ingest_generic_json(String, path? : String, metric_name? : String, unit? : String, scale? : Double, warmup_drop? : Int32) -> IngestResult raise IngestError
+
+pub fn ingest_generic_jsonl(String, field_path~ : String, unit? : String, scale? : Double, warmup_drop? : Int32) -> IngestResult raise IngestError
+
+pub fn ingest_hyperfine_aba(String, a1_index? : Int32, b_index? : Int32, a2_index? : Int32, scale_to_ms? : Bool, warmup_drop? : Int32) -> (Array[Double], Array[Double], Array[Double]) raise IngestError
+
+pub fn ingest_hyperfine_json(String, command_index? : Int32, command_filter? : String, scale_to_ms? : Bool, warmup_drop? : Int32) -> IngestResult raise IngestError
+
+pub fn ingest_llm_eval_jsonl(String, metric? : LlmMetricField, warmup_drop? : Int32, min_pass_rate? : Double) -> IngestResult raise IngestError
+
+pub fn parse_csv(String) -> Array[Array[String]] raise IngestError
+
+pub fn preset_ascend_msprof(target_op_name? : String, warmup_drop? : Int32) -> CsvIngestOptions
+
+pub fn preset_nvidia_ncu(target_kernel_name? : String, metric_column? : String, warmup_drop? : Int32) -> CsvIngestOptions
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror IngestError {
+  EmptyInput
+  MalformedCsv(row~ : Int32, detail~ : String)
+  MissingColumn(name~ : String)
+  InvalidNumber(location~ : String, raw~ : String)
+  MalformedJson(String)
+  PathNotFound(String)
+  InsufficientSamples(String)
+  UnknownPreset(String)
+  StatFailure(@stat.StatError)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct CsvFilter {
+  column : String
+  op : FilterOp
+  value : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct CsvIngestOptions {
+  metric_column : String
+  filters : Array[CsvFilter]
+  warmup_drop : Int32
+  unit : String
+  scale : Double
+  bottleneck_columns : Array[String]
+}
+pub fn CsvIngestOptions::default(metric_column~ : String, filters? : Array[CsvFilter], warmup_drop? : Int32, unit? : String, scale? : Double, bottleneck_columns? : Array[String]) -> Self
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum FilterOp {
+  Equals
+  Contains
+  Prefix
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct IngestResult {
+  source_format : String
+  metric_name : String
+  unit : String
+  samples : Array[Double]
+  raw_count : Int32
+  dropped_warmup : Int32
+  summary : @stat.SampleSummary
+  accuracy_passed : Bool?
+  top_bottlenecks : Array[String]
+  bottleneck_breakdown : Map[String, Double]
+  metadata : Map[String, String]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum LlmMetricField {
+  Score
+  PassFlag
+  LatencyMs
+}
+
+// Type aliases
+
+// Traits
