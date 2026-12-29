@@ -39,12 +39,14 @@ pub fn render_aba_distribution_svg(
     NoGain => "NO GAIN"
     Regress => "REGRESS"
     DriftHalt => "DRIFT HALT"
+    InsufficientEvidence => "LOW SAMPLES"
   }
   let verdict_color = match aba.verdict {
     Promote => pal.good
     NoGain => pal.warn
     Regress => pal.bad
     DriftHalt => pal.purple
+    InsufficientEvidence => pal.axis
   }
   let sb = StringBuilder()
   sb.write_string(
@@ -131,7 +133,7 @@ pub fn render_aba_distribution_svg(
     )
   }
   // Statistical telemetry footer
-  let footer = "Drift \{fmt_fixed(aba.drift_ratio * 100.0, 2)}%  ·  Noise Floor \{fmt_fixed(aba.noise_floor, 3)}  ·  MWU p=\{fmt_fixed(aba.mann_whitney.p_value, 4)}  ·  95% Boot CI [\{fmt_fixed(aba.bootstrap_diff.abs_gain.low, 2)}, \{fmt_fixed(aba.bootstrap_diff.abs_gain.high, 2)}]"
+  let footer = "Drift \{fmt_fixed(aba.drift_ratio * 100.0, 2)}%  ·  Noise Floor \{fmt_fixed(aba.noise_floor, 3)}  ·  MWU p=\{fmt_fixed(aba.mann_whitney.effective_p_value, 4)}  ·  95% Boot CI [\{fmt_fixed(aba.bootstrap_diff.abs_gain.low, 2)}, \{fmt_fixed(aba.bootstrap_diff.abs_gain.high, 2)}]"
   sb.write_string(
     "  <text x=\"\{w / 2}\" y=\"\{h - 11}\" text-anchor=\"middle\" fill=\"\{pal.subtext}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\">\{escape_xml(footer)}</text>\n",
   )

@@ -16,6 +16,7 @@ pub(all) struct MannWhitneyResult {
   z_score : Double
   p_value : Double
   exact_p_value : Double?
+  effective_p_value : Double
   rank_biserial : Double
   hodges_lehmann_shift : Double
   has_ties : Bool
@@ -35,7 +36,6 @@ pub fn erfc(x : Double) -> Double {
     return if x > 0.0 { 0.0 } else { 2.0 }
   }
   if ax <= 0.46875 {
-    // Compute erf(x) directly, then 1 - erf(x).
     let ysq = ax * ax
     let a0 = 3.16112374387056560e00
     let a1 = 1.13864154151050156e02
@@ -139,14 +139,10 @@ fn mann_whitney_exact_cdf(n1 : Int32, n2 : Int32, u_int : Int32) -> Double {
   if u_int >= max_u {
     return 1.0
   }
-  // dp[k][s] = number of ways to pick k elements from {0..n2} with sum s
   let rows = n1 + 1
   let cols = u_int + 1
   let dp : Array[Array[Double]] = Array::makei(rows, _ => Array::make(cols, 0.0))
   dp[0][0] = 1.0
-  // Standard Mann-Whitney / Gaussian binomial recurrence:
-  // add n1+n2 items one by one, choosing n1 of them; choosing item contributes
-  // current count of unchosen items (i - k) to U.
   let total_n = n1 + n2
   for i in 1..<=total_n {
     let k_hi = if i < n1 { i } else { n1 }
@@ -163,7 +159,6 @@ fn mann_whitney_exact_cdf(n1 : Int32, n2 : Int32, u_int : Int32) -> Double {
       k -= 1
     }
   }
-  // Compute binomial(n1 + n2, n1) in Double.
   let k_min = if n1 < n2 { n1 } else { n2 }
   let mut denom = 1.0
   for i in 1..<=k_min {
@@ -184,28 +179,104 @@ fn mann_whitney_exact_cdf(n1 : Int32, n2 : Int32, u_int : Int32) -> Double {
 }
 
 ///|
-/// Compute the Hodges-Lehmann location shift estimator:
-/// `median_{i, j}(x_i - y_j)`.
+/// Map a finite IEEE-754 `Double` bijectively into a monotonically ordered
+/// `UInt64` so unsigned integer bisection reaches exact 1-ULP precision in at
+/// most 64 iterations across any scale (`1e-300` to `1e+300`).
+fn double_to_ordered_u64(x : Double) -> UInt64 {
+  let bits = x.reinterpret_as_uint64()
+  if (bits & 0x8000000000000000UL) != 0UL {
+    bits ^ 0xFFFFFFFFFFFFFFFFUL
+  } else {
+    bits ^ 0x8000000000000000UL
+  }
+}
+
+///|
+/// Inverse of `double_to_ordered_u64`.
+fn ordered_u64_to_double(u : UInt64) -> Double {
+  let bits = if (u & 0x8000000000000000UL) != 0UL {
+    u ^ 0x8000000000000000UL
+  } else {
+    u ^ 0xFFFFFFFFFFFFFFFFUL
+  }
+  bits.reinterpret_as_double()
+}
+
+///|
+/// Count how many pairs `(i, j)` satisfy `sx[i] - sy[j] <= threshold` in
+/// `O(n1 + n2)` using two pointers on ascending sorted arrays.
+fn count_pair_diffs_le(
+  sx : ArrayView[Double],
+  sy : ArrayView[Double],
+  threshold : Double,
+) -> Int64 {
+  let n1 = sx.length()
+  let n2 = sy.length()
+  let mut count = 0L
+  let mut j = 0
+  for i in 0..<n1 {
+    while j < n2 && sx[i] - sy[j] > threshold {
+      j += 1
+    }
+    count += (n2 - j).to_int64()
+  }
+  count
+}
+
+///|
+/// Find the bit-exact 0-indexed `target_rank`-th smallest pairwise difference
+/// `sx[i] - sy[j]` via `O((n1 + n2) * 64)` monotonic IEEE-754 bit-order
+/// bisection with zero heuristic fallback.
+fn kth_pair_diff(
+  sx : ArrayView[Double],
+  sy : ArrayView[Double],
+  target_rank : Int64,
+) -> Double {
+  let n1 = sx.length()
+  let n2 = sy.length()
+  let lo_d = sx[0] - sy[n2 - 1]
+  let hi_d = sx[n1 - 1] - sy[0]
+  let need = target_rank + 1L
+  if lo_d == hi_d || count_pair_diffs_le(sx, sy, lo_d) >= need {
+    return if lo_d == 0.0 { 0.0 } else { lo_d }
+  }
+  let mut lo_u = double_to_ordered_u64(lo_d)
+  let mut hi_u = double_to_ordered_u64(hi_d)
+  while lo_u + 1UL < hi_u {
+    let mid_u = lo_u + (hi_u - lo_u) / 2UL
+    let mid_d = ordered_u64_to_double(mid_u)
+    if count_pair_diffs_le(sx, sy, mid_d) >= need {
+      hi_u = mid_u
+    } else {
+      lo_u = mid_u
+    }
+  }
+  let ans = ordered_u64_to_double(hi_u)
+  if ans == 0.0 {
+    0.0
+  } else {
+    ans
+  }
+}
+
+///|
+/// Compute the exact Hodges-Lehmann location shift estimator:
+/// `median_{i, j}(x_i - y_j)` in `O((n + m) log(n + m) log R)` time for ALL
+/// sample sizes with zero heuristic fallback discontinuity.
 pub fn hodges_lehmann_shift(
   x : ArrayView[Double],
   y : ArrayView[Double],
 ) -> Double raise StatError {
   let sx = validated_sorted(x)
   let sy = validated_sorted(y)
-  let n1 = sx.length()
-  let n2 = sy.length()
-  if n1.to_int64() * n2.to_int64() <= 20000L {
-    let diffs : Array[Double] = Array(capacity=n1 * n2)
-    for xi in sx {
-      for yj in sy {
-        diffs.push(xi - yj)
-      }
-    }
-    diffs.sort()
-    return quantile_sorted(diffs, 0.5)
+  let total = sx.length().to_int64() * sy.length().to_int64()
+  let r1 = (total - 1L) / 2L
+  let r2 = total / 2L
+  if r1 == r2 {
+    kth_pair_diff(sx, sy, r1)
+  } else {
+    0.5 * (kth_pair_diff(sx, sy, r1) + kth_pair_diff(sx, sy, r2))
   }
-  // Fallback for very large sample pairs: difference of medians.
-  quantile_sorted(sx, 0.5) - quantile_sorted(sy, 0.5)
 }
 
 ///|
@@ -213,8 +284,9 @@ pub fn hodges_lehmann_shift(
 ///
 /// Asymptotic `p_value` uses tie-corrected normal variance and optional
 /// continuity correction (`continuity=true`), matching
-/// `scipy.stats.mannwhitneyu(x, y, alternative=..., use_continuity=..., method='asymptotic')`.
-/// When there are no ties and `n1 * n2 <= 400`, `exact_p_value` is also computed.
+/// `scipy.stats.mannwhitneyu(..., method='asymptotic')`.
+/// When there are no ties and `n1 * n2 <= 400`, `exact_p_value` is also
+/// computed and promoted into `effective_p_value`.
 pub fn mann_whitney_u(
   x : ArrayView[Double],
   y : ArrayView[Double],
@@ -256,7 +328,6 @@ pub fn mann_whitney_u(
       let t = count.to_double()
       tie_term += t * t * t - t
     }
-    // 1-indexed midrank for positions [i .. j-1]
     let avg_rank = (i + 1 + j).to_double() / 2.0
     for k in i..<j {
       if combined[k].1 == 0 {
@@ -300,13 +371,11 @@ pub fn mann_whitney_u(
       }
       Greater => {
         let z_eff = (u1 - mu - cc) / sigma
-        let p = normal_sf(z_eff)
-        (z_eff, p)
+        (z_eff, normal_sf(z_eff))
       }
       Less => {
         let z_eff = (u1 - mu + cc) / sigma
-        let p = normal_cdf(z_eff)
-        (z_eff, p)
+        (z_eff, normal_cdf(z_eff))
       }
     }
   }
@@ -330,6 +399,7 @@ pub fn mann_whitney_u(
   } else {
     None
   }
+  let effective_p_value = exact_p_value.unwrap_or(p_value)
   let rank_biserial = (u1 - u2) / (n1_d * n2_d)
   let shift = hodges_lehmann_shift(x, y)
   {
@@ -338,6 +408,7 @@ pub fn mann_whitney_u(
     z_score,
     p_value,
     exact_p_value,
+    effective_p_value,
     rank_biserial,
     hodges_lehmann_shift: shift,
     has_ties,

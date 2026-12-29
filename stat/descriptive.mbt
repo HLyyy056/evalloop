@@ -16,9 +16,6 @@ pub(all) suberror StatError {
 ///|
 /// Drop the first `warmup_drop` cold-start observations from `samples`.
 ///
-/// Raises `InvalidParameter` if `warmup_drop < 0` or `InsufficientSamples` if
-/// fewer than `warmup_drop + 1` elements exist.
-///
 /// # Example
 /// ```mbt check
 /// test {
@@ -107,6 +104,52 @@ pub fn mean(samples : ArrayView[Double]) -> Double raise StatError {
     sum += x
   }
   sum / samples.length().to_double()
+}
+
+///|
+/// Compute the lag-1 sample autocorrelation `r_1` in `[-1.0, 1.0]` of an
+/// ordered time-series sample slice (returns `0.0` if `n < 4` or zero variance).
+pub fn autocorr_lag1(samples : ArrayView[Double]) -> Double raise StatError {
+  if samples.is_empty() {
+    raise StatError::EmptySamples
+  }
+  let n = samples.length()
+  let mu = mean(samples)
+  if n < 4 {
+    return 0.0
+  }
+  let mut denom = 0.0
+  for x in samples {
+    let d = x - mu
+    denom += d * d
+  }
+  if denom <= 1.0e-15 {
+    return 0.0
+  }
+  let mut num = 0.0
+  for i in 0..<(n - 1) {
+    num += (samples[i] - mu) * (samples[i + 1] - mu)
+  }
+  let r = num / denom
+  if r > 1.0 {
+    1.0
+  } else if r < -1.0 {
+    -1.0
+  } else {
+    r
+  }
+}
+
+///|
+/// Compute the AR(1) effective sample size `n_eff = n * (1 - rho) / (1 + rho)`
+/// when positive serial correlation `rho > 0` is present.
+pub fn effective_sample_size(n : Int32, rho1 : Double) -> Double {
+  let n_d = n.to_double()
+  if !rho1.is_finite() || rho1 <= 0.0 || n <= 1 {
+    return n_d
+  }
+  let rho = Double::min(rho1, 0.95)
+  Double::max(1.0, n_d * (1.0 - rho) / (1.0 + rho))
 }
 
 ///|

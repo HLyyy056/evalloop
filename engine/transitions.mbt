@@ -409,6 +409,14 @@ fn ExperimentEngine::settle_eval_result(
         result.reason,
         timestamp_ms,
       )
+    InsufficientEvidence(_) =>
+      self.revert_active_candidate(
+        hypothesis_id,
+        track,
+        "insufficient_evidence",
+        result.reason,
+        timestamp_ms,
+      )
   }
 }
 
@@ -714,6 +722,7 @@ pub fn ExperimentEngine::recover_from_wal(
       Regress(_) => "regress"
       DriftHalt(_) => "drift_halt"
       AccuracyFailed(_) => "accuracy_failed"
+      InsufficientEvidence(_) => "insufficient_evidence"
     }
     return (
       engine,
