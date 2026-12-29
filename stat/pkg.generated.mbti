@@ -1,0 +1,214 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/stat"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const CONSISTENT_MAD_SCALE : Double = 1.4826022185056018
+
+pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> DiffConfidenceInterval raise StatError
+
+pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> ConfidenceInterval raise StatError
+
+pub fn consistent_mad(ArrayView[Double]) -> Double raise StatError
+
+pub fn erfc(Double) -> Double
+
+pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : AbaConfig) -> AbaResult raise StatError
+
+pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig) -> MultiCaseResult raise StatError
+
+pub fn hodges_lehmann_shift(ArrayView[Double], ArrayView[Double]) -> Double raise StatError
+
+pub fn iqr(ArrayView[Double]) -> Double raise StatError
+
+pub fn mann_whitney_u(ArrayView[Double], ArrayView[Double], alternative? : Alternative, continuity? : Bool) -> MannWhitneyResult raise StatError
+
+pub fn mean(ArrayView[Double]) -> Double raise StatError
+
+pub fn median(ArrayView[Double]) -> Double raise StatError
+
+pub fn normal_cdf(Double) -> Double
+
+pub fn normal_sf(Double) -> Double
+
+pub fn quantile(ArrayView[Double], Double) -> Double raise StatError
+
+pub fn raw_mad(ArrayView[Double]) -> Double raise StatError
+
+pub fn signed_gain(Double, Double, MetricDirection) -> Double
+
+pub fn summarize(ArrayView[Double]) -> SampleSummary raise StatError
+
+pub fn trimmed_mean(ArrayView[Double], proportion_to_cut? : Double) -> Double raise StatError
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror StatError {
+  EmptySamples
+  InsufficientSamples(min_required~ : Int32, actual~ : Int32)
+  NonFiniteValue(index~ : Int32)
+  InvalidParameter(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct AbaConfig {
+  direction : MetricDirection
+  max_drift_ratio : Double
+  noise_multiplier : Double
+  min_abs_gain : Double
+  min_rel_gain : Double
+  max_regression_ratio : Double
+  alpha : Double
+  require_significance : Bool
+  bootstrap_resamples : Int32
+  seed : UInt64
+}
+pub fn AbaConfig::default(direction? : MetricDirection, max_drift_ratio? : Double, noise_multiplier? : Double, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, require_significance? : Bool, bootstrap_resamples? : Int32, seed? : UInt64) -> Self
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct AbaResult {
+  verdict : AbaVerdict
+  a1 : SampleSummary
+  b : SampleSummary
+  a2 : SampleSummary
+  drift_abs : Double
+  drift_ratio : Double
+  drift_exceeded : Bool
+  conservative_baseline : Double
+  candidate_median : Double
+  abs_gain : Double
+  rel_gain : Double
+  noise_floor : Double
+  effective_threshold : Double
+  mann_whitney : MannWhitneyResult
+  bootstrap_diff : DiffConfidenceInterval
+  reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum AbaVerdict {
+  Promote
+  NoGain
+  Regress
+  DriftHalt
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Alternative {
+  TwoSided
+  Less
+  Greater
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct CaseEvaluation {
+  case_id : String
+  weight : Double
+  role : CaseRole
+  accuracy_passed : Bool
+  regressed : Bool
+  aba : AbaResult
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct CaseMeasurement {
+  case_id : String
+  weight : Double
+  role : CaseRole
+  accuracy_passed : Bool
+  max_regression_ratio : Double
+  a1 : Array[Double]
+  b : Array[Double]
+  a2 : Array[Double]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum CaseRole {
+  Primary
+  Boundary
+  Guard
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ConfidenceInterval {
+  point : Double
+  low : Double
+  high : Double
+  confidence : Double
+  resamples : Int32
+  seed : UInt64
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct DiffConfidenceInterval {
+  direction : MetricDirection
+  abs_gain : ConfidenceInterval
+  rel_gain : ConfidenceInterval
+  excludes_zero : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MannWhitneyResult {
+  u1 : Double
+  u2 : Double
+  z_score : Double
+  p_value : Double
+  exact_p_value : Double?
+  rank_biserial : Double
+  hodges_lehmann_shift : Double
+  has_ties : Bool
+  n1 : Int32
+  n2 : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum MetricDirection {
+  LowerIsBetter
+  HigherIsBetter
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MultiCaseResult {
+  verdict : MultiCaseVerdict
+  total_weight : Double
+  weighted_baseline : Double
+  weighted_candidate : Double
+  weighted_abs_gain : Double
+  weighted_rel_gain : Double
+  weighted_noise_floor : Double
+  effective_threshold : Double
+  cases : Array[CaseEvaluation]
+  reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum MultiCaseVerdict {
+  Promote
+  NoGain
+  Regress(Array[String])
+  DriftHalt(Array[String])
+  AccuracyFailed(Array[String])
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct SampleSummary {
+  count : Int32
+  min : Double
+  q25 : Double
+  median : Double
+  q75 : Double
+  max : Double
+  mean : Double
+  iqr : Double
+  raw_mad : Double
+  consistent_mad : Double
+}
+
+// Type aliases
+
+// Traits
