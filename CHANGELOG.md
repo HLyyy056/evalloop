@@ -5,6 +5,16 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-29
+
+### Fixed
+- **`engine`**: Fixed live vs. WAL-replay state divergence in `ExperimentEngine::propose()` where `rejections_count` was not incremented on live gate rejections. Added strict `moonbitlang/quickcheck` invariant asserting field-for-field equality (`replayed.status() == eng.status()`) across randomized sequences with promotions, duplicate-bucket rejections, locked-track rejections, reversions, and track switches.
+
+### Added
+- **`engine` & `ledger`**: Added `reversions_count` to `EngineStatus` and `ReplaySummary` to clearly separate gate rejections (`rejections_count`) from evaluated rollbacks (`reversions_count`), and introduced structured `HaltKind` (`GoalReached`, `DriftCircuitBreaker`, `EvalBudgetExhausted`, `ProposalBudgetExhausted`, `TracksExhausted`, `InterruptedInflight`, `Other`) + `EnginePhase::semantic_label()`.
+- **`report`**: Added `"light"` (default modern academic palette) and `"dark"` theme support across `render_trajectory_svg`, `render_aba_distribution_svg`, `render_tracks_svg`, and `render_html_report`; increased axis breathing room (24% Y-padding), added collision-avoiding Goal capsule pills, and annotated key baseline/promoted/reverted markers.
+- **`cmd/web` & `docs/`**: Exported `evalloop_run_scenario_themed` (with 6-step interactive snapshots) and `evalloop_inspect_wal` (per-line SHA-256 chain status). Completely redesigned `docs/index.html` with default Simplified Chinese + `中文 / EN` toggle, light/dark theme toggle, 6-Step Interactive Story Player, plain-language A-B-A referee cards, visual SHA-256 WAL blockchain node recovery lab, card-based KB retrieval, and 1-click MCP client setup cards.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

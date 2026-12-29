@@ -11,7 +11,7 @@ import {
 }
 
 // Values
-pub const VERSION : String = "0.1.0"
+pub const VERSION : String = "0.2.0"
 
 pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : @stat.MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.DiffConfidenceInterval raise @stat.StatError
 
@@ -37,15 +37,15 @@ pub fn median(ArrayView[Double]) -> Double raise @stat.StatError
 
 pub fn parse_jsonl(String, tolerate_torn_tail? : Bool) -> @ledger.WalParseReport raise @ledger.WalError
 
-pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32) -> String
+pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32, theme? : String) -> String
 
-pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
+pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch], theme? : String) -> String
 
 pub fn render_markdown_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
 
-pub fn render_tracks_svg(Array[@gate.TrackStatus], width? : Int32) -> String
+pub fn render_tracks_svg(Array[@gate.TrackStatus], width? : Int32, theme? : String) -> String
 
-pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32) -> String
+pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32, theme? : String) -> String
 
 pub fn replay_entries(ArrayView[@ledger.LedgerEntry]) -> @ledger.ReplaySummary
 

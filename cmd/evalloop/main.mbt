@@ -1,10 +1,10 @@
 ///|
-const CLI_VERSION : String = "0.1.0"
+const CLI_VERSION : String = "0.2.0"
 
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.1.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.2.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE:
     #|  evalloop demo [--out-dir <dir>]
