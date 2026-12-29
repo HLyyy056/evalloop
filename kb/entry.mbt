@@ -139,7 +139,7 @@ pub fn KnowledgeBase::harvest_from_engine(
         )
       @ledger.LedgerEventKind::EvalCompleted(hypothesis_id~, result~, ..) =>
         if !result.cases.is_empty() {
-          pval_by_hyp[hypothesis_id] = result.cases[0].aba.mann_whitney.p_value
+          pval_by_hyp[hypothesis_id] = result.cases[0].aba.mann_whitney.effective_p_value
         }
       @ledger.LedgerEventKind::PromotionApplied(
         hypothesis_id~,
@@ -161,7 +161,7 @@ pub fn KnowledgeBase::harvest_from_engine(
           outcome: VerifiedWin,
           title,
           mechanism,
-          lesson: "Promoted \{snapshot_id} with verified weighted gain \{rel_gain * 100.0}%",
+          lesson: "Promoted \{snapshot_id} with verified weighted gain \{@stat.fmt_pct(rel_gain)}",
           rel_gain,
           p_value: pval_by_hyp.get(hypothesis_id),
           source_fingerprint: fp,

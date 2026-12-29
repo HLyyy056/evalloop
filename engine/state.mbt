@@ -79,6 +79,11 @@ pub(all) struct EngineStatus {
   best_metric : Double?
   goal_metric : Double?
   cumulative_rel_gain : Double?
+  compounded_gain_factor : Double
+  last_env_shift_ratio : Double?
+  alpha_budget : Double
+  alpha_spent : Double
+  next_eval_alpha : Double
   evals_used : Int32
   evals_remaining : Int32
   proposals_used : Int32
@@ -106,19 +111,71 @@ pub struct ExperimentEngine {
   mut best_snapshot_id : String?
   mut baseline_metric : Double?
   mut best_metric : Double?
+  mut compounded_gain_factor : Double
+  mut last_env_shift_ratio : Double?
   best_case_medians : Map[String, Double]
   mut active_hypothesis : @gate.Hypothesis?
   mut active_bucket_key : String?
   mut active_fingerprint : String?
   mut inflight_job : @ledger.InflightJob?
-  mut pending_completed_eval : (String, @stat.MultiCaseResult)?
+  mut pending_completed_eval : (String, @stat.MultiCaseResult, Array[String])?
   mut fix_attempts : Int32
   mut evals_used : Int32
+  mut stat_tests_conducted : Int32
+  mut alpha_spent : Double
   mut promotions_count : Int32
   mut rejections_count : Int32
   mut reversions_count : Int32
   mut last_eval_result : @stat.MultiCaseResult?
   mut eval_counter : Int32
+}
+
+///|
+/// Exact non-negative integer power helper for deterministic alpha-spending
+/// across all MoonBit compilation targets.
+fn pow_int(base : Double, exp : Int32) -> Double {
+  let mut acc = 1.0
+  let mut b = base
+  let mut e = exp
+  while e > 0 {
+    if e % 2 == 1 {
+      acc *= b
+    }
+    b *= b
+    e = e / 2
+  }
+  acc
+}
+
+///|
+/// Compute the per-test alpha allocation for 0-based `test_index` under a
+/// finite-horizon geometric alpha-spending schedule whose sum over
+/// `max(1, max_evals - 1)` tests equals `alpha_budget`, bounding session FWER.
+pub fn alpha_for_test(
+  alpha_budget : Double,
+  max_evals : Int32,
+  test_index : Int32,
+) -> Double {
+  let planned = if max_evals > 1 { max_evals - 1 } else { 1 }
+  let gamma = 0.20
+  let one_minus = 1.0 - gamma
+  if test_index < planned {
+    let denom = 1.0 - pow_int(one_minus, planned)
+    alpha_budget * gamma * pow_int(one_minus, test_index) / denom
+  } else {
+    let over = test_index - planned + 1
+    alpha_budget * 0.01 * pow_int(0.5, over)
+  }
+}
+
+///|
+/// Return the alpha allocation that will be used for the next evaluation test.
+pub fn ExperimentEngine::next_eval_alpha(self : ExperimentEngine) -> Double {
+  alpha_for_test(
+    self.config.aba.alpha,
+    self.config.max_evals,
+    self.stat_tests_conducted,
+  )
 }
 
 ///|
@@ -178,6 +235,8 @@ pub fn ExperimentEngine::new(
     best_snapshot_id: None,
     baseline_metric: None,
     best_metric: None,
+    compounded_gain_factor: 1.0,
+    last_env_shift_ratio: None,
     best_case_medians: Map([]),
     active_hypothesis: None,
     active_bucket_key: None,
@@ -186,6 +245,8 @@ pub fn ExperimentEngine::new(
     pending_completed_eval: None,
     fix_attempts: 0,
     evals_used: 0,
+    stat_tests_conducted: 0,
+    alpha_spent: 0.0,
     promotions_count: 0,
     rejections_count: 0,
     reversions_count: 0,
@@ -205,11 +266,15 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
   }
   let cumulative_rel_gain : Double? = match
     (self.baseline_metric, self.best_metric) {
-    (Some(base), Some(best)) => {
-      let gain = @stat.signed_gain(base, best, self.config.direction)
-      let denom = Double::max(base.abs(), 1.0e-12)
-      Some(gain / denom)
-    }
+    (Some(_), Some(_)) =>
+      if self.promotions_count == 0 {
+        Some(0.0)
+      } else {
+        match self.config.direction {
+          LowerIsBetter => Some(1.0 - self.compounded_gain_factor)
+          HigherIsBetter => Some(self.compounded_gain_factor - 1.0)
+        }
+      }
     _ => None
   }
   let evals_rem = self.config.max_evals - self.evals_used
@@ -228,6 +293,11 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     best_metric: self.best_metric,
     goal_metric: self.config.goal_metric,
     cumulative_rel_gain,
+    compounded_gain_factor: self.compounded_gain_factor,
+    last_env_shift_ratio: self.last_env_shift_ratio,
+    alpha_budget: self.config.aba.alpha,
+    alpha_spent: self.alpha_spent,
+    next_eval_alpha: self.next_eval_alpha(),
     evals_used: self.evals_used,
     evals_remaining: if evals_rem < 0 {
       0

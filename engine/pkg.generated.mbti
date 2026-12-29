@@ -10,6 +10,8 @@ import {
 }
 
 // Values
+pub fn alpha_for_test(Double, Int32, Int32) -> Double
+
 pub fn classify_halt_kind(String) -> HaltKind
 
 pub fn diagnose_session(ExperimentEngine) -> SessionDiagnostics
@@ -57,6 +59,11 @@ pub(all) struct EngineStatus {
   best_metric : Double?
   goal_metric : Double?
   cumulative_rel_gain : Double?
+  compounded_gain_factor : Double
+  last_env_shift_ratio : Double?
+  alpha_budget : Double
+  alpha_spent : Double
+  next_eval_alpha : Double
   evals_used : Int32
   evals_remaining : Int32
   proposals_used : Int32
@@ -97,14 +104,18 @@ pub struct ExperimentEngine {
   mut best_snapshot_id : String?
   mut baseline_metric : Double?
   mut best_metric : Double?
+  mut compounded_gain_factor : Double
+  mut last_env_shift_ratio : Double?
   best_case_medians : Map[String, Double]
   mut active_hypothesis : @gate.Hypothesis?
   mut active_bucket_key : String?
   mut active_fingerprint : String?
   mut inflight_job : @ledger.InflightJob?
-  mut pending_completed_eval : (String, @stat.MultiCaseResult)?
+  mut pending_completed_eval : (String, @stat.MultiCaseResult, Array[String])?
   mut fix_attempts : Int32
   mut evals_used : Int32
+  mut stat_tests_conducted : Int32
+  mut alpha_spent : Double
   mut promotions_count : Int32
   mut rejections_count : Int32
   mut reversions_count : Int32
@@ -117,6 +128,7 @@ pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id
 pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
 pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
 pub fn ExperimentEngine::new(ExperimentConfig, timestamp_ms? : Int64) -> Self raise EngineError
+pub fn ExperimentEngine::next_eval_alpha(Self) -> Double
 pub fn ExperimentEngine::propose(Self, @gate.Hypothesis, timestamp_ms? : Int64) -> @gate.AdmissionDecision raise EngineError
 pub fn ExperimentEngine::record_eval_failure(Self, String, String, timestamp_ms? : Int64) -> EnginePhase raise EngineError
 pub fn ExperimentEngine::recover_from_wal(ExperimentConfig, String, timestamp_ms? : Int64) -> (Self, RecoveryOutcome) raise EngineError

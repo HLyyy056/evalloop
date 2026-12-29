@@ -72,6 +72,7 @@ pub using @ledger {
   type TrialRecord,
   type WalError,
   type WalLedger,
+  compute_json_hash,
   parse_jsonl,
   replay_entries,
   verify_integrity,
@@ -88,6 +89,7 @@ pub using @engine {
   type HaltKind,
   type RecoveryOutcome,
   type SessionDiagnostics,
+  alpha_for_test,
   classify_halt_kind,
   diagnose_session,
 }

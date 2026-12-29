@@ -57,7 +57,9 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
       if t.track == policy.name {
         if t.verdict == "promoted" {
           wins += 1
-        } else if t.verdict == "no_gain" {
+        } else if t.verdict == "no_gain" ||
+          t.verdict == "falsified" ||
+          t.verdict == "insufficient_evidence" {
           no_gain += 1
         } else if t.verdict == "regress" {
           regress += 1
@@ -120,6 +122,12 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
   if drift_incidents > 0 {
     next_actions.push(
       "Machine drift circuit breaker tripped \{drift_incidents} time(s); stabilize host load/thermals before resuming.",
+    )
+  }
+  if engine.last_env_shift_ratio is Some(shift) &&
+    shift.abs() > engine.config.aba.max_drift_ratio {
+    next_actions.push(
+      "Cross-round host environment shift of \{@stat.fmt_pct(shift)} detected between rounds; effective best metric was normalized via chained local gains.",
     )
   }
   let avail = engine.gate.available_tracks()
