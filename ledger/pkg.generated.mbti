@@ -85,6 +85,7 @@ pub(all) struct ReplaySummary {
   proposals_used : Int32
   promotions_count : Int32
   rejections_count : Int32
+  reversions_count : Int32
   halted : Bool
   halt_reason : String?
   trials : Array[TrialRecord]

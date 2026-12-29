@@ -10,6 +10,8 @@ import {
 }
 
 // Values
+pub fn classify_halt_kind(String) -> HaltKind
+
 pub fn diagnose_session(ExperimentEngine) -> SessionDiagnostics
 
 // Errors
@@ -42,12 +44,14 @@ pub(all) enum EnginePhase {
   Halted(reason~ : String)
 }
 pub fn EnginePhase::label(Self) -> String
+pub fn EnginePhase::semantic_label(Self) -> String
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct EngineStatus {
   session_id : String
   title : String
   phase : EnginePhase
+  halt_kind : HaltKind?
   best_snapshot_id : String?
   baseline_metric : Double?
   best_metric : Double?
@@ -59,6 +63,7 @@ pub(all) struct EngineStatus {
   proposals_remaining : Int32
   promotions_count : Int32
   rejections_count : Int32
+  reversions_count : Int32
   current_bottlenecks : Array[String]
   tracks : Array[@gate.TrackStatus]
   available_tracks : Array[String]
@@ -102,6 +107,7 @@ pub struct ExperimentEngine {
   mut evals_used : Int32
   mut promotions_count : Int32
   mut rejections_count : Int32
+  mut reversions_count : Int32
   mut last_eval_result : @stat.MultiCaseResult?
   mut eval_counter : Int32
 }
@@ -124,6 +130,17 @@ pub(all) enum FailureCategory {
   DriftIncident
   GateRejection
   BuildOrRuntimeFailure
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum HaltKind {
+  GoalReached
+  DriftCircuitBreaker
+  EvalBudgetExhausted
+  ProposalBudgetExhausted
+  TracksExhausted
+  InterruptedInflight
+  Other
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

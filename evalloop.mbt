@@ -67,8 +67,10 @@ pub using @engine {
   type EngineStatus,
   type ExperimentConfig,
   type ExperimentEngine,
+  type HaltKind,
   type RecoveryOutcome,
   type SessionDiagnostics,
+  classify_halt_kind,
   diagnose_session,
 }
 

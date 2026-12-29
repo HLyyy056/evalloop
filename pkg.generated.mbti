@@ -17,6 +17,8 @@ pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : @sta
 
 pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.ConfidenceInterval raise @stat.StatError
 
+pub fn classify_halt_kind(String) -> @engine.HaltKind
+
 pub fn compute_source_fingerprint(String, ArrayView[String]) -> String
 
 pub fn consistent_mad(ArrayView[Double]) -> Double raise @stat.StatError
@@ -99,6 +101,8 @@ pub using @kb {type FeatureWeights}
 pub using @gate {type GateConfig}
 
 pub using @gate {type GateViolation}
+
+pub using @engine {type HaltKind}
 
 pub using @gate {type Hypothesis}
 

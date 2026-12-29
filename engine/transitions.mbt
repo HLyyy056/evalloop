@@ -135,6 +135,7 @@ pub fn ExperimentEngine::propose(
       self.phase = EnginePhase::PendingCandidate(hypothesis_id~, track~)
     }
     Rejected(hypothesis_id~, violations~, bucket_key=_, source_fingerprint~) => {
+      self.rejections_count += 1
       let _ = self.wal.append(
         @ledger.LedgerEventKind::ProposalRejected(
           hypothesis_id~,
@@ -261,6 +262,7 @@ fn ExperimentEngine::revert_active_candidate(
   reason : String,
   timestamp_ms : Int64,
 ) -> Unit {
+  self.reversions_count += 1
   let _ = self.wal.append(
     @ledger.LedgerEventKind::CandidateReverted(
       hypothesis_id~,
@@ -372,6 +374,7 @@ fn ExperimentEngine::settle_eval_result(
     }
     DriftHalt(drifted_cases) => {
       let reason = "A-B-A drift circuit breaker tripped on: \{drifted_cases.join(", ")}"
+      self.reversions_count += 1
       let _ = self.wal.append(
         @ledger.LedgerEventKind::CandidateReverted(
           hypothesis_id~,
@@ -513,6 +516,7 @@ pub fn ExperimentEngine::recover_from_wal(
     evals_used: 0,
     promotions_count: 0,
     rejections_count: 0,
+    reversions_count: 0,
     last_eval_result: None,
     eval_counter: 0,
   }
@@ -620,6 +624,7 @@ pub fn ExperimentEngine::recover_from_wal(
         engine.phase = Ready
       }
       CandidateReverted(hypothesis_id=_, track~, verdict_label~, reason=_) => {
+        engine.reversions_count += 1
         if verdict_label != "drift_halt" {
           let _ = engine.gate.record_track_failure(track, verdict_label)
         }
