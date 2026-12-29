@@ -1,0 +1,2548 @@
+{
+  "evalloop_version": "evalloop 0.4.1",
+  "upstream_repo": "https://github.com/moonbitlang/x",
+  "upstream_sha": "860c41ad21f173c0411b0dfe978e157e19d3b508",
+  "calibration_samples": {
+    "json5_config_large": [
+      89.6864,
+      69.8961,
+      70.7902,
+      67.9776,
+      67.0457,
+      66.8055
+    ],
+    "json5_escaped_unicode": [
+      46.9221,
+      46.2767,
+      46.3426,
+      46.4025,
+      46.3613,
+      46.0256
+    ]
+  },
+  "weighted_baseline_ms": 62.161,
+  "goal_metric_ms": 39.78,
+  "upstream_tests": {
+    "baseline": {
+      "native": "Total tests: 78, passed: 78, failed: 0."
+    },
+    "cand1": {
+      "native": "Total tests: 78, passed: 78, failed: 0."
+    },
+    "cand2": {
+      "native": "Total tests: 78, passed: 78, failed: 0."
+    },
+    "cand3": {
+      "wasm-gc": "Total tests: 78, passed: 78, failed: 0.",
+      "js": "Total tests: 78, passed: 78, failed: 0.",
+      "native": "Total tests: 78, passed: 78, failed: 0."
+    }
+  },
+  "rounds": [
+    {
+      "id": "h-01-sb-prealloc-64",
+      "patch": "01_speculative_sb_prealloc.patch",
+      "job_id": "job-01-sb64",
+      "admitted": true,
+      "case_runs": [
+        {
+          "case_id": "json5_config_large",
+          "exec_aba": {
+            "order": "aba",
+            "unit": "ms",
+            "warmup_runs": 3,
+            "accuracy_status": "Passed",
+            "check_stdout_match": true,
+            "stdout_compare_mode": "raw_bytes",
+            "stdout_matched": true,
+            "a1_ms": [
+              67.17125,
+              69.250375,
+              70.024166,
+              70.307125,
+              68.739583,
+              68.847125
+            ],
+            "b_ms": [
+              66.200583,
+              66.521625,
+              66.00454200000001,
+              67.133917,
+              67.582125,
+              65.435417
+            ],
+            "a2_ms": [
+              69.431958,
+              68.004875,
+              67.93591599999999,
+              70.270334,
+              77.680792,
+              70.12775
+            ],
+            "baseline_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+            "candidate_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+            "aba_result": {
+              "verdict": "NoGain",
+              "a1": {
+                "count": 6,
+                "min": 67.17125,
+                "q25": 68.7664685,
+                "median": 69.04875000000001,
+                "q75": 69.83071825,
+                "max": 70.307125,
+                "mean": 69.056604,
+                "iqr": 1.0642497500000019,
+                "raw_mad": 0.6422914999999989,
+                "consistent_mad": 0.9522628028272891
+              },
+              "b": {
+                "count": 6,
+                "min": 65.435417,
+                "q25": 66.05355225000001,
+                "median": 66.361104,
+                "q75": 66.98084399999999,
+                "max": 67.582125,
+                "mean": 66.4797015,
+                "iqr": 0.9272917499999807,
+                "raw_mad": 0.5646874999999909,
+                "consistent_mad": 0.8372069402623685
+              },
+              "a2": {
+                "count": 6,
+                "min": 67.93591599999999,
+                "q25": 68.36164575,
+                "median": 69.779854,
+                "q75": 70.234688,
+                "max": 77.680792,
+                "mean": 70.57527083333333,
+                "iqr": 1.8730422500000117,
+                "raw_mad": 1.1327295000000035,
+                "consistent_mad": 1.6793872696667462
+              },
+              "drift_abs": 0.7311039999999878,
+              "drift_ratio": 0.010477293346013418,
+              "drift_exceeded": false,
+              "conservative_baseline": 69.04875000000001,
+              "candidate_median": 66.361104,
+              "abs_gain": 2.687646000000015,
+              "rel_gain": 0.038923890729376194,
+              "noise_floor": 3.3587745393334925,
+              "effective_threshold": 3.3587745393334925,
+              "max_autocorr_lag1": 0.11257698470203305,
+              "effective_n": 4.785770481504076,
+              "autocorr_warning": false,
+              "mann_whitney": {
+                "u1": 71,
+                "u2": 1,
+                "z_score": 3.2780503405359287,
+                "p_value": 0.0012326257312146856,
+                "exact_p_value": 0.00021547080370609782,
+                "effective_p_value": 0.00021547080370609782,
+                "rank_biserial": 0.9722222222222222,
+                "hodges_lehmann_shift": 2.788811999999986,
+                "has_ties": false,
+                "n1": 12,
+                "n2": 6
+              },
+              "bootstrap_diff": {
+                "direction": "LowerIsBetter",
+                "abs_gain": {
+                  "point": 2.687646000000015,
+                  "low": 1.1081449999999933,
+                  "high": 3.6630619999999965,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "rel_gain": {
+                  "point": 0.038923890729376194,
+                  "low": 0.016311622264723616,
+                  "high": 0.052330172523036414,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "excludes_zero": true
+              },
+              "reason": "gain 2.688 (+3.89%) did not exceed threshold 3.359 (noise_floor=3.359)"
+            },
+            "statistical_verdict": "NoGain",
+            "contract_outcome": "NotApplicable",
+            "final_decision": [
+              "Revert",
+              {
+                "reason": "gain 2.688 (+3.89%) did not exceed threshold 3.359 (noise_floor=3.359)"
+              }
+            ]
+          }
+        },
+        {
+          "case_id": "json5_escaped_unicode",
+          "exec_aba": {
+            "order": "aba",
+            "unit": "ms",
+            "warmup_runs": 3,
+            "accuracy_status": "Passed",
+            "check_stdout_match": true,
+            "stdout_compare_mode": "raw_bytes",
+            "stdout_matched": true,
+            "a1_ms": [
+              47.31075,
+              47.046125,
+              48.403167,
+              47.640083,
+              47.525917,
+              47.627375
+            ],
+            "b_ms": [
+              46.349625,
+              46.475417,
+              45.546125,
+              45.654166,
+              45.91825,
+              46.303334
+            ],
+            "a2_ms": [
+              47.287,
+              49.167084,
+              48.642458,
+              50.715625,
+              49.769167,
+              51.097042
+            ],
+            "baseline_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+            "candidate_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+            "aba_result": {
+              "verdict": "NoGain",
+              "a1": {
+                "count": 6,
+                "min": 47.046125,
+                "q25": 47.36454175,
+                "median": 47.576646,
+                "q75": 47.636905999999996,
+                "max": 48.403167,
+                "mean": 47.59223616666667,
+                "iqr": 0.2723642499999954,
+                "raw_mad": 0.16466649999999916,
+                "consistent_mad": 0.24413491821355143
+              },
+              "b": {
+                "count": 6,
+                "min": 45.546125,
+                "q25": 45.720186999999996,
+                "median": 46.110792000000004,
+                "q75": 46.338052250000004,
+                "max": 46.475417,
+                "mean": 46.041152833333335,
+                "iqr": 0.6178652500000084,
+                "raw_mad": 0.30172899999999814,
+                "consistent_mad": 0.44734408478747395
+              },
+              "a2": {
+                "count": 6,
+                "min": 47.287,
+                "q25": 48.773614499999994,
+                "median": 49.4681255,
+                "q75": 50.47901050000001,
+                "max": 51.097042,
+                "mean": 49.446396,
+                "iqr": 1.7053960000000146,
+                "raw_mad": 1.0365835000000025,
+                "consistent_mad": 1.5368409967663053
+              },
+              "drift_abs": 1.8914795000000026,
+              "drift_ratio": 0.03823632856272273,
+              "drift_exceeded": false,
+              "conservative_baseline": 47.576646,
+              "candidate_median": 46.110792000000004,
+              "abs_gain": 1.465853999999993,
+              "rel_gain": 0.03081036859975361,
+              "noise_floor": 3.0736819935326105,
+              "effective_threshold": 3.0736819935326105,
+              "max_autocorr_lag1": 0.16512914868658593,
+              "effective_n": 4.299287433952904,
+              "autocorr_warning": false,
+              "mann_whitney": {
+                "u1": 72,
+                "u2": 0,
+                "z_score": 3.3717089216940983,
+                "p_value": 0.0008845671563050018,
+                "exact_p_value": 0.00010773540185304891,
+                "effective_p_value": 0.00010773540185304891,
+                "rank_biserial": 1,
+                "hodges_lehmann_shift": 2.0673959999999987,
+                "has_ties": false,
+                "n1": 12,
+                "n2": 6
+              },
+              "bootstrap_diff": {
+                "direction": "LowerIsBetter",
+                "abs_gain": {
+                  "point": 1.465853999999993,
+                  "low": 0.9604960249999943,
+                  "high": 2.030520999999993,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "rel_gain": {
+                  "point": 0.03081036859975361,
+                  "low": 0.02031206296981652,
+                  "high": 0.042663007181209786,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "excludes_zero": true
+              },
+              "reason": "gain 1.466 (+3.08%) did not exceed threshold 3.074 (noise_floor=3.074)"
+            },
+            "statistical_verdict": "NoGain",
+            "contract_outcome": "NotApplicable",
+            "final_decision": [
+              "Revert",
+              {
+                "reason": "gain 1.466 (+3.08%) did not exceed threshold 3.074 (noise_floor=3.074)"
+              }
+            ]
+          }
+        }
+      ],
+      "evaluation": {
+        "statistical_verdict": "NoGain",
+        "contract_outcome": "NotApplicable",
+        "final_decision": [
+          "Revert",
+          {
+            "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+          }
+        ],
+        "decision": {
+          "statistical_verdict": "NoGain",
+          "contract_outcome": "NotApplicable",
+          "final_decision": [
+            "Revert",
+            {
+              "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+            }
+          ],
+          "weighted_baseline": 62.60711880000001,
+          "weighted_candidate": 60.286010399999995,
+          "weighted_rel_gain": 0.03707419291111051,
+          "accuracy_status": "Passed",
+          "aba_detail": {
+            "verdict": "NoGain",
+            "total_weight": 1,
+            "weighted_baseline": 62.60711880000001,
+            "weighted_candidate": 60.286010399999995,
+            "weighted_abs_gain": 2.321108400000014,
+            "weighted_rel_gain": 0.03707419291111051,
+            "weighted_noise_floor": 3.2732467755932277,
+            "effective_threshold": 3.2732467755932277,
+            "weighted_bootstrap": {
+              "direction": "LowerIsBetter",
+              "abs_gain": {
+                "point": 2.321108400000014,
+                "low": 0.8818487799462915,
+                "high": 3.2474873018432127,
+                "confidence": 0.9884497519487209,
+                "resamples": 1000,
+                "seed": "20261230"
+              },
+              "rel_gain": {
+                "point": 0.03707419291111051,
+                "low": 0.014257954408928656,
+                "high": 0.051381055480413544,
+                "confidence": 0.9884497519487209,
+                "resamples": 1000,
+                "seed": "20261230"
+              },
+              "excludes_zero": true
+            },
+            "primary_holm_p_values": {
+              "json5_config_large": 0.00021547080370609782
+            },
+            "cases": [
+              {
+                "case_id": "json5_config_large",
+                "weight": 0.7,
+                "role": "Primary",
+                "accuracy_passed": true,
+                "accuracy_status": "Passed",
+                "regressed": false,
+                "aba": {
+                  "verdict": "NoGain",
+                  "a1": {
+                    "count": 6,
+                    "min": 67.17125,
+                    "q25": 68.7664685,
+                    "median": 69.04875000000001,
+                    "q75": 69.83071825,
+                    "max": 70.307125,
+                    "mean": 69.056604,
+                    "iqr": 1.0642497500000019,
+                    "raw_mad": 0.6422914999999989,
+                    "consistent_mad": 0.9522628028272891
+                  },
+                  "b": {
+                    "count": 6,
+                    "min": 65.435417,
+                    "q25": 66.05355225000001,
+                    "median": 66.361104,
+                    "q75": 66.98084399999999,
+                    "max": 67.582125,
+                    "mean": 66.4797015,
+                    "iqr": 0.9272917499999807,
+                    "raw_mad": 0.5646874999999909,
+                    "consistent_mad": 0.8372069402623685
+                  },
+                  "a2": {
+                    "count": 6,
+                    "min": 67.93591599999999,
+                    "q25": 68.36164575,
+                    "median": 69.779854,
+                    "q75": 70.234688,
+                    "max": 77.680792,
+                    "mean": 70.57527083333333,
+                    "iqr": 1.8730422500000117,
+                    "raw_mad": 1.1327295000000035,
+                    "consistent_mad": 1.6793872696667462
+                  },
+                  "drift_abs": 0.7311039999999878,
+                  "drift_ratio": 0.010477293346013418,
+                  "drift_exceeded": false,
+                  "conservative_baseline": 69.04875000000001,
+                  "candidate_median": 66.361104,
+                  "abs_gain": 2.687646000000015,
+                  "rel_gain": 0.038923890729376194,
+                  "noise_floor": 3.3587745393334925,
+                  "effective_threshold": 3.3587745393334925,
+                  "max_autocorr_lag1": 0.11257698470203305,
+                  "effective_n": 4.785770481504076,
+                  "autocorr_warning": false,
+                  "mann_whitney": {
+                    "u1": 71,
+                    "u2": 1,
+                    "z_score": 3.2780503405359287,
+                    "p_value": 0.0012326257312146856,
+                    "exact_p_value": 0.00021547080370609782,
+                    "effective_p_value": 0.00021547080370609782,
+                    "rank_biserial": 0.9722222222222222,
+                    "hodges_lehmann_shift": 2.788811999999986,
+                    "has_ties": false,
+                    "n1": 12,
+                    "n2": 6
+                  },
+                  "bootstrap_diff": {
+                    "direction": "LowerIsBetter",
+                    "abs_gain": {
+                      "point": 2.687646000000015,
+                      "low": 0.5758537253406772,
+                      "high": 4.076950897290452,
+                      "confidence": 0.9884497519487209,
+                      "resamples": 1000,
+                      "seed": "6539978525804997338"
+                    },
+                    "rel_gain": {
+                      "point": 0.038923890729376194,
+                      "low": 0.008493963427154317,
+                      "high": 0.05811198314983281,
+                      "confidence": 0.9884497519487209,
+                      "resamples": 1000,
+                      "seed": "6539978525804997338"
+                    },
+                    "excludes_zero": true
+                  },
+                  "reason": "gain 2.688 (+3.89%) did not exceed threshold 3.359 (noise_floor=3.359)"
+                }
+              },
+              {
+                "case_id": "json5_escaped_unicode",
+                "weight": 0.3,
+                "role": "Guard",
+                "accuracy_passed": true,
+                "accuracy_status": "Passed",
+                "regressed": false,
+                "aba": {
+                  "verdict": "NoGain",
+                  "a1": {
+                    "count": 6,
+                    "min": 47.046125,
+                    "q25": 47.36454175,
+                    "median": 47.576646,
+                    "q75": 47.636905999999996,
+                    "max": 48.403167,
+                    "mean": 47.59223616666667,
+                    "iqr": 0.2723642499999954,
+                    "raw_mad": 0.16466649999999916,
+                    "consistent_mad": 0.24413491821355143
+                  },
+                  "b": {
+                    "count": 6,
+                    "min": 45.546125,
+                    "q25": 45.720186999999996,
+                    "median": 46.110792000000004,
+                    "q75": 46.338052250000004,
+                    "max": 46.475417,
+                    "mean": 46.041152833333335,
+                    "iqr": 0.6178652500000084,
+                    "raw_mad": 0.30172899999999814,
+                    "consistent_mad": 0.44734408478747395
+                  },
+                  "a2": {
+                    "count": 6,
+                    "min": 47.287,
+                    "q25": 48.773614499999994,
+                    "median": 49.4681255,
+                    "q75": 50.47901050000001,
+                    "max": 51.097042,
+                    "mean": 49.446396,
+                    "iqr": 1.7053960000000146,
+                    "raw_mad": 1.0365835000000025,
+                    "consistent_mad": 1.5368409967663053
+                  },
+                  "drift_abs": 1.8914795000000026,
+                  "drift_ratio": 0.03823632856272273,
+                  "drift_exceeded": false,
+                  "conservative_baseline": 47.576646,
+                  "candidate_median": 46.110792000000004,
+                  "abs_gain": 1.465853999999993,
+                  "rel_gain": 0.03081036859975361,
+                  "noise_floor": 3.0736819935326105,
+                  "effective_threshold": 3.0736819935326105,
+                  "max_autocorr_lag1": 0.16512914868658593,
+                  "effective_n": 4.299287433952904,
+                  "autocorr_warning": false,
+                  "mann_whitney": {
+                    "u1": 72,
+                    "u2": 0,
+                    "z_score": 3.3717089216940983,
+                    "p_value": 0.0008845671563050018,
+                    "exact_p_value": 0.00010773540185304891,
+                    "effective_p_value": 0.00010773540185304891,
+                    "rank_biserial": 1,
+                    "hodges_lehmann_shift": 2.0673959999999987,
+                    "has_ties": false,
+                    "n1": 12,
+                    "n2": 6
+                  },
+                  "bootstrap_diff": {
+                    "direction": "LowerIsBetter",
+                    "abs_gain": {
+                      "point": 1.465853999999993,
+                      "low": 0.8519579999999962,
+                      "high": 2.289378545102699,
+                      "confidence": 0.9884497519487209,
+                      "resamples": 1000,
+                      "seed": "7864311578923527020"
+                    },
+                    "rel_gain": {
+                      "point": 0.03081036859975361,
+                      "low": 0.01805820720535724,
+                      "high": 0.0476919551128656,
+                      "confidence": 0.9884497519487209,
+                      "resamples": 1000,
+                      "seed": "7864311578923527020"
+                    },
+                    "excludes_zero": true
+                  },
+                  "reason": "gain 1.466 (+3.08%) did not exceed threshold 3.074 (noise_floor=3.074)"
+                }
+              }
+            ],
+            "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+          },
+          "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+        },
+        "harvested_kb_entries": 1,
+        "status": {
+          "session_id": "moonbitlang-x-json5-opt",
+          "title": "moonbitlang/x json5 Parser Optimization (Real Native CPU)",
+          "phase": "Ready",
+          "best_snapshot_id": "upstream-860c41a",
+          "baseline_metric": 62.161379999999994,
+          "best_metric": 62.161379999999994,
+          "last_raw_best_metric": 62.161379999999994,
+          "goal_metric": 39.78,
+          "cumulative_rel_gain": 0,
+          "compounded_gain_factor": 1,
+          "awaiting_confirmation": false,
+          "alpha_budget": 0.05,
+          "alpha_spent": 0.011550248051279114,
+          "next_eval_alpha": 0.00924019844102329,
+          "evals_used": 2,
+          "evals_remaining": 8,
+          "proposals_used": 1,
+          "proposals_remaining": 11,
+          "promotions_count": 0,
+          "rejections_count": 0,
+          "reversions_count": 1,
+          "current_bottlenecks": [
+            "utf16_read_char_overhead",
+            "eager_string_builder_alloc",
+            "lexscan_dfa_dispatch"
+          ],
+          "tracks": [
+            {
+              "name": "string_ident_fastpath",
+              "max_proposals": 5,
+              "used_proposals": 1,
+              "consecutive_failures": 1,
+              "max_consecutive_failures": 2,
+              "wins": 0,
+              "locked": false
+            },
+            {
+              "name": "lexer_dispatch",
+              "max_proposals": 5,
+              "used_proposals": 0,
+              "consecutive_failures": 0,
+              "max_consecutive_failures": 2,
+              "wins": 0,
+              "locked": false
+            }
+          ],
+          "available_tracks": [
+            "string_ident_fastpath",
+            "lexer_dispatch"
+          ],
+          "wal_entries": 6,
+          "wal_tip_hash": "06326346220cdec1910f9116e298bdb96376c6e1910ac534ee7fe8165886b577",
+          "trials": [
+            {
+              "seq": "6",
+              "hypothesis_id": "h-01-sb-prealloc-64",
+              "track": "string_ident_fastpath",
+              "title": "Pre-allocate StringBuilder(capacity=64) in lex_string and lex_ident",
+              "verdict": "no_gain",
+              "weighted_metric": 60.286010399999995,
+              "rel_gain": 0.03707419291111051,
+              "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+              "source_fingerprint": "13bf5c1714292464346487e782156e4184a3aacc4c5756457b20300b645327bf",
+              "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "h-02-sb-prealloc-68-dup",
+      "patch": "(gate-rejected: 0 runs)",
+      "admitted": false,
+      "proposal": {
+        "decision": [
+          "Rejected",
+          {
+            "hypothesis_id": "h-02-sb-prealloc-68-dup",
+            "violations": [
+              [
+                "DuplicateParamBucket",
+                {
+                  "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+                  "prior_hypothesis_id": "h-01-sb-prealloc-64"
+                }
+              ]
+            ],
+            "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+            "source_fingerprint": "e03287f5277eba27f8d8cb5ef259bb9f63504196ca740ea969aa40bcbc2168eb"
+          }
+        ],
+        "status": {
+          "session_id": "moonbitlang-x-json5-opt",
+          "title": "moonbitlang/x json5 Parser Optimization (Real Native CPU)",
+          "phase": "Ready",
+          "best_snapshot_id": "upstream-860c41a",
+          "baseline_metric": 62.161379999999994,
+          "best_metric": 62.161379999999994,
+          "last_raw_best_metric": 62.161379999999994,
+          "goal_metric": 39.78,
+          "cumulative_rel_gain": 0,
+          "compounded_gain_factor": 1,
+          "awaiting_confirmation": false,
+          "alpha_budget": 0.05,
+          "alpha_spent": 0.011550248051279114,
+          "next_eval_alpha": 0.00924019844102329,
+          "evals_used": 2,
+          "evals_remaining": 8,
+          "proposals_used": 2,
+          "proposals_remaining": 10,
+          "promotions_count": 0,
+          "rejections_count": 1,
+          "reversions_count": 1,
+          "current_bottlenecks": [
+            "utf16_read_char_overhead",
+            "eager_string_builder_alloc",
+            "lexscan_dfa_dispatch"
+          ],
+          "tracks": [
+            {
+              "name": "string_ident_fastpath",
+              "max_proposals": 5,
+              "used_proposals": 1,
+              "consecutive_failures": 1,
+              "max_consecutive_failures": 2,
+              "wins": 0,
+              "locked": false
+            },
+            {
+              "name": "lexer_dispatch",
+              "max_proposals": 5,
+              "used_proposals": 0,
+              "consecutive_failures": 0,
+              "max_consecutive_failures": 2,
+              "wins": 0,
+              "locked": false
+            }
+          ],
+          "available_tracks": [
+            "string_ident_fastpath",
+            "lexer_dispatch"
+          ],
+          "wal_entries": 7,
+          "wal_tip_hash": "5f4894883d893d8c86bdb9559ba4a78cfffdf347b5634238042cb2ee00a4ed97",
+          "trials": [
+            {
+              "seq": "6",
+              "hypothesis_id": "h-01-sb-prealloc-64",
+              "track": "string_ident_fastpath",
+              "title": "Pre-allocate StringBuilder(capacity=64) in lex_string and lex_ident",
+              "verdict": "no_gain",
+              "weighted_metric": 60.286010399999995,
+              "rel_gain": 0.03707419291111051,
+              "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+              "source_fingerprint": "13bf5c1714292464346487e782156e4184a3aacc4c5756457b20300b645327bf",
+              "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+            },
+            {
+              "seq": "7",
+              "hypothesis_id": "h-02-sb-prealloc-68-dup",
+              "track": "string_ident_fastpath",
+              "title": "h-02-sb-prealloc-68-dup",
+              "verdict": "gate_rejected",
+              "source_fingerprint": "e03287f5277eba27f8d8cb5ef259bb9f63504196ca740ea969aa40bcbc2168eb",
+              "reason": "gate rejected (1 violation(s))"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "h-03-lazy-sb-fast-scan",
+      "patch": "02_lazy_sb_and_fast_scan.patch",
+      "job_id": "job-03-lazy-sb",
+      "admitted": true,
+      "case_runs": [
+        {
+          "case_id": "json5_config_large",
+          "exec_aba": {
+            "order": "aba",
+            "unit": "ms",
+            "warmup_runs": 3,
+            "accuracy_status": "Passed",
+            "check_stdout_match": true,
+            "stdout_compare_mode": "raw_bytes",
+            "stdout_matched": true,
+            "a1_ms": [
+              66.865584,
+              66.924458,
+              66.665041,
+              65.945459,
+              68.186459,
+              68.680583
+            ],
+            "b_ms": [
+              48.075583,
+              46.668625,
+              46.914790999999994,
+              48.066541,
+              49.657083,
+              48.642041
+            ],
+            "a2_ms": [
+              67.445375,
+              67.397583,
+              67.879375,
+              67.172125,
+              68.168333,
+              66.84
+            ],
+            "baseline_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+            "candidate_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+            "aba_result": {
+              "verdict": "Promote",
+              "a1": {
+                "count": 6,
+                "min": 65.945459,
+                "q25": 66.71517675,
+                "median": 66.895021,
+                "q75": 67.87095875,
+                "max": 68.680583,
+                "mean": 67.21126400000001,
+                "iqr": 1.155782000000002,
+                "raw_mad": 0.5897709999999989,
+                "consistent_mad": 0.8743957930102657
+              },
+              "b": {
+                "count": 6,
+                "min": 46.668625,
+                "q25": 47.2027285,
+                "median": 48.071062,
+                "q75": 48.500426499999996,
+                "max": 49.657083,
+                "mean": 48.00411066666667,
+                "iqr": 1.297697999999997,
+                "raw_mad": 0.8636250000000025,
+                "consistent_mad": 1.2804123409569041
+              },
+              "a2": {
+                "count": 6,
+                "min": 66.84,
+                "q25": 67.2284895,
+                "median": 67.421479,
+                "q75": 67.770875,
+                "max": 68.168333,
+                "mean": 67.48379849999999,
+                "iqr": 0.5423855000000088,
+                "raw_mad": 0.35362500000000097,
+                "consistent_mad": 0.5242852095190449
+              },
+              "drift_abs": 0.5264580000000052,
+              "drift_ratio": 0.007808461158201605,
+              "drift_exceeded": false,
+              "conservative_baseline": 66.895021,
+              "candidate_median": 48.071062,
+              "abs_gain": 18.823959000000002,
+              "rel_gain": 0.28139551671566115,
+              "noise_floor": 3.912960430832443,
+              "effective_threshold": 3.912960430832443,
+              "max_autocorr_lag1": 0.40026536677468255,
+              "effective_n": 2.5698041847884445,
+              "autocorr_warning": true,
+              "mann_whitney": {
+                "u1": 72,
+                "u2": 0,
+                "z_score": 3.3717089216940983,
+                "p_value": 0.0008845671563050018,
+                "exact_p_value": 0.00010773540185304891,
+                "effective_p_value": 0.00010773540185304891,
+                "rank_biserial": 1,
+                "hodges_lehmann_shift": 19.326520999999996,
+                "has_ties": false,
+                "n1": 12,
+                "n2": 6
+              },
+              "bootstrap_diff": {
+                "direction": "LowerIsBetter",
+                "abs_gain": {
+                  "point": 18.823959000000002,
+                  "low": 17.663209000000002,
+                  "high": 20.396179825000008,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "rel_gain": {
+                  "point": 0.28139551671566115,
+                  "low": 0.26494978343418035,
+                  "high": 0.3034184701184233,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "excludes_zero": true
+              },
+              "reason": "gain 18.824 (+28.14%) cleared threshold 3.913 (p=0.0001) [autocorr r1=0.40, n_eff=2.6]"
+            },
+            "statistical_verdict": "Promote",
+            "contract_outcome": "NotApplicable",
+            "final_decision": "Promote"
+          }
+        },
+        {
+          "case_id": "json5_escaped_unicode",
+          "exec_aba": {
+            "order": "aba",
+            "unit": "ms",
+            "warmup_runs": 3,
+            "accuracy_status": "Passed",
+            "check_stdout_match": true,
+            "stdout_compare_mode": "raw_bytes",
+            "stdout_matched": true,
+            "a1_ms": [
+              46.325958,
+              47.222125,
+              48.351166,
+              46.850708,
+              47.021875,
+              46.968708
+            ],
+            "b_ms": [
+              36.488958,
+              36.635792,
+              36.401416,
+              37.60791599999997,
+              36.553582999999996,
+              37.006333
+            ],
+            "a2_ms": [
+              46.978291,
+              47.929041,
+              48.255958,
+              47.667041,
+              47.040333,
+              47.658792
+            ],
+            "baseline_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+            "candidate_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+            "aba_result": {
+              "verdict": "Promote",
+              "a1": {
+                "count": 6,
+                "min": 46.325958,
+                "q25": 46.880207999999996,
+                "median": 46.9952915,
+                "q75": 47.172062499999996,
+                "max": 48.351166,
+                "mean": 47.123423333333335,
+                "iqr": 0.29185449999999946,
+                "raw_mad": 0.1857085000000005,
+                "consistent_mad": 0.2753318340953483
+              },
+              "b": {
+                "count": 6,
+                "min": 36.401416,
+                "q25": 36.50511425,
+                "median": 36.5946875,
+                "q75": 36.91369775,
+                "max": 37.60791599999997,
+                "mean": 36.78233299999999,
+                "iqr": 0.4085834999999989,
+                "raw_mad": 0.14950050000000203,
+                "consistent_mad": 0.22164977296769975
+              },
+              "a2": {
+                "count": 6,
+                "min": 46.978291,
+                "q25": 47.19494775,
+                "median": 47.662916499999994,
+                "q75": 47.863541,
+                "max": 48.255958,
+                "mean": 47.588242666666666,
+                "iqr": 0.6685932500000007,
+                "raw_mad": 0.4295830000000045,
+                "consistent_mad": 0.6369007088322985
+              },
+              "drift_abs": 0.6676249999999939,
+              "drift_ratio": 0.014007220896773994,
+              "drift_exceeded": false,
+              "conservative_baseline": 46.9952915,
+              "candidate_median": 36.5946875,
+              "abs_gain": 10.400604000000001,
+              "rel_gain": 0.22131161799475169,
+              "noise_floor": 1.273801417664597,
+              "effective_threshold": 1.273801417664597,
+              "max_autocorr_lag1": -0.007650765092929256,
+              "effective_n": 6,
+              "autocorr_warning": false,
+              "mann_whitney": {
+                "u1": 72,
+                "u2": 0,
+                "z_score": 3.3717089216940983,
+                "p_value": 0.0008845671563050018,
+                "exact_p_value": 0.00010773540185304891,
+                "effective_p_value": 0.00010773540185304891,
+                "rank_biserial": 1,
+                "hodges_lehmann_shift": 10.542146000000002,
+                "has_ties": false,
+                "n1": 12,
+                "n2": 6
+              },
+              "bootstrap_diff": {
+                "direction": "LowerIsBetter",
+                "abs_gain": {
+                  "point": 10.400604000000001,
+                  "low": 9.602583500000009,
+                  "high": 10.967018425000001,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "rel_gain": {
+                  "point": 0.22131161799475169,
+                  "low": 0.205661323031297,
+                  "high": 0.22951512061599152,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "excludes_zero": true
+              },
+              "reason": "gain 10.401 (+22.13%) cleared threshold 1.274 (p=0.0001)"
+            },
+            "statistical_verdict": "Promote",
+            "contract_outcome": "NotApplicable",
+            "final_decision": "Promote"
+          }
+        }
+      ],
+      "evaluation": {
+        "statistical_verdict": "Promote",
+        "contract_outcome": "Satisfied",
+        "final_decision": "Promote",
+        "decision": {
+          "statistical_verdict": "Promote",
+          "contract_outcome": "Satisfied",
+          "final_decision": "Promote",
+          "weighted_baseline": 60.92510215,
+          "weighted_candidate": 44.62814965,
+          "weighted_rel_gain": 0.26749159090248653,
+          "accuracy_status": "Passed",
+          "aba_detail": {
+            "verdict": "Promote",
+            "total_weight": 1,
+            "weighted_baseline": 60.92510215,
+            "weighted_candidate": 44.62814965,
+            "weighted_abs_gain": 16.296952500000003,
+            "weighted_rel_gain": 0.26749159090248653,
+            "weighted_noise_floor": 3.121212726882089,
+            "effective_threshold": 3.121212726882089,
+            "weighted_bootstrap": {
+              "direction": "LowerIsBetter",
+              "abs_gain": {
+                "point": 16.296952500000003,
+                "low": 15.145302595045939,
+                "high": 17.609300606123014,
+                "confidence": 0.9907598015589767,
+                "resamples": 1000,
+                "seed": "20261230"
+              },
+              "rel_gain": {
+                "point": 0.26749159090248653,
+                "low": 0.2499556854940289,
+                "high": 0.2869177047613952,
+                "confidence": 0.9907598015589767,
+                "resamples": 1000,
+                "seed": "20261230"
+              },
+              "excludes_zero": true
+            },
+            "primary_holm_p_values": {
+              "json5_config_large": 0.00010773540185304891
+            },
+            "cases": [
+              {
+                "case_id": "json5_config_large",
+                "weight": 0.7,
+                "role": "Primary",
+                "accuracy_passed": true,
+                "accuracy_status": "Passed",
+                "regressed": false,
+                "aba": {
+                  "verdict": "Promote",
+                  "a1": {
+                    "count": 6,
+                    "min": 65.945459,
+                    "q25": 66.71517675,
+                    "median": 66.895021,
+                    "q75": 67.87095875,
+                    "max": 68.680583,
+                    "mean": 67.21126400000001,
+                    "iqr": 1.155782000000002,
+                    "raw_mad": 0.5897709999999989,
+                    "consistent_mad": 0.8743957930102657
+                  },
+                  "b": {
+                    "count": 6,
+                    "min": 46.668625,
+                    "q25": 47.2027285,
+                    "median": 48.071062,
+                    "q75": 48.500426499999996,
+                    "max": 49.657083,
+                    "mean": 48.00411066666667,
+                    "iqr": 1.297697999999997,
+                    "raw_mad": 0.8636250000000025,
+                    "consistent_mad": 1.2804123409569041
+                  },
+                  "a2": {
+                    "count": 6,
+                    "min": 66.84,
+                    "q25": 67.2284895,
+                    "median": 67.421479,
+                    "q75": 67.770875,
+                    "max": 68.168333,
+                    "mean": 67.48379849999999,
+                    "iqr": 0.5423855000000088,
+                    "raw_mad": 0.35362500000000097,
+                    "consistent_mad": 0.5242852095190449
+                  },
+                  "drift_abs": 0.5264580000000052,
+                  "drift_ratio": 0.007808461158201605,
+                  "drift_exceeded": false,
+                  "conservative_baseline": 66.895021,
+                  "candidate_median": 48.071062,
+                  "abs_gain": 18.823959000000002,
+                  "rel_gain": 0.28139551671566115,
+                  "noise_floor": 3.912960430832443,
+                  "effective_threshold": 3.912960430832443,
+                  "max_autocorr_lag1": 0.40026536677468255,
+                  "effective_n": 2.5698041847884445,
+                  "autocorr_warning": true,
+                  "mann_whitney": {
+                    "u1": 72,
+                    "u2": 0,
+                    "z_score": 3.3717089216940983,
+                    "p_value": 0.0008845671563050018,
+                    "exact_p_value": 0.00010773540185304891,
+                    "effective_p_value": 0.00010773540185304891,
+                    "rank_biserial": 1,
+                    "hodges_lehmann_shift": 19.326520999999996,
+                    "has_ties": false,
+                    "n1": 12,
+                    "n2": 6
+                  },
+                  "bootstrap_diff": {
+                    "direction": "LowerIsBetter",
+                    "abs_gain": {
+                      "point": 18.823959000000002,
+                      "low": 17.433937117940122,
+                      "high": 20.7496104250308,
+                      "confidence": 0.9907598015589767,
+                      "resamples": 1000,
+                      "seed": "6539978525804997338"
+                    },
+                    "rel_gain": {
+                      "point": 0.28139551671566115,
+                      "low": 0.2626044869602645,
+                      "high": 0.30708532646324127,
+                      "confidence": 0.9907598015589767,
+                      "resamples": 1000,
+                      "seed": "6539978525804997338"
+                    },
+                    "excludes_zero": true
+                  },
+                  "reason": "gain 18.824 (+28.14%) cleared threshold 3.913 (p=0.0001) [autocorr r1=0.40, n_eff=2.6]"
+                }
+              },
+              {
+                "case_id": "json5_escaped_unicode",
+                "weight": 0.3,
+                "role": "Guard",
+                "accuracy_passed": true,
+                "accuracy_status": "Passed",
+                "regressed": false,
+                "aba": {
+                  "verdict": "Promote",
+                  "a1": {
+                    "count": 6,
+                    "min": 46.325958,
+                    "q25": 46.880207999999996,
+                    "median": 46.9952915,
+                    "q75": 47.172062499999996,
+                    "max": 48.351166,
+                    "mean": 47.123423333333335,
+                    "iqr": 0.29185449999999946,
+                    "raw_mad": 0.1857085000000005,
+                    "consistent_mad": 0.2753318340953483
+                  },
+                  "b": {
+                    "count": 6,
+                    "min": 36.401416,
+                    "q25": 36.50511425,
+                    "median": 36.5946875,
+                    "q75": 36.91369775,
+                    "max": 37.60791599999997,
+                    "mean": 36.78233299999999,
+                    "iqr": 0.4085834999999989,
+                    "raw_mad": 0.14950050000000203,
+                    "consistent_mad": 0.22164977296769975
+                  },
+                  "a2": {
+                    "count": 6,
+                    "min": 46.978291,
+                    "q25": 47.19494775,
+                    "median": 47.662916499999994,
+                    "q75": 47.863541,
+                    "max": 48.255958,
+                    "mean": 47.588242666666666,
+                    "iqr": 0.6685932500000007,
+                    "raw_mad": 0.4295830000000045,
+                    "consistent_mad": 0.6369007088322985
+                  },
+                  "drift_abs": 0.6676249999999939,
+                  "drift_ratio": 0.014007220896773994,
+                  "drift_exceeded": false,
+                  "conservative_baseline": 46.9952915,
+                  "candidate_median": 36.5946875,
+                  "abs_gain": 10.400604000000001,
+                  "rel_gain": 0.22131161799475169,
+                  "noise_floor": 1.273801417664597,
+                  "effective_threshold": 1.409858745,
+                  "max_autocorr_lag1": -0.007650765092929256,
+                  "effective_n": 6,
+                  "autocorr_warning": false,
+                  "mann_whitney": {
+                    "u1": 72,
+                    "u2": 0,
+                    "z_score": 3.3717089216940983,
+                    "p_value": 0.0008845671563050018,
+                    "exact_p_value": 0.00010773540185304891,
+                    "effective_p_value": 0.00010773540185304891,
+                    "rank_biserial": 1,
+                    "hodges_lehmann_shift": 10.542146000000002,
+                    "has_ties": false,
+                    "n1": 12,
+                    "n2": 6
+                  },
+                  "bootstrap_diff": {
+                    "direction": "LowerIsBetter",
+                    "abs_gain": {
+                      "point": 10.400604000000001,
+                      "low": 9.379460714493124,
+                      "high": 11.233062500000003,
+                      "confidence": 0.9907598015589767,
+                      "resamples": 1000,
+                      "seed": "7864311578923527020"
+                    },
+                    "rel_gain": {
+                      "point": 0.22131161799475169,
+                      "low": 0.19975140488276433,
+                      "high": 0.23506698121340203,
+                      "confidence": 0.9907598015589767,
+                      "resamples": 1000,
+                      "seed": "7864311578923527020"
+                    },
+                    "excludes_zero": true
+                  },
+                  "reason": "gain 10.401 (+22.13%) cleared threshold 1.410 (p=0.0001)"
+                }
+              }
+            ],
+            "reason": "weighted gain 16.297 (+26.75%) cleared threshold 3.121 with suite Boot CI_low=15.145 & Holm-Bonferroni significance"
+          },
+          "reason": "weighted gain 16.297 (+26.75%) cleared threshold 3.121 with suite Boot CI_low=15.145 & Holm-Bonferroni significance"
+        },
+        "harvested_kb_entries": 1,
+        "status": {
+          "session_id": "moonbitlang-x-json5-opt",
+          "title": "moonbitlang/x json5 Parser Optimization (Real Native CPU)",
+          "phase": "Ready",
+          "best_snapshot_id": "best-1",
+          "baseline_metric": 62.161379999999994,
+          "best_metric": 45.53373357110599,
+          "last_raw_best_metric": 44.62814965,
+          "goal_metric": 39.78,
+          "cumulative_rel_gain": 0.26749159090248653,
+          "compounded_gain_factor": 0.7325084090975135,
+          "last_env_shift_ratio": -0.01988819826715548,
+          "awaiting_confirmation": false,
+          "alpha_budget": 0.05,
+          "alpha_spent": 0.020790446492302404,
+          "next_eval_alpha": 0.007392158752818634,
+          "evals_used": 3,
+          "evals_remaining": 7,
+          "proposals_used": 3,
+          "proposals_remaining": 9,
+          "promotions_count": 1,
+          "rejections_count": 1,
+          "reversions_count": 1,
+          "current_bottlenecks": [
+            "lexscan_dfa_dispatch",
+            "float_parsing_and_map_alloc"
+          ],
+          "tracks": [
+            {
+              "name": "string_ident_fastpath",
+              "max_proposals": 5,
+              "used_proposals": 2,
+              "consecutive_failures": 0,
+              "max_consecutive_failures": 2,
+              "wins": 1,
+              "locked": false
+            },
+            {
+              "name": "lexer_dispatch",
+              "max_proposals": 5,
+              "used_proposals": 0,
+              "consecutive_failures": 0,
+              "max_consecutive_failures": 2,
+              "wins": 0,
+              "locked": false
+            }
+          ],
+          "available_tracks": [
+            "string_ident_fastpath",
+            "lexer_dispatch"
+          ],
+          "wal_entries": 11,
+          "wal_tip_hash": "6b2d254acf1a9f96c2c4ecbb16e784244efb47319223f6dc79602fc08346deeb",
+          "trials": [
+            {
+              "seq": "6",
+              "hypothesis_id": "h-01-sb-prealloc-64",
+              "track": "string_ident_fastpath",
+              "title": "Pre-allocate StringBuilder(capacity=64) in lex_string and lex_ident",
+              "verdict": "no_gain",
+              "weighted_metric": 60.286010399999995,
+              "rel_gain": 0.03707419291111051,
+              "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+              "source_fingerprint": "13bf5c1714292464346487e782156e4184a3aacc4c5756457b20300b645327bf",
+              "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+            },
+            {
+              "seq": "7",
+              "hypothesis_id": "h-02-sb-prealloc-68-dup",
+              "track": "string_ident_fastpath",
+              "title": "h-02-sb-prealloc-68-dup",
+              "verdict": "gate_rejected",
+              "source_fingerprint": "e03287f5277eba27f8d8cb5ef259bb9f63504196ca740ea969aa40bcbc2168eb",
+              "reason": "gate rejected (1 violation(s))"
+            },
+            {
+              "seq": "11",
+              "hypothesis_id": "h-03-lazy-sb-fast-scan",
+              "track": "string_ident_fastpath",
+              "title": "Lazy StringBuilder + UTF-16 surrogate guard + raw code_unit_at scan",
+              "verdict": "promoted",
+              "weighted_metric": 45.53373357110599,
+              "rel_gain": 0.26749159090248653,
+              "bucket_key": "track=string_ident_fastpath|sb_capacity=b0",
+              "source_fingerprint": "9ff546ace27f962c7f4875116605fb735a5451dc3c22cbdc47719da1e36bd9b8",
+              "reason": "promoted snapshot best-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "h-04-ascii-lexer-clinger-map",
+      "patch": "03_full_ascii_lexer_clinger_map.patch",
+      "job_id": "job-04-ascii-clinger",
+      "admitted": true,
+      "case_runs": [
+        {
+          "case_id": "json5_config_large",
+          "exec_aba": {
+            "order": "aba",
+            "unit": "ms",
+            "warmup_runs": 3,
+            "accuracy_status": "Passed",
+            "check_stdout_match": true,
+            "stdout_compare_mode": "raw_bytes",
+            "stdout_matched": true,
+            "a1_ms": [
+              45.338790999999965,
+              45.356833,
+              47.034917,
+              45.093542,
+              45.001959,
+              46.003625
+            ],
+            "b_ms": [
+              38.174416,
+              38.203125,
+              37.684540999999996,
+              38.173042,
+              37.525417000000004,
+              38.016542
+            ],
+            "a2_ms": [
+              45.536375,
+              45.8205,
+              45.682375,
+              46.132375,
+              47.1115,
+              45.792
+            ],
+            "baseline_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+            "candidate_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+            "aba_result": {
+              "verdict": "Promote",
+              "a1": {
+                "count": 6,
+                "min": 45.001959,
+                "q25": 45.154854249999985,
+                "median": 45.34781199999998,
+                "q75": 45.841927,
+                "max": 47.034917,
+                "mean": 45.638277833333326,
+                "iqr": 0.6870727500000129,
+                "raw_mad": 0.300061499999984,
+                "consistent_mad": 0.4448718455880949
+              },
+              "b": {
+                "count": 6,
+                "min": 37.525417000000004,
+                "q25": 37.767541249999994,
+                "median": 38.094792,
+                "q75": 38.1740725,
+                "max": 38.203125,
+                "mean": 37.96284716666667,
+                "iqr": 0.40653125000000756,
+                "raw_mad": 0.09397850000000219,
+                "consistent_mad": 0.13933273259183193
+              },
+              "a2": {
+                "count": 6,
+                "min": 45.536375,
+                "q25": 45.70978125,
+                "median": 45.806250000000006,
+                "q75": 46.05440625000001,
+                "max": 47.1115,
+                "mean": 46.01252083333333,
+                "iqr": 0.34462500000000773,
+                "raw_mad": 0.19687500000000568,
+                "consistent_mad": 0.2918873117682988
+              },
+              "drift_abs": 0.4584380000000223,
+              "drift_ratio": 0.010008197571292614,
+              "drift_exceeded": false,
+              "conservative_baseline": 45.34781199999998,
+              "candidate_median": 38.094792,
+              "abs_gain": 7.253019999999985,
+              "rel_gain": 0.15994200558121718,
+              "noise_floor": 0.8897436911761898,
+              "effective_threshold": 0.8897436911761898,
+              "max_autocorr_lag1": 0.0028143262168796148,
+              "effective_n": 5.966322863844637,
+              "autocorr_warning": false,
+              "mann_whitney": {
+                "u1": 72,
+                "u2": 0,
+                "z_score": 3.3717089216940983,
+                "p_value": 0.0008845671563050018,
+                "exact_p_value": 0.00010773540185304891,
+                "effective_p_value": 0.00010773540185304891,
+                "rank_biserial": 1,
+                "hodges_lehmann_shift": 7.723875000000003,
+                "has_ties": false,
+                "n1": 12,
+                "n2": 6
+              },
+              "bootstrap_diff": {
+                "direction": "LowerIsBetter",
+                "abs_gain": {
+                  "point": 7.253019999999985,
+                  "low": 6.919812999999998,
+                  "high": 7.998441800000004,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "rel_gain": {
+                  "point": 0.15994200558121718,
+                  "low": 0.1534694884912788,
+                  "high": 0.17503607523508696,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "excludes_zero": true
+              },
+              "reason": "gain 7.253 (+15.99%) cleared threshold 0.890 (p=0.0001)"
+            },
+            "statistical_verdict": "Promote",
+            "contract_outcome": "NotApplicable",
+            "final_decision": "Promote"
+          }
+        },
+        {
+          "case_id": "json5_escaped_unicode",
+          "exec_aba": {
+            "order": "aba",
+            "unit": "ms",
+            "warmup_runs": 3,
+            "accuracy_status": "Passed",
+            "check_stdout_match": true,
+            "stdout_compare_mode": "raw_bytes",
+            "stdout_matched": true,
+            "a1_ms": [
+              35.873875,
+              34.857208,
+              36.3165,
+              35.45875,
+              34.555707999999996,
+              35.47525
+            ],
+            "b_ms": [
+              33.054708,
+              32.851082999999996,
+              32.264292000000005,
+              32.620834,
+              33.081208,
+              32.877458
+            ],
+            "a2_ms": [
+              35.773417,
+              34.707041,
+              34.690833,
+              35.331708,
+              35.510292,
+              35.502375
+            ],
+            "baseline_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+            "candidate_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+            "aba_result": {
+              "verdict": "Promote",
+              "a1": {
+                "count": 6,
+                "min": 34.555707999999996,
+                "q25": 35.0075935,
+                "median": 35.467,
+                "q75": 35.77421875,
+                "max": 36.3165,
+                "mean": 35.422881833333335,
+                "iqr": 0.7666252500000041,
+                "raw_mad": 0.5083334999999991,
+                "consistent_mad": 0.753656374840716
+              },
+              "b": {
+                "count": 6,
+                "min": 32.264292000000005,
+                "q25": 32.67839625,
+                "median": 32.864270499999996,
+                "q75": 33.010395499999994,
+                "max": 33.081208,
+                "mean": 32.79159716666667,
+                "iqr": 0.3319992499999955,
+                "raw_mad": 0.2036875000000009,
+                "consistent_mad": 0.3019875393818611
+              },
+              "a2": {
+                "count": 6,
+                "min": 34.690833,
+                "q25": 34.863207749999994,
+                "median": 35.417041499999996,
+                "q75": 35.50831275,
+                "max": 35.773417,
+                "mean": 35.252610999999995,
+                "iqr": 0.645105000000008,
+                "raw_mad": 0.2248130000000046,
+                "consistent_mad": 0.33330825254890667
+              },
+              "drift_abs": 0.04995850000000246,
+              "drift_ratio": 0.0014085910846703261,
+              "drift_exceeded": false,
+              "conservative_baseline": 35.417041499999996,
+              "candidate_median": 32.864270499999996,
+              "abs_gain": 2.552771,
+              "rel_gain": 0.07207747716590049,
+              "noise_floor": 1.507312749681432,
+              "effective_threshold": 1.507312749681432,
+              "max_autocorr_lag1": 0.10555474664471359,
+              "effective_n": 4.8542792986229015,
+              "autocorr_warning": false,
+              "mann_whitney": {
+                "u1": 72,
+                "u2": 0,
+                "z_score": 3.3717089216940983,
+                "p_value": 0.0008845671563050018,
+                "exact_p_value": 0.00010773540185304891,
+                "effective_p_value": 0.00010773540185304891,
+                "rank_biserial": 1,
+                "hodges_lehmann_shift": 2.587104,
+                "has_ties": false,
+                "n1": 12,
+                "n2": 6
+              },
+              "bootstrap_diff": {
+                "direction": "LowerIsBetter",
+                "abs_gain": {
+                  "point": 2.552771,
+                  "low": 1.7403750000000002,
+                  "high": 2.8816399624999987,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "rel_gain": {
+                  "point": 0.07207747716590049,
+                  "low": 0.050145566568619605,
+                  "high": 0.08116473897873025,
+                  "confidence": 0.95,
+                  "resamples": 1000,
+                  "seed": "202612"
+                },
+                "excludes_zero": true
+              },
+              "reason": "gain 2.553 (+7.21%) cleared threshold 1.507 (p=0.0001)"
+            },
+            "statistical_verdict": "Promote",
+            "contract_outcome": "NotApplicable",
+            "final_decision": "Promote"
+          }
+        }
+      ],
+      "evaluation": {
+        "statistical_verdict": "Promote",
+        "contract_outcome": "Satisfied",
+        "final_decision": "Promote",
+        "decision": {
+          "statistical_verdict": "Promote",
+          "contract_outcome": "Satisfied",
+          "final_decision": "Promote",
+          "weighted_baseline": 42.36858084999999,
+          "weighted_candidate": 36.52563555,
+          "weighted_rel_gain": 0.1379075055802817,
+          "accuracy_status": "Passed",
+          "aba_detail": {
+            "verdict": "Promote",
+            "total_weight": 1,
+            "weighted_baseline": 42.36858084999999,
+            "weighted_candidate": 36.52563555,
+            "weighted_abs_gain": 5.84294529999999,
+            "weighted_rel_gain": 0.1379075055802817,
+            "weighted_noise_floor": 1.0750144087277624,
+            "effective_threshold": 1.2710574254999996,
+            "weighted_bootstrap": {
+              "direction": "LowerIsBetter",
+              "abs_gain": {
+                "point": 5.84294529999999,
+                "low": 5.398794019291051,
+                "high": 6.487252709873919,
+                "confidence": 0.9926078412471814,
+                "resamples": 1000,
+                "seed": "20261230"
+              },
+              "rel_gain": {
+                "point": 0.1379075055802817,
+                "low": 0.1286113328719392,
+                "high": 0.15183092230707407,
+                "confidence": 0.9926078412471814,
+                "resamples": 1000,
+                "seed": "20261230"
+              },
+              "excludes_zero": true
+            },
+            "primary_holm_p_values": {
+              "json5_config_large": 0.00010773540185304891
+            },
+            "cases": [
+              {
+                "case_id": "json5_config_large",
+                "weight": 0.7,
+                "role": "Primary",
+                "accuracy_passed": true,
+                "accuracy_status": "Passed",
+                "regressed": false,
+                "aba": {
+                  "verdict": "Promote",
+                  "a1": {
+                    "count": 6,
+                    "min": 45.001959,
+                    "q25": 45.154854249999985,
+                    "median": 45.34781199999998,
+                    "q75": 45.841927,
+                    "max": 47.034917,
+                    "mean": 45.638277833333326,
+                    "iqr": 0.6870727500000129,
+                    "raw_mad": 0.300061499999984,
+                    "consistent_mad": 0.4448718455880949
+                  },
+                  "b": {
+                    "count": 6,
+                    "min": 37.525417000000004,
+                    "q25": 37.767541249999994,
+                    "median": 38.094792,
+                    "q75": 38.1740725,
+                    "max": 38.203125,
+                    "mean": 37.96284716666667,
+                    "iqr": 0.40653125000000756,
+                    "raw_mad": 0.09397850000000219,
+                    "consistent_mad": 0.13933273259183193
+                  },
+                  "a2": {
+                    "count": 6,
+                    "min": 45.536375,
+                    "q25": 45.70978125,
+                    "median": 45.806250000000006,
+                    "q75": 46.05440625000001,
+                    "max": 47.1115,
+                    "mean": 46.01252083333333,
+                    "iqr": 0.34462500000000773,
+                    "raw_mad": 0.19687500000000568,
+                    "consistent_mad": 0.2918873117682988
+                  },
+                  "drift_abs": 0.4584380000000223,
+                  "drift_ratio": 0.010008197571292614,
+                  "drift_exceeded": false,
+                  "conservative_baseline": 45.34781199999998,
+                  "candidate_median": 38.094792,
+                  "abs_gain": 7.253019999999985,
+                  "rel_gain": 0.15994200558121718,
+                  "noise_floor": 0.8897436911761898,
+                  "effective_threshold": 1.3604343599999995,
+                  "max_autocorr_lag1": 0.0028143262168796148,
+                  "effective_n": 5.966322863844637,
+                  "autocorr_warning": false,
+                  "mann_whitney": {
+                    "u1": 72,
+                    "u2": 0,
+                    "z_score": 3.3717089216940983,
+                    "p_value": 0.0008845671563050018,
+                    "exact_p_value": 0.00010773540185304891,
+                    "effective_p_value": 0.00010773540185304891,
+                    "rank_biserial": 1,
+                    "hodges_lehmann_shift": 7.723875000000003,
+                    "has_ties": false,
+                    "n1": 12,
+                    "n2": 6
+                  },
+                  "bootstrap_diff": {
+                    "direction": "LowerIsBetter",
+                    "abs_gain": {
+                      "point": 7.253019999999985,
+                      "low": 6.849520786383758,
+                      "high": 8.327158784644537,
+                      "confidence": 0.9926078412471814,
+                      "resamples": 1000,
+                      "seed": "6539978525804997338"
+                    },
+                    "rel_gain": {
+                      "point": 0.15994200558121718,
+                      "low": 0.15209767502165267,
+                      "high": 0.18070776225007787,
+                      "confidence": 0.9926078412471814,
+                      "resamples": 1000,
+                      "seed": "6539978525804997338"
+                    },
+                    "excludes_zero": true
+                  },
+                  "reason": "gain 7.253 (+15.99%) cleared threshold 1.360 (p=0.0001)"
+                }
+              },
+              {
+                "case_id": "json5_escaped_unicode",
+                "weight": 0.3,
+                "role": "Guard",
+                "accuracy_passed": true,
+                "accuracy_status": "Passed",
+                "regressed": false,
+                "aba": {
+                  "verdict": "Promote",
+                  "a1": {
+                    "count": 6,
+                    "min": 34.555707999999996,
+                    "q25": 35.0075935,
+                    "median": 35.467,
+                    "q75": 35.77421875,
+                    "max": 36.3165,
+                    "mean": 35.422881833333335,
+                    "iqr": 0.7666252500000041,
+                    "raw_mad": 0.5083334999999991,
+                    "consistent_mad": 0.753656374840716
+                  },
+                  "b": {
+                    "count": 6,
+                    "min": 32.264292000000005,
+                    "q25": 32.67839625,
+                    "median": 32.864270499999996,
+                    "q75": 33.010395499999994,
+                    "max": 33.081208,
+                    "mean": 32.79159716666667,
+                    "iqr": 0.3319992499999955,
+                    "raw_mad": 0.2036875000000009,
+                    "consistent_mad": 0.3019875393818611
+                  },
+                  "a2": {
+                    "count": 6,
+                    "min": 34.690833,
+                    "q25": 34.863207749999994,
+                    "median": 35.417041499999996,
+                    "q75": 35.50831275,
+                    "max": 35.773417,
+                    "mean": 35.252610999999995,
+                    "iqr": 0.645105000000008,
+                    "raw_mad": 0.2248130000000046,
+                    "consistent_mad": 0.33330825254890667
+                  },
+                  "drift_abs": 0.04995850000000246,
+                  "drift_ratio": 0.0014085910846703261,
+                  "drift_exceeded": false,
+                  "conservative_baseline": 35.417041499999996,
+                  "candidate_median": 32.864270499999996,
+                  "abs_gain": 2.552771,
+                  "rel_gain": 0.07207747716590049,
+                  "noise_floor": 1.507312749681432,
+                  "effective_threshold": 1.507312749681432,
+                  "max_autocorr_lag1": 0.10555474664471359,
+                  "effective_n": 4.8542792986229015,
+                  "autocorr_warning": false,
+                  "mann_whitney": {
+                    "u1": 72,
+                    "u2": 0,
+                    "z_score": 3.3717089216940983,
+                    "p_value": 0.0008845671563050018,
+                    "exact_p_value": 0.00010773540185304891,
+                    "effective_p_value": 0.00010773540185304891,
+                    "rank_biserial": 1,
+                    "hodges_lehmann_shift": 2.587104,
+                    "has_ties": false,
+                    "n1": 12,
+                    "n2": 6
+                  },
+                  "bootstrap_diff": {
+                    "direction": "LowerIsBetter",
+                    "abs_gain": {
+                      "point": 2.552771,
+                      "low": 1.6309790000000035,
+                      "high": 3.1527494999999917,
+                      "confidence": 0.9926078412471814,
+                      "resamples": 1000,
+                      "seed": "7864311578923527020"
+                    },
+                    "rel_gain": {
+                      "point": 0.07207747716590049,
+                      "low": 0.04700371656918491,
+                      "high": 0.08901786728854785,
+                      "confidence": 0.9926078412471814,
+                      "resamples": 1000,
+                      "seed": "7864311578923527020"
+                    },
+                    "excludes_zero": true
+                  },
+                  "reason": "gain 2.553 (+7.21%) cleared threshold 1.507 (p=0.0001)"
+                }
+              }
+            ],
+            "reason": "weighted gain 5.843 (+13.79%) cleared threshold 1.271 with suite Boot CI_low=5.399 & Holm-Bonferroni significance"
+          },
+          "reason": "weighted gain 5.843 (+13.79%) cleared threshold 1.271 with suite Boot CI_low=5.399 & Holm-Bonferroni significance"
+        },
+        "harvested_kb_entries": 1,
+        "status": {
+          "session_id": "moonbitlang-x-json5-opt",
+          "title": "moonbitlang/x json5 Parser Optimization (Real Native CPU)",
+          "phase": [
+            "Halted",
+            {
+              "reason": "goal reached: weighted metric 39.254 satisfied target"
+            }
+          ],
+          "halt_kind": "GoalReached",
+          "best_snapshot_id": "best-2",
+          "baseline_metric": 62.161379999999994,
+          "best_metric": 39.254289954557635,
+          "last_raw_best_metric": 36.52563555,
+          "goal_metric": 39.78,
+          "cumulative_rel_gain": 0.36850999841770504,
+          "compounded_gain_factor": 0.631490001582295,
+          "last_env_shift_ratio": -0.06951225987570876,
+          "awaiting_confirmation": false,
+          "alpha_budget": 0.05,
+          "alpha_spent": 0.028182605245121038,
+          "next_eval_alpha": 0.005913727002254907,
+          "evals_used": 4,
+          "evals_remaining": 6,
+          "proposals_used": 4,
+          "proposals_remaining": 8,
+          "promotions_count": 2,
+          "rejections_count": 1,
+          "reversions_count": 1,
+          "current_bottlenecks": [
+            "json_ast_allocation"
+          ],
+          "tracks": [
+            {
+              "name": "string_ident_fastpath",
+              "max_proposals": 5,
+              "used_proposals": 2,
+              "consecutive_failures": 0,
+              "max_consecutive_failures": 2,
+              "wins": 1,
+              "locked": false
+            },
+            {
+              "name": "lexer_dispatch",
+              "max_proposals": 5,
+              "used_proposals": 1,
+              "consecutive_failures": 0,
+              "max_consecutive_failures": 2,
+              "wins": 1,
+              "locked": false
+            }
+          ],
+          "available_tracks": [
+            "string_ident_fastpath",
+            "lexer_dispatch"
+          ],
+          "wal_entries": 16,
+          "wal_tip_hash": "875e80c52d7238687e1b2db8326e724ee1af47af6b51501482d9ae5e51cee911",
+          "trials": [
+            {
+              "seq": "6",
+              "hypothesis_id": "h-01-sb-prealloc-64",
+              "track": "string_ident_fastpath",
+              "title": "Pre-allocate StringBuilder(capacity=64) in lex_string and lex_ident",
+              "verdict": "no_gain",
+              "weighted_metric": 60.286010399999995,
+              "rel_gain": 0.03707419291111051,
+              "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+              "source_fingerprint": "13bf5c1714292464346487e782156e4184a3aacc4c5756457b20300b645327bf",
+              "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+            },
+            {
+              "seq": "7",
+              "hypothesis_id": "h-02-sb-prealloc-68-dup",
+              "track": "string_ident_fastpath",
+              "title": "h-02-sb-prealloc-68-dup",
+              "verdict": "gate_rejected",
+              "source_fingerprint": "e03287f5277eba27f8d8cb5ef259bb9f63504196ca740ea969aa40bcbc2168eb",
+              "reason": "gate rejected (1 violation(s))"
+            },
+            {
+              "seq": "11",
+              "hypothesis_id": "h-03-lazy-sb-fast-scan",
+              "track": "string_ident_fastpath",
+              "title": "Lazy StringBuilder + UTF-16 surrogate guard + raw code_unit_at scan",
+              "verdict": "promoted",
+              "weighted_metric": 45.53373357110599,
+              "rel_gain": 0.26749159090248653,
+              "bucket_key": "track=string_ident_fastpath|sb_capacity=b0",
+              "source_fingerprint": "9ff546ace27f962c7f4875116605fb735a5451dc3c22cbdc47719da1e36bd9b8",
+              "reason": "promoted snapshot best-1"
+            },
+            {
+              "seq": "15",
+              "hypothesis_id": "h-04-ascii-lexer-clinger-map",
+              "track": "lexer_dispatch",
+              "title": "Direct ASCII lex_value + Clinger exact float + Map capacity=8",
+              "verdict": "promoted",
+              "weighted_metric": 39.254289954557635,
+              "rel_gain": 0.1379075055802817,
+              "bucket_key": "track=lexer_dispatch|map_capacity=b2",
+              "source_fingerprint": "49662fe99e7bf6bd5a9f228bedfb7238f81077f895de07360bd2b916088a1626",
+              "reason": "promoted snapshot best-2"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "plan_abba": {
+    "session_id": "moonbitlang-x-json5-opt",
+    "phase": "Ready",
+    "evals_used": 1,
+    "evals_remaining": 9,
+    "alpha_budget": 0.05,
+    "alpha_spent": 0,
+    "next_eval_alpha": 0.011550248051279114,
+    "require_significance": true,
+    "min_abs_gain": 0.5,
+    "min_rel_gain": 0.03,
+    "cases_count": 2,
+    "primary_cases_count": 1,
+    "abba_compatible": false,
+    "statistically_feasible": false,
+    "can_start_new_job": false,
+    "can_settle_active_job": false,
+    "budget_available": true,
+    "accuracy_verification_configured": true,
+    "estimated_suite_command_runs": 52,
+    "recommended_suite_command_runs": 52,
+    "stat_plan": {
+      "protocol": "abba",
+      "test_method": "wilcoxon_exact_dp (n<=18, exact permutation incl. ties)",
+      "effective_alpha": 0.011550248051279114,
+      "require_significance": true,
+      "primary_cases": 1,
+      "planned_units": 10,
+      "warmup_drop": 0,
+      "effective_units": 10,
+      "min_required_units": 4,
+      "warmup_runs": 3,
+      "min_possible_p": 0.001953125,
+      "min_possible_holm_p": 0.001953125,
+      "significance_reachable": true,
+      "min_reachable_units": 8,
+      "recommended_units": 10,
+      "estimated_command_runs": 26,
+      "recommended_command_runs": 26,
+      "warnings": [],
+      "recommendation": "Plan is statistically feasible (wilcoxon_exact_dp (n<=18, exact permutation incl. ties)): 10 ABBA blocks achieve p_min=0.001953 < alpha=0.011550 (min reachable: 8; estimated 26 command runs incl. warmup; reachability does not guarantee promotion)."
+    },
+    "ready_to_run": false,
+    "warnings": [
+      "ABBA single-case runner is incompatible with this session (2 cases configured); use protocol='aba' (evaluate_aba) instead",
+      "session is in Ready phase with no active candidate; call propose() before running an evaluation"
+    ],
+    "summary": "Action required (abba, phase=Ready): alpha=0.011550, raw=10, effective=10, p_min=0.001953, min_reachable=8, recommended=10 (52 suite runs)"
+  },
+  "plan_aba": {
+    "session_id": "moonbitlang-x-json5-opt",
+    "phase": "Ready",
+    "evals_used": 1,
+    "evals_remaining": 9,
+    "alpha_budget": 0.05,
+    "alpha_spent": 0,
+    "next_eval_alpha": 0.011550248051279114,
+    "require_significance": true,
+    "min_abs_gain": 0.5,
+    "min_rel_gain": 0.03,
+    "cases_count": 2,
+    "primary_cases_count": 1,
+    "abba_compatible": false,
+    "statistically_feasible": true,
+    "can_start_new_job": false,
+    "can_settle_active_job": false,
+    "budget_available": true,
+    "accuracy_verification_configured": true,
+    "estimated_suite_command_runs": 48,
+    "recommended_suite_command_runs": 48,
+    "stat_plan": {
+      "protocol": "aba",
+      "test_method": "mann_whitney_exact_dp (2*k^2<=400, exact permutation incl. ties)",
+      "effective_alpha": 0.011550248051279114,
+      "require_significance": true,
+      "primary_cases": 1,
+      "planned_units": 6,
+      "warmup_drop": 0,
+      "effective_units": 6,
+      "min_required_units": 6,
+      "warmup_runs": 3,
+      "min_possible_p": 0.00010773540185233983,
+      "min_possible_holm_p": 0.00010773540185233983,
+      "significance_reachable": true,
+      "min_reachable_units": 6,
+      "recommended_units": 6,
+      "estimated_command_runs": 24,
+      "recommended_command_runs": 24,
+      "warnings": [],
+      "recommendation": "Plan is statistically feasible (mann_whitney_exact_dp (2*k^2<=400, exact permutation incl. ties)): 6 raw samples/window (6 effective after warmup_drop=0) achieve Holm p_min=0.000108 < alpha=0.011550 (estimated 24 command runs per case incl. 2*warmup; reachability does not guarantee promotion)."
+    },
+    "ready_to_run": false,
+    "warnings": [
+      "session is in Ready phase with no active candidate; call propose() before running an evaluation"
+    ],
+    "summary": "Action required (aba, phase=Ready): alpha=0.011550, raw=6, effective=6, p_min=0.000108, min_reachable=6, recommended=6 (48 suite runs)"
+  },
+  "head_to_head_vs_upstream": {
+    "json5_config_large": {
+      "order": "aba",
+      "unit": "ms",
+      "warmup_runs": 3,
+      "accuracy_status": "Passed",
+      "check_stdout_match": true,
+      "stdout_compare_mode": "raw_bytes",
+      "stdout_matched": true,
+      "a1_ms": [
+        65.146542,
+        64.12966700000001,
+        64.222125,
+        64.429584,
+        64.96575,
+        64.859625
+      ],
+      "b_ms": [
+        37.954042,
+        39.395625,
+        37.472291,
+        38.170209,
+        38.152417,
+        37.851625
+      ],
+      "a2_ms": [
+        65.600459,
+        64.530125,
+        65.543667,
+        64.95070799999999,
+        65.202791,
+        64.71
+      ],
+      "baseline_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+      "candidate_stdout_hash": "1b8b3b36cc51cf602f27a47d867ea31c6cca75ec41f08227f2fa2db785918a46",
+      "aba_result": {
+        "verdict": "Promote",
+        "a1": {
+          "count": 6,
+          "min": 64.12966700000001,
+          "q25": 64.27398975,
+          "median": 64.6446045,
+          "q75": 64.93921875,
+          "max": 65.146542,
+          "mean": 64.62554883333334,
+          "iqr": 0.6652289999999965,
+          "raw_mad": 0.3718124999999972,
+          "consistent_mad": 0.55125003736811
+        },
+        "b": {
+          "count": 6,
+          "min": 37.472291,
+          "q25": 37.87722925,
+          "median": 38.0532295,
+          "q75": 38.165761,
+          "max": 39.395625,
+          "mean": 38.166034833333335,
+          "iqr": 0.2885317500000042,
+          "raw_mad": 0.15929200000000066,
+          "consistent_mad": 0.2361666725901953
+        },
+        "a2": {
+          "count": 6,
+          "min": 64.530125,
+          "q25": 64.77017699999999,
+          "median": 65.0767495,
+          "q75": 65.458448,
+          "max": 65.600459,
+          "mean": 65.089625,
+          "iqr": 0.6882710000000145,
+          "raw_mad": 0.41683350000000274,
+          "consistent_mad": 0.6179982718474588
+        },
+        "drift_abs": 0.43214500000000555,
+        "drift_ratio": 0.006640543716769466,
+        "drift_exceeded": false,
+        "conservative_baseline": 64.6446045,
+        "candidate_median": 38.0532295,
+        "abs_gain": 26.591375,
+        "rel_gain": 0.41134716819251327,
+        "noise_floor": 1.2359965436949176,
+        "effective_threshold": 1.2359965436949176,
+        "max_autocorr_lag1": 0.03793180037587691,
+        "effective_n": 5.561453262781154,
+        "autocorr_warning": false,
+        "mann_whitney": {
+          "u1": 72,
+          "u2": 0,
+          "z_score": 3.3717089216940983,
+          "p_value": 0.0008845671563050018,
+          "exact_p_value": 0.00010773540185304891,
+          "effective_p_value": 0.00010773540185304891,
+          "rank_biserial": 1,
+          "hodges_lehmann_shift": 26.788019999999996,
+          "has_ties": false,
+          "n1": 12,
+          "n2": 6
+        },
+        "bootstrap_diff": {
+          "direction": "LowerIsBetter",
+          "abs_gain": {
+            "point": 26.591375,
+            "low": 25.603468037500004,
+            "high": 27.102170662499997,
+            "confidence": 0.95,
+            "resamples": 1000,
+            "seed": "202612"
+          },
+          "rel_gain": {
+            "point": 0.41134716819251327,
+            "low": 0.398049031256005,
+            "high": 0.41787764928216037,
+            "confidence": 0.95,
+            "resamples": 1000,
+            "seed": "202612"
+          },
+          "excludes_zero": true
+        },
+        "reason": "gain 26.591 (+41.13%) cleared threshold 1.236 (p=0.0001)"
+      },
+      "statistical_verdict": "Promote",
+      "contract_outcome": "NotApplicable",
+      "final_decision": "Promote"
+    },
+    "json5_escaped_unicode": {
+      "order": "aba",
+      "unit": "ms",
+      "warmup_runs": 3,
+      "accuracy_status": "Passed",
+      "check_stdout_match": true,
+      "stdout_compare_mode": "raw_bytes",
+      "stdout_matched": true,
+      "a1_ms": [
+        44.559332999999995,
+        45.250125,
+        45.554084,
+        45.204333,
+        44.728584000000005,
+        46.044917
+      ],
+      "b_ms": [
+        32.366625,
+        32.982125,
+        33.506709,
+        33.395875,
+        33.678333,
+        33.527584000000004
+      ],
+      "a2_ms": [
+        45.812875,
+        46.004917,
+        45.720667,
+        46.0605,
+        46.197709,
+        45.843540999999995
+      ],
+      "baseline_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+      "candidate_stdout_hash": "8fcc80aab62d21bfcd2ff6f40b0a072d7cb4d7f0a39881cc4ceba3bee8ca27aa",
+      "aba_result": {
+        "verdict": "Promote",
+        "a1": {
+          "count": 6,
+          "min": 44.559332999999995,
+          "q25": 44.84752125,
+          "median": 45.227228999999994,
+          "q75": 45.478094250000005,
+          "max": 46.044917,
+          "mean": 45.22356266666666,
+          "iqr": 0.6305730000000054,
+          "raw_mad": 0.41274999999999906,
+          "consistent_mad": 0.6119440656881857
+        },
+        "b": {
+          "count": 6,
+          "min": 32.366625,
+          "q25": 33.0855625,
+          "median": 33.451291999999995,
+          "q75": 33.52236525000001,
+          "max": 33.678333,
+          "mean": 33.242875166666664,
+          "iqr": 0.43680275000000535,
+          "raw_mad": 0.15166650000000814,
+          "consistent_mad": 0.22486108937299193
+        },
+        "a2": {
+          "count": 6,
+          "min": 45.720667,
+          "q25": 45.8205415,
+          "median": 45.924229,
+          "q75": 46.04660425,
+          "max": 46.197709,
+          "mean": 45.940034833333335,
+          "iqr": 0.2260627500000041,
+          "raw_mad": 0.12381249999999966,
+          "consistent_mad": 0.18356468717872432
+        },
+        "drift_abs": 0.6970000000000027,
+        "drift_ratio": 0.015177173687553966,
+        "drift_exceeded": false,
+        "conservative_baseline": 45.227228999999994,
+        "candidate_median": 33.451291999999995,
+        "abs_gain": 11.775936999999999,
+        "rel_gain": 0.2603727281191603,
+        "noise_floor": 1.2238881313763714,
+        "effective_threshold": 1.2238881313763714,
+        "max_autocorr_lag1": 0.325682591804231,
+        "effective_n": 3.0519405430738957,
+        "autocorr_warning": false,
+        "mann_whitney": {
+          "u1": 72,
+          "u2": 0,
+          "z_score": 3.3717089216940983,
+          "p_value": 0.0008845671563050018,
+          "exact_p_value": 0.00010773540185304891,
+          "effective_p_value": 0.00010773540185304891,
+          "rank_biserial": 1,
+          "hodges_lehmann_shift": 12.3493955,
+          "has_ties": false,
+          "n1": 12,
+          "n2": 6
+        },
+        "bootstrap_diff": {
+          "direction": "LowerIsBetter",
+          "abs_gain": {
+            "point": 11.775936999999999,
+            "low": 11.211176562500004,
+            "high": 12.617549812500004,
+            "confidence": 0.95,
+            "resamples": 1000,
+            "seed": "202612"
+          },
+          "rel_gain": {
+            "point": 0.2603727281191603,
+            "low": 0.2506548720612305,
+            "high": 0.2775508090491239,
+            "confidence": 0.95,
+            "resamples": 1000,
+            "seed": "202612"
+          },
+          "excludes_zero": true
+        },
+        "reason": "gain 11.776 (+26.04%) cleared threshold 1.224 (p=0.0001)"
+      },
+      "statistical_verdict": "Promote",
+      "contract_outcome": "NotApplicable",
+      "final_decision": "Promote"
+    }
+  },
+  "final_status": {
+    "session_id": "moonbitlang-x-json5-opt",
+    "title": "moonbitlang/x json5 Parser Optimization (Real Native CPU)",
+    "phase": [
+      "Halted",
+      {
+        "reason": "goal reached: weighted metric 39.254 satisfied target"
+      }
+    ],
+    "halt_kind": "GoalReached",
+    "best_snapshot_id": "best-2",
+    "baseline_metric": 62.161379999999994,
+    "best_metric": 39.254289954557635,
+    "last_raw_best_metric": 36.52563555,
+    "goal_metric": 39.78,
+    "cumulative_rel_gain": 0.36850999841770504,
+    "compounded_gain_factor": 0.631490001582295,
+    "last_env_shift_ratio": -0.06951225987570876,
+    "awaiting_confirmation": false,
+    "alpha_budget": 0.05,
+    "alpha_spent": 0.028182605245121038,
+    "next_eval_alpha": 0.005913727002254907,
+    "evals_used": 4,
+    "evals_remaining": 6,
+    "proposals_used": 4,
+    "proposals_remaining": 8,
+    "promotions_count": 2,
+    "rejections_count": 1,
+    "reversions_count": 1,
+    "current_bottlenecks": [
+      "json_ast_allocation"
+    ],
+    "tracks": [
+      {
+        "name": "string_ident_fastpath",
+        "max_proposals": 5,
+        "used_proposals": 2,
+        "consecutive_failures": 0,
+        "max_consecutive_failures": 2,
+        "wins": 1,
+        "locked": false
+      },
+      {
+        "name": "lexer_dispatch",
+        "max_proposals": 5,
+        "used_proposals": 1,
+        "consecutive_failures": 0,
+        "max_consecutive_failures": 2,
+        "wins": 1,
+        "locked": false
+      }
+    ],
+    "available_tracks": [
+      "string_ident_fastpath",
+      "lexer_dispatch"
+    ],
+    "wal_entries": 16,
+    "wal_tip_hash": "875e80c52d7238687e1b2db8326e724ee1af47af6b51501482d9ae5e51cee911",
+    "trials": [
+      {
+        "seq": "6",
+        "hypothesis_id": "h-01-sb-prealloc-64",
+        "track": "string_ident_fastpath",
+        "title": "Pre-allocate StringBuilder(capacity=64) in lex_string and lex_ident",
+        "verdict": "no_gain",
+        "weighted_metric": 60.286010399999995,
+        "rel_gain": 0.03707419291111051,
+        "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+        "source_fingerprint": "13bf5c1714292464346487e782156e4184a3aacc4c5756457b20300b645327bf",
+        "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+      },
+      {
+        "seq": "7",
+        "hypothesis_id": "h-02-sb-prealloc-68-dup",
+        "track": "string_ident_fastpath",
+        "title": "h-02-sb-prealloc-68-dup",
+        "verdict": "gate_rejected",
+        "source_fingerprint": "e03287f5277eba27f8d8cb5ef259bb9f63504196ca740ea969aa40bcbc2168eb",
+        "reason": "gate rejected (1 violation(s))"
+      },
+      {
+        "seq": "11",
+        "hypothesis_id": "h-03-lazy-sb-fast-scan",
+        "track": "string_ident_fastpath",
+        "title": "Lazy StringBuilder + UTF-16 surrogate guard + raw code_unit_at scan",
+        "verdict": "promoted",
+        "weighted_metric": 45.53373357110599,
+        "rel_gain": 0.26749159090248653,
+        "bucket_key": "track=string_ident_fastpath|sb_capacity=b0",
+        "source_fingerprint": "9ff546ace27f962c7f4875116605fb735a5451dc3c22cbdc47719da1e36bd9b8",
+        "reason": "promoted snapshot best-1"
+      },
+      {
+        "seq": "15",
+        "hypothesis_id": "h-04-ascii-lexer-clinger-map",
+        "track": "lexer_dispatch",
+        "title": "Direct ASCII lex_value + Clinger exact float + Map capacity=8",
+        "verdict": "promoted",
+        "weighted_metric": 39.254289954557635,
+        "rel_gain": 0.1379075055802817,
+        "bucket_key": "track=lexer_dispatch|map_capacity=b2",
+        "source_fingerprint": "49662fe99e7bf6bd5a9f228bedfb7238f81077f895de07360bd2b916088a1626",
+        "reason": "promoted snapshot best-2"
+      }
+    ]
+  },
+  "diagnostics": {
+    "session_id": "moonbitlang-x-json5-opt",
+    "wal_integrity_ok": true,
+    "total_trials": 4,
+    "drift_incidents": 0,
+    "track_diagnostics": [
+      {
+        "track": "string_ident_fastpath",
+        "wins": 1,
+        "no_gain_count": 1,
+        "regress_count": 0,
+        "accuracy_fail_count": 0,
+        "gate_reject_count": 1,
+        "locked": false,
+        "dominant_failure": "WithinNoise",
+        "recommendation": "Session goal reached; track 'string_ident_fastpath' contributed 1 verified win(s)."
+      },
+      {
+        "track": "lexer_dispatch",
+        "wins": 1,
+        "no_gain_count": 0,
+        "regress_count": 0,
+        "accuracy_fail_count": 0,
+        "gate_reject_count": 0,
+        "locked": false,
+        "recommendation": "Session goal reached; track 'lexer_dispatch' contributed 1 verified win(s)."
+      }
+    ],
+    "next_actions": [
+      "Session halted: goal reached: weighted metric 39.254 satisfied target."
+    ]
+  },
+  "wal_recovery_check": {
+    "recovery_outcome": "Clean",
+    "observer_only": false,
+    "status": {
+      "session_id": "moonbitlang-x-json5-opt",
+      "title": "moonbitlang/x json5 Parser Optimization (Real Native CPU)",
+      "phase": [
+        "Halted",
+        {
+          "reason": "goal reached: weighted metric 39.254 satisfied target"
+        }
+      ],
+      "halt_kind": "GoalReached",
+      "best_snapshot_id": "best-2",
+      "baseline_metric": 62.161379999999994,
+      "best_metric": 39.254289954557635,
+      "last_raw_best_metric": 36.52563555,
+      "goal_metric": 39.78,
+      "cumulative_rel_gain": 0.36850999841770504,
+      "compounded_gain_factor": 0.631490001582295,
+      "last_env_shift_ratio": -0.06951225987570876,
+      "awaiting_confirmation": false,
+      "alpha_budget": 0.05,
+      "alpha_spent": 0.028182605245121038,
+      "next_eval_alpha": 0.005913727002254907,
+      "evals_used": 4,
+      "evals_remaining": 6,
+      "proposals_used": 4,
+      "proposals_remaining": 8,
+      "promotions_count": 2,
+      "rejections_count": 1,
+      "reversions_count": 1,
+      "current_bottlenecks": [
+        "json_ast_allocation"
+      ],
+      "tracks": [
+        {
+          "name": "string_ident_fastpath",
+          "max_proposals": 5,
+          "used_proposals": 2,
+          "consecutive_failures": 0,
+          "max_consecutive_failures": 2,
+          "wins": 1,
+          "locked": false
+        },
+        {
+          "name": "lexer_dispatch",
+          "max_proposals": 5,
+          "used_proposals": 1,
+          "consecutive_failures": 0,
+          "max_consecutive_failures": 2,
+          "wins": 1,
+          "locked": false
+        }
+      ],
+      "available_tracks": [
+        "string_ident_fastpath",
+        "lexer_dispatch"
+      ],
+      "wal_entries": 16,
+      "wal_tip_hash": "875e80c52d7238687e1b2db8326e724ee1af47af6b51501482d9ae5e51cee911",
+      "trials": [
+        {
+          "seq": "6",
+          "hypothesis_id": "h-01-sb-prealloc-64",
+          "track": "string_ident_fastpath",
+          "title": "Pre-allocate StringBuilder(capacity=64) in lex_string and lex_ident",
+          "verdict": "no_gain",
+          "weighted_metric": 60.286010399999995,
+          "rel_gain": 0.03707419291111051,
+          "bucket_key": "track=string_ident_fastpath|sb_capacity=b4",
+          "source_fingerprint": "13bf5c1714292464346487e782156e4184a3aacc4c5756457b20300b645327bf",
+          "reason": "weighted gain 2.321 (+3.71%) did not exceed threshold 3.273"
+        },
+        {
+          "seq": "7",
+          "hypothesis_id": "h-02-sb-prealloc-68-dup",
+          "track": "string_ident_fastpath",
+          "title": "h-02-sb-prealloc-68-dup",
+          "verdict": "gate_rejected",
+          "source_fingerprint": "e03287f5277eba27f8d8cb5ef259bb9f63504196ca740ea969aa40bcbc2168eb",
+          "reason": "gate rejected (1 violation(s))"
+        },
+        {
+          "seq": "11",
+          "hypothesis_id": "h-03-lazy-sb-fast-scan",
+          "track": "string_ident_fastpath",
+          "title": "Lazy StringBuilder + UTF-16 surrogate guard + raw code_unit_at scan",
+          "verdict": "promoted",
+          "weighted_metric": 45.53373357110599,
+          "rel_gain": 0.26749159090248653,
+          "bucket_key": "track=string_ident_fastpath|sb_capacity=b0",
+          "source_fingerprint": "9ff546ace27f962c7f4875116605fb735a5451dc3c22cbdc47719da1e36bd9b8",
+          "reason": "promoted snapshot best-1"
+        },
+        {
+          "seq": "15",
+          "hypothesis_id": "h-04-ascii-lexer-clinger-map",
+          "track": "lexer_dispatch",
+          "title": "Direct ASCII lex_value + Clinger exact float + Map capacity=8",
+          "verdict": "promoted",
+          "weighted_metric": 39.254289954557635,
+          "rel_gain": 0.1379075055802817,
+          "bucket_key": "track=lexer_dispatch|map_capacity=b2",
+          "source_fingerprint": "49662fe99e7bf6bd5a9f228bedfb7238f81077f895de07360bd2b916088a1626",
+          "reason": "promoted snapshot best-2"
+        }
+      ]
+    },
+    "diagnostics": {
+      "session_id": "moonbitlang-x-json5-opt",
+      "wal_integrity_ok": true,
+      "total_trials": 4,
+      "drift_incidents": 0,
+      "track_diagnostics": [
+        {
+          "track": "string_ident_fastpath",
+          "wins": 1,
+          "no_gain_count": 1,
+          "regress_count": 0,
+          "accuracy_fail_count": 0,
+          "gate_reject_count": 1,
+          "locked": false,
+          "dominant_failure": "WithinNoise",
+          "recommendation": "Session goal reached; track 'string_ident_fastpath' contributed 1 verified win(s)."
+        },
+        {
+          "track": "lexer_dispatch",
+          "wins": 1,
+          "no_gain_count": 0,
+          "regress_count": 0,
+          "accuracy_fail_count": 0,
+          "gate_reject_count": 0,
+          "locked": false,
+          "recommendation": "Session goal reached; track 'lexer_dispatch' contributed 1 verified win(s)."
+        }
+      ],
+      "next_actions": [
+        "Session halted: goal reached: weighted metric 39.254 satisfied target."
+      ]
+    }
+  },
+  "samples_per_window": 6,
+  "warmup_runs": 3
+}

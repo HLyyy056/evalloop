@@ -32,6 +32,11 @@
 - Round 2 `noisy_noop`（105.70 → 102.86 ms，+2.51% < 3%）→ `NoGain / Revert` + `TrackLocked`；
 - Round 3 `optimized`（本轮实测中位 107.13 → 14.08 ms，**+86.86%**，按初始基线 103.69 ms 链式归一化最佳 **13.62 ms**，`p = 0.0020`，stdout SHA-256 完全一致，抗 Block `#7 234.4ms` 基准异常值）→ 原生 `AbbaEvalCompleted` 入账 `Promote` → `GoalReached`。
 
+**外部第三方开源项目实证（官方 `moonbitlang/x/json5` · 上游 PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)）**（`bash benchmarks/external_moonbitlang_x/run_external_study.sh`，由已发布的 `evalloop 0.4.1` 实时 stdio MCP Server + `exec-aba --check-stdout-match` 全程驱动）：
+- `evalloop_plan_evaluation` 自动拦截 2 用例会话误用 `abba`，引导至 `aba`（`p_min = 0.000108 < α = 0.011550`）；
+- Round 1 投机性 `StringBuilder(capacity=64)`（+3.71%）未超 2×MAD 噪声门槛被拒（`NoGain / Revert`），Round 2 同桶重试被零算力门禁拦截（`DuplicateParamBucket`）；
+- Round 3（`read_char` 代理对守卫 + 懒 `StringBuilder` + `code_unit_at` 直扫）与 Round 4（直接 ASCII `lex_value` + Clinger IEEE-754 精确快浮点 + `Map` 预扩容）两轮链式晋升达标，端到端头对头实测 **Primary `64.64 → 38.05 ms`（`+41.13% / 1.70×`，`p = 0.000108`）、重度转义/Unicode Guard `45.23 → 33.45 ms`（`+26.04% / 1.35×`）**，完整 `Json.stringify()` stdout 原始字节 SHA-256 比特级一致，上游四后端（`wasm`/`wasm-gc`/`js`/`native`）全过 **80/80** 且已提交真实上游 PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)。
+
 ---
 
 ## 3. 关键统计口径与工程不变量（均有单测、QuickCheck 与 E2E 守卫）
@@ -65,4 +70,5 @@ python3 scripts/verify_stat_scipy.py --cli _build/native/release/build/cmd/evall
 python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/benchmark_eval_impact.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 bash benchmarks/real_case_study/run_case_study.sh
+bash benchmarks/external_moonbitlang_x/run_external_study.sh
 ```

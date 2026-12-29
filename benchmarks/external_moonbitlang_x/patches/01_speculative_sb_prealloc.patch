@@ -1,0 +1,26 @@
+diff --git a/json5/lex_prop.mbt b/json5/lex_prop.mbt
+index b990956..4afa58d 100644
+--- a/json5/lex_prop.mbt
++++ b/json5/lex_prop.mbt
+@@ -53,7 +53,7 @@ fn lex_property_name(ctx : ParseContext) -> Token raise ParseError {
+ fn lex_ident(
+   ctx : ParseContext,
+   start : Int32,
+-  buffer~ : StringBuilder = StringBuilder(),
++  buffer~ : StringBuilder = StringBuilder(capacity=64),
+ ) -> String raise ParseError {
+   let mut start = start
+   fn flush(end : Int32) {
+diff --git a/json5/lex_string.mbt b/json5/lex_string.mbt
+index df7f61b..5851afb 100644
+--- a/json5/lex_string.mbt
++++ b/json5/lex_string.mbt
+@@ -14,7 +14,7 @@
+ 
+ ///|
+ fn lex_string(ctx : ParseContext, quote : Char) -> String raise ParseError {
+-  let buf = StringBuilder()
++  let buf = StringBuilder(capacity=64)
+   let mut start = ctx.offset
+   fn flush(end : Int32) {
+     if start > 0 && end > start {

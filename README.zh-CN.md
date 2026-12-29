@@ -51,6 +51,18 @@
 | **2** | `h-02-noisy-noop` (`quick_hacks`) | 105.70 → 102.86 ms | +2.51%（未达 3% 门槛） | 完全一致 | `NoGain` / `NotApplicable` / **`Revert`** → **自动封轨** |
 | **3** | `h-03-zero-alloc-scan` (`zero_alloc_scanner`) | 107.13 → 14.08 ms | **+86.86%** (`0.0020`) | **完全一致** | `Promote` / `Satisfied` / **`Promote`** → **`GoalReached`** |
 
+### 外部第三方开源实战：优化官方标准库 `moonbitlang/x/json5`（1.70× 加速 · 上游 PR [#438](https://github.com/moonbitlang/x/pull/438)）
+
+直接用已发布的 **`evalloop 0.4.1`**（实时 stdio MCP Server + Native `evalloop exec-aba --check-stdout-match`）驱动多用例（`Primary 70%` + 重度转义/Unicode `Guard 30%`）迭代优化官方 [`moonbitlang/x`](https://github.com/moonbitlang/x)（commit `860c41a`）的 `json5` 解析器，保留完整可复现脚本 `bash benchmarks/external_moonbitlang_x/run_external_study.sh`、原始 WAL [session.wal.jsonl](benchmarks/external_moonbitlang_x/artifacts/session.wal.jsonl)、报告 [report.md](benchmarks/external_moonbitlang_x/artifacts/report.md) 与 [CASE_STUDY.md](benchmarks/external_moonbitlang_x/CASE_STUDY.md)，并将最终补丁提交至上游 PR [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438)（`wasm`/`wasm-gc`/`js`/`native` 四后端 debug+release 全过 **80/80**，`--deny-warn` 零警告，`pkg.generated.mbti` 零破坏）：
+
+| 阶段 / 对比 | 主用例 (`json5_config_large`, 70%) | 护栏用例 (`json5_escaped_unicode`, 30%) | 精确 `p` / 原始字节 SHA-256 | EvalLoop 裁决 |
+|---|---|---|---|---|
+| **#1 投机预分配 `StringBuilder(64)`** | 69.05 → 66.36 ms (+3.89%) | 47.58 → 46.11 ms (+3.08%) | 比特一致，未超 2×MAD 噪声门槛 | `NoGain` → **`Revert`** |
+| **#2 同桶重试 `sb_capacity=68`** | —（0 次执行） | —（0 次执行） | 命中历史失败桶 `[64, 80)` | **`GateRejected`**（零算力） |
+| **#3 代理对守卫 + 懒 `StringBuilder` 直扫** | 66.90 → 48.07 ms (+28.14%) | 47.00 → 36.59 ms (+22.13%) | `p=0.000108` · 比特一致 | **`Promote`** (`best-1`) |
+| **#4 ASCII `lex_value` + Clinger 精确浮点 + Map 预扩容** | 45.35 → 38.09 ms (+15.99%) | 35.42 → 32.86 ms (+7.21%) | `p=0.000108` · 比特一致 | **`Promote`** (`best-2` · `GoalReached`) |
+| **端到端头对头（上游 `860c41a` → 最终补丁）** | **64.64 → 38.05 ms（+41.13% / 1.70×）** | **45.23 → 33.45 ms（+26.04% / 1.35×）** | `p=0.000108` · 完整 `Json.stringify()` SHA-256 比特一致 | 已提上游 PR [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438) |
+
 ---
 
 ## 8 大高内聚纯 MoonBit 包（v0.4.1 裁决一致性、样本量规划与工业级加固）
@@ -102,7 +114,7 @@ $BIN evaluate --run-dir ./run --job-id job-1 --measurements ./meas.json --domain
 $BIN report --run-dir ./run --format html --theme light --out ./run/report.html
 ```
 
-### 方式三：接入 Claude Code / Cursor / Antigravity MCP Server（17 工具 + 双进程租约安全）
+### 方式三：接入 Claude Code / Cursor / Antigravity MCP Server（18 工具 + 双进程租约安全）
 
 ```json
 {
