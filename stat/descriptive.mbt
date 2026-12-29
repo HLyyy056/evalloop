@@ -14,6 +14,40 @@ pub(all) suberror StatError {
 }
 
 ///|
+/// Drop the first `warmup_drop` cold-start observations from `samples`.
+///
+/// Raises `InvalidParameter` if `warmup_drop < 0` or `InsufficientSamples` if
+/// fewer than `warmup_drop + 1` elements exist.
+///
+/// # Example
+/// ```mbt check
+/// test {
+///   debug_inspect(
+///     @stat.drop_warmup([999.0, 500.0, 10.0, 11.0, 10.5], 2),
+///     content="[10, 11, 10.5]",
+///   )
+/// }
+/// ```
+pub fn drop_warmup(
+  samples : ArrayView[Double],
+  warmup_drop : Int32,
+) -> Array[Double] raise StatError {
+  if warmup_drop < 0 {
+    raise StatError::InvalidParameter("warmup_drop must be >= 0")
+  }
+  if samples.is_empty() {
+    raise StatError::EmptySamples
+  }
+  if warmup_drop >= samples.length() {
+    raise StatError::InsufficientSamples(
+      min_required=warmup_drop + 1,
+      actual=samples.length(),
+    )
+  }
+  samples[warmup_drop:].to_owned()
+}
+
+///|
 /// Validate that `samples` is non-empty and every value is finite, returning a
 /// sorted ascending copy.
 fn validated_sorted(

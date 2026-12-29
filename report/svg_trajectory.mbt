@@ -1,18 +1,20 @@
 ///|
 /// Pure MoonBit SVG chart rendering the optimization trajectory across trials,
-/// highlighting baseline, running best frontier, optional goal threshold, and
-/// color-coded verdict markers.
+/// featuring generous axis breathing room, collision-free Goal capsule pills,
+/// annotated data markers, and selectable `"light"` / `"dark"` visual themes.
 pub fn render_trajectory_svg(
   status : @engine.EngineStatus,
   width~ : Int32 = 760,
-  height~ : Int32 = 320,
+  height~ : Int32 = 340,
+  theme~ : String = "light",
 ) -> String {
-  let w = if width < 480 { 480 } else { width }
-  let h = if height < 240 { 240 } else { height }
-  let pad_l = 72.0
-  let pad_r = 28.0
-  let pad_t = 52.0
-  let pad_b = 54.0
+  let pal = palette_for(theme)
+  let w = if width < 500 { 500 } else { width }
+  let h = if height < 260 { 260 } else { height }
+  let pad_l = 74.0
+  let pad_r = 56.0
+  let pad_t = 58.0
+  let pad_b = 62.0
   let plot_w = w.to_double() - pad_l - pad_r
   let plot_h = h.to_double() - pad_t - pad_b
   // Gather evaluated points: index 0 is Baseline, followed by trials that produced a metric.
@@ -32,26 +34,31 @@ pub fn render_trajectory_svg(
     "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 \{w} \{h}\" width=\"\{w}\" height=\"\{h}\" role=\"img\" aria-label=\"EvalLoop Optimization Trajectory\">\n",
   )
   sb.write_string(
-    "  <rect x=\"0\" y=\"0\" width=\"\{w}\" height=\"\{h}\" rx=\"12\" fill=\"#0f172a\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n",
+    "  <rect x=\"0.75\" y=\"0.75\" width=\"\{fmt_fixed(w.to_double() - 1.5, 2)}\" height=\"\{fmt_fixed(h.to_double() - 1.5, 2)}\" rx=\"14\" fill=\"\{pal.bg}\" stroke=\"\{pal.border}\" stroke-width=\"1.5\"/>\n",
   )
   let title_txt = escape_xml("Optimization Trajectory — \{status.title}")
   sb.write_string(
-    "  <text x=\"20\" y=\"30\" fill=\"#f8fafc\" font-family=\"system-ui,-apple-system,sans-serif\" font-size=\"15\" font-weight=\"700\">\{title_txt}</text>\n",
+    "  <text x=\"22\" y=\"32\" fill=\"\{pal.title}\" font-family=\"system-ui,-apple-system,BlinkMacSystemFont,sans-serif\" font-size=\"14.5\" font-weight=\"700\">\{title_txt}</text>\n",
   )
   let gain_badge = match status.cumulative_rel_gain {
-    Some(g) => "Net Gain: \{fmt_signed_pct(g)}"
+    Some(g) => "Net Gain \{fmt_signed_pct(g)}"
     None => "Uncalibrated"
   }
+  let badge_w = 136.0
+  let badge_x = w.to_double() - badge_w - 20.0
   sb.write_string(
-    "  <text x=\"\{w - 20}\" y=\"30\" text-anchor=\"end\" fill=\"#34d399\" font-family=\"ui-monospace,monospace\" font-size=\"13\" font-weight=\"600\">\{escape_xml(gain_badge)}</text>\n",
+    "  <rect x=\"\{fmt_fixed(badge_x, 1)}\" y=\"14\" width=\"\{fmt_fixed(badge_w, 1)}\" height=\"24\" rx=\"12\" fill=\"\{pal.good_soft}\" fill-opacity=\"0.14\" stroke=\"\{pal.good}\" stroke-opacity=\"0.4\" stroke-width=\"1\"/>\n",
+  )
+  sb.write_string(
+    "  <text x=\"\{fmt_fixed(badge_x + badge_w / 2.0, 1)}\" y=\"30\" text-anchor=\"middle\" fill=\"\{pal.good}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11.5\" font-weight=\"700\">\{escape_xml(gain_badge)}</text>\n",
   )
   if pts.is_empty() {
     sb.write_string(
-      "  <text x=\"\{w / 2}\" y=\"\{h / 2}\" text-anchor=\"middle\" fill=\"#94a3b8\" font-family=\"system-ui,sans-serif\" font-size=\"14\">No calibrated measurements recorded yet.</text>\n</svg>\n",
+      "  <text x=\"\{w / 2}\" y=\"\{h / 2}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"system-ui,sans-serif\" font-size=\"13.5\">No calibrated measurements recorded yet.</text>\n</svg>\n",
     )
     return sb.to_string()
   }
-  // Compute Y bounds across points and optional goal metric.
+  // Compute Y bounds with generous 24% vertical breathing room so points never clip.
   let mut y_min = pts[0].1
   let mut y_max = pts[0].1
   for p in pts {
@@ -70,35 +77,68 @@ pub fn render_trajectory_svg(
       y_max = gm
     }
   }
-  let span = Double::max(y_max - y_min, Double::max(y_max.abs() * 0.1, 1.0))
-  let lo = y_min - span * 0.15
-  let hi = y_max + span * 0.15
+  let span = Double::max(y_max - y_min, Double::max(y_max.abs() * 0.12, 2.0))
+  let lo = y_min - span * 0.24
+  let hi = y_max + span * 0.24
+  let x_inset = 24.0
+  let inner_w = Double::max(plot_w - x_inset * 2.0, 40.0)
   let max_x = Double::max(pts[pts.length() - 1].0.to_double(), 1.0)
-  let sx = (x : Int32) => pad_l + x.to_double() / max_x * plot_w
+  let sx = (x : Int32) => {
+    if pts.length() == 1 {
+      pad_l + plot_w / 2.0
+    } else {
+      pad_l + x_inset + x.to_double() / max_x * inner_w
+    }
+  }
   let sy = (y : Double) => pad_t + (hi - y) / (hi - lo) * plot_h
+  // Plot surface backdrop
+  sb.write_string(
+    "  <rect x=\"\{fmt_fixed(pad_l, 1)}\" y=\"\{fmt_fixed(pad_t, 1)}\" width=\"\{fmt_fixed(plot_w, 1)}\" height=\"\{fmt_fixed(plot_h, 1)}\" rx=\"8\" fill=\"\{pal.surface}\" fill-opacity=\"0.6\"/>\n",
+  )
   // Horizontal gridlines & Y labels
   for i in 0..<=4 {
     let frac = i.to_double() / 4.0
     let val = hi - frac * (hi - lo)
     let py = pad_t + frac * plot_h
     sb.write_string(
-      "  <line x1=\"\{fmt_fixed(pad_l, 1)}\" y1=\"\{fmt_fixed(py, 1)}\" x2=\"\{fmt_fixed(pad_l + plot_w, 1)}\" y2=\"\{fmt_fixed(py, 1)}\" stroke=\"#1e293b\" stroke-width=\"1\"/>\n",
+      "  <line x1=\"\{fmt_fixed(pad_l, 1)}\" y1=\"\{fmt_fixed(py, 1)}\" x2=\"\{fmt_fixed(pad_l + plot_w, 1)}\" y2=\"\{fmt_fixed(py, 1)}\" stroke=\"\{pal.grid}\" stroke-width=\"1\" stroke-dasharray=\"\{if i == 4 { "" } else { "3,4" }}\"/>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(pad_l - 8.0, 1)}\" y=\"\{fmt_fixed(py + 4.0, 1)}\" text-anchor=\"end\" fill=\"#94a3b8\" font-family=\"ui-monospace,monospace\" font-size=\"11\">\{fmt_fixed(val, 2)}</text>\n",
+      "  <text x=\"\{fmt_fixed(pad_l - 10.0, 1)}\" y=\"\{fmt_fixed(py + 4.0, 1)}\" text-anchor=\"end\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11\">\{fmt_fixed(val, 1)}</text>\n",
     )
   }
-  // Optional Goal line
+  // Optional Goal line with collision-aware capsule badge
+  let mut goal_y_opt : Double? = None
   if status.goal_metric is Some(gm) {
     let gy = sy(gm)
+    goal_y_opt = Some(gy)
     sb.write_string(
-      "  <line x1=\"\{fmt_fixed(pad_l, 1)}\" y1=\"\{fmt_fixed(gy, 1)}\" x2=\"\{fmt_fixed(pad_l + plot_w, 1)}\" y2=\"\{fmt_fixed(gy, 1)}\" stroke=\"#38bdf8\" stroke-dasharray=\"6,4\" stroke-width=\"1.5\"/>\n",
+      "  <line x1=\"\{fmt_fixed(pad_l, 1)}\" y1=\"\{fmt_fixed(gy, 1)}\" x2=\"\{fmt_fixed(pad_l + plot_w, 1)}\" y2=\"\{fmt_fixed(gy, 1)}\" stroke=\"\{pal.primary}\" stroke-dasharray=\"6,4\" stroke-width=\"1.6\"/>\n",
+    )
+    let last_pt = pts[pts.length() - 1]
+    let last_py = sy(last_pt.1)
+    let pill_w = 88.0
+    let pill_h = 20.0
+    // Place Goal pill on the left side when rightmost data point sits near the Goal line
+    let near_right = (last_py - gy).abs() < 28.0
+    let pill_x = if near_right {
+      pad_l + 10.0
+    } else {
+      pad_l + plot_w - pill_w - 8.0
+    }
+    let pill_y = if gy - pill_h - 4.0 >= pad_t + 2.0 {
+      gy - pill_h - 4.0
+    } else {
+      gy + 5.0
+    }
+    sb.write_string(
+      "  <rect x=\"\{fmt_fixed(pill_x, 1)}\" y=\"\{fmt_fixed(pill_y, 1)}\" width=\"\{fmt_fixed(pill_w, 1)}\" height=\"\{fmt_fixed(pill_h, 1)}\" rx=\"10\" fill=\"\{pal.pill_bg}\" fill-opacity=\"0.94\" stroke=\"\{pal.pill_stroke}\" stroke-width=\"1\"/>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(pad_l + plot_w - 4.0, 1)}\" y=\"\{fmt_fixed(gy - 5.0, 1)}\" text-anchor=\"end\" fill=\"#38bdf8\" font-family=\"ui-monospace,monospace\" font-size=\"11\">Goal \{fmt_fixed(gm, 2)}</text>\n",
+      "  <text x=\"\{fmt_fixed(pill_x + pill_w / 2.0, 1)}\" y=\"\{fmt_fixed(pill_y + 13.5, 1)}\" text-anchor=\"middle\" fill=\"\{pal.pill_text}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\" font-weight=\"700\">Goal \{fmt_fixed(gm, 1)}</text>\n",
     )
   }
-  // Build running-best polyline (tracks promoted updates)
+  // Build running-best frontier polyline & subtle area polygon
   let best_poly : Array[String] = []
   let mut running_best = pts[0].1
   for p in pts {
@@ -107,54 +147,110 @@ pub fn render_trajectory_svg(
     }
     best_poly.push("\{fmt_fixed(sx(p.0), 1)},\{fmt_fixed(sy(running_best), 1)}")
   }
-  sb.write_string(
-    "  <polyline fill=\"none\" stroke=\"#10b981\" stroke-width=\"2.5\" points=\"\{best_poly.join(" ")}\"/>\n",
-  )
-  // Draw trial points with verdict colors and labels
+  if pts.length() > 1 {
+    let area_pts = best_poly.copy()
+    let last_x = sx(pts[pts.length() - 1].0)
+    let first_x = sx(pts[0].0)
+    let base_y = pad_t + plot_h
+    area_pts.push("\{fmt_fixed(last_x, 1)},\{fmt_fixed(base_y, 1)}")
+    area_pts.push("\{fmt_fixed(first_x, 1)},\{fmt_fixed(base_y, 1)}")
+    sb.write_string(
+      "  <polygon fill=\"\{pal.good_soft}\" fill-opacity=\"0.09\" points=\"\{area_pts.join(" ")}\"/>\n",
+    )
+    sb.write_string(
+      "  <polyline fill=\"none\" stroke=\"\{pal.good}\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"\{best_poly.join(" ")}\"/>\n",
+    )
+  }
+  // Draw trial points with clean, non-overlapping annotations
+  let mut running_ref = pts[0].1
   for p in pts {
     let px = sx(p.0)
     let py = sy(p.1)
-    let color = if p.2 == "baseline" {
-      "#38bdf8"
-    } else if p.2 == "promoted" {
-      "#10b981"
-    } else if p.2 == "no_gain" {
-      "#f59e0b"
-    } else if p.2 == "regress" {
-      "#ef4444"
-    } else if p.2 == "drift_halt" {
-      "#a855f7"
-    } else {
-      "#94a3b8"
+    if p.2 == "promoted" {
+      running_ref = p.1
     }
-    let r = if p.2 == "promoted" || p.2 == "baseline" { "5.5" } else { "4.5" }
+    let color = if p.2 == "baseline" {
+      pal.primary
+    } else if p.2 == "promoted" {
+      pal.good
+    } else if p.2 == "no_gain" {
+      pal.warn
+    } else if p.2 == "regress" {
+      pal.bad
+    } else if p.2 == "drift_halt" {
+      pal.purple
+    } else {
+      pal.muted
+    }
+    let r = if p.2 == "promoted" || p.2 == "baseline" { "6" } else { "5" }
+    // Dashed connector to running best for reverted points so variance is visually obvious
+    if p.2 != "baseline" && p.2 != "promoted" {
+      let ry = sy(running_ref)
+      if (ry - py).abs() > 8.0 {
+        sb.write_string(
+          "  <line x1=\"\{fmt_fixed(px, 1)}\" y1=\"\{fmt_fixed(py, 1)}\" x2=\"\{fmt_fixed(px, 1)}\" y2=\"\{fmt_fixed(ry, 1)}\" stroke=\"\{color}\" stroke-opacity=\"0.4\" stroke-dasharray=\"2,3\" stroke-width=\"1.2\"/>\n",
+        )
+      }
+    }
     sb.write_string(
-      "  <circle cx=\"\{fmt_fixed(px, 1)}\" cy=\"\{fmt_fixed(py, 1)}\" r=\"\{r}\" fill=\"\{color}\" stroke=\"#0f172a\" stroke-width=\"1.5\"><title>\{escape_xml(p.3)}: \{fmt_fixed(p.1, 3)} (\{escape_xml(p.2)})</title></circle>\n",
+      "  <circle cx=\"\{fmt_fixed(px, 1)}\" cy=\"\{fmt_fixed(py, 1)}\" r=\"\{r}\" fill=\"\{color}\" stroke=\"\{pal.point_ring}\" stroke-width=\"2\"><title>\{escape_xml(p.3)}: \{fmt_fixed(p.1, 3)} (\{escape_xml(p.2)})</title></circle>\n",
     )
+    // Short readable value/verdict callout above or below dot (avoiding Goal line & top/bottom bounds)
+    let short_lbl = if p.2 == "baseline" || p.2 == "promoted" {
+      fmt_fixed(p.1, 1)
+    } else if p.2 == "no_gain" {
+      "NoGain"
+    } else if p.2 == "regress" {
+      "Regress"
+    } else if p.2 == "drift_halt" {
+      "Drift"
+    } else {
+      ""
+    }
+    if !short_lbl.is_empty() {
+      let mut place_above = p.2 == "baseline" || p.2 == "promoted"
+      if place_above && py - 14.0 < pad_t + 10.0 {
+        place_above = false
+      }
+      if !place_above && py + 20.0 > pad_t + plot_h - 4.0 {
+        place_above = true
+      }
+      if goal_y_opt is Some(gy) {
+        let cand_y = if place_above { py - 12.0 } else { py + 17.0 }
+        if (cand_y - gy).abs() < 11.0 {
+          place_above = !place_above
+        }
+      }
+      let lbl_y = if place_above { py - 11.0 } else { py + 17.0 }
+      sb.write_string(
+        "  <text x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(lbl_y, 1)}\" text-anchor=\"middle\" fill=\"\{color}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\" font-weight=\"700\">\{short_lbl}</text>\n",
+      )
+    }
+    let x_lbl = if p.0 == 0 { "Base" } else { "#\{p.0}" }
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 18.0, 1)}\" text-anchor=\"middle\" fill=\"#64748b\" font-family=\"ui-monospace,monospace\" font-size=\"10\">#\{p.0}</text>\n",
+      "  <text x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 18.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\">\{x_lbl}</text>\n",
     )
   }
-  // Legend footer
+  // Centered Legend footer
   let ly = h - 14
   sb.write_string(
-    "  <g font-family=\"system-ui,sans-serif\" font-size=\"11\" fill=\"#cbd5e1\">\n",
+    "  <g font-family=\"system-ui,-apple-system,sans-serif\" font-size=\"11\" fill=\"\{pal.subtext}\">\n",
   )
-  sb.write_string(
-    "    <circle cx=\"80\" cy=\"\{ly - 4}\" r=\"4\" fill=\"#38bdf8\"/><text x=\"90\" y=\"\{ly}\">Baseline</text>\n",
-  )
-  sb.write_string(
-    "    <circle cx=\"165\" cy=\"\{ly - 4}\" r=\"4\" fill=\"#10b981\"/><text x=\"175\" y=\"\{ly}\">Promoted</text>\n",
-  )
-  sb.write_string(
-    "    <circle cx=\"255\" cy=\"\{ly - 4}\" r=\"4\" fill=\"#f59e0b\"/><text x=\"265\" y=\"\{ly}\">No Gain</text>\n",
-  )
-  sb.write_string(
-    "    <circle cx=\"338\" cy=\"\{ly - 4}\" r=\"4\" fill=\"#ef4444\"/><text x=\"348\" y=\"\{ly}\">Regress</text>\n",
-  )
-  sb.write_string(
-    "    <circle cx=\"420\" cy=\"\{ly - 4}\" r=\"4\" fill=\"#a855f7\"/><text x=\"430\" y=\"\{ly}\">Drift Halt</text>\n",
-  )
+  let items : Array[(String, String)] = [
+    (pal.primary, "Baseline"),
+    (pal.good, "Promoted"),
+    (pal.warn, "No Gain"),
+    (pal.bad, "Regress"),
+    (pal.purple, "Drift Halt"),
+  ]
+  let start_x = 96
+  let spacing = 118
+  for i, it in items {
+    let lx = start_x + i * spacing
+    sb.write_string(
+      "    <circle cx=\"\{lx}\" cy=\"\{ly - 4}\" r=\"4\" fill=\"\{it.0}\"/><text x=\"\{lx + 10}\" y=\"\{ly}\">\{it.1}</text>\n",
+    )
+  }
   sb.write_string("  </g>\n</svg>\n")
   sb.to_string()
 }

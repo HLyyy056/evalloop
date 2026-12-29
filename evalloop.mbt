@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.1.0"
+pub const VERSION : String = "0.2.0"
 
 ///|
 pub using @stat {
@@ -21,6 +21,7 @@ pub using @stat {
   bootstrap_diff_ci,
   bootstrap_median_ci,
   consistent_mad,
+  drop_warmup,
   evaluate_aba,
   evaluate_multi_case,
   iqr,
@@ -67,8 +68,10 @@ pub using @engine {
   type EngineStatus,
   type ExperimentConfig,
   type ExperimentEngine,
+  type HaltKind,
   type RecoveryOutcome,
   type SessionDiagnostics,
+  classify_halt_kind,
   diagnose_session,
 }
 
@@ -90,6 +93,26 @@ pub using @report {
   render_markdown_report,
   render_tracks_svg,
   render_trajectory_svg,
+}
+
+///|
+pub using @ingest {
+  type CsvFilter,
+  type CsvIngestOptions,
+  type FilterOp,
+  type IngestError,
+  type IngestResult,
+  type LlmMetricField,
+  encode_csv,
+  extract_json_path,
+  ingest_csv_preset,
+  ingest_generic_csv,
+  ingest_generic_json,
+  ingest_generic_jsonl,
+  ingest_hyperfine_aba,
+  ingest_hyperfine_json,
+  ingest_llm_eval_jsonl,
+  parse_csv,
 }
 
 ///|

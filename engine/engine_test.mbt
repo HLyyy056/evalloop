@@ -202,18 +202,23 @@ test "full engine lifecycle: calibrate -> promote -> fix retry -> track lock -> 
     timestamp_ms=1100L,
   )
   debug_inspect(r5.verdict, content="Promote")
-  assert_true(eng.status().phase is Halted(..))
+  let st_live = eng.status()
+  assert_true(st_live.phase is Halted(..))
+  debug_inspect(st_live.halt_kind, content="Some(GoalReached)")
+  inspect(st_live.phase.semantic_label(), content="GoalReached")
+  inspect(st_live.promotions_count, content="2")
+  inspect(st_live.rejections_count, content="1")
+  inspect(st_live.reversions_count, content="2")
   let diag = @engine.diagnose_session(eng)
   assert_true(diag.wal_integrity_ok)
   assert_eq(diag.drift_incidents, 0)
-  // Full WAL replay reproduces exact best_metric & promotions count
+  // Full WAL replay reproduces exact field-for-field EngineStatus
   let (replayed, outcome) = @engine.ExperimentEngine::recover_from_wal(
     cfg,
     eng.export_wal_jsonl(),
   )
   debug_inspect(outcome, content="Clean")
-  assert_eq(replayed.status().best_snapshot_id, eng.status().best_snapshot_id)
-  assert_eq(replayed.status().promotions_count, eng.status().promotions_count)
+  assert_eq(replayed.status(), st_live)
 }
 
 ///|

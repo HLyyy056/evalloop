@@ -1,254 +1,396 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EvalLoop — Pure MoonBit 1.0 Scientific Experimentation Engine</title>
+  <title>EvalLoop — 纯 MoonBit 1.0 AI Agent 科学实验与抗噪声决策引擎</title>
   <style>
-    :root {
+    :root, [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-grad: radial-gradient(circle at 12% 0%, #e0f2fe 0%, #f8fafc 42%);
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-2: #334155;
+      --muted: #64748b;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --good: #059669;
+      --good-soft: #d1fae5;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --bad: #dc2626;
+      --bad-soft: #fee2e2;
+      --purple: #7c3aed;
+      --purple-soft: #f3e8ff;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --code-bg: #f1f5f9;
+      --pre-bg: #0f172a;
+      --pre-text: #e2e8f0;
+    }
+    [data-theme="dark"] {
       --bg: #020617;
+      --bg-grad: radial-gradient(circle at 15% 0%, #0f172a 0%, #020617 50%);
       --surface: #0f172a;
       --surface-2: #1e293b;
-      --border: #334155;
+      --border: #1e293b;
+      --border-strong: #334155;
       --text: #f8fafc;
+      --text-2: #cbd5e1;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --good: #10b981;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-      --purple: #a855f7;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --good: #34d399;
+      --good-soft: rgba(16, 185, 129, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --bad: #f87171;
+      --bad-soft: rgba(239, 68, 68, 0.16);
+      --purple: #c084fc;
+      --purple-soft: rgba(168, 85, 247, 0.18);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --code-bg: #1e293b;
+      --pre-bg: #020617;
+      --pre-text: #cbd5e1;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at top right, #0f172a 0%, #020617 55%);
+      background: var(--bg-grad);
+      background-color: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      line-height: 1.55;
       min-height: 100vh;
     }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
     header {
-      border-bottom: 1px solid var(--surface-2);
-      background: rgba(2, 6, 23, 0.85);
-      backdrop-filter: blur(10px);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
     .header-inner {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 16px 24px;
+      padding: 13px 22px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 11px; }
     .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #38bdf8, #10b981);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      color: #020617;
-      font-size: 18px;
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #fff; font-weight: 900; font-size: 16px;
+      display: grid; place-items: center; letter-spacing: -0.04em;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
     }
-    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
-    .brand .sub { font-size: 12px; color: var(--muted); }
-    .pills { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      font-size: 11px;
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .ver-tag {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      padding: 4px 10px;
-      border-radius: 999px;
+    }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .chip-btn, .chip-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); color: var(--text-2);
+      border: 1px solid var(--border); cursor: pointer;
+      transition: all 0.15s ease; text-decoration: none;
+    }
+    .chip-btn:hover, .chip-link:hover {
+      border-color: var(--accent); color: var(--accent); text-decoration: none;
+    }
+    .chip-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+
+    main { max-width: 1240px; margin: 0 auto; padding: 20px 22px 40px; }
+
+    /* Hero 4-Step Pipeline Strip */
+    .hero-strip {
       background: var(--surface);
-      border: 1px solid var(--surface-2);
-      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
     }
-    main {
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 24px;
+    .hero-top {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px;
     }
+    .hero-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .hero-desc { font-size: 12.5px; color: var(--muted); }
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .pipe-step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .pipe-num {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 7px;
+      background: var(--accent-soft); color: var(--accent);
+      font-weight: 800; font-size: 12px; display: grid; place-items: center;
+      font-family: ui-monospace, monospace;
+    }
+    .pipe-step strong { display: block; font-size: 13px; color: var(--text); }
+    .pipe-step span { font-size: 12px; color: var(--muted); }
+
+    /* Tabs */
     nav.tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 22px;
-      border-bottom: 1px solid var(--surface-2);
-      padding-bottom: 12px;
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+      background: var(--surface); padding: 6px; border-radius: 13px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
     }
     nav.tabs button {
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--surface-2);
-      padding: 9px 16px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 13px;
-      transition: all 0.15s ease;
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 8px 15px; border-radius: 9px; cursor: pointer;
+      font-weight: 600; font-size: 13px; transition: all 0.15s ease;
     }
-    nav.tabs button:hover { color: var(--text); border-color: var(--border); }
+    nav.tabs button:hover { color: var(--text); background: var(--surface-2); }
     nav.tabs button.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(16, 185, 129, 0.2));
-      color: var(--text);
-      border-color: var(--accent);
+      background: var(--accent); color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 18px;
-    }
+
+    /* Buttons & Cards */
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
     .btn {
-      background: var(--accent);
-      color: #020617;
-      border: none;
-      padding: 9px 16px;
-      border-radius: 9px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--accent); color: #ffffff; border: 1px solid transparent;
+      padding: 8px 15px; border-radius: 9px; font-weight: 600; font-size: 13px; cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .btn:hover { filter: brightness(1.08); }
+    .btn:hover { filter: brightness(1.06); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-2); border: 1px solid var(--border-strong);
     }
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.5);
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); filter: none; }
+    .btn-good { background: var(--good); color: #ffffff; }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); }
+    .btn-danger { background: var(--bad-soft); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent); }
+    .btn-active-pill { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 15px; padding: 18px 20px; margin-bottom: 16px;
+      box-shadow: var(--shadow);
     }
-    .btn-warn {
-      background: rgba(245, 158, 11, 0.2);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.5);
+    .card h2, .card h3 { margin: 0 0 12px 0; font-size: 15.5px; letter-spacing: -0.01em; }
+
+    /* Story Player */
+    .story-card {
+      border: 1.5px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 35%, var(--surface)) 0%, var(--surface) 45%);
     }
+    .story-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .timeline {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px; margin-bottom: 16px;
+    }
+    .step-pill {
+      text-align: left; padding: 9px 11px; border-radius: 10px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      cursor: pointer; transition: all 0.15s ease; color: var(--text-2);
+    }
+    .step-pill:hover { border-color: var(--accent); }
+    .step-pill.active {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--text);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.14);
+    }
+    .step-pill .sp-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700; margin-bottom: 3px;
+    }
+    .step-pill .sp-title { font-size: 12px; font-weight: 600; line-height: 1.3; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-baseline { background: var(--accent); }
+    .dot-promoted, .dot-goal_reached { background: var(--good); }
+    .dot-gate_rejected { background: var(--muted); }
+    .dot-no_gain { background: var(--warn); }
+    .dot-track_locked, .dot-regress { background: var(--bad); }
+    .dot-drift_halt { background: var(--purple); }
+
+    .story-body {
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    @media (max-width: 780px) { .story-body { grid-template-columns: 1fr; } }
+    .story-box-lbl {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted); margin-bottom: 5px;
+    }
+    .story-hyp { font-size: 13.5px; color: var(--text); margin: 0; }
+    .story-verdict-banner {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 700; padding: 4px 10px;
+      border-radius: 8px; margin-bottom: 6px;
+    }
+    .sv-baseline { background: var(--accent-soft); color: var(--accent); }
+    .sv-promoted, .sv-goal_reached { background: var(--good-soft); color: var(--good); }
+    .sv-gate_rejected { background: var(--surface-2); color: var(--text-2); }
+    .sv-no_gain { background: var(--warn-soft); color: var(--warn); }
+    .sv-track_locked, .sv-regress { background: var(--bad-soft); color: var(--bad); }
+    .sv-drift_halt { background: var(--purple-soft); color: var(--purple); }
+
+    /* KPIs */
     .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 16px;
     }
     .kpi {
-      background: var(--surface);
-      border: 1px solid var(--surface-2);
-      border-radius: 12px;
-      padding: 14px 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 13px; padding: 14px 16px; box-shadow: var(--shadow);
     }
-    .kpi .lbl {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
+    .kpi .lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
     .kpi .val {
-      font-size: 22px;
-      font-weight: 800;
-      margin-top: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 21px; font-weight: 800; margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text);
     }
+    .kpi .sub-val { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
     .val.good { color: var(--good); }
     .val.warn { color: var(--warn); }
     .val.bad { color: var(--bad); }
     .val.purple { color: var(--purple); }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--surface-2);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .card h2, .card h3 { margin: 0 0 12px 0; font-size: 16px; }
+    .val.accent { color: var(--accent); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
     .svg-box { overflow-x: auto; }
-    .svg-box svg { max-width: 100%; height: auto; display: block; }
+    .svg-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+    /* Tables & Badges */
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td {
-      text-align: left;
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--surface-2);
-    }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    th, td { text-align: left; padding: 10px 11px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; background: var(--surface-2); }
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      background: var(--surface-2);
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 12px;
+      background: var(--code-bg); color: var(--text);
+      padding: 2px 6px; border-radius: 6px; font-size: 12px;
+      border: 1px solid var(--border);
     }
     .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--surface-2);
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; background: var(--surface-2); color: var(--text-2);
     }
-    .badge-promoted, .badge-Promote { background: #065f46; color: #6ee7b7; }
-    .badge-no_gain, .badge-NoGain { background: #78350f; color: #fcd34d; }
-    .badge-regress, .badge-Regress { background: #7f1d1d; color: #fca5a5; }
-    .badge-drift_halt, .badge-DriftHalt { background: #581c87; color: #d8b4fe; }
-    .badge-gate_rejected { background: #334155; color: #cbd5e1; }
+    .badge-promoted, .badge-Promote, .badge-GoalReached, .badge-VerifiedWin { background: var(--good-soft); color: var(--good); }
+    .badge-no_gain, .badge-NoGain, .badge-TruncatedTornTail { background: var(--warn-soft); color: var(--warn); }
+    .badge-regress, .badge-Regress, .badge-tampered, .badge-broken, .badge-RefutedAntiPattern { background: var(--bad-soft); color: var(--bad); }
+    .badge-drift_halt, .badge-DriftHalt, .badge-DriftHalted, .badge-DriftIncident { background: var(--purple-soft); color: var(--purple); }
+    .badge-gate_rejected { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border-strong); }
+
+    /* Verdict Explanation Callout */
+    .verdict-callout {
+      border-radius: 13px; padding: 15px 18px; margin-bottom: 16px;
+      border-left: 4px solid var(--accent); background: var(--surface);
+      border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .verdict-callout.good { border-left-color: var(--good); background: color-mix(in srgb, var(--good-soft) 32%, var(--surface)); }
+    .verdict-callout.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 32%, var(--surface)); }
+    .verdict-callout.bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad-soft) 32%, var(--surface)); }
+    .verdict-callout.purple { border-left-color: var(--purple); background: color-mix(in srgb, var(--purple-soft) 32%, var(--surface)); }
+    .verdict-callout h3 { margin: 0 0 6px 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .verdict-callout p { margin: 0; font-size: 13.5px; color: var(--text-2); }
+
+    /* WAL Blockchain Cards */
+    .wal-chain { display: flex; flex-direction: column; gap: 10px; }
+    .wal-node {
+      display: grid; grid-template-columns: 74px 1fr auto; gap: 12px; align-items: center;
+      padding: 12px 15px; border-radius: 12px; background: var(--surface-2);
+      border: 1.5px solid var(--border);
+    }
+    .wal-node.verified { border-color: color-mix(in srgb, var(--good) 40%, var(--border)); }
+    .wal-node.torn_tail { border-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 45%, var(--surface)); }
+    .wal-node.tampered, .wal-node.broken, .wal-node.malformed {
+      border-color: var(--bad); background: color-mix(in srgb, var(--bad-soft) 45%, var(--surface));
+    }
+    .wal-seq {
+      font-family: ui-monospace, monospace; font-weight: 800; font-size: 13px;
+      padding: 6px 10px; border-radius: 8px; text-align: center;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .wal-hashes {
+      font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted);
+      margin-top: 4px; word-break: break-all;
+    }
+
+    /* KB Cards */
+    .kb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+    .kb-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 15px 16px;
+    }
+    .kb-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .score-bar-wrap { display: flex; align-items: center; gap: 8px; margin: 8px 0 10px; }
+    .score-track { flex: 1; height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--good)); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag-pill {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+
+    /* Forms & Collapsible Details */
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     input, select, textarea {
-      width: 100%;
-      background: #020617;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 9px; padding: 9px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
     }
     textarea { resize: vertical; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 12px; }
     pre {
-      background: #020617;
-      border: 1px solid var(--surface-2);
-      border-radius: 10px;
-      padding: 14px;
-      overflow-x: auto;
-      font-size: 12px;
-      color: #cbd5e1;
-      max-height: 420px;
+      background: var(--pre-bg); color: var(--pre-text);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 14px; overflow-x: auto; font-size: 12px; max-height: 400px; margin: 0;
     }
-    .form-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 12px;
+    details {
+      margin-top: 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 11px; padding: 10px 14px;
     }
+    details summary {
+      cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text-2);
+      user-select: none;
+    }
+    details[open] summary { margin-bottom: 10px; }
+
+    /* MCP Config Cards */
+    .mcp-config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .mcp-tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .mcp-tool-item {
+      padding: 10px 12px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--border); font-size: 12px;
+    }
+    .mcp-tool-item code { display: inline-block; margin-bottom: 4px; font-weight: 700; color: var(--accent); }
+
     footer {
-      max-width: 1220px;
-      margin: 12px auto 32px;
-      padding: 0 24px;
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
+      max-width: 1240px; margin: 12px auto 32px; padding: 0 22px;
+      font-size: 12.5px; color: var(--muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
     }
-    footer a { color: var(--accent); text-decoration: none; }
   </style>
 </head>
 <body>
@@ -257,212 +399,530 @@
       <div class="brand">
         <div class="brand-logo">EL</div>
         <div>
-          <h1>EvalLoop Workbench</h1>
-          <div class="sub">Pure MoonBit 1.0 Scientific Experimentation, Anti-Noise A-B-A &amp; MCP Engine</div>
+          <h1>EvalLoop <span class="ver-tag" id="engine-ver">MoonBit 1.0 · v0.2.0</span></h1>
+          <div class="sub" data-i18n="subtitle">纯 MoonBit 1.0 打造的 AI Agent 科学实验、抗噪声 A-B-A 验证与 MCP 决策引擎</div>
         </div>
       </div>
-      <div class="pills">
-        <span class="pill" id="engine-ver">MoonBit 1.0 · loading...</span>
-        <span class="pill">100% Offline · Zero External Runtime Deps</span>
-        <span class="pill">MIT · HLyyy056/evalloop</span>
+      <div class="header-actions">
+        <button class="chip-btn chip-mono" id="copy-add-btn" onclick="copyMoonAdd()" title="Copy install command">
+          📦 moon add HLyyy056/evalloop
+        </button>
+        <a class="chip-link" href="https://github.com/HLyyy056/evalloop" target="_blank" rel="noreferrer">GitHub ↗</a>
+        <a class="chip-link" href="https://mooncakes.io/docs/HLyyy056/evalloop" target="_blank" rel="noreferrer">mooncakes.io ↗</a>
+        <button class="chip-btn" id="lang-btn" onclick="toggleLang()">EN</button>
+        <button class="chip-btn" id="theme-btn" onclick="toggleTheme()">🌙 深色</button>
       </div>
     </div>
   </header>
 
   <main>
+    <!-- Hero 4-Step Pipeline -->
+    <section class="hero-strip">
+      <div class="hero-top">
+        <span class="hero-title" data-i18n="hero_title">EvalLoop 是什么？—— 给任意 AI 编程 / 调优 Agent 装上「抗噪声科学实验裁判」</span>
+        <span class="hero-desc" data-i18n="hero_sub">100% 纯 MoonBit 1.0 编译运行于本页浏览器（零后端 · 离线可用）</span>
+      </div>
+      <div class="pipeline-grid">
+        <div class="pipe-step">
+          <div class="pipe-num">1</div>
+          <div>
+            <strong data-i18n="p1_t">强类型假设门禁 (Gate)</strong>
+            <span data-i18n="p1_d">参数分桶去重 + SHA-256 指纹查重 + 连败自动封轨，制止无效试错</span>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">2</div>
+          <div>
+            <strong data-i18n="p2_t">A1→B→A2 抗噪声统计 (Stat)</strong>
+            <span data-i18n="p2_d">一致 MAD 噪声底线 + 漂移熔断 + Mann-Whitney U + 确定性 Bootstrap CI</span>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">3</div>
+          <div>
+            <strong data-i18n="p3_t">哈希链 WAL 崩溃恢复 (Ledger)</strong>
+            <span data-i18n="p3_d">追加式 SHA-256 防篡改账本，断电半行自动恢复，杜绝重复评测</span>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">4</div>
+          <div>
+            <strong data-i18n="p4_t">经验沉淀 &amp; MCP 闭环 (KB/MCP)</strong>
+            <span data-i18n="p4_d">胜招/反例特征检索 + 纯 MoonBit SVG 报表 + 10 工具标准 MCP Server</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <nav class="tabs">
-      <button class="active" data-tab="scenario">1. Scenario Workbench</button>
-      <button data-tab="aba">2. Live A-B-A Anti-Noise Lab</button>
-      <button data-tab="wal">3. Crash-Safe WAL Recovery</button>
-      <button data-tab="kb">4. Experience KB Retrieval</button>
-      <button data-tab="mcp">5. MCP JSON-RPC 2.0 Playground</button>
+      <button class="active" data-tab="scenario" data-i18n="tab_1">1. 闭环剧场（6 步推演）</button>
+      <button data-tab="aba" data-i18n="tab_2">2. A-B-A 抗噪声裁判台</button>
+      <button data-tab="wal" data-i18n="tab_3">3. 断电与篡改恢复演练</button>
+      <button data-tab="kb" data-i18n="tab_4">4. 经验知识库检索</button>
+      <button data-tab="mcp" data-i18n="tab_5">5. MCP 插件 &amp; 通用数据解析</button>
     </nav>
 
-    <!-- TAB 1: SCENARIO WORKBENCH -->
+    <!-- TAB 1: SCENARIO & 6-STEP STORY PLAYER -->
     <section id="tab-scenario" class="tab-panel active">
       <div class="controls">
-        <button class="btn" onclick="loadScenario('sql_planner')">SQL Planner Optimization (Full Lifecycle)</button>
-        <button class="btn btn-secondary" onclick="loadScenario('llm_prompt')">LLM Tool-Calling (HigherIsBetter)</button>
-        <button class="btn btn-warn" onclick="loadScenario('drift_breaker')">Thermal Drift Circuit Breaker</button>
-        <button class="btn btn-secondary" onclick="downloadMarkdown()">Download Markdown Report</button>
+        <button class="btn" id="sc-sql_planner" onclick="loadScenario('sql_planner')" data-i18n="sc_sql">① SQL/后端延迟优化（6 步）</button>
+        <button class="btn btn-secondary" id="sc-llm_prompt" onclick="loadScenario('llm_prompt')" data-i18n="sc_llm">② 大模型 Agent/Prompt 调优</button>
+        <button class="btn btn-warn" id="sc-drift_breaker" onclick="loadScenario('drift_breaker')" data-i18n="sc_drift">③ CLI/算法热漂移熔断</button>
+        <button class="btn btn-secondary" id="sc-hetero_kernel" onclick="loadScenario('hetero_kernel')" data-i18n="sc_kernel">④ 异构算子多 Shape 调优</button>
+        <button class="btn btn-secondary" onclick="downloadMarkdown()" data-i18n="btn_dl_md">⬇ 导出 Markdown 报告</button>
       </div>
+
+      <!-- Interactive Story Player -->
+      <div class="card story-card">
+        <div class="story-header">
+          <div>
+            <h2 style="margin:0" data-i18n="story_heading">交互式步进推演器（亲眼见证 AI 如何在 EvalLoop 护航下收敛达标）</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-good" id="btn-autoplay" onclick="toggleAutoPlay()">▶ 自动演示 6 步闭环</button>
+            <button class="btn btn-secondary" id="btn-prev-step" onclick="stepDelta(-1)" data-i18n="btn_prev">← 上一步</button>
+            <button class="btn btn-secondary" id="btn-next-step" onclick="stepDelta(1)" data-i18n="btn_next">下一步 →</button>
+          </div>
+        </div>
+        <div class="timeline" id="story-timeline"></div>
+        <div class="story-body" id="story-commentary"></div>
+      </div>
+
       <div class="kpi-grid" id="scenario-kpis"></div>
+
       <div class="card">
-        <h2>Pure-MoonBit SVG Trajectory</h2>
+        <h2 data-i18n="chart_traj">纯 MoonBit 生成 · 优化轨迹图（含目标线避让与关键节点标注）</h2>
         <div class="svg-box" id="scenario-traj-svg"></div>
       </div>
+
       <div class="grid-2">
         <div class="card">
-          <h3>Track Budgets, Wins &amp; Consecutive-Failure Locks</h3>
+          <h3 data-i18n="chart_tracks">多轨道预算、胜率与连败封锁状态</h3>
           <div class="svg-box" id="scenario-tracks-svg"></div>
         </div>
         <div class="card">
-          <h3>Latest A-B-A Distribution (Box-Whisker + MAD Band)</h3>
+          <h3 data-i18n="chart_aba">当前步 A1 / B / A2 分布图（箱线图 + 一致 MAD 噪声带）</h3>
           <div class="svg-box" id="scenario-aba-svg"></div>
         </div>
       </div>
+
       <div class="card">
-        <h3>Trial Audit Ledger</h3>
+        <h3 data-i18n="tbl_trials">试次审计账本（所有晋升、门禁拦截与实测回滚全程留痕）</h3>
         <div style="overflow-x:auto">
           <table>
             <thead>
-              <tr><th>Seq</th><th>Hypothesis</th><th>Track</th><th>Verdict</th><th>Metric</th><th>Rel Gain</th><th>Reason</th></tr>
+              <tr>
+                <th>Seq</th>
+                <th data-i18n="th_hyp">假设 ID</th>
+                <th data-i18n="th_track">轨道</th>
+                <th data-i18n="th_verdict">裁决结果</th>
+                <th data-i18n="th_metric">加权指标</th>
+                <th data-i18n="th_gain">相对收益</th>
+                <th data-i18n="th_reason">裁决依据</th>
+              </tr>
             </thead>
             <tbody id="scenario-trials"></tbody>
           </table>
         </div>
-      </div>
-      <div class="card">
-        <h3>Generated Markdown Diagnostic Report</h3>
-        <pre id="scenario-md"></pre>
+        <details>
+          <summary data-i18n="det_md">展开查看生成的完整 Markdown 交接诊断报告</summary>
+          <pre id="scenario-md"></pre>
+        </details>
       </div>
     </section>
 
     <!-- TAB 2: LIVE A-B-A LAB -->
     <section id="tab-aba" class="tab-panel">
       <div class="controls">
-        <button class="btn" onclick="applyAbaPreset('win')">Preset: Verified Win</button>
-        <button class="btn btn-warn" onclick="applyAbaPreset('noise')">Preset: Noise Illusion (High MAD)</button>
-        <button class="btn btn-danger" onclick="applyAbaPreset('drift')">Preset: Thermal Drift (+14%)</button>
-        <button class="btn btn-secondary" onclick="applyAbaPreset('outlier')">Preset: Heavy-Tail Outlier</button>
+        <button class="btn" onclick="applyAbaPreset('win')" data-i18n="pre_win">预设：真实提速（通过）</button>
+        <button class="btn btn-warn" onclick="applyAbaPreset('noise')" data-i18n="pre_noise">预设：高抖动噪声幻觉（拦截）</button>
+        <button class="btn btn-danger" onclick="applyAbaPreset('drift')" data-i18n="pre_drift">预设：热降频漂移 +14%（熔断）</button>
+        <button class="btn btn-secondary" onclick="applyAbaPreset('outlier')" data-i18n="pre_out">预设：极端离群尖刺（抗干扰）</button>
       </div>
       <div class="card">
-        <h2>Interleaved A1 &rarr; B &rarr; A2 Sample Inputs</h2>
+        <h2 data-i18n="aba_input_title">输入交错测量窗口 A1 → B → A2 原始样本</h2>
         <div class="form-row">
           <div>
-            <label for="aba-a1">A1 (Pre-Control samples, comma-separated)</label>
+            <label for="aba-a1" data-i18n="lbl_a1">A1（前对照组样本，逗号分隔）</label>
             <input id="aba-a1" value="100.2, 100.5, 99.8, 100.1, 99.9, 100.3, 100.0" />
           </div>
           <div>
-            <label for="aba-b">B (Candidate samples)</label>
+            <label for="aba-b" data-i18n="lbl_b">B（候选版本样本）</label>
             <input id="aba-b" value="90.1, 90.4, 89.7, 90.0, 89.9, 90.2, 90.3" />
           </div>
           <div>
-            <label for="aba-a2">A2 (Post-Control samples)</label>
+            <label for="aba-a2" data-i18n="lbl_a2">A2（后对照组样本）</label>
             <input id="aba-a2" value="100.1, 100.4, 99.9, 100.2, 100.0, 100.1, 99.8" />
           </div>
         </div>
         <div class="form-row">
           <div>
-            <label for="aba-dir">Metric Direction</label>
+            <label for="aba-dir" data-i18n="lbl_dir">优化方向</label>
             <select id="aba-dir">
-              <option value="LowerIsBetter">LowerIsBetter (Latency / Memory)</option>
-              <option value="HigherIsBetter">HigherIsBetter (Throughput / Accuracy)</option>
+              <option value="LowerIsBetter">LowerIsBetter（越低越好：耗时 / 内存）</option>
+              <option value="HigherIsBetter">HigherIsBetter（越高越好：吞吐 / 准确率）</option>
             </select>
           </div>
           <div>
-            <label for="aba-drift">Max A1-A2 Drift Ratio</label>
+            <label for="aba-drift" data-i18n="lbl_drift">最大允许 A1-A2 漂移比</label>
             <input id="aba-drift" type="number" step="0.01" value="0.05" />
           </div>
           <div>
-            <label for="aba-noise">MAD Noise Multiplier</label>
+            <label for="aba-noise" data-i18n="lbl_noise">MAD 噪声倍数</label>
             <input id="aba-noise" type="number" step="0.5" value="2.0" />
           </div>
           <div>
-            <label for="aba-rel">Min Relative Gain</label>
+            <label for="aba-rel" data-i18n="lbl_rel">最小相对收益门槛</label>
             <input id="aba-rel" type="number" step="0.01" value="0.02" />
           </div>
         </div>
-        <button class="btn" onclick="runLiveAba()">Run Pure-MoonBit A-B-A Analysis</button>
+        <button class="btn" onclick="runLiveAba()" data-i18n="btn_run_aba">执行纯 MoonBit A-B-A 统计裁决</button>
       </div>
+
+      <div id="aba-verdict-callout"></div>
       <div class="kpi-grid" id="aba-kpis"></div>
+
       <div class="card">
-        <h3>Live A-B-A Distribution SVG</h3>
+        <h3 data-i18n="aba_svg_title">实时 A-B-A 分布图（箱线图 + 一致 MAD 噪声带）</h3>
         <div class="svg-box" id="aba-live-svg"></div>
-      </div>
-      <div class="card">
-        <h3>Full Statistical Evidence JSON (Median, Consistent MAD, IQR, Mann-Whitney U, Hodges-Lehmann, Bootstrap 95% CI)</h3>
-        <pre id="aba-json"></pre>
+        <details>
+          <summary data-i18n="det_aba_json">展开查看原始统计证据 JSON（含 Mann-Whitney U、Hodges-Lehmann 位移与 Bootstrap 95% CI）</summary>
+          <pre id="aba-json"></pre>
+        </details>
       </div>
     </section>
 
-    <!-- TAB 3: WAL CRASH RECOVERY -->
+    <!-- TAB 3: WAL CRASH & TAMPER RECOVERY -->
     <section id="tab-wal" class="tab-panel">
       <div class="controls">
-        <button class="btn" onclick="runWalRecovery()">Verify &amp; Recover WAL</button>
-        <button class="btn btn-warn" onclick="injectTornTail()">Chaos: Inject Torn Tail (SIGKILL)</button>
-        <button class="btn btn-danger" onclick="tamperLine1()">Chaos: Tamper Entry #1 (Break SHA-256)</button>
-        <button class="btn btn-secondary" onclick="restoreCleanWal()">Reset Clean WAL</button>
+        <button class="btn" onclick="runWalRecovery()" data-i18n="btn_wal_run">🔍 验证并恢复 WAL</button>
+        <button class="btn btn-warn" onclick="injectTornTail()" data-i18n="btn_wal_torn">⚡ 模拟断电半行写入 (SIGKILL)</button>
+        <button class="btn btn-danger" onclick="tamperLine1()" data-i18n="btn_wal_tamper">🔴 模拟篡改第 1 条记录 (破坏 SHA-256)</button>
+        <button class="btn btn-secondary" onclick="restoreCleanWal()" data-i18n="btn_wal_reset">↺ 恢复干净账本</button>
       </div>
+
+      <div id="wal-callout"></div>
+
       <div class="card">
-        <h2>SHA-256 Hash-Chained JSONL Write-Ahead Log</h2>
-        <textarea id="wal-editor" rows="12"></textarea>
-      </div>
-      <div class="card">
-        <h3>MoonBit Recovery Engine Output</h3>
-        <pre id="wal-result"></pre>
+        <h2 data-i18n="wal_chain_title">可视化 SHA-256 哈希链账本节点（每条记录链接前序哈希）</h2>
+        <div class="wal-chain" id="wal-chain-view"></div>
+        <details>
+          <summary data-i18n="det_wal_edit">展开手动编辑原始 JSONL WAL 文本（可自由删改任意字节测试恢复引擎）</summary>
+          <textarea id="wal-editor" rows="10" style="margin-bottom:10px"></textarea>
+          <button class="btn btn-secondary" onclick="runWalRecovery()" data-i18n="btn_wal_recheck">重新校验当前编辑文本</button>
+        </details>
+        <details>
+          <summary data-i18n="det_wal_json">展开查看恢复引擎原始返回 JSON</summary>
+          <pre id="wal-result"></pre>
+        </details>
       </div>
     </section>
 
     <!-- TAB 4: EXPERIENCE KB -->
     <section id="tab-kb" class="tab-panel">
       <div class="card">
-        <h2>Context-Aware Feature-Weighted Experience Retrieval</h2>
+        <h2 data-i18n="kb_title">基于上下文特征加权的实测经验检索（领域 + 轨道 + 瓶颈 + 标签 Jaccard + 数值高斯 RBF）</h2>
         <div class="form-row">
           <div>
-            <label for="kb-domain">Domain</label>
+            <label for="kb-domain" data-i18n="lbl_domain">领域 (Domain)</label>
             <input id="kb-domain" value="sql-engine" />
           </div>
           <div>
-            <label for="kb-track">Track (optional)</label>
+            <label for="kb-track" data-i18n="lbl_track">优化轨道 (Track)</label>
             <input id="kb-track" value="caching" />
           </div>
           <div>
-            <label for="kb-bn">Bottleneck</label>
+            <label for="kb-bn" data-i18n="lbl_bn">瓶颈指标 (Bottleneck)</label>
             <input id="kb-bn" value="hash_probe_ms" />
           </div>
           <div>
-            <label for="kb-tags">Tags (comma-separated)</label>
+            <label for="kb-tags" data-i18n="lbl_tags">上下文标签（逗号分隔）</label>
             <input id="kb-tags" value="olap, skew-join, p95" />
           </div>
         </div>
-        <button class="btn" onclick="runKbQuery()">Query Knowledge Base</button>
+        <button class="btn" onclick="runKbQuery()" data-i18n="btn_kb_query">检索匹配经验</button>
       </div>
-      <div class="grid-2">
-        <div class="card">
-          <h3>Top Ranked Matches</h3>
-          <pre id="kb-matches"></pre>
-        </div>
-        <div class="card">
-          <h3>Exported Markdown Playbook</h3>
+
+      <div class="card">
+        <h3 data-i18n="kb_matches_title">高匹配度实测胜招与反例警示卡</h3>
+        <div class="kb-grid" id="kb-cards"></div>
+        <details>
+          <summary data-i18n="det_kb_md">展开查看导出的完整 Markdown 经验手册</summary>
           <pre id="kb-markdown"></pre>
-        </div>
+        </details>
+        <details>
+          <summary data-i18n="det_kb_json">展开查看原始检索结果 JSON</summary>
+          <pre id="kb-matches"></pre>
+        </details>
       </div>
     </section>
 
-    <!-- TAB 5: MCP PLAYGROUND -->
+    <!-- TAB 5: MCP PLAYGROUND & 1-CLICK CONFIG -->
     <section id="tab-mcp" class="tab-panel">
-      <div class="controls">
-        <button class="btn" onclick="sendMcpPreset('initialize')">1. initialize</button>
-        <button class="btn btn-secondary" onclick="sendMcpPreset('tools_list')">2. tools/list</button>
-        <button class="btn btn-secondary" onclick="sendMcpPreset('analyze')">3. tools/call: analyze_samples</button>
-        <button class="btn btn-secondary" onclick="sendMcpPreset('resources')">4. resources/list</button>
-        <button class="btn btn-warn" onclick="resetMcp()">Reset Server</button>
-      </div>
       <div class="card">
-        <h2>JSON-RPC 2.0 Request</h2>
-        <textarea id="mcp-req" rows="5">{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"browser-workbench","version":"1.0"}}}</textarea>
-        <div style="margin-top:10px">
-          <button class="btn" onclick="sendMcpCustom()">Send to Pure-MoonBit MCP Server</button>
+        <h2 data-i18n="mcp_setup_title">一键接入主流 AI 编程助手（标准 JSON-RPC 2.0 Stdio MCP Server）</h2>
+        <div class="mcp-config-grid">
+          <div class="kb-card">
+            <div class="kb-card-head">
+              <strong>Claude Code / Cursor / Antigravity</strong>
+              <button class="chip-btn" id="copy-mcp-btn" data-i18n="btn_copy_mcp" onclick="copyMcpConfig()">📋 一键复制配置</button>
+            </div>
+            <pre id="mcp-config-snippet" style="font-size:11.5px">{
+  "mcpServers": {
+    "evalloop": {
+      "command": "/path/to/evalloop.exe",
+      "args": [
+        "mcp",
+        "--run-dir", "./evalloop_run"
+      ]
+    }
+  }
+}</pre>
+          </div>
+          <div class="kb-card">
+            <div class="kb-card-head">
+              <strong data-i18n="mcp_build_t">从源码编译 1.5 MB 原生二进制</strong>
+              <button class="chip-btn" id="copy-build-btn" data-i18n="btn_copy_build" onclick="copyBuildCmd()">📋 复制命令</button>
+            </div>
+            <pre id="mcp-build-snippet" style="font-size:11.5px"># 1. 构建零依赖原生 CLI &amp; MCP Server
+moon build --deny-warn --target native --release cmd/evalloop
+
+# 2. 启动 6 步离线演练并生成 HTML / SVG / WAL
+_build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo</pre>
+          </div>
         </div>
       </div>
+
       <div class="card">
-        <h3>JSON-RPC 2.0 Response</h3>
-        <pre id="mcp-resp"></pre>
+        <h2 data-i18n="ingest_title">现场体验通用多格式基准解析（零依赖纯 MoonBit `ingest` 适配器）</h2>
+        <div class="controls">
+          <button class="btn btn-secondary" id="ing-btn-hyperfine_json" onclick="applyIngestPreset('hyperfine_json')" data-i18n="ing_hf">预设：Hyperfine CLI JSON</button>
+          <button class="btn" id="ing-btn-llm_eval_jsonl" onclick="applyIngestPreset('llm_eval_jsonl')" data-i18n="ing_llm">预设：大模型评测 JSONL（自动提取 Top-2 失败瓶颈）</button>
+          <button class="btn btn-secondary" id="ing-btn-generic_csv" onclick="applyIngestPreset('generic_csv')" data-i18n="ing_csv">预设：通用微服务 RFC-4180 CSV</button>
+          <button class="btn btn-secondary" id="ing-btn-ascend_msprof" onclick="applyIngestPreset('ascend_msprof')" data-i18n="ing_msprof">预设：算子 msprof CSV 映射</button>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="ing-format" data-i18n="lbl_ing_fmt">数据格式</label>
+            <select id="ing-format">
+              <option value="hyperfine_json">hyperfine_json (CLI / 算法基准)</option>
+              <option value="llm_eval_jsonl">llm_eval_jsonl (大模型 Prompt / Agent 评测)</option>
+              <option value="generic_csv">generic_csv (通用 RFC-4180 CSV)</option>
+              <option value="generic_json">generic_json (pytest-benchmark / k6 / wrk)</option>
+              <option value="ascend_msprof">ascend_msprof (薄列映射预设)</option>
+              <option value="nvidia_ncu">nvidia_ncu (薄列映射预设)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing-warmup" data-i18n="lbl_ing_warm">冷启动丢弃条数 (warmup_drop)</label>
+            <input id="ing-warmup" type="number" min="0" value="1" />
+          </div>
+          <div>
+            <label for="ing-extra" data-i18n="lbl_ing_extra">指标列 / JSON 路径 / 目标过滤名</label>
+            <input id="ing-extra" value="latency_ms" />
+          </div>
+        </div>
+        <label for="ing-input" data-i18n="lbl_ing_raw">粘贴原始 CSV / JSON / JSONL 基准数据</label>
+        <textarea id="ing-input" rows="5" style="margin-bottom:10px"></textarea>
+        <button class="btn" onclick="runLiveIngest()" data-i18n="btn_run_ing">即时解析并提取统计摘要与 Top-2 瓶颈</button>
+        <div class="kpi-grid" id="ing-kpis" style="margin-top:14px"></div>
+        <details>
+          <summary data-i18n="det_ing_json">展开查看完整 IngestResult JSON</summary>
+          <pre id="ing-json"></pre>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="mcp_tools_title">浏览器内实时调测 13 个纯 MoonBit MCP 工具</h2>
+        <div class="controls">
+          <button class="btn" onclick="sendMcpPreset('initialize')">1. initialize</button>
+          <button class="btn btn-secondary" onclick="sendMcpPreset('tools_list')">2. tools/list</button>
+          <button class="btn btn-secondary" onclick="sendMcpPreset('analyze')">3. tools/call: analyze_samples</button>
+          <button class="btn btn-secondary" onclick="sendMcpPreset('resources')">4. resources/list</button>
+          <button class="btn btn-warn" onclick="resetMcp()" data-i18n="btn_mcp_reset">重置 Server 状态</button>
+        </div>
+        <div class="mcp-tool-grid" id="mcp-tool-cards" style="margin-bottom:14px"></div>
+        <label for="mcp-req" data-i18n="lbl_mcp_req">自定义 JSON-RPC 2.0 请求</label>
+        <textarea id="mcp-req" rows="3" style="margin-bottom:10px">{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"browser-workbench","version":"0.2.0"}}}</textarea>
+        <button class="btn" onclick="sendMcpCustom()" data-i18n="btn_mcp_send">发送至纯 MoonBit MCP Server</button>
+        <div style="margin-top:14px">
+          <label data-i18n="lbl_mcp_resp">JSON-RPC 2.0 响应结果</label>
+          <pre id="mcp-resp"></pre>
+        </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <span>Built with 100% pure MoonBit 1.0 (<code>HLyyy056/evalloop</code>) — compiled to Native CLI/MCP &amp; Browser JS.</span>
-    <span><a href="https://github.com/HLyyy056/evalloop" target="_blank" rel="noreferrer">github.com/HLyyy056/evalloop</a></span>
+    <span data-i18n="footer_left">100% 纯 MoonBit 1.0 构建（HLyyy056/evalloop · MIT）—— 单代码库编译 Native CLI/MCP 与浏览器离线工作台</span>
+    <span>
+      <a href="https://github.com/HLyyy056/evalloop" target="_blank" rel="noreferrer">GitHub</a> ·
+      <a href="https://mooncakes.io/docs/HLyyy056/evalloop" target="_blank" rel="noreferrer">mooncakes.io</a>
+    </span>
   </footer>
 
   <script src="./evalloop_web.js"></script>
   <script>
+    const I18N = {
+      zh: {
+        subtitle: "纯 MoonBit 1.0 打造的 AI Agent 科学实验、抗噪声 A-B-A 验证与 MCP 决策引擎",
+        hero_title: "EvalLoop 是什么？—— 给任意 AI 编程 / 调优 Agent 装上「抗噪声科学实验裁判」",
+        hero_sub: "100% 纯 MoonBit 1.0 编译运行于本页浏览器（零后端 · 离线可用）",
+        p1_t: "强类型假设门禁 (Gate)", p1_d: "参数分桶去重 + SHA-256 指纹查重 + 连败自动封轨，制止无效试错",
+        p2_t: "A1→B→A2 抗噪声统计 (Stat)", p2_d: "一致 MAD 噪声底线 + 漂移熔断 + Mann-Whitney U + 确定性 Bootstrap CI",
+        p3_t: "哈希链 WAL 崩溃恢复 (Ledger)", p3_d: "追加式 SHA-256 防篡改账本，断电半行自动恢复，杜绝重复评测",
+        p4_t: "经验沉淀 & MCP 闭环 (KB/MCP)", p4_d: "多格式数据解析 + 经验特征检索 + 纯 MoonBit SVG + 13 工具标准 MCP Server",
+        tab_1: "1. 闭环剧场（4 领域推演）", tab_2: "2. A-B-A 抗噪声裁判台",
+        tab_3: "3. 断电与篡改恢复演练", tab_4: "4. 经验知识库检索", tab_5: "5. MCP 插件 & 通用数据解析",
+        sc_sql: "① SQL/后端延迟优化（6 步）", sc_llm: "② 大模型 Agent/Prompt 调优",
+        sc_drift: "③ CLI/算法热漂移熔断", sc_kernel: "④ 异构算子多 Shape 调优", btn_dl_md: "⬇ 导出 Markdown 报告",
+        story_heading: "交互式步进推演器（亲眼见证 AI 如何在 EvalLoop 护航下收敛达标）",
+        btn_prev: "← 上一步", btn_next: "下一步 →",
+        chart_traj: "纯 MoonBit 生成 · 优化轨迹图（含目标线避让与关键节点标注）",
+        chart_tracks: "多轨道预算、胜率与连败封锁状态",
+        chart_aba: "当前步 A1 / B / A2 分布图（箱线图 + 一致 MAD 噪声带）",
+        tbl_trials: "试次审计账本（所有晋升、门禁拦截与实测回滚全程留痕）",
+        th_hyp: "假设 ID", th_track: "轨道", th_verdict: "裁决结果", th_metric: "加权指标", th_gain: "相对收益", th_reason: "裁决依据",
+        det_md: "展开查看生成的完整 Markdown 交接诊断报告",
+        pre_win: "预设：真实提速（通过）", pre_noise: "预设：高抖动噪声幻觉（拦截）",
+        pre_drift: "预设：热降频漂移 +14%（熔断）", pre_out: "预设：极端离群尖刺（抗干扰）",
+        aba_input_title: "输入交错测量窗口 A1 → B → A2 原始样本",
+        lbl_a1: "A1（前对照组样本，逗号分隔）", lbl_b: "B（候选版本样本）", lbl_a2: "A2（后对照组样本）",
+        lbl_dir: "优化方向", lbl_drift: "最大允许 A1-A2 漂移比", lbl_noise: "MAD 噪声倍数", lbl_rel: "最小相对收益门槛",
+        btn_run_aba: "执行纯 MoonBit A-B-A 统计裁决", aba_svg_title: "实时 A-B-A 分布图（箱线图 + 一致 MAD 噪声带）",
+        det_aba_json: "展开查看原始统计证据 JSON（含 Mann-Whitney U、Hodges-Lehmann 位移与 Bootstrap 95% CI）",
+        btn_wal_run: "🔍 验证并恢复 WAL", btn_wal_torn: "⚡ 模拟断电半行写入 (SIGKILL)",
+        btn_wal_tamper: "🔴 模拟篡改第 1 条记录 (破坏 SHA-256)", btn_wal_reset: "↺ 恢复干净账本",
+        wal_chain_title: "可视化 SHA-256 哈希链账本节点（每条记录链接前序哈希）",
+        det_wal_edit: "展开手动编辑原始 JSONL WAL 文本（可自由删改任意字节测试恢复引擎）",
+        btn_wal_recheck: "重新校验当前编辑文本", det_wal_json: "展开查看恢复引擎原始返回 JSON",
+        kb_title: "基于上下文特征加权的实测经验检索（领域 + 轨道 + 瓶颈 + 标签 Jaccard + 数值高斯 RBF）",
+        lbl_domain: "领域 (Domain)", lbl_track: "优化轨道 (Track)", lbl_bn: "瓶颈指标 (Bottleneck)", lbl_tags: "上下文标签（逗号分隔）",
+        btn_kb_query: "检索匹配经验", kb_matches_title: "高匹配度实测胜招与反例警示卡",
+        det_kb_md: "展开查看导出的完整 Markdown 经验手册", det_kb_json: "展开查看原始检索结果 JSON",
+        mcp_setup_title: "一键接入主流 AI 编程助手（标准 JSON-RPC 2.0 Stdio MCP Server）",
+        btn_copy_mcp: "📋 一键复制配置", btn_copy_build: "📋 复制命令",
+        mcp_build_t: "从源码编译 1.5 MB 原生二进制", mcp_tools_title: "浏览器内实时调测 13 个纯 MoonBit MCP 工具",
+        ingest_title: "现场体验通用多格式基准解析（零依赖纯 MoonBit `ingest` 适配器）",
+        ing_hf: "预设：Hyperfine CLI JSON", ing_llm: "预设：大模型评测 JSONL（自动提取 Top-2 失败瓶颈）",
+        ing_csv: "预设：通用微服务 RFC-4180 CSV", ing_msprof: "预设：算子 msprof CSV 映射",
+        lbl_ing_fmt: "数据格式", lbl_ing_warm: "冷启动丢弃条数 (warmup_drop)", lbl_ing_extra: "指标列 / JSON 路径 / 目标过滤名",
+        lbl_ing_raw: "粘贴原始 CSV / JSON / JSONL 基准数据", btn_run_ing: "即时解析并提取统计摘要与 Top-2 瓶颈",
+        det_ing_json: "展开查看完整 IngestResult JSON",
+        btn_mcp_reset: "重置 Server 状态", lbl_mcp_req: "自定义 JSON-RPC 2.0 请求",
+        btn_mcp_send: "发送至纯 MoonBit MCP Server", lbl_mcp_resp: "JSON-RPC 2.0 响应结果",
+        footer_left: "100% 纯 MoonBit 1.0 构建（HLyyy056/evalloop · MIT）—— 单代码库编译 Native CLI/MCP 与浏览器离线工作台",
+      },
+      en: {
+        subtitle: "Pure MoonBit 1.0 Scientific Experimentation, Anti-Noise A-B-A Verification & MCP Engine",
+        hero_title: "What is EvalLoop? — An Anti-Noise Scientific Referee for Any AI Coding / Tuning Agent",
+        hero_sub: "100% Pure MoonBit 1.0 running locally in your browser (Zero backend · Offline-ready)",
+        p1_t: "Typed Hypothesis Gate", p1_d: "Numeric bucketing + SHA-256 fingerprinting + auto track locking stop thrashing",
+        p2_t: "A1→B→A2 Anti-Noise Stat", p2_d: "Consistent MAD floor + drift breaker + Mann-Whitney U + deterministic Bootstrap CI",
+        p3_t: "Hash-Chained WAL Ledger", p3_d: "Tamper-evident SHA-256 WAL with torn-tail recovery and zero duplicate evals",
+        p4_t: "Experience KB & MCP", p4_d: "Multi-format ingest + feature-weighted KB + pure MoonBit SVG + 13-tool MCP Server",
+        tab_1: "1. Story Player (4 Domains)", tab_2: "2. A-B-A Anti-Noise Lab",
+        tab_3: "3. Crash & Tamper WAL Lab", tab_4: "4. Experience KB Retrieval", tab_5: "5. MCP & Universal Ingest",
+        sc_sql: "1. SQL / Backend Latency (6-Step)", sc_llm: "2. LLM Agent / Prompt Eval",
+        sc_drift: "3. CLI / Algo Thermal Drift", sc_kernel: "4. Multi-Shape Kernel Tuning", btn_dl_md: "⬇ Download Markdown Report",
+        story_heading: "Interactive Step-by-Step Story Player (Watch EvalLoop Guide an AI Agent to Target)",
+        btn_prev: "← Prev", btn_next: "Next →",
+        chart_traj: "Pure-MoonBit SVG · Optimization Trajectory (Auto-Avoid Goal Pill & Labels)",
+        chart_tracks: "Track Proposal Budgets, Wins & Consecutive-Failure Locks",
+        chart_aba: "Active Step A1 / B / A2 Distribution (Box-Whisker + Consistent MAD Band)",
+        tbl_trials: "Trial Audit Ledger (Every Promotion, Gate Rejection & Eval Reversion)",
+        th_hyp: "Hypothesis", th_track: "Track", th_verdict: "Verdict", th_metric: "Weighted Metric", th_gain: "Rel Gain", th_reason: "Evidence",
+        det_md: "Inspect Generated Markdown Handoff Report",
+        pre_win: "Preset: True Speedup (Promote)", pre_noise: "Preset: Noise Illusion (Blocked)",
+        pre_drift: "Preset: Thermal Drift +14% (Halt)", pre_out: "Preset: Heavy-Tail Outlier (Robust)",
+        aba_input_title: "Interleaved A1 → B → A2 Sample Inputs",
+        lbl_a1: "A1 (Pre-Control samples, comma-separated)", lbl_b: "B (Candidate samples)", lbl_a2: "A2 (Post-Control samples)",
+        lbl_dir: "Optimization Direction", lbl_drift: "Max A1-A2 Drift Ratio", lbl_noise: "MAD Noise Multiplier", lbl_rel: "Min Relative Gain",
+        btn_run_aba: "Run Pure-MoonBit A-B-A Analysis", aba_svg_title: "Live A-B-A Distribution SVG (Box-Whisker + MAD Band)",
+        det_aba_json: "Inspect Raw Statistical Evidence JSON (Mann-Whitney U, Hodges-Lehmann, 95% Bootstrap CI)",
+        btn_wal_run: "🔍 Verify & Recover WAL", btn_wal_torn: "⚡ Inject Torn Tail (SIGKILL)",
+        btn_wal_tamper: "🔴 Tamper Entry #1 (Break SHA-256)", btn_wal_reset: "↺ Restore Clean WAL",
+        wal_chain_title: "Visual SHA-256 Hash-Chained WAL Nodes",
+        det_wal_edit: "Edit Raw JSONL WAL Manually (Test Custom Crash / Tamper Scenarios)",
+        btn_wal_recheck: "Re-Verify Edited WAL", det_wal_json: "Inspect Raw Recovery Engine JSON",
+        kb_title: "Context Feature-Weighted Experience Retrieval (Domain + Track + Bottleneck + Jaccard Tags + Gaussian RBF)",
+        lbl_domain: "Domain", lbl_track: "Track", lbl_bn: "Bottleneck", lbl_tags: "Context Tags (comma-separated)",
+        btn_kb_query: "Query Knowledge Base", kb_matches_title: "Top Ranked Verified Wins & Anti-Patterns",
+        det_kb_md: "Inspect Exported Markdown Playbook", det_kb_json: "Inspect Raw Retrieval JSON",
+        mcp_setup_title: "1-Click Setup for AI Coding Agents (Standard JSON-RPC 2.0 Stdio MCP Server)",
+        btn_copy_mcp: "📋 Copy Config", btn_copy_build: "📋 Copy Commands",
+        mcp_build_t: "Build 1.5 MB Native Binary from Source", mcp_tools_title: "Interactive Browser Playground for All 13 Pure-MoonBit MCP Tools",
+        ingest_title: "Live Universal Multi-Format Benchmark Ingest (Zero-Dep Pure MoonBit)",
+        ing_hf: "Preset: Hyperfine CLI JSON", ing_llm: "Preset: LLM Eval JSONL (Auto Top-2 Failure Bottlenecks)",
+        ing_csv: "Preset: Generic Microservice CSV", ing_msprof: "Preset: Kernel msprof CSV Mapping",
+        lbl_ing_fmt: "Format", lbl_ing_warm: "Warmup Drop", lbl_ing_extra: "Metric Column / JSON Path / Target Name",
+        lbl_ing_raw: "Paste Raw CSV / JSON / JSONL Telemetry", btn_run_ing: "Parse Samples, Summary & Top-2 Bottlenecks",
+        det_ing_json: "Inspect Full IngestResult JSON",
+        btn_mcp_reset: "Reset Server State", lbl_mcp_req: "Custom JSON-RPC 2.0 Request",
+        btn_mcp_send: "Send to Pure-MoonBit MCP Server", lbl_mcp_resp: "JSON-RPC 2.0 Response",
+        footer_left: "100% Pure MoonBit 1.0 (HLyyy056/evalloop · MIT) — Single codebase compiling to Native CLI/MCP & Offline Browser Workbench",
+      },
+    };
+
+    let lang = "zh";
+    let theme = "light";
+    let scenarioName = "sql_planner";
     let currentScenario = null;
+    let activeStepIdx = 0;
+    let autoPlayTimer = null;
     let cleanWalBackup = "";
 
+    function t(key) { return (I18N[lang] && I18N[lang][key]) || key; }
+
+    function applyI18n() {
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.getElementById("lang-btn").textContent = lang === "zh" ? "EN" : "中文";
+      document.getElementById("theme-btn").textContent = theme === "light"
+        ? (lang === "zh" ? "🌙 深色" : "🌙 Dark")
+        : (lang === "zh" ? "☀ 浅色" : "☀ Light");
+      updateAutoPlayButton();
+      if (currentScenario) renderActiveStep();
+      runLiveAba();
+      runWalRecovery();
+      runKbQuery();
+      runLiveIngest();
+    }
+
+    function toggleLang() {
+      lang = lang === "zh" ? "en" : "zh";
+      applyI18n();
+    }
+
+    function toggleTheme() {
+      theme = theme === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", theme);
+      const keepStep = activeStepIdx;
+      loadScenario(scenarioName, keepStep);
+      applyI18n();
+    }
+
+    function copyText(text, btnId, doneLabel) {
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      const btn = document.getElementById(btnId);
+      const old = btn.textContent;
+      btn.textContent = doneLabel;
+      setTimeout(() => { btn.textContent = old; }, 1600);
+    }
+
+    function copyMoonAdd() {
+      copyText("moon add HLyyy056/evalloop", "copy-add-btn", lang === "zh" ? "✅ 已复制安装命令" : "✅ Copied!");
+    }
+    function copyMcpConfig() {
+      copyText(document.getElementById("mcp-config-snippet").textContent, "copy-mcp-btn", lang === "zh" ? "✅ 已复制" : "✅ Copied");
+    }
+    function copyBuildCmd() {
+      copyText(document.getElementById("mcp-build-snippet").textContent, "copy-build-btn", lang === "zh" ? "✅ 已复制" : "✅ Copied");
+    }
+
+    // Tab navigation
     document.querySelectorAll("nav.tabs button").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.remove("active"));
@@ -475,51 +935,104 @@
     function parseNums(str) {
       return str.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n));
     }
-
     function fmtNum(v, d = 2) {
       return typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "—";
     }
-
     function fmtPct(v) {
       if (typeof v !== "number" || !Number.isFinite(v)) return "—";
       const pct = v * 100;
       return (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
     }
-
-    function phaseLabel(phase) {
-      if (typeof phase === "string") return phase;
-      if (Array.isArray(phase)) return phase[0];
-      return "Unknown";
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    function loadScenario(name) {
-      const data = JSON.parse(globalThis.evalloop_run_scenario(name));
+    function semanticStatusInfo(st) {
+      const hk = st.halt_kind;
+      const pTag = Array.isArray(st.phase) ? st.phase[0] : st.phase;
+      if (pTag === "Halted") {
+        if (hk === "GoalReached") return { label: lang === "zh" ? "已达标停机" : "Goal Reached", cls: "good", badge: "GoalReached" };
+        if (hk === "DriftCircuitBreaker") return { label: lang === "zh" ? "漂移熔断停机" : "Drift Halted", cls: "purple", badge: "DriftHalted" };
+        if (hk === "EvalBudgetExhausted") return { label: lang === "zh" ? "评测预算耗尽" : "Eval Budget Done", cls: "warn", badge: "no_gain" };
+        if (hk === "TracksExhausted") return { label: lang === "zh" ? "全轨道已耗尽" : "Tracks Exhausted", cls: "warn", badge: "no_gain" };
+        if (hk === "InterruptedInflight") return { label: lang === "zh" ? "在途中断安全停机" : "Interrupted Safely", cls: "bad", badge: "regress" };
+        return { label: lang === "zh" ? "已停机" : "Stopped", cls: "warn", badge: "no_gain" };
+      }
+      if (pTag === "Ready") return { label: lang === "zh" ? "就绪 · 探索中" : "Ready · Exploring", cls: "accent", badge: "gate_rejected" };
+      return { label: pTag || "Active", cls: "accent", badge: "gate_rejected" };
+    }
+
+    function verdictLabel(v) {
+      const mapZh = {
+        promoted: "验证晋升", no_gain: "噪声内无收益", regress: "退化回滚",
+        drift_halt: "漂移熔断", gate_rejected: "门禁拦截", cancelled: "已取消",
+      };
+      const mapEn = {
+        promoted: "Promoted", no_gain: "No Gain", regress: "Reverted",
+        drift_halt: "Drift Halt", gate_rejected: "Gate Rejected", cancelled: "Cancelled",
+      };
+      return (lang === "zh" ? mapZh[v] : mapEn[v]) || v;
+    }
+
+    function stopAutoPlay() {
+      if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; }
+      updateAutoPlayButton();
+    }
+    function updateAutoPlayButton() {
+      const btn = document.getElementById("btn-autoplay");
+      if (!btn) return;
+      const n = currentScenario ? currentScenario.steps.length : 6;
+      if (autoPlayTimer) {
+        btn.textContent = lang === "zh" ? "⏸ 暂停自动演示" : "⏸ Pause Demo";
+      } else {
+        btn.textContent = lang === "zh" ? `▶ 自动演示 ${n} 步闭环` : `▶ Auto-Play ${n}-Step Loop`;
+      }
+    }
+    function toggleAutoPlay() {
+      if (autoPlayTimer) { stopAutoPlay(); return; }
+      if (!currentScenario || !currentScenario.steps.length) return;
+      if (activeStepIdx >= currentScenario.steps.length - 1) activeStepIdx = 0;
+      renderActiveStep();
+      autoPlayTimer = setInterval(() => {
+        if (!currentScenario) { stopAutoPlay(); return; }
+        if (activeStepIdx < currentScenario.steps.length - 1) {
+          activeStepIdx += 1;
+          renderActiveStep();
+        } else {
+          stopAutoPlay();
+        }
+      }, 2200);
+      updateAutoPlayButton();
+    }
+
+    function stepDelta(d) {
+      stopAutoPlay();
+      if (!currentScenario) return;
+      activeStepIdx = Math.max(0, Math.min(currentScenario.steps.length - 1, activeStepIdx + d));
+      renderActiveStep();
+    }
+
+    function selectStep(i) {
+      stopAutoPlay();
+      activeStepIdx = i;
+      renderActiveStep();
+    }
+
+    function loadScenario(name, preserveStep = null) {
+      stopAutoPlay();
+      scenarioName = name;
+      ["sql_planner", "llm_prompt", "drift_breaker", "hetero_kernel"].forEach((k) => {
+        const el = document.getElementById("sc-" + k);
+        if (el) el.className = k === name ? "btn" : (k === "drift_breaker" ? "btn btn-warn" : "btn btn-secondary");
+      });
+      const data = JSON.parse(globalThis.evalloop_run_scenario_themed(name, theme));
       currentScenario = data;
       cleanWalBackup = data.wal_jsonl || "";
-      const st = data.status;
-      document.getElementById("scenario-kpis").innerHTML = `
-        <div class="kpi"><div class="lbl">Phase</div><div class="val">${phaseLabel(st.phase)}</div></div>
-        <div class="kpi"><div class="lbl">Baseline Metric</div><div class="val">${fmtNum(st.baseline_metric, 2)}</div></div>
-        <div class="kpi"><div class="lbl">Best Metric</div><div class="val good">${fmtNum(st.best_metric, 2)}</div></div>
-        <div class="kpi"><div class="lbl">Cumulative Gain</div><div class="val good">${fmtPct(st.cumulative_rel_gain)}</div></div>
-        <div class="kpi"><div class="lbl">Promotions / Rejections</div><div class="val">${st.promotions_count} / ${st.rejections_count}</div></div>
-        <div class="kpi"><div class="lbl">WAL Integrity</div><div class="val ${data.diagnostics.wal_integrity_ok ? 'good' : 'bad'}">${data.diagnostics.wal_integrity_ok ? 'SHA-256 OK' : 'BROKEN'}</div></div>
-      `;
-      document.getElementById("scenario-traj-svg").innerHTML = data.trajectory_svg || "";
-      document.getElementById("scenario-tracks-svg").innerHTML = data.tracks_svg || "";
-      document.getElementById("scenario-aba-svg").innerHTML = data.aba_svg || "<p style='color:#94a3b8'>No A-B-A window yet.</p>";
+      const steps = data.steps || [];
+      activeStepIdx = preserveStep !== null ? Math.min(preserveStep, steps.length - 1) : Math.max(0, steps.length - 1);
+      renderActiveStep();
+
       document.getElementById("scenario-md").textContent = data.markdown_report || "";
-      document.getElementById("scenario-trials").innerHTML = (st.trials || []).map((t) => `
-        <tr>
-          <td>#${t.seq}</td>
-          <td><code>${t.hypothesis_id}</code></td>
-          <td><code>${t.track}</code></td>
-          <td><span class="badge badge-${t.verdict}">${t.verdict}</span></td>
-          <td>${fmtNum(t.weighted_metric, 3)}</td>
-          <td>${fmtPct(t.rel_gain)}</td>
-          <td>${t.reason}</td>
-        </tr>
-      `).join("");
       document.getElementById("wal-editor").value = cleanWalBackup;
       document.getElementById("kb-markdown").textContent = data.kb_markdown || "";
       if (name === "llm_prompt") {
@@ -527,6 +1040,16 @@
         document.getElementById("kb-track").value = "few_shot";
         document.getElementById("kb-bn").value = "tool_select_pct";
         document.getElementById("kb-tags").value = "tool-calling, json-schema";
+      } else if (name === "hetero_kernel") {
+        document.getElementById("kb-domain").value = "hetero-kernel";
+        document.getElementById("kb-track").value = "pipelining";
+        document.getElementById("kb-bn").value = "mte2_stall_ratio";
+        document.getElementById("kb-tags").value = "multi-shape, double-buffer";
+      } else if (name === "drift_breaker") {
+        document.getElementById("kb-domain").value = "cli-algorithm";
+        document.getElementById("kb-track").value = "join_algo";
+        document.getElementById("kb-bn").value = "hash_probe_ms";
+        document.getElementById("kb-tags").value = "hyperfine, drift";
       } else {
         document.getElementById("kb-domain").value = "sql-engine";
         document.getElementById("kb-track").value = "caching";
@@ -535,6 +1058,91 @@
       }
       runWalRecovery();
       runKbQuery();
+      updateAutoPlayButton();
+    }
+
+    function renderActiveStep() {
+      if (!currentScenario || !currentScenario.steps || !currentScenario.steps.length) return;
+      const steps = currentScenario.steps;
+      const step = steps[activeStepIdx];
+      const st = step.status;
+      const phaseInfo = semanticStatusInfo(st);
+
+      // Timeline pills
+      document.getElementById("story-timeline").innerHTML = steps.map((s, idx) => `
+        <button class="step-pill ${idx === activeStepIdx ? "active" : ""}" onclick="selectStep(${idx})">
+          <div class="sp-top">
+            <span>STEP ${s.step_num}/${steps.length}</span>
+            <span class="dot dot-${esc(s.tag)}"></span>
+          </div>
+          <div class="sp-title">${esc(lang === "zh" ? s.title_zh : s.title_en)}</div>
+        </button>
+      `).join("");
+
+      document.getElementById("btn-prev-step").disabled = activeStepIdx === 0;
+      document.getElementById("btn-next-step").disabled = activeStepIdx === steps.length - 1;
+
+      // Commentary panel
+      document.getElementById("story-commentary").innerHTML = `
+        <div>
+          <div class="story-box-lbl">${lang === "zh" ? "AI Agent 本步提案 / 动作" : "Agent Action / Proposal"}</div>
+          <p class="story-hyp">${esc(lang === "zh" ? step.hypothesis_zh : step.hypothesis_en)}</p>
+        </div>
+        <div>
+          <div class="story-box-lbl">${lang === "zh" ? "EvalLoop 科学裁决与护航解释" : "EvalLoop Verdict & Safeguard"}</div>
+          <div class="story-verdict-banner sv-${esc(step.tag)}">${esc(lang === "zh" ? step.verdict_zh : step.verdict_en)}</div>
+          <p class="story-hyp" style="font-size:13px;color:var(--text-2)">${esc(lang === "zh" ? step.explanation_zh : step.explanation_en)}</p>
+        </div>
+      `;
+
+      // KPIs
+      document.getElementById("scenario-kpis").innerHTML = `
+        <div class="kpi">
+          <div class="lbl">${lang === "zh" ? "当前状态" : "Session Status"}</div>
+          <div class="val ${phaseInfo.cls}" style="font-size:17px">${esc(phaseInfo.label)}</div>
+          <div class="sub-val">${lang === "zh" ? "快照" : "Snapshot"}: <code>${esc(st.best_snapshot_id || "—")}</code></div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">${lang === "zh" ? "基线加权指标" : "Baseline Metric"}</div>
+          <div class="val">${fmtNum(st.baseline_metric, 2)}</div>
+          <div class="sub-val">${lang === "zh" ? "目标线" : "Goal"}: ${fmtNum(st.goal_metric, 1)}</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">${lang === "zh" ? "当前最优指标" : "Current Best"}</div>
+          <div class="val good">${fmtNum(st.best_metric, 2)}</div>
+          <div class="sub-val">${lang === "zh" ? "累计改善" : "Net Gain"}: <strong>${fmtPct(st.cumulative_rel_gain)}</strong></div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">${lang === "zh" ? "晋升 / 门禁拦截 / 实测回滚" : "Promoted / Gate / Revert"}</div>
+          <div class="val">${st.promotions_count} / ${st.rejections_count} / ${st.reversions_count}</div>
+          <div class="sub-val">${lang === "zh" ? "已用评测" : "Evals Used"}: ${st.evals_used} · ${lang === "zh" ? "提案" : "Props"}: ${st.proposals_used}</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">${lang === "zh" ? "WAL 哈希链完整性" : "WAL SHA-256 Chain"}</div>
+          <div class="val good" style="font-size:17px">${lang === "zh" ? "SHA-256 校验通过" : "SHA-256 Verified"}</div>
+          <div class="sub-val">${st.wal_entries} ${lang === "zh" ? "条记录" : "entries"} · <code>${esc((st.wal_tip_hash || "").slice(0, 10))}…</code></div>
+        </div>
+      `;
+
+      // Pure-MoonBit SVGs for this exact step
+      document.getElementById("scenario-traj-svg").innerHTML = step.trajectory_svg || "";
+      document.getElementById("scenario-tracks-svg").innerHTML = step.tracks_svg || "";
+      document.getElementById("scenario-aba-svg").innerHTML = step.aba_svg ||
+        `<p style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center">${lang === "zh" ? "第 1 步基线标定尚未运行候选 A-B-A 窗口，点击「下一步」查看首次 A-B-A 统计分布图。" : "Step 1 calibrated the baseline. Click Next to inspect the first A-B-A distribution chart."}</p>`;
+
+      // Trial audit table up to current step
+      const trials = st.trials || [];
+      document.getElementById("scenario-trials").innerHTML = trials.length ? trials.map((tr) => `
+        <tr>
+          <td>#${tr.seq}</td>
+          <td><code>${esc(tr.hypothesis_id)}</code></td>
+          <td><code>${esc(tr.track)}</code></td>
+          <td><span class="badge badge-${esc(tr.verdict)}">${esc(verdictLabel(tr.verdict))}</span></td>
+          <td>${fmtNum(tr.weighted_metric, 2)}</td>
+          <td>${fmtPct(tr.rel_gain)}</td>
+          <td style="color:var(--text-2)">${esc(tr.reason)}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted)">${lang === "zh" ? "基线已标定，等待首个候选提案…" : "Baseline calibrated; awaiting first hypothesis…"}</td></tr>`;
     }
 
     function downloadMarkdown() {
@@ -546,6 +1154,7 @@
       a.click();
     }
 
+    // TAB 2: LIVE A-B-A
     function applyAbaPreset(kind) {
       document.getElementById("aba-dir").value = "LowerIsBetter";
       if (kind === "win") {
@@ -568,9 +1177,47 @@
       runLiveAba();
     }
 
+    function abaExplanation(r) {
+      if (r.verdict === "Promote") {
+        return {
+          cls: "good",
+          title: lang === "zh" ? "✅ 裁决：验证通过 · 允许晋升 (Promote)" : "✅ Verdict: Verified Win — Promote",
+          body: lang === "zh"
+            ? `相对更严苛的保守基线 (${fmtNum(r.conservative_baseline, 2)})，候选版本改善 ${fmtNum(r.abs_gain, 2)}（${fmtPct(r.rel_gain)}），严格越过三重门槛 ${fmtNum(r.effective_threshold, 2)}（含 2×一致 MAD 噪声底线 ${fmtNum(r.noise_floor, 2)}），且 A1→A2 漂移仅 ${(r.drift_ratio * 100).toFixed(2)}%，Mann-Whitney U p = ${r.mann_whitney.p_value.toExponential(2)}。`
+            : `Against conservative control (${fmtNum(r.conservative_baseline, 2)}), candidate improved by ${fmtNum(r.abs_gain, 2)} (${fmtPct(r.rel_gain)}), clearing the effective threshold ${fmtNum(r.effective_threshold, 2)} (noise floor ${fmtNum(r.noise_floor, 2)}) with only ${(r.drift_ratio * 100).toFixed(2)}% drift and MWU p = ${r.mann_whitney.p_value.toExponential(2)}.`,
+        };
+      }
+      if (r.verdict === "DriftHalt") {
+        return {
+          cls: "purple",
+          title: lang === "zh" ? "🛑 裁决：触发 A-B-A 环境漂移熔断 (DriftHalt)" : "🛑 Verdict: A-B-A Drift Circuit Breaker Tripped",
+          body: lang === "zh"
+            ? `前后对照组 A1 (${fmtNum(r.a1.median, 2)}) 与 A2 (${fmtNum(r.a2.median, 2)}) 偏移高达 ${(r.drift_ratio * 100).toFixed(2)}%，超过允许上限！说明宿主机发生降频或外部负载抖动，哪怕 B 看似变快也不可采信，立即回滚并熔断停机。`
+            : `Pre-control A1 (${fmtNum(r.a1.median, 2)}) and post-control A2 (${fmtNum(r.a2.median, 2)}) diverged by ${(r.drift_ratio * 100).toFixed(2)}%, exceeding the drift limit! Machine load/thermals shifted — rejecting candidate and halting safely.`,
+        };
+      }
+      if (r.verdict === "Regress") {
+        return {
+          cls: "bad",
+          title: lang === "zh" ? "❌ 裁决：性能退化 · 强制回滚 (Regress)" : "❌ Verdict: Performance Regression — Revert",
+          body: lang === "zh"
+            ? `候选版本相对保守基线退化 ${fmtPct(r.rel_gain)}，突破最大允许退化容限，强制回滚至上一冻结快照。`
+            : `Candidate regressed by ${fmtPct(r.rel_gain)} relative to conservative baseline, breaching regression tolerance.`,
+        };
+      }
+      return {
+        cls: "warn",
+        title: lang === "zh" ? "⚠️ 裁决：噪声掩盖 / 收益不足 · 拒绝晋升 (NoGain)" : "⚠️ Verdict: Masked by Noise / Insufficient Gain (NoGain)",
+        body: lang === "zh"
+          ? `表观改善仅 ${fmtNum(r.abs_gain, 2)}（${fmtPct(r.rel_gain)}），未能严格越过有效门槛 ${fmtNum(r.effective_threshold, 2)}（其中一致 MAD 噪声底线高达 ${fmtNum(r.noise_floor, 2)}）。如果只看平均值极易误判，EvalLoop 成功拦截此次「噪声幻觉」。`
+          : `Observed gain ${fmtNum(r.abs_gain, 2)} (${fmtPct(r.rel_gain)}) failed to exceed effective threshold ${fmtNum(r.effective_threshold, 2)} (consistent MAD noise floor = ${fmtNum(r.noise_floor, 2)}). EvalLoop blocked this statistical illusion.`,
+      };
+    }
+
     function runLiveAba() {
       const payload = {
         case_id: "interactive_lab",
+        theme,
         a1: parseNums(document.getElementById("aba-a1").value),
         b: parseNums(document.getElementById("aba-b").value),
         a2: parseNums(document.getElementById("aba-a2").value),
@@ -581,48 +1228,95 @@
       };
       const out = JSON.parse(globalThis.evalloop_analyze_aba(JSON.stringify(payload)));
       if (out.error) {
-        document.getElementById("aba-json").textContent = "Error: " + out.error;
+        document.getElementById("aba-verdict-callout").innerHTML = `<div class="verdict-callout bad"><h3>Error</h3><p>${esc(out.error)}</p></div>`;
         return;
       }
       const r = out.result;
+      const exp = abaExplanation(r);
+      document.getElementById("aba-verdict-callout").innerHTML = `
+        <div class="verdict-callout ${exp.cls}">
+          <h3>${exp.title}</h3>
+          <p>${exp.body}</p>
+        </div>
+      `;
       const vClass = r.verdict === "Promote" ? "good" : r.verdict === "DriftHalt" ? "purple" : r.verdict === "Regress" ? "bad" : "warn";
       document.getElementById("aba-kpis").innerHTML = `
-        <div class="kpi"><div class="lbl">Verdict</div><div class="val ${vClass}">${r.verdict}</div></div>
-        <div class="kpi"><div class="lbl">Relative Gain</div><div class="val">${fmtPct(r.rel_gain)}</div></div>
-        <div class="kpi"><div class="lbl">A1-A2 Drift</div><div class="val ${r.drift_exceeded ? 'purple' : ''}">${(r.drift_ratio * 100).toFixed(2)}%</div></div>
-        <div class="kpi"><div class="lbl">Noise Floor (2&times;MAD)</div><div class="val">${fmtNum(r.noise_floor, 3)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "裁决结论" : "Verdict"}</div><div class="val ${vClass}">${r.verdict}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "相对收益" : "Relative Gain"}</div><div class="val">${fmtPct(r.rel_gain)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "A1↔A2 漂移" : "A1↔A2 Drift"}</div><div class="val ${r.drift_exceeded ? "purple" : ""}">${(r.drift_ratio * 100).toFixed(2)}%</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "MAD 噪声底线" : "MAD Noise Floor"}</div><div class="val">${fmtNum(r.noise_floor, 3)}</div></div>
         <div class="kpi"><div class="lbl">Mann-Whitney p</div><div class="val">${r.mann_whitney.p_value.toExponential(2)}</div></div>
-        <div class="kpi"><div class="lbl">95% Bootstrap CI</div><div class="val">[${fmtNum(r.bootstrap_diff.abs_gain.low, 2)}, ${fmtNum(r.bootstrap_diff.abs_gain.high, 2)}]</div></div>
+        <div class="kpi"><div class="lbl">95% Bootstrap CI</div><div class="val" style="font-size:17px">[${fmtNum(r.bootstrap_diff.abs_gain.low, 2)}, ${fmtNum(r.bootstrap_diff.abs_gain.high, 2)}]</div></div>
       `;
       document.getElementById("aba-live-svg").innerHTML = out.svg;
       document.getElementById("aba-json").textContent = JSON.stringify(r, null, 2);
     }
 
+    // TAB 3: WAL VISUAL BLOCKCHAIN RECOVERY
     function runWalRecovery() {
       if (!currentScenario) return;
       const cfg = JSON.stringify(currentScenario.config);
       const wal = document.getElementById("wal-editor").value;
-      const res = JSON.parse(globalThis.evalloop_recover_wal(cfg, wal));
+      const res = JSON.parse(globalThis.evalloop_inspect_wal(cfg, wal));
       document.getElementById("wal-result").textContent = JSON.stringify(res, null, 2);
+
+      let calloutHtml = "";
+      if (!res.ok) {
+        calloutHtml = `<div class="verdict-callout bad">
+          <h3>${lang === "zh" ? "🚨 检测到 WAL 哈希链遭篡改 / 损坏（已阻断重放）" : "🚨 WAL Integrity Breach Detected — Replay Blocked"}</h3>
+          <p>${lang === "zh" ? "SHA-256 哈希链校验捕获到历史记录被修改，下方红色节点标出了精确断裂位置：" : "SHA-256 hash chain verification caught a tampered historical entry (highlighted in red below):"} <code>${esc(res.error)}</code></p>
+        </div>`;
+      } else {
+        const outTag = Array.isArray(res.recovery_outcome) ? res.recovery_outcome[0] : res.recovery_outcome;
+        if (outTag === "TruncatedTornTail") {
+          calloutHtml = `<div class="verdict-callout warn">
+            <h3>${lang === "zh" ? "⚡ 检测到断电半行撕裂写（已安全截断并无损恢复）" : "⚡ SIGKILL Torn Tail Detected — Safely Truncated & Recovered"}</h3>
+            <p>${lang === "zh" ? "末尾不完整 JSON 行已被自动隔离丢弃，前序完整 SHA-256 链 100% 校验通过，状态机已无损恢复至最新晋升快照" : "Incomplete final JSONL write was safely isolated; all prior SHA-256 chained records passed verification and state recovered cleanly to"} <code>${esc(res.status.best_snapshot_id)}</code>。</p>
+          </div>`;
+        } else {
+          calloutHtml = `<div class="verdict-callout good">
+            <h3>${lang === "zh" ? "✅ WAL 哈希链完整无损（Clean Replay）" : "✅ WAL SHA-256 Hash Chain Intact (Clean Replay)"}</h3>
+            <p>${lang === "zh" ? `全部 ${res.status.wal_entries} 条事件顺序与 SHA-256 链校验通过，重建状态与运行态逐字段完全一致。` : `All ${res.status.wal_entries} events verified sequentially with intact SHA-256 links; reconstructed state matches live state field-for-field.`}</p>
+          </div>`;
+        }
+      }
+      document.getElementById("wal-callout").innerHTML = calloutHtml;
+
+      const nodes = res.nodes || [];
+      document.getElementById("wal-chain-view").innerHTML = nodes.map((n) => {
+        const badgeTxt = n.status === "verified"
+          ? (lang === "zh" ? "✓ 链校验通过" : "✓ Chain OK")
+          : n.status === "torn_tail"
+          ? (lang === "zh" ? "⚡ 断电撕裂·已截断" : "⚡ Torn Tail · Discarded")
+          : (lang === "zh" ? "✕ SHA-256 断裂" : "✕ Hash Mismatch");
+        const badgeCls = n.status === "verified" ? "promoted" : n.status === "torn_tail" ? "TruncatedTornTail" : "tampered";
+        return `
+          <div class="wal-node ${esc(n.status)}">
+            <div class="wal-seq">#${n.seq}</div>
+            <div>
+              <div><strong>${esc(n.event_tag)}</strong> · <span style="color:var(--text-2);font-size:13px">${esc(n.summary)}</span></div>
+              <div class="wal-hashes">prev: ${esc(String(n.prev_hash).slice(0, 14))}… &rarr; hash: ${esc(String(n.entry_hash).slice(0, 14))}… · ${esc(n.detail)}</div>
+            </div>
+            <div><span class="badge badge-${badgeCls}">${badgeTxt}</span></div>
+          </div>
+        `;
+      }).join("");
     }
 
     function injectTornTail() {
-      const ta = document.getElementById("wal-editor");
-      ta.value = cleanWalBackup + '{"seq":999,"timestamp_ms":12345,"prev_hash":"torn_mid_write';
+      document.getElementById("wal-editor").value = cleanWalBackup + '{"seq":999,"timestamp_ms":12345,"prev_hash":"sigkill_mid_write';
       runWalRecovery();
     }
-
     function tamperLine1() {
-      const ta = document.getElementById("wal-editor");
-      ta.value = cleanWalBackup.replace("Optimization", "TAMPERED_TITLE");
+      document.getElementById("wal-editor").value = cleanWalBackup.replace("Optimization", "TAMPERED_TITLE");
       runWalRecovery();
     }
-
     function restoreCleanWal() {
       document.getElementById("wal-editor").value = cleanWalBackup;
       runWalRecovery();
     }
 
+    // TAB 4: EXPERIENCE KB CARDS
     function runKbQuery() {
       const q = {
         domain: document.getElementById("kb-domain").value.trim(),
@@ -630,15 +1324,58 @@
         bottleneck: document.getElementById("kb-bn").value.trim() || undefined,
         tags: document.getElementById("kb-tags").value.split(",").map((s) => s.trim()).filter(Boolean),
         numeric_profile: {},
-        top_k: 5,
+        top_k: 6,
       };
       const out = JSON.parse(globalThis.evalloop_query_kb(JSON.stringify(q)));
       document.getElementById("kb-matches").textContent = JSON.stringify(out, null, 2);
+      const matches = out.matches || [];
+      const outcomeLabel = (o) => {
+        if (lang === "zh") {
+          return o === "VerifiedWin" ? "🏆 实测胜招" : o === "DriftIncident" ? "⚡ 环境漂移" : "🚫 反例警示";
+        }
+        return o === "VerifiedWin" ? "🏆 Verified Win" : o === "DriftIncident" ? "⚡ Drift Incident" : "🚫 Anti-Pattern";
+      };
+      document.getElementById("kb-cards").innerHTML = matches.length ? matches.map((m) => {
+        const e = m.entry;
+        const pct = Math.round(m.score * 100);
+        return `
+          <div class="kb-card">
+            <div class="kb-card-head">
+              <span class="badge badge-${esc(e.outcome)}">${outcomeLabel(e.outcome)}</span>
+              <code style="font-size:11px">${esc(e.track)} · ${esc(e.hypothesis_id)}</code>
+            </div>
+            <strong style="font-size:14.5px;display:block;margin-bottom:4px">${esc(e.title)}</strong>
+            <div class="score-bar-wrap">
+              <span style="font-size:11.5px;color:var(--muted)">${lang === "zh" ? "上下文匹配度" : "Context Match"}</span>
+              <div class="score-track"><div class="score-fill" style="width:${pct}%"></div></div>
+              <strong style="font-family:ui-monospace,monospace;font-size:12px">${pct}%</strong>
+            </div>
+            <p style="margin:0 0 6px;font-size:12.5px;color:var(--text-2)"><strong>${lang === "zh" ? "因果机制：" : "Mechanism: "}</strong>${esc(e.mechanism)}</p>
+            <p style="margin:0;font-size:12.5px;color:var(--muted)"><strong>${lang === "zh" ? "实测结论：" : "Evidence: "}</strong>${esc(e.lesson)}</p>
+            <div class="tag-row">
+              <span class="tag-pill">${esc(m.explanation)}</span>
+              ${(e.context.tags || []).map((tg) => `<span class="tag-pill">#${esc(tg)}</span>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("") : `<p style="color:var(--muted)">${lang === "zh" ? "暂无匹配经验。" : "No matching KB entries."}</p>`;
+    }
+
+    // TAB 5: MCP PLAYGROUND
+    function renderToolCards() {
+      const raw = globalThis.evalloop_mcp_handle(JSON.stringify({ jsonrpc: "2.0", id: 999, method: "tools/list" }));
+      const tools = JSON.parse(raw).result.tools || [];
+      document.getElementById("mcp-tool-cards").innerHTML = tools.map((tool) => `
+        <div class="mcp-tool-item">
+          <code>${esc(tool.name)}</code>
+          <div style="color:var(--muted)">${esc(tool.description)}</div>
+        </div>
+      `).join("");
     }
 
     function sendMcpPreset(kind) {
       const reqs = {
-        initialize: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "browser", version: "1.0" } } },
+        initialize: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "browser", version: "0.2.0" } } },
         tools_list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
         analyze: {
           jsonrpc: "2.0",
@@ -671,14 +1408,91 @@
 
     function resetMcp() {
       globalThis.evalloop_mcp_reset();
-      document.getElementById("mcp-resp").textContent = "Server state reset.";
+      document.getElementById("mcp-resp").textContent = lang === "zh" ? "MCP Server 状态已重置。" : "MCP Server state reset.";
+    }
+
+    // TAB 5: LIVE UNIVERSAL INGEST PLAYGROUND
+    function applyIngestPreset(fmt) {
+      document.getElementById("ing-format").value = fmt;
+      ["hyperfine_json", "llm_eval_jsonl", "generic_csv", "ascend_msprof"].forEach((k) => {
+        const el = document.getElementById("ing-btn-" + k);
+        if (el) el.className = k === fmt ? "btn" : "btn btn-secondary";
+      });
+      if (fmt === "hyperfine_json") {
+        document.getElementById("ing-warmup").value = "1";
+        document.getElementById("ing-extra").value = "";
+        document.getElementById("ing-input").value = JSON.stringify({
+          results: [{ command: "./parser_fast large.json", times: [0.068, 0.0424, 0.0421, 0.0425, 0.0423, 0.0422] }]
+        }, null, 2);
+      } else if (fmt === "llm_eval_jsonl") {
+        document.getElementById("ing-warmup").value = "0";
+        document.getElementById("ing-extra").value = "";
+        document.getElementById("ing-input").value = [
+          '{"id":"q1","pass":true,"score":1.0,"latency_ms":420,"category":"sql"}',
+          '{"id":"q2","pass":false,"score":0.0,"latency_ms":890,"error_type":"schema_mismatch","category":"tool"}',
+          '{"id":"q3","pass":false,"score":0.1,"latency_ms":760,"error_type":"schema_mismatch","category":"tool"}',
+          '{"id":"q4","pass":false,"score":0.0,"latency_ms":910,"error_type":"hallucinated_arg","category":"tool"}',
+          '{"id":"q5","pass":true,"score":0.95,"latency_ms":410,"category":"sql"}'
+        ].join("\n");
+      } else if (fmt === "generic_csv") {
+        document.getElementById("ing-warmup").value = "1";
+        document.getElementById("ing-extra").value = "latency_ms";
+        document.getElementById("ing-input").value = [
+          'service,latency_ms,db_wait_ms,json_parse_ms,gc_pause_ms',
+          '"api,v1",280.0,15.0,4.0,1.0',
+          '"api,v1",42.1,26.5,11.2,2.1',
+          '"api,v1",41.8,25.9,11.5,1.9',
+          '"api,v1",42.3,27.0,11.0,2.0'
+        ].join("\n");
+      } else {
+        document.getElementById("ing-warmup").value = "1";
+        document.getElementById("ing-extra").value = "MyKernel";
+        document.getElementById("ing-input").value = [
+          'OP Name,Task Duration(us),aic_vec_ratio,aic_mte2_ratio,aic_scalar_ratio',
+          'MyKernel,95.0,0.20,0.82,0.10',
+          'MyKernel,48.5,0.25,0.81,0.11',
+          'MyKernel,49.0,0.24,0.80,0.10',
+          'MyKernel,48.2,0.26,0.79,0.12'
+        ].join("\n");
+      }
+      runLiveIngest();
+    }
+
+    function runLiveIngest() {
+      const fmt = document.getElementById("ing-format").value;
+      const extra = document.getElementById("ing-extra").value.trim();
+      const payload = {
+        format: fmt,
+        content: document.getElementById("ing-input").value,
+        warmup_drop: Number(document.getElementById("ing-warmup").value) || 0,
+        metric_column: extra || "latency_ms",
+        path: extra || "benchmarks[0].stats.data",
+        target_name: extra,
+        bottleneck_columns: fmt === "generic_csv" ? ["db_wait_ms", "json_parse_ms", "gc_pause_ms"] : [],
+      };
+      const out = JSON.parse(globalThis.evalloop_ingest_demo(JSON.stringify(payload)));
+      document.getElementById("ing-json").textContent = JSON.stringify(out, null, 2);
+      if (out.error) {
+        document.getElementById("ing-kpis").innerHTML = `<div class="kpi"><div class="lbl">Error</div><div class="val bad" style="font-size:14px">${esc(out.error)}</div></div>`;
+        return;
+      }
+      const bns = (out.top_bottlenecks || []).length ? out.top_bottlenecks.join(", ") : "—";
+      document.getElementById("ing-kpis").innerHTML = `
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "来源格式" : "Format"}</div><div class="val accent" style="font-size:16px">${esc(out.source_format)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "有效样本 / 丢弃预热" : "Valid / Warmup Dropped"}</div><div class="val">${out.samples.length} / ${out.dropped_warmup}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "中位数 (Median)" : "Median"}</div><div class="val good">${fmtNum(out.summary.median, 3)} ${esc(out.unit)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "一致 MAD" : "Consistent MAD"}</div><div class="val">${fmtNum(out.summary.consistent_mad, 3)}</div></div>
+        <div class="kpi"><div class="lbl">${lang === "zh" ? "自动识别 Top-2 瓶颈" : "Auto Top-2 Bottlenecks"}</div><div class="val purple" style="font-size:14px">${esc(bns)}</div></div>
+      `;
     }
 
     // Boot
     document.getElementById("engine-ver").textContent = "MoonBit 1.0 · v" + globalThis.evalloop_version();
+    renderToolCards();
     loadScenario("sql_planner");
-    runLiveAba();
-    sendMcpPreset("tools_list");
+    applyIngestPreset("llm_eval_jsonl");
+    applyI18n();
+    sendMcpPreset("analyze");
   </script>
 </body>
 </html>

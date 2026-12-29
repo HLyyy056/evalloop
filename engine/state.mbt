@@ -33,12 +33,47 @@ pub(all) enum RecoveryOutcome {
 }
 
 ///|
+/// Structured semantic classification for a halted session so UIs and callers
+/// can distinguish goal completion from drift halts or budget exhaustion.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum HaltKind {
+  GoalReached
+  DriftCircuitBreaker
+  EvalBudgetExhausted
+  ProposalBudgetExhausted
+  TracksExhausted
+  InterruptedInflight
+  Other
+}
+
+///|
+/// Classify a halt reason string into a structured `HaltKind`.
+pub fn classify_halt_kind(reason : String) -> HaltKind {
+  if reason.has_prefix("goal reached") {
+    GoalReached
+  } else if reason.has_prefix("A-B-A drift circuit breaker") {
+    DriftCircuitBreaker
+  } else if reason.has_prefix("evaluation budget exhausted") {
+    EvalBudgetExhausted
+  } else if reason.has_prefix("global proposal budget exhausted") {
+    ProposalBudgetExhausted
+  } else if reason.has_prefix("all optimization tracks exhausted") {
+    TracksExhausted
+  } else if reason.has_prefix("interrupted inflight evaluation") {
+    InterruptedInflight
+  } else {
+    Other
+  }
+}
+
+///|
 /// Compact status snapshot returned to CLI, MCP, and Web UI callers.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct EngineStatus {
   session_id : String
   title : String
   phase : EnginePhase
+  halt_kind : HaltKind?
   best_snapshot_id : String?
   baseline_metric : Double?
   best_metric : Double?
@@ -50,6 +85,7 @@ pub(all) struct EngineStatus {
   proposals_remaining : Int32
   promotions_count : Int32
   rejections_count : Int32
+  reversions_count : Int32
   current_bottlenecks : Array[String]
   tracks : Array[@gate.TrackStatus]
   available_tracks : Array[String]
@@ -80,6 +116,7 @@ pub struct ExperimentEngine {
   mut evals_used : Int32
   mut promotions_count : Int32
   mut rejections_count : Int32
+  mut reversions_count : Int32
   mut last_eval_result : @stat.MultiCaseResult?
   mut eval_counter : Int32
 }
@@ -94,6 +131,25 @@ pub fn EnginePhase::label(self : EnginePhase) -> String {
     Evaluating(..) => "Evaluating"
     Fixing(..) => "Fixing"
     Halted(..) => "Halted"
+  }
+}
+
+///|
+/// Semantic status label that distinguishes goal completion from drift halts
+/// and budget exhaustion.
+pub fn EnginePhase::semantic_label(self : EnginePhase) -> String {
+  match self {
+    Halted(reason~) =>
+      match classify_halt_kind(reason) {
+        GoalReached => "GoalReached"
+        DriftCircuitBreaker => "DriftHalted"
+        EvalBudgetExhausted => "EvalBudgetExhausted"
+        ProposalBudgetExhausted => "ProposalBudgetExhausted"
+        TracksExhausted => "TracksExhausted"
+        InterruptedInflight => "InterruptedInflight"
+        Other => "Halted"
+      }
+    other => other.label()
   }
 }
 
@@ -132,6 +188,7 @@ pub fn ExperimentEngine::new(
     evals_used: 0,
     promotions_count: 0,
     rejections_count: 0,
+    reversions_count: 0,
     last_eval_result: None,
     eval_counter: 0,
   }
@@ -157,10 +214,15 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
   }
   let evals_rem = self.config.max_evals - self.evals_used
   let summary = @ledger.replay_entries(self.wal.entries)
+  let halt_kind : HaltKind? = match self.phase {
+    Halted(reason~) => Some(classify_halt_kind(reason))
+    _ => None
+  }
   {
     session_id: self.config.session_id,
     title: self.config.title,
     phase: self.phase,
+    halt_kind,
     best_snapshot_id: self.best_snapshot_id,
     baseline_metric: self.baseline_metric,
     best_metric: self.best_metric,
@@ -176,6 +238,7 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     proposals_remaining: self.gate.remaining_global_proposals(),
     promotions_count: self.promotions_count,
     rejections_count: self.rejections_count,
+    reversions_count: self.reversions_count,
     current_bottlenecks: self.gate.top_bottlenecks.copy(),
     tracks,
     available_tracks: self.gate.available_tracks(),

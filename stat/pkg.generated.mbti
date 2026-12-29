@@ -15,6 +15,8 @@ pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : 
 
 pub fn consistent_mad(ArrayView[Double]) -> Double raise StatError
 
+pub fn drop_warmup(ArrayView[Double], Int32) -> Array[Double] raise StatError
+
 pub fn erfc(Double) -> Double
 
 pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : AbaConfig) -> AbaResult raise StatError
@@ -67,8 +69,10 @@ pub(all) struct AbaConfig {
   require_significance : Bool
   bootstrap_resamples : Int32
   seed : UInt64
+  warmup_drop : Int32?
 }
-pub fn AbaConfig::default(direction? : MetricDirection, max_drift_ratio? : Double, noise_multiplier? : Double, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, require_significance? : Bool, bootstrap_resamples? : Int32, seed? : UInt64) -> Self
+pub fn AbaConfig::default(direction? : MetricDirection, max_drift_ratio? : Double, noise_multiplier? : Double, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, require_significance? : Bool, bootstrap_resamples? : Int32, seed? : UInt64, warmup_drop? : Int32) -> Self
+pub fn AbaConfig::effective_warmup_drop(Self) -> Int32
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct AbaResult {

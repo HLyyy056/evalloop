@@ -4,18 +4,22 @@ package "HLyyy056/evalloop"
 import {
   "HLyyy056/evalloop/engine",
   "HLyyy056/evalloop/gate",
+  "HLyyy056/evalloop/ingest",
   "HLyyy056/evalloop/kb",
   "HLyyy056/evalloop/ledger",
   "HLyyy056/evalloop/mcp",
   "HLyyy056/evalloop/stat",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub const VERSION : String = "0.1.0"
+pub const VERSION : String = "0.2.0"
 
 pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : @stat.MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.DiffConfidenceInterval raise @stat.StatError
 
 pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.ConfidenceInterval raise @stat.StatError
+
+pub fn classify_halt_kind(String) -> @engine.HaltKind
 
 pub fn compute_source_fingerprint(String, ArrayView[String]) -> String
 
@@ -23,9 +27,29 @@ pub fn consistent_mad(ArrayView[Double]) -> Double raise @stat.StatError
 
 pub fn diagnose_session(@engine.ExperimentEngine) -> @engine.SessionDiagnostics
 
+pub fn drop_warmup(ArrayView[Double], Int32) -> Array[Double] raise @stat.StatError
+
+pub fn encode_csv(ArrayView[Array[String]]) -> String
+
 pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : @stat.AbaConfig) -> @stat.AbaResult raise @stat.StatError
 
 pub fn evaluate_multi_case(ArrayView[@stat.CaseMeasurement], config? : @stat.AbaConfig) -> @stat.MultiCaseResult raise @stat.StatError
+
+pub fn extract_json_path(@json.Json, String) -> @json.Json raise @ingest.IngestError
+
+pub fn ingest_csv_preset(String, String, target_name? : String, warmup_drop? : Int32) -> @ingest.IngestResult raise @ingest.IngestError
+
+pub fn ingest_generic_csv(String, options~ : @ingest.CsvIngestOptions) -> @ingest.IngestResult raise @ingest.IngestError
+
+pub fn ingest_generic_json(String, path? : String, metric_name? : String, unit? : String, scale? : Double, warmup_drop? : Int32) -> @ingest.IngestResult raise @ingest.IngestError
+
+pub fn ingest_generic_jsonl(String, field_path~ : String, unit? : String, scale? : Double, warmup_drop? : Int32) -> @ingest.IngestResult raise @ingest.IngestError
+
+pub fn ingest_hyperfine_aba(String, a1_index? : Int32, b_index? : Int32, a2_index? : Int32, scale_to_ms? : Bool, warmup_drop? : Int32) -> (Array[Double], Array[Double], Array[Double]) raise @ingest.IngestError
+
+pub fn ingest_hyperfine_json(String, command_index? : Int32, command_filter? : String, scale_to_ms? : Bool, warmup_drop? : Int32) -> @ingest.IngestResult raise @ingest.IngestError
+
+pub fn ingest_llm_eval_jsonl(String, metric? : @ingest.LlmMetricField, warmup_drop? : Int32, min_pass_rate? : Double) -> @ingest.IngestResult raise @ingest.IngestError
 
 pub fn iqr(ArrayView[Double]) -> Double raise @stat.StatError
 
@@ -33,17 +57,19 @@ pub fn mann_whitney_u(ArrayView[Double], ArrayView[Double], alternative? : @stat
 
 pub fn median(ArrayView[Double]) -> Double raise @stat.StatError
 
+pub fn parse_csv(String) -> Array[Array[String]] raise @ingest.IngestError
+
 pub fn parse_jsonl(String, tolerate_torn_tail? : Bool) -> @ledger.WalParseReport raise @ledger.WalError
 
-pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32) -> String
+pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32, theme? : String) -> String
 
-pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
+pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch], theme? : String) -> String
 
 pub fn render_markdown_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
 
-pub fn render_tracks_svg(Array[@gate.TrackStatus], width? : Int32) -> String
+pub fn render_tracks_svg(Array[@gate.TrackStatus], width? : Int32, theme? : String) -> String
 
-pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32) -> String
+pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32, theme? : String) -> String
 
 pub fn replay_entries(ArrayView[@ledger.LedgerEntry]) -> @ledger.ReplaySummary
 
@@ -78,6 +104,10 @@ pub using @stat {type ConfidenceInterval}
 
 pub using @kb {type ContextFeatures}
 
+pub using @ingest {type CsvFilter}
+
+pub using @ingest {type CsvIngestOptions}
+
 pub using @stat {type DiffConfidenceInterval}
 
 pub using @engine {type EngineError}
@@ -96,13 +126,21 @@ pub using @gate {type FalsificationSpec}
 
 pub using @kb {type FeatureWeights}
 
+pub using @ingest {type FilterOp}
+
 pub using @gate {type GateConfig}
 
 pub using @gate {type GateViolation}
 
+pub using @engine {type HaltKind}
+
 pub using @gate {type Hypothesis}
 
 pub using @ledger {type InflightJob}
+
+pub using @ingest {type IngestError}
+
+pub using @ingest {type IngestResult}
 
 pub using @kb {type KbEntry}
 
@@ -115,6 +153,8 @@ pub using @kb {type KnowledgeBase}
 pub using @ledger {type LedgerEntry}
 
 pub using @ledger {type LedgerEventKind}
+
+pub using @ingest {type LlmMetricField}
 
 pub using @stat {type MannWhitneyResult}
 

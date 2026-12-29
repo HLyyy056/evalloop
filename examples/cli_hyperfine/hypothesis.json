@@ -1,0 +1,18 @@
+{
+  "hypothesis_id": "h-hf-chunk32",
+  "track": "lexer",
+  "title": "Scan whitespace in 32-byte SWAR chunks",
+  "mechanism": "Replaces byte-by-byte branching with word-wide bitmask scanning",
+  "target_metric": "execution_time",
+  "params": {
+    "chunk_bytes": ["Number", 32.0]
+  },
+  "target_files": ["src/lexer.mbt"],
+  "patch_content": "const SWAR_CHUNK = 32",
+  "falsification": {
+    "expected_direction": "LowerIsBetter",
+    "min_expected_rel_gain": 0.05,
+    "falsify_if": "hyperfine execution_time median fails to drop >= 5%",
+    "guard_invariants": ["exact_ast_roundtrip"]
+  }
+}

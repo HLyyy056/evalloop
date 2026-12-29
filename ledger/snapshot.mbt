@@ -47,6 +47,7 @@ pub(all) struct ReplaySummary {
   proposals_used : Int32
   promotions_count : Int32
   rejections_count : Int32
+  reversions_count : Int32
   halted : Bool
   halt_reason : String?
   trials : Array[TrialRecord]
@@ -73,6 +74,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
   let mut proposals_used = 0
   let mut promotions_count = 0
   let mut rejections_count = 0
+  let mut reversions_count = 0
   let mut halted = false
   let mut halt_reason : String? = None
   let trials : Array[TrialRecord] = []
@@ -194,6 +196,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         fix_attempts = 0
       }
       CandidateReverted(hypothesis_id~, track~, verdict_label~, reason~) => {
+        reversions_count += 1
         let h_title = match active_hypothesis {
           Some(h) => h.title
           None => hypothesis_id
@@ -278,6 +281,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
     proposals_used,
     promotions_count,
     rejections_count,
+    reversions_count,
     halted,
     halt_reason,
     trials,

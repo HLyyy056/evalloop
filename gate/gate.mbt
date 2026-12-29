@@ -173,6 +173,7 @@ pub fn AdmissionGate::record_promotion(
       st.reset_on_new_best()
     }
   }
+  self.seen_buckets.clear()
   if new_bottlenecks is Some(bs) {
     self.top_bottlenecks = bs.copy()
   }

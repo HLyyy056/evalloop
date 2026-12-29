@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.1.0"
+  "0.2.0"
 }
 
 ///|
@@ -34,6 +34,10 @@ pub fn evalloop_analyze_aba(req_json : String) -> String {
     let case_id = match obj.get("case_id") {
       Some(Json::String(s)) if !s.trim().is_empty() => s
       _ => "interactive_case"
+    }
+    let theme = match obj.get("theme") {
+      Some(Json::String("dark")) => "dark"
+      _ => "light"
     }
     let direction : @stat.MetricDirection = match obj.get("direction") {
       Some(Json::String("HigherIsBetter")) => HigherIsBetter
@@ -64,7 +68,7 @@ pub fn evalloop_analyze_aba(req_json : String) -> String {
       bootstrap_resamples=600,
     )
     let res = @stat.evaluate_aba(a1, b, a2, config=cfg)
-    let svg = @report.render_aba_distribution_svg(case_id, res)
+    let svg = @report.render_aba_distribution_svg(case_id, res, theme~)
     Json::object({ "result": @json.to_json(res), "svg": Json::string(svg) }).stringify()
   } catch {
     err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
@@ -138,6 +142,118 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
           {
             case_id: "safety_refusal_guard",
             weight: 0.3,
+            role: Guard,
+            max_regression_ratio: 0.02,
+          },
+        ],
+      }
+    "drift_breaker" =>
+      {
+        session_id: "web-drift-breaker",
+        title: "Thermal Drift Circuit Breaker Demo",
+        description: "Detects A1 -> A2 background machine slowdown and halts before false promotion",
+        direction: LowerIsBetter,
+        goal_metric: Some(74.0),
+        max_evals: 10,
+        max_fix_attempts: 1,
+        aba: @stat.AbaConfig::default(
+          direction=LowerIsBetter,
+          max_drift_ratio=0.05,
+          noise_multiplier=2.0,
+          min_rel_gain=0.02,
+          bootstrap_resamples=400,
+        ),
+        gate: {
+          tracks: [
+            {
+              name: "join_algo",
+              max_proposals: 4,
+              max_consecutive_failures: 2,
+            },
+            { name: "caching", max_proposals: 4, max_consecutive_failures: 2, },
+          ],
+          global_proposal_budget: 8,
+          top_bottlenecks: ["hash_probe_ms"],
+          allowed_files: ["src/planner.mbt"],
+          param_schemas: [
+            {
+              name: "bucket_width",
+              required: true,
+              spec: NumericStep(step=16.0, origin=0.0),
+            },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "olap_skew_join",
+            weight: 0.7,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "oltp_point_lookup",
+            weight: 0.3,
+            role: Guard,
+            max_regression_ratio: 0.02,
+          },
+        ],
+      }
+    "hetero_kernel" =>
+      {
+        session_id: "web-hetero-kernel-opt",
+        title: "Heterogeneous Kernel Multi-Shape Optimization",
+        description: "Multi-shape weighted (6:2:2 normalized) optimization protecting boundary & fallback shapes",
+        direction: LowerIsBetter,
+        goal_metric: Some(86.0),
+        max_evals: 14,
+        max_fix_attempts: 2,
+        aba: @stat.AbaConfig::default(
+          direction=LowerIsBetter,
+          max_drift_ratio=0.05,
+          noise_multiplier=2.0,
+          min_rel_gain=0.02,
+          bootstrap_resamples=400,
+        ),
+        gate: {
+          tracks: [
+            { name: "tiling", max_proposals: 5, max_consecutive_failures: 2, },
+            {
+              name: "pipelining",
+              max_proposals: 5,
+              max_consecutive_failures: 2,
+            },
+          ],
+          global_proposal_budget: 10,
+          top_bottlenecks: ["mte2_stall_ratio", "vec_util_ratio"],
+          allowed_files: ["kernel/tiling.h", "kernel/compute.cpp"],
+          param_schemas: [
+            {
+              name: "tile_len",
+              required: true,
+              spec: NumericStep(step=32.0, origin=0.0),
+            },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "primary_large_shape",
+            weight: 6.0,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "boundary_tail_shape",
+            weight: 2.0,
+            role: Boundary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "fallback_small_shape",
+            weight: 2.0,
             role: Guard,
             max_regression_ratio: 0.02,
           },
@@ -233,12 +349,60 @@ fn mk_case(
 }
 
 ///|
-#export_name("evalloop_run_scenario")
-pub fn evalloop_run_scenario(name : String) -> String {
+fn capture_step(
+  step_num : Int32,
+  tag : String,
+  title_zh : String,
+  title_en : String,
+  hypothesis_zh : String,
+  hypothesis_en : String,
+  verdict_zh : String,
+  verdict_en : String,
+  explanation_zh : String,
+  explanation_en : String,
+  eng : @engine.ExperimentEngine,
+  theme : String,
+) -> Json {
+  let st = eng.status()
+  let aba_svg = match eng.last_eval_result {
+    Some(last) if !last.cases.is_empty() =>
+      @report.render_aba_distribution_svg(
+        last.cases[0].case_id,
+        last.cases[0].aba,
+        theme~,
+      )
+    _ => ""
+  }
+  Json::object({
+    "step_num": Json::number(step_num.to_double()),
+    "tag": Json::string(tag),
+    "title_zh": Json::string(title_zh),
+    "title_en": Json::string(title_en),
+    "hypothesis_zh": Json::string(hypothesis_zh),
+    "hypothesis_en": Json::string(hypothesis_en),
+    "verdict_zh": Json::string(verdict_zh),
+    "verdict_en": Json::string(verdict_en),
+    "explanation_zh": Json::string(explanation_zh),
+    "explanation_en": Json::string(explanation_en),
+    "status": @json.to_json(st),
+    "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
+    "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
+    "aba_svg": Json::string(aba_svg),
+  })
+}
+
+///|
+#export_name("evalloop_run_scenario_themed")
+pub fn evalloop_run_scenario_themed(
+  name : String,
+  theme_raw : String,
+) -> String {
+  let theme = if theme_raw == "dark" { "dark" } else { "light" }
   try {
     let cfg = build_scenario_config(name)
     let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1000L)
     let kb = @kb.KnowledgeBase::new()
+    let steps : Array[Json] = []
     if name == "llm_prompt" {
       let _ = eng.calibrate_baseline(
         "base-prompt-v0",
@@ -248,6 +412,17 @@ pub fn evalloop_run_scenario(name : String) -> String {
         },
         ["schema_pass_pct", "tool_select_pct"],
         timestamp_ms=2000L,
+      )
+      steps.push(
+        capture_step(
+          1, "baseline", "① 基线标定（HigherIsBetter）", "1. Baseline Calibration (HigherIsBetter)",
+          "锁定初始 Prompt 快照 base-prompt-v0，采集主用例（工具调用准确率 76.0%）与安全拒答守卫用例（95.0%）。",
+          "Freeze baseline prompt base-prompt-v0 across primary tool-call benchmark (76.0%) and safety refusal guard (95.0%).",
+          "加权基线 81.70% · 目标 ≥ 92.0%", "Weighted Baseline 81.70% · Goal ≥ 92.0%",
+          "EvalLoop 对称支持「越高越好」指标，保守基线自动切换为 max(A1, A2)，防止借助偏低对照组夸大提分。",
+          "EvalLoop symmetrically supports HigherIsBetter metrics, automatically taking max(A1, A2) as the conservative control baseline.",
+          eng, theme,
+        ),
       )
       let _ = eng.propose(
         {
@@ -276,6 +451,17 @@ pub fn evalloop_run_scenario(name : String) -> String {
         ],
         timestamp_ms=4000L,
       )
+      steps.push(
+        capture_step(
+          2, "promoted", "② 结构化 Schema 约束晋升", "2. Strict JSON Grammar Promoted",
+          "AI 在 system_prompt 轨道提交 h-schema-1：加入显式 JSON 语法约束，消除工具参数幻觉。",
+          "Agent proposes h-schema-1 on system_prompt: add explicit JSON grammar constraints to eliminate malformed tool args.",
+          "验证晋升 best-1 · 88.76% (+8.64%)", "Promoted best-1 · 88.76% (+8.64%)",
+          "主用例从 76.0% 跃升至 86.0%，且安全拒答守卫稳定在 95.2%，远超 2×MAD 噪声门槛，正式晋升。",
+          "Primary accuracy jumped 76.0% → 86.0% while safety guard held at 95.2%, clearing the 2×MAD noise floor.",
+          eng, theme,
+        ),
+      )
       let _ = eng.propose(
         {
           hypothesis_id: "h-shots-4",
@@ -303,6 +489,17 @@ pub fn evalloop_run_scenario(name : String) -> String {
         ],
         timestamp_ms=6000L,
       )
+      steps.push(
+        capture_step(
+          3, "goal_reached", "③ 对比少样本达标收官", "3. Contrastive Few-Shot Reaches Goal",
+          "AI 切换至 few_shot 轨道提交 h-shots-4：注入 4 组正反对比工具调用示例。",
+          "Agent pivots to few_shot track with h-shots-4: add 4 contrastive tool-error recovery examples.",
+          "已达标停机 best-2 · 93.37% (+14.28%)", "Goal Reached best-2 · 93.37% (+14.28%)",
+          "加权得分突破 92.0% 目标线，状态机自动触发「已达标停机」，并将两条胜招自动沉淀进经验库。",
+          "Weighted pass rate crossed the 92.0% goal threshold; FSM halts cleanly as GoalReached and harvests 2 wins to KB.",
+          eng, theme,
+        ),
+      )
       let _ = kb.harvest_from_engine(
         eng,
         domain="llm-agent",
@@ -318,6 +515,16 @@ pub fn evalloop_run_scenario(name : String) -> String {
         },
         ["hash_probe_ms"],
         timestamp_ms=2000L,
+      )
+      steps.push(
+        capture_step(
+          1, "baseline", "① 基线标定完成", "1. Baseline Calibrated", "标定初始基线 base-0：OLAP 偏斜连接 120.0 ms，OLTP 点查 40.0 ms，加权基线 96.0 ms。",
+          "Calibrate base-0: OLAP skew join 120.0 ms, OLTP point lookup 40.0 ms (weighted 96.0 ms).",
+          "基线 96.00 ms · 允许漂移 ≤ 5%", "Baseline 96.00 ms · Max Drift ≤ 5%",
+          "EvalLoop 启用 A1 → B → A2 交错窗口与 5% 漂移熔断阈，准备抵御宿主机降频或后台任务干扰。",
+          "EvalLoop arms its A1 → B → A2 interleaved drift circuit breaker at 5% max control drift.",
+          eng, theme,
+        ),
       )
       let _ = eng.propose(
         {
@@ -354,14 +561,170 @@ pub fn evalloop_run_scenario(name : String) -> String {
         ],
         timestamp_ms=4000L,
       )
+      steps.push(
+        capture_step(
+          2, "drift_halt", "② 热降频触发 A-B-A 漂移熔断", "2. Thermal Drift Trips Circuit Breaker",
+          "AI 提交 SIMD 探测候选 h-drift-test，实测中 B 看似降到 108 ms，但紧随其后的对照组 A2 飙升至 136 ms（漂移 11.8%）。",
+          "Candidate B appears faster (108 ms), but post-control A2 jumped to 136 ms (+11.8% control drift due to host throttling).",
+          "漂移熔断 · 拒绝采信并安全停机", "Drift Circuit Breaker · Halted Safely",
+          "环境本身已发生剧烈漂移，传统 A/B 测试会误判晋升；EvalLoop 立即回滚候选并触发漂移熔断，保护账本不受污染。",
+          "Machine state drifted beyond 5%; instead of promoting an unreliable measurement, EvalLoop reverts and halts safely.",
+          eng, theme,
+        ),
+      )
       let _ = kb.harvest_from_engine(
         eng,
-        domain="sql-engine",
-        tags=["drift", "thermal-throttle"],
+        domain="cli-algorithm",
+        tags=["hyperfine", "drift", "thermal-throttle"],
         numeric_profile={ "baseline_ms": 96.0 },
       )
+    } else if name == "hetero_kernel" {
+      let _ = eng.calibrate_baseline(
+        "kernel-base-0",
+        {
+          "primary_large_shape": [140.0, 140.4, 139.6, 140.2, 139.8],
+          "boundary_tail_shape": [90.0, 90.2, 89.8, 90.1, 89.9],
+          "fallback_small_shape": [50.0, 50.1, 49.9, 50.0, 50.0],
+        },
+        ["mte2_stall_ratio", "vec_util_ratio"],
+        timestamp_ms=2000L,
+      )
+      steps.push(
+        capture_step(
+          1, "baseline", "① 多 Shape 加权基线标定（6:2:2 归一化）",
+          "1. Multi-Shape Baseline (6:2:2 Normalized)", "冻结初始算子快照 kernel-base-0，采集主族大 Shape（权重 6，140 us）、边界尾块 Shape（权重 2，90 us）与小 Shape 回退族（权重 2，50 us）。",
+          "Freeze kernel-base-0 across Primary large shape (w=6, 140 us), Boundary tail shape (w=2, 90 us), and Guard small shape (w=2, 50 us).",
+          "归一化加权基线 112.0 us · 目标 ≤ 86.0 us", "Normalized Baseline 112.0 us · Goal ≤ 86.0 us",
+          "权重 [6, 2, 2] 自动按总权重 10.0 归一化，加权指标与目标线保持同一量纲（us），避免权重和不为 1 导致的尺度偏差。",
+          "Arbitrary positive weights [6, 2, 2] automatically normalize by total_weight=10.0 so metrics stay aligned with goal_metric.",
+          eng, theme,
+        ),
+      )
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-tile-64",
+          track: "tiling",
+          title: "Align tile_len=64 to vector lane width",
+          mechanism: "Eliminates unaligned tail vector padding on primary shapes",
+          target_metric: "vec_util_ratio",
+          cross_bottleneck_reason: None,
+          params: { "tile_len": Number(64.0) },
+          target_files: ["kernel/tiling.h"],
+          patch_content: "#define TILE_LEN 64",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.04,
+            falsify_if: "weighted duration fails to drop >= 4% or boundary/fallback regresses",
+            guard_invariants: ["max_abs_err<=1e-3"],
+          },
+        },
+        timestamp_ms=3000L,
+      )
+      let _ = eng.evaluate_aba(
+        [
+          mk_case("primary_large_shape", 6.0, Primary, 140.0, 114.0, 0.35),
+          mk_case("boundary_tail_shape", 2.0, Boundary, 90.0, 89.5, 0.2),
+          mk_case("fallback_small_shape", 2.0, Guard, 50.0, 49.8, 0.1),
+        ],
+        timestamp_ms=4000L,
+      )
+      steps.push(
+        capture_step(
+          2, "promoted", "② 向量对齐分块晋升", "2. Vector-Aligned Tiling Promoted",
+          "AI 在 tiling 轨道提交 h-tile-64（tile_len=64 对齐向量宽），消除主族大 Shape 未对齐开销。",
+          "Agent proposes h-tile-64 on tiling track: align tile_len=64 to vector lanes.",
+          "验证晋升 best-1 · 96.3 us (+14.0%)", "Promoted best-1 · 96.3 us (+14.0%)",
+          "主族大 Shape 从 140 us 降至 114 us，边界与回退 Shape 均零退化，晋升后同时清空旧基线的参数分桶去重缓存。",
+          "Primary dropped 140 → 114 us with zero boundary/guard regression; promotion also clears old-baseline seen_buckets.",
+          eng, theme,
+        ),
+      )
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-tile-128",
+          track: "tiling",
+          title: "Oversized tile_len=128 causes tail overflow",
+          mechanism: "Larger tiles reduce launch count on large shapes",
+          target_metric: "vec_util_ratio",
+          cross_bottleneck_reason: None,
+          params: { "tile_len": Number(128.0) },
+          target_files: ["kernel/tiling.h"],
+          patch_content: "#define TILE_LEN 128",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.04,
+            falsify_if: "boundary_tail_shape regresses > 2%",
+            guard_invariants: ["max_abs_err<=1e-3"],
+          },
+        },
+        timestamp_ms=5000L,
+      )
+      let _ = eng.evaluate_aba(
+        [
+          mk_case("primary_large_shape", 6.0, Primary, 114.0, 108.0, 0.3),
+          mk_case("boundary_tail_shape", 2.0, Boundary, 89.5, 94.8, 0.2),
+          mk_case("fallback_small_shape", 2.0, Guard, 49.8, 50.0, 0.1),
+        ],
+        timestamp_ms=6000L,
+      )
+      steps.push(
+        capture_step(
+          3, "regress", "③ 边界尾块退化触发一票否决", "3. Boundary Tail Regression Vetoed",
+          "AI 继续增大分块至 tile_len=128，主族大 Shape 虽快了 6 us，但边界尾块 Shape 暴涨 +5.9%（超 2% 退化红线）。",
+          "Agent bumps tile_len=128: primary gains 6 us, but boundary_tail_shape regresses +5.9% (> 2% guard limit).",
+          "实测回滚 Regress · 守住边界 Shape", "Reverted (Regress) · Boundary Shape Protected",
+          "多用例门禁逐例检查退化容限，精准拦截「牺牲边界/回退族刷均值」的作弊改动，保留 best-1 快照。",
+          "Per-case regression guard vetoes sacrificing boundary shapes for average gain; best-1 snapshot remains intact.",
+          eng, theme,
+        ),
+      )
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-dblbuf-pipe",
+          track: "pipelining",
+          title: "Double-buffered DMA hides MTE2 memory stalls",
+          mechanism: "Overlaps next-tile DMA load with current-tile vector compute",
+          target_metric: "mte2_stall_ratio",
+          cross_bottleneck_reason: None,
+          params: { "tile_len": Number(64.0) },
+          target_files: ["kernel/compute.cpp"],
+          patch_content: "enable_double_buffer_pipeline(64)",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.05,
+            falsify_if: "weighted duration fails to drop >= 5%",
+            guard_invariants: ["max_abs_err<=1e-3"],
+          },
+        },
+        timestamp_ms=7000L,
+      )
+      let _ = eng.evaluate_aba(
+        [
+          mk_case("primary_large_shape", 6.0, Primary, 114.0, 92.0, 0.3),
+          mk_case("boundary_tail_shape", 2.0, Boundary, 89.5, 81.0, 0.2),
+          mk_case("fallback_small_shape", 2.0, Guard, 49.8, 49.2, 0.1),
+        ],
+        timestamp_ms=8000L,
+      )
+      steps.push(
+        capture_step(
+          4, "goal_reached", "④ 换轨双缓冲流水线破局达标", "4. Double-Buffer Pipeline Reaches Goal",
+          "AI 切换至 pipelining 轨道，针对 Top-1 瓶颈 mte2_stall_ratio 引入双缓冲异步流水，三族 Shape 全面提速。",
+          "Agent pivots to pipelining track to hide mte2_stall_ratio via double-buffered DMA across all 3 shape families.",
+          "已达标停机 best-2 · 81.2 us (+27.5%)", "Goal Reached best-2 · 81.2 us (+27.5%)",
+          "加权耗时降至 81.2 us（≤ 86.0 us 目标线），累计提速 +27.5%，自动触发 GoalReached 并沉淀胜招/反例入库。",
+          "Weighted duration hits 81.2 us (≤ 86.0 us target, +27.5% net gain), halting cleanly as GoalReached.",
+          eng, theme,
+        ),
+      )
+      let _ = kb.harvest_from_engine(
+        eng,
+        domain="hetero-kernel",
+        tags=["multi-shape", "double-buffer", "tiling"],
+        numeric_profile={ "baseline_us": 112.0 },
+      )
     } else {
-      // Full SQL planner scenario: promote -> bucket dedup -> noise no-gain -> guard regress (track lock) -> track switch -> goal reached!
+      // Flagship 6-step SQL Planner story!
       let _ = eng.calibrate_baseline(
         "baseline-0",
         {
@@ -370,6 +733,17 @@ pub fn evalloop_run_scenario(name : String) -> String {
         },
         ["hash_probe_ms", "alloc_stall_ms"],
         timestamp_ms=2000L,
+      )
+      steps.push(
+        capture_step(
+          1, "baseline", "① 基线标定与瓶颈锁定", "1. Baseline Calibration & Bottlenecks",
+          "冻结初始快照 baseline-0，采集主用例 olap_skew_join（权重 0.7，120.0 ms）与守卫用例 oltp_point_lookup（权重 0.3，40.0 ms）。",
+          "Freeze baseline-0 across primary olap_skew_join (w=0.7, 120.0 ms) and guard oltp_point_lookup (w=0.3, 40.0 ms).",
+          "加权基线 96.0 ms · 目标 ≤ 74.0 ms", "Baseline 96.0 ms · Goal ≤ 74.0 ms",
+          "EvalLoop 将基线统计与 Top-2 瓶颈（hash_probe_ms / alloc_stall_ms）写入 SHA-256 哈希链 WAL，作为后续全部裁决的唯一真相源。",
+          "EvalLoop commits calibrated medians and Top-2 bottlenecks into the SHA-256 hash-chained WAL as the immutable ground truth.",
+          eng, theme,
+        ),
       )
       let _ = eng.propose(
         {
@@ -398,31 +772,21 @@ pub fn evalloop_run_scenario(name : String) -> String {
         ],
         timestamp_ms=4000L,
       )
-      // Bucket duplicate rejected
-      let _ = eng.propose(
-        {
-          hypothesis_id: "h-02-dup",
-          track: "join_algo",
-          title: "Duplicate bucket width=39",
-          mechanism: "Same 16-wide bucket as 32",
-          target_metric: "hash_probe_ms",
-          cross_bottleneck_reason: None,
-          params: { "bucket_width": Number(39.0) },
-          target_files: ["src/planner.mbt"],
-          patch_content: "bloom_prefilter(39)",
-          falsification: {
-            expected_direction: LowerIsBetter,
-            min_expected_rel_gain: 0.03,
-            falsify_if: "gain < 3%",
-            guard_invariants: ["exact_rows"],
-          },
-        },
-        timestamp_ms=5000L,
+      steps.push(
+        capture_step(
+          2, "promoted", "② 真提速通过 A-B-A 晋升", "2. True Speedup Promoted via A-B-A",
+          "AI 在 join_algo 轨道提出 h-01-bloom（bucket_width=32）：探测前增加 Bloom 过滤器跳过偏斜未命中键。",
+          "Agent proposes h-01-bloom (join_algo, bucket_width=32): add Bloom pre-filter before hash probing.",
+          "验证晋升 best-1 · 83.4 ms (+13.1%)", "Promoted best-1 · 83.4 ms (+13.1%)",
+          "主用例从 120 ms 降至 102 ms，A1/A2 漂移 0.0%，增益远超 2×MAD 噪声门槛且守卫用例 0 退化，Mann-Whitney p < 0.01，正式晋升！",
+          "Primary dropped 120 → 102 ms with 0% A1-A2 drift, zero guard regression, and p < 0.01 — promoted to best-1.",
+          eng, theme,
+        ),
       )
-      // Noise-masked no-gain (failure #1)
+      // Step 3: Noise-masked no-gain on best-1 (width=64 -> bucket b4, failure #1)
       let _ = eng.propose(
         {
-          hypothesis_id: "h-03-noisy",
+          hypothesis_id: "h-02-noisy",
           track: "join_algo",
           title: "Robin-Hood probe width=64",
           mechanism: "Flattens probe variance",
@@ -438,16 +802,59 @@ pub fn evalloop_run_scenario(name : String) -> String {
             guard_invariants: ["exact_rows"],
           },
         },
-        timestamp_ms=6000L,
+        timestamp_ms=5000L,
       )
       let _ = eng.evaluate_aba(
         [
           mk_case("olap_skew_join", 0.7, Primary, 102.0, 99.5, 4.5),
           mk_case("oltp_point_lookup", 0.3, Guard, 40.0, 40.0, 0.05),
         ],
+        timestamp_ms=6000L,
+      )
+      steps.push(
+        capture_step(
+          3, "no_gain", "③ 高抖动假提速被 A-B-A 识破", "3. Noisy False-Positive Caught by MAD Floor",
+          "AI 在新基线 best-1 上提交 h-02-noisy（Robin-Hood 哈希探测，width=64），表观中位数从 102 ms 降到 99.5 ms。",
+          "On new best-1, agent submits h-02-noisy (Robin-Hood, width=64); raw median looks 2.5 ms faster (102 → 99.5 ms).",
+          "实测回滚 NoGain · 未越过 2×MAD 噪声门槛", "Reverted (NoGain) · Masked by 2×MAD Noise Floor",
+          "本轮样本抖动极大（MAD ≈ 3.3 ms），2×MAD 噪声底线高于表观收益，EvalLoop 识破「噪声幻觉」并登记当前基线分桶 b4，记 join_algo 连败 1/2。",
+          "High sample jitter pushes the 2×Consistent MAD noise floor above the apparent gain; EvalLoop reverts, records bucket b4, and logs streak 1/2.",
+          eng, theme,
+        ),
+      )
+      // Step 4: Duplicate parameter bucket on SAME best-1 (width=71 -> same bucket b4 as 64!) rejected at zero eval cost!
+      let _ = eng.propose(
+        {
+          hypothesis_id: "h-03-dup",
+          track: "join_algo",
+          title: "Minor tweak width=71 (same bucket b4)",
+          mechanism: "Nudges bucket width inside already-failed bucket [64, 80)",
+          target_metric: "hash_probe_ms",
+          cross_bottleneck_reason: None,
+          params: { "bucket_width": Number(71.0) },
+          target_files: ["src/planner.mbt"],
+          patch_content: "robin_hood(71)",
+          falsification: {
+            expected_direction: LowerIsBetter,
+            min_expected_rel_gain: 0.03,
+            falsify_if: "gain < 3%",
+            guard_invariants: ["exact_rows"],
+          },
+        },
         timestamp_ms=7000L,
       )
-      // Guard regression (failure #2 -> locks join_algo)
+      steps.push(
+        capture_step(
+          4, "gate_rejected", "④ 重复微调被门禁零成本秒拦", "4. Near-Duplicate Tweak Blocked by Gate",
+          "AI 试图做无意义的微调 h-03-dup（把刚失败的 width=64 微调为 71，仍在同一 16 宽分桶 b4 内）。",
+          "Agent attempts trivial thrashing h-03-dup (nudging width 64 → 71 inside the same failed 16-wide bucket b4).",
+          "门禁拦截 DuplicateParamBucket · 0 评测消耗", "Gate Rejected (DuplicateParamBucket) · 0 Evals Spent",
+          "步长 16 分桶规则将 64 与 71 映射至同一分桶 b4，门禁在编译与运行前直接秒拦，省下昂贵的实测配额！",
+          "Step-16 bucketing maps both 64 and 71 to bucket b4 on best-1; AdmissionGate rejects instantly without spending benchmark budget.",
+          eng, theme,
+        ),
+      )
+      // Step 5: Guard regression -> Revert & Auto Track Lock!
       let _ = eng.propose(
         {
           hypothesis_id: "h-04-guard-reg",
@@ -475,7 +882,18 @@ pub fn evalloop_run_scenario(name : String) -> String {
         ],
         timestamp_ms=9000L,
       )
-      // Pivot to caching track -> goal reached
+      steps.push(
+        capture_step(
+          5, "track_locked", "⑤ 守卫用例退化回滚 + 连败自动封轨",
+          "5. Guard Regression Triggers Auto Track Lock", "AI 继续死磕 join_algo，提交激进 4 倍预取 h-04-guard-reg：主用例虽降了 6 ms，但小查询守卫用例退化 +6.5%！",
+          "Agent keeps hammering join_algo with aggressive 4x prefetch: primary drops 6 ms, but guard case regresses +6.5%!",
+          "回滚 Regress · join_algo 轨道自动封锁 (LOCKED)", "Reverted (Regress) · Track 'join_algo' LOCKED",
+          "虽然加权均值看似略降，但守卫用例突破 2% 红线被一票否决；join_algo 连续 2 次失败自动封轨，迫使 AI 放弃死胡同换轨探索。",
+          "Guard regression (>2%) vetoes the patch; 2 consecutive failures automatically LOCK 'join_algo', forcing the agent to pivot.",
+          eng, theme,
+        ),
+      )
+      // Step 6: Pivot to caching -> Goal Reached!
       let _ = eng.propose(
         {
           hypothesis_id: "h-05-lru",
@@ -503,6 +921,17 @@ pub fn evalloop_run_scenario(name : String) -> String {
         ],
         timestamp_ms=11000L,
       )
+      steps.push(
+        capture_step(
+          6, "goal_reached", "⑥ 换轨破局 · 达标收官", "6. Pivot to Caching & Reach Goal",
+          "受封轨引导，AI 切换至 caching 轨道提交 h-05-lru（热点分区 LRU 计划缓存），主用例与守卫用例双双提速。",
+          "Guided by the track lock, agent pivots to 'caching' with h-05-lru (hot partition LRU cache) — improving both cases.",
+          "已达标停机 best-2 · 71.8 ms (+25.3%)", "Goal Reached best-2 · 71.8 ms (+25.3%)",
+          "加权耗时降至 71.8 ms，强势击穿 74.0 ms 目标线！状态机标记「已达标停机 (GoalReached)」，并自动回收 4 条胜招/反例入经验库。",
+          "Weighted latency hits 71.8 ms (≤ 74.0 ms target, +25.3% net speedup). Engine halts cleanly as GoalReached and harvests 4 KB entries.",
+          eng, theme,
+        ),
+      )
       let _ = kb.harvest_from_engine(
         eng,
         domain="sql-engine",
@@ -517,6 +946,7 @@ pub fn evalloop_run_scenario(name : String) -> String {
         @report.render_aba_distribution_svg(
           last.cases[0].case_id,
           last.cases[0].aba,
+          theme~,
         )
       _ => ""
     }
@@ -525,12 +955,13 @@ pub fn evalloop_run_scenario(name : String) -> String {
       "status": @json.to_json(st),
       "diagnostics": @json.to_json(@engine.diagnose_session(eng)),
       "wal_jsonl": Json::string(eng.export_wal_jsonl()),
-      "trajectory_svg": Json::string(@report.render_trajectory_svg(st)),
-      "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks)),
+      "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
+      "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
       "aba_svg": Json::string(aba_svg),
       "markdown_report": Json::string(@report.render_markdown_report(eng)),
       "kb_markdown": Json::string(kb.export_markdown()),
       "kb_entries": @json.to_json(kb.entries),
+      "steps": Json::array(steps),
     }).stringify()
   } catch {
     err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
@@ -538,8 +969,156 @@ pub fn evalloop_run_scenario(name : String) -> String {
 }
 
 ///|
-#export_name("evalloop_recover_wal")
-pub fn evalloop_recover_wal(config_json : String, wal_jsonl : String) -> String {
+#export_name("evalloop_run_scenario")
+pub fn evalloop_run_scenario(name : String) -> String {
+  evalloop_run_scenario_themed(name, "light")
+}
+
+///|
+fn event_tag_and_summary(ev : @ledger.LedgerEventKind) -> (String, String) {
+  match ev {
+    SessionInit(session_id~, title~, ..) =>
+      ("SessionInit", "Init \{session_id} — \{title}")
+    BaselineCalibrated(snapshot_id~, weighted_metric~, ..) =>
+      (
+        "BaselineCalibrated",
+        "Snapshot \{snapshot_id} · weighted=\{@report.fmt_fixed(weighted_metric, 2)}",
+      )
+    ProposalAdmitted(hypothesis~, bucket_key~, ..) =>
+      (
+        "ProposalAdmitted",
+        "\{hypothesis.hypothesis_id} [\{hypothesis.track}] bucket=\{bucket_key}",
+      )
+    ProposalRejected(hypothesis_id~, track~, violations~, ..) =>
+      (
+        "ProposalRejected",
+        "\{hypothesis_id} [\{track}] rejected (\{violations.length()} violation(s))",
+      )
+    EvalStarted(job_id~, hypothesis_id~, attempt~, ..) =>
+      (
+        "EvalStarted",
+        "Job \{job_id} for \{hypothesis_id} (attempt #\{attempt})",
+      )
+    EvalCompleted(job_id~, hypothesis_id~, result~, ..) =>
+      (
+        "EvalCompleted",
+        "Job \{job_id} (\{hypothesis_id}) weighted=\{@report.fmt_fixed(result.weighted_candidate, 2)}",
+      )
+    EvalFailed(job_id~, stage~, message~, ..) =>
+      ("EvalFailed", "Job \{job_id} failed at \{stage}: \{message}")
+    PromotionApplied(hypothesis_id~, snapshot_id~, new_metric~, rel_gain~, ..) =>
+      (
+        "PromotionApplied",
+        "\{hypothesis_id} -> \{snapshot_id} (\{@report.fmt_fixed(new_metric, 2)}, \{@report.fmt_signed_pct(rel_gain)})",
+      )
+    CandidateReverted(hypothesis_id~, verdict_label~, reason~, ..) =>
+      ("CandidateReverted", "\{hypothesis_id} [\{verdict_label}] \{reason}")
+    CandidateCancelled(hypothesis_id~, reason~, ..) =>
+      ("CandidateCancelled", "\{hypothesis_id}: \{reason}")
+    TrackLocked(track~, consecutive_failures~, ..) =>
+      (
+        "TrackLocked",
+        "Track '\{track}' locked after \{consecutive_failures} failures",
+      )
+    SessionHalted(reason~) => ("SessionHalted", reason)
+    RecoveryApplied(action~, ..) => ("RecoveryApplied", action)
+  }
+}
+
+///|
+#export_name("evalloop_inspect_wal")
+pub fn evalloop_inspect_wal(config_json : String, wal_jsonl : String) -> String {
+  // Inspect line-by-line for blockchain-style visualization even if mid-chain is tampered.
+  let nodes : Array[Json] = []
+  let raw_lines : Array[(Int32, String)] = []
+  let mut line_no = 0
+  for view in wal_jsonl.split("\n") {
+    line_no += 1
+    let trimmed = view.trim().to_owned()
+    if !trimmed.is_empty() {
+      raw_lines.push((line_no, trimmed))
+    }
+  }
+  let total = raw_lines.length()
+  let mut expected_seq = 1L
+  let mut expected_prev = @ledger.GENESIS_HASH
+  for idx, pair in raw_lines {
+    let (lno, text) = pair
+    let is_last = idx == total - 1
+    let parsed_res : Result[@ledger.LedgerEntry, String] = try {
+      let j = @json.parse(text)
+      let e : @ledger.LedgerEntry = @json.from_json(j)
+      Ok(e)
+    } catch {
+      err => Err("\{err}")
+    }
+    match parsed_res {
+      Err(detail) => {
+        let status = if is_last { "torn_tail" } else { "malformed" }
+        nodes.push(
+          Json::object({
+            "line": Json::number(lno.to_double()),
+            "seq": Json::number(expected_seq.to_double()),
+            "event_tag": Json::string(
+              if is_last {
+                "TornTailWrite"
+              } else {
+                "CorruptedRecord"
+              },
+            ),
+            "summary": Json::string(
+              text[0:if text.length() > 64 { 64 } else { text.length() }].to_owned(),
+            ),
+            "prev_hash": Json::string(expected_prev),
+            "entry_hash": Json::string("—"),
+            "status": Json::string(status),
+            "detail": Json::string(detail),
+          }),
+        )
+      }
+      Ok(entry) => {
+        let (tag, summary) = event_tag_and_summary(entry.event)
+        let recomputed = @ledger.compute_entry_hash(
+          entry.seq,
+          entry.timestamp_ms,
+          entry.prev_hash,
+          entry.event,
+        )
+        let (status, detail) = if entry.seq != expected_seq {
+          (
+            "broken",
+            "Sequence mismatch: expected #\{expected_seq}, got #\{entry.seq}",
+          )
+        } else if entry.prev_hash != expected_prev {
+          (
+            "broken",
+            "Broken prev_hash link: expected \{expected_prev[0:12].to_owned()}..., got \{entry.prev_hash[0:12].to_owned()}...",
+          )
+        } else if entry.entry_hash != recomputed {
+          (
+            "tampered",
+            "SHA-256 mismatch! Recomputed \{recomputed[0:12].to_owned()}... != recorded \{entry.entry_hash[0:12].to_owned()}...",
+          )
+        } else {
+          ("verified", "SHA-256 chain link intact")
+        }
+        nodes.push(
+          Json::object({
+            "line": Json::number(lno.to_double()),
+            "seq": Json::number(entry.seq.to_double()),
+            "event_tag": Json::string(tag),
+            "summary": Json::string(summary),
+            "prev_hash": Json::string(entry.prev_hash),
+            "entry_hash": Json::string(entry.entry_hash),
+            "status": Json::string(status),
+            "detail": Json::string(detail),
+          }),
+        )
+        expected_seq = entry.seq + 1L
+        expected_prev = entry.entry_hash
+      }
+    }
+  }
   try {
     let cfg : @engine.ExperimentConfig = @json.from_json(
       @json.parse(config_json),
@@ -557,14 +1136,22 @@ pub fn evalloop_recover_wal(config_json : String, wal_jsonl : String) -> String 
       ),
       "status": @json.to_json(eng.status()),
       "diagnostics": @json.to_json(@engine.diagnose_session(eng)),
+      "nodes": Json::array(nodes),
     }).stringify()
   } catch {
     err =>
       Json::object({
         "ok": Json::boolean(false),
         "error": Json::string("\{Repr(err)}"),
+        "nodes": Json::array(nodes),
       }).stringify()
   }
+}
+
+///|
+#export_name("evalloop_recover_wal")
+pub fn evalloop_recover_wal(config_json : String, wal_jsonl : String) -> String {
+  evalloop_inspect_wal(config_json, wal_jsonl)
 }
 
 ///|
@@ -577,6 +1164,82 @@ pub fn evalloop_query_kb(query_json : String) -> String {
       "matches": @json.to_json(matches),
       "total": Json::number(web_kb.val.length().to_double()),
     }).stringify()
+  } catch {
+    err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
+  }
+}
+
+///|
+#export_name("evalloop_ingest_demo")
+pub fn evalloop_ingest_demo(req_json : String) -> String {
+  try {
+    let parsed = @json.parse(req_json)
+    guard parsed is Object(obj) else {
+      return Json::object({
+        "error": Json::string("request must be JSON object"),
+      }).stringify()
+    }
+    let fmt = match obj.get("format") {
+      Some(Json::String(s)) => s.trim().to_lower().to_owned()
+      _ =>
+        return Json::object({ "error": Json::string("missing 'format'") }).stringify()
+    }
+    let content = match obj.get("content") {
+      Some(Json::String(s)) => s
+      _ =>
+        return Json::object({ "error": Json::string("missing 'content'") }).stringify()
+    }
+    let warmup_drop = match obj.get("warmup_drop") {
+      Some(Json::Number(d, ..)) => d.to_int()
+      _ => 0
+    }
+    let res = match fmt {
+      "hyperfine_json" => @ingest.ingest_hyperfine_json(content, warmup_drop~)
+      "llm_eval_jsonl" =>
+        @ingest.ingest_llm_eval_jsonl(content, warmup_drop~, min_pass_rate=0.8)
+      "generic_csv" => {
+        let col = match obj.get("metric_column") {
+          Some(Json::String(s)) if !s.trim().is_empty() => s
+          _ => "latency_ms"
+        }
+        let bn_cols : Array[String] = match obj.get("bottleneck_columns") {
+          Some(j) => @json.from_json(j) catch { _ => [] }
+          None => []
+        }
+        @ingest.ingest_generic_csv(
+          content,
+          options=@ingest.CsvIngestOptions::default(
+            metric_column=col,
+            warmup_drop~,
+            bottleneck_columns=bn_cols,
+          ),
+        )
+      }
+      "generic_json" => {
+        let path = match obj.get("path") {
+          Some(Json::String(s)) => s
+          _ => "benchmarks[0].stats.data"
+        }
+        @ingest.ingest_generic_json(content, path~, warmup_drop~)
+      }
+      "ascend_msprof" | "nvidia_ncu" => {
+        let target = match obj.get("target_name") {
+          Some(Json::String(s)) => s
+          _ => ""
+        }
+        @ingest.ingest_csv_preset(
+          content,
+          fmt,
+          target_name=target,
+          warmup_drop~,
+        )
+      }
+      other =>
+        return Json::object({
+          "error": Json::string("unsupported format: \{other}"),
+        }).stringify()
+    }
+    @json.to_json(res).stringify()
   } catch {
     err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
   }

@@ -94,6 +94,82 @@ pub fn mcp_tools_catalog() -> Json {
       ["hypothesis"],
     ),
     tool_descriptor(
+      "evalloop_start_eval",
+      "Persist an EvalStarted record in the hash-chained WAL before launching an external benchmark runner (prevents duplicate execution after crashes).",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "job_id": schema_prop(
+          "string", "Optional custom evaluation job identifier.",
+        ),
+        "timestamp_ms": schema_prop(
+          "integer", "Optional logical timestamp in ms.",
+        ),
+      },
+      [],
+    ),
+    tool_descriptor(
+      "evalloop_record_eval_failure",
+      "Record a compile, runtime, or harness failure on the active evaluation. Transitions to Fixing for retries up to max_fix_attempts or reverts and updates track lock.",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "stage": schema_prop(
+          "string", "Failure stage such as compile, runtime, or accuracy.",
+        ),
+        "message": schema_prop("string", "Diagnostic failure message."),
+        "timestamp_ms": schema_prop(
+          "integer", "Optional logical timestamp in ms.",
+        ),
+      },
+      ["stage", "message"],
+    ),
+    tool_descriptor(
+      "evalloop_ingest_benchmark",
+      "Parse raw benchmark telemetry into normalized samples, summary stats, and Top-2 bottlenecks. Supports generic_csv, hyperfine_json, llm_eval_jsonl, generic_json, generic_jsonl, ascend_msprof, and nvidia_ncu.",
+      {
+        "format": schema_prop(
+          "string", "One of: generic_csv, hyperfine_json, llm_eval_jsonl, generic_json, generic_jsonl, ascend_msprof, nvidia_ncu.",
+        ),
+        "content": schema_prop("string", "Raw CSV, JSON, or JSONL payload."),
+        "metric_column": schema_prop(
+          "string", "CSV metric column name (for generic_csv).",
+        ),
+        "filters": schema_prop(
+          "array", "Optional array of {column, op, value} CSV filters.",
+        ),
+        "bottleneck_columns": schema_prop(
+          "array", "Optional numeric counter column names to rank Top-2 bottlenecks.",
+        ),
+        "path": schema_prop(
+          "string", "Dot/bracket JSON path (for generic_json / generic_jsonl).",
+        ),
+        "command_index": schema_prop(
+          "integer", "Hyperfine results index (default 0).",
+        ),
+        "command_filter": schema_prop(
+          "string", "Hyperfine command substring selector.",
+        ),
+        "llm_metric": schema_prop(
+          "string", "For llm_eval_jsonl: Score (default), PassFlag, or LatencyMs.",
+        ),
+        "min_pass_rate": schema_prop(
+          "number", "Optional accuracy pass-rate threshold for llm_eval_jsonl.",
+        ),
+        "target_name": schema_prop(
+          "string", "Optional op/kernel filter for CSV presets.",
+        ),
+        "scale": schema_prop(
+          "number", "Optional numeric scale multiplier (default 1.0).",
+        ),
+        "unit": schema_prop(
+          "string", "Optional metric unit string (default ms).",
+        ),
+        "warmup_drop": schema_prop(
+          "integer", "Leading warmup samples to discard (default 0).",
+        ),
+      },
+      ["format", "content"],
+    ),
+    tool_descriptor(
       "evalloop_evaluate_aba",
       "Submit multi-case A-B-A benchmark measurements for the active candidate, settle promotion/revert/track-lock/drift-halt, and harvest lessons to KB.",
       {
