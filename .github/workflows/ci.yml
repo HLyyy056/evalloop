@@ -1,0 +1,77 @@
+name: EvalLoop CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  moonbit-ci:
+    name: Format, Check, Build & Multi-Target Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Print MoonBit toolchain versions
+        run: moon version --all
+
+      - name: Check formatting
+        run: moon fmt --check
+
+      - name: Type-check all targets with --deny-warn
+        run: moon check --deny-warn --target all
+
+      - name: Test on wasm-gc backend
+        run: moon test --target wasm-gc
+
+      - name: Test on js backend
+        run: moon test --target js
+
+      - name: Test on native backend
+        run: moon test --target native
+
+      - name: Build native CLI release binary
+        run: moon build --deny-warn --target native --release cmd/evalloop
+
+      - name: Build JS browser foreign library
+        run: moon build --deny-warn --target js --release cmd/web
+
+      - name: Verify JS browser exports via Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Smoke-test compiled JS Workbench exports
+        run: |
+          node -e '
+          require("./_build/js/release/build/cmd/web/web.js");
+          const s = JSON.parse(globalThis.evalloop_run_scenario("sql_planner"));
+          if (s.error || !s.diagnostics.wal_integrity_ok) process.exit(1);
+          const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
+          if (mcp.result.tools.length !== 10) process.exit(1);
+          console.log("JS Workbench exports OK");
+          '
+
+      - name: Set up Python for SciPy cross-validation & MCP E2E
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install SciPy & NumPy
+        run: pip install --quiet numpy scipy
+
+      - name: Cross-validate pure MoonBit stat engine against Python SciPy
+        run: python3 scripts/verify_stat_scipy.py --cli _build/native/release/build/cmd/evalloop/evalloop.exe
+
+      - name: Run Native Stdio JSON-RPC 2.0 MCP E2E test
+        run: python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+
+      - name: Verify native CLI demo execution
+        run: _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir /tmp/evalloop_ci_demo
