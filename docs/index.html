@@ -665,7 +665,7 @@
           <div class="kb-card">
             <div class="kb-card-head">
               <strong>Claude Code / Cursor / Antigravity</strong>
-              <button class="chip-btn" id="copy-mcp-btn" onclick="copyMcpConfig()">📋 一键复制配置</button>
+              <button class="chip-btn" id="copy-mcp-btn" data-i18n="btn_copy_mcp" onclick="copyMcpConfig()">📋 一键复制配置</button>
             </div>
             <pre id="mcp-config-snippet" style="font-size:11.5px">{
   "mcpServers": {
@@ -682,7 +682,7 @@
           <div class="kb-card">
             <div class="kb-card-head">
               <strong data-i18n="mcp_build_t">从源码编译 1.5 MB 原生二进制</strong>
-              <button class="chip-btn" id="copy-build-btn" onclick="copyBuildCmd()">📋 复制命令</button>
+              <button class="chip-btn" id="copy-build-btn" data-i18n="btn_copy_build" onclick="copyBuildCmd()">📋 复制命令</button>
             </div>
             <pre id="mcp-build-snippet" style="font-size:11.5px"># 1. 构建零依赖原生 CLI &amp; MCP Server
 moon build --deny-warn --target native --release cmd/evalloop
@@ -696,10 +696,10 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
       <div class="card">
         <h2 data-i18n="ingest_title">现场体验通用多格式基准解析（零依赖纯 MoonBit `ingest` 适配器）</h2>
         <div class="controls">
-          <button class="btn" onclick="applyIngestPreset('hyperfine_json')" data-i18n="ing_hf">预设：Hyperfine CLI JSON</button>
-          <button class="btn btn-secondary" onclick="applyIngestPreset('llm_eval_jsonl')" data-i18n="ing_llm">预设：大模型评测 JSONL（自动提取 Top-2 失败瓶颈）</button>
-          <button class="btn btn-secondary" onclick="applyIngestPreset('generic_csv')" data-i18n="ing_csv">预设：通用微服务 RFC-4180 CSV</button>
-          <button class="btn btn-secondary" onclick="applyIngestPreset('ascend_msprof')" data-i18n="ing_msprof">预设：算子 msprof CSV 映射</button>
+          <button class="btn btn-secondary" id="ing-btn-hyperfine_json" onclick="applyIngestPreset('hyperfine_json')" data-i18n="ing_hf">预设：Hyperfine CLI JSON</button>
+          <button class="btn" id="ing-btn-llm_eval_jsonl" onclick="applyIngestPreset('llm_eval_jsonl')" data-i18n="ing_llm">预设：大模型评测 JSONL（自动提取 Top-2 失败瓶颈）</button>
+          <button class="btn btn-secondary" id="ing-btn-generic_csv" onclick="applyIngestPreset('generic_csv')" data-i18n="ing_csv">预设：通用微服务 RFC-4180 CSV</button>
+          <button class="btn btn-secondary" id="ing-btn-ascend_msprof" onclick="applyIngestPreset('ascend_msprof')" data-i18n="ing_msprof">预设：算子 msprof CSV 映射</button>
         </div>
         <div class="form-row">
           <div>
@@ -801,6 +801,7 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
         btn_kb_query: "检索匹配经验", kb_matches_title: "高匹配度实测胜招与反例警示卡",
         det_kb_md: "展开查看导出的完整 Markdown 经验手册", det_kb_json: "展开查看原始检索结果 JSON",
         mcp_setup_title: "一键接入主流 AI 编程助手（标准 JSON-RPC 2.0 Stdio MCP Server）",
+        btn_copy_mcp: "📋 一键复制配置", btn_copy_build: "📋 复制命令",
         mcp_build_t: "从源码编译 1.5 MB 原生二进制", mcp_tools_title: "浏览器内实时调测 13 个纯 MoonBit MCP 工具",
         ingest_title: "现场体验通用多格式基准解析（零依赖纯 MoonBit `ingest` 适配器）",
         ing_hf: "预设：Hyperfine CLI JSON", ing_llm: "预设：大模型评测 JSONL（自动提取 Top-2 失败瓶颈）",
@@ -849,6 +850,7 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
         btn_kb_query: "Query Knowledge Base", kb_matches_title: "Top Ranked Verified Wins & Anti-Patterns",
         det_kb_md: "Inspect Exported Markdown Playbook", det_kb_json: "Inspect Raw Retrieval JSON",
         mcp_setup_title: "1-Click Setup for AI Coding Agents (Standard JSON-RPC 2.0 Stdio MCP Server)",
+        btn_copy_mcp: "📋 Copy Config", btn_copy_build: "📋 Copy Commands",
         mcp_build_t: "Build 1.5 MB Native Binary from Source", mcp_tools_title: "Interactive Browser Playground for All 13 Pure-MoonBit MCP Tools",
         ingest_title: "Live Universal Multi-Format Benchmark Ingest (Zero-Dep Pure MoonBit)",
         ing_hf: "Preset: Hyperfine CLI JSON", ing_llm: "Preset: LLM Eval JSONL (Auto Top-2 Failure Bottlenecks)",
@@ -886,6 +888,7 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
       runLiveAba();
       runWalRecovery();
       runKbQuery();
+      runLiveIngest();
     }
 
     function toggleLang() {
@@ -1411,6 +1414,10 @@ _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir ./tmp/demo<
     // TAB 5: LIVE UNIVERSAL INGEST PLAYGROUND
     function applyIngestPreset(fmt) {
       document.getElementById("ing-format").value = fmt;
+      ["hyperfine_json", "llm_eval_jsonl", "generic_csv", "ascend_msprof"].forEach((k) => {
+        const el = document.getElementById("ing-btn-" + k);
+        if (el) el.className = k === fmt ? "btn" : "btn btn-secondary";
+      });
       if (fmt === "hyperfine_json") {
         document.getElementById("ing-warmup").value = "1";
         document.getElementById("ing-extra").value = "";
