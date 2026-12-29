@@ -938,7 +938,7 @@ pub fn ExperimentEngine::evaluate_abba(
   blocks : Array[@stat.InterleavedBlock],
   case_id? : String,
   job_id? : String,
-  accuracy_status~ : @stat.AccuracyStatus = Passed,
+  accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   min_blocks~ : Int32 = 4,
   new_bottlenecks~ : Array[String] = [],
@@ -976,6 +976,7 @@ pub fn ExperimentEngine::evaluate_abba(
   let res = @stat.evaluate_interleaved_blocks(
     blocks,
     direction=self.config.direction,
+    min_abs_gain=self.config.aba.min_abs_gain,
     min_rel_gain=self.config.aba.min_rel_gain,
     max_regression_ratio=spec.max_regression_ratio,
     alpha=eff_alpha,

@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.4.0"
+  "0.4.1"
 }
 
 ///|
@@ -130,6 +130,10 @@ pub fn evalloop_evaluate_interleaved_web(req_json : String) -> String {
       Some(Json::String("HigherIsBetter")) => HigherIsBetter
       _ => LowerIsBetter
     }
+    let min_abs = match obj.get("min_abs_gain") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.0
+    }
     let min_rel = match obj.get("min_rel_gain") {
       Some(Json::Number(d, ..)) => d
       _ => 0.01
@@ -149,6 +153,7 @@ pub fn evalloop_evaluate_interleaved_web(req_json : String) -> String {
     let res = @stat.evaluate_interleaved_blocks(
       blocks,
       direction~,
+      min_abs_gain=min_abs,
       min_rel_gain=min_rel,
       max_regression_ratio=max_reg,
       alpha~,
@@ -688,6 +693,9 @@ fn render_all_aba_svgs(
           ),
           "ci_low": Json::number(c.aba.bootstrap_diff.abs_gain.low),
           "ci_high": Json::number(c.aba.bootstrap_diff.abs_gain.high),
+          "ci_confidence": Json::number(
+            c.aba.bootstrap_diff.abs_gain.confidence,
+          ),
           "svg": Json::string(s),
         }),
       )
@@ -763,6 +771,7 @@ fn render_abba_step_svgs(
       "p_value_fmt": Json::string(@report.fmt_fixed(abba.wilcoxon_p_value, 4)),
       "ci_low": Json::number(abba.bootstrap_gain.low),
       "ci_high": Json::number(abba.bootstrap_gain.high),
+      "ci_confidence": Json::number(abba.bootstrap_gain.confidence),
       "blocks_count": Json::number(abba.blocks_count.to_double()),
       "ab_count": Json::number(abba.ab_count.to_double()),
       "ba_count": Json::number(abba.ba_count.to_double()),
@@ -846,7 +855,9 @@ fn capture_step(
     "explanation_en": Json::string(explanation_en),
     "status": @json.to_json(st),
     "wal_jsonl": Json::string(eng.export_wal_jsonl()),
-    "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
+    "trajectory_svg": Json::string(
+      @report.render_trajectory_svg(st, theme~, show_title=false),
+    ),
     "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
     "aba_svg": Json::string(aba_svg),
     "focus_case_index": Json::number(focus_case_index.to_double()),
@@ -1401,10 +1412,10 @@ pub fn evalloop_run_scenario_themed(
           "Zero-Alloc Scanner Verified via Native ABBA",
           "受封轨引导切换至 zero_alloc_scanner 轨道，采用内联 code_unit_at 零分配扫描器，10 组真实 ABBA 实测 107.13 → 14.08 ms。",
           "Pivoting to zero_alloc_scanner, an inline code_unit_at scanner drops 10-block live ABBA runtime from 107.13 -> 14.08 ms.",
-          "已达标停机 best-1 · 本轮实测中位 14.08 ms (+86.86%) · 链式归一化最佳 13.62 ms",
-          "Goal Reached best-1 · Measured Median 14.08 ms (+86.86%) · Normalized Best 13.62 ms",
-          "说明：+86.86% 加速来自零分配单遍扫描算法本身；本轮 10 组实测中位数 14.08 ms（对比本轮基线 107.13 ms），按初始标定基线 103.69 ms 链式折算后等效最佳值 13.62 ms。EvalLoop 负责前两轮防错算、拒噪音、封轨引导，以及本轮比特级 SHA-256 核验、抗 Block #7（234.4 ms OS 毛刺）的原生 ABBA 证真与 WAL 记账。",
-          "Attribution: the +86.86% speedup comes from the zero-allocation scanner itself; measured round median is 14.08 ms (vs 107.13 ms round baseline), yielding a chained normalized best of 13.62 ms against the initial 103.69 ms calibration. EvalLoop caught the exit-0 bug, rejected noise, locked the dead track, verified SHA-256 stdout, resisted Block #7's 234.4 ms OS spike, and audited the win in WAL.",
+          "已达标停机 best-1 · 实测 14.08 ms (+86.86%)",
+          "Goal Reached best-1 · Measured 14.08 ms (+86.86%)",
+          "归因说明：+86.86% 加速来自零分配单遍扫描算法本身；本轮 10 组配对实测中位耗时 14.08 ms（对比本轮基线 107.13 ms），按初始标定基线 103.69 ms 链式折算后归一化最佳值为 13.62 ms。EvalLoop 负责前两轮拦截错算、拒绝噪音、自动封轨，以及本轮比特级 SHA-256 核验、抗 Block #7（234.4 ms 基准异常值）的原生 ABBA 证真与 WAL 记账。",
+          "Attribution: the +86.86% speedup comes from the zero-allocation scanner itself; measured round median is 14.08 ms (vs 107.13 ms round baseline), yielding a chained normalized best of 13.62 ms against the initial 103.69 ms calibration. EvalLoop caught the exit-0 bug, rejected noise, locked the dead track, verified SHA-256 stdout, resisted Block #7's 234.4 ms baseline outlier, and audited the win in WAL.",
           eng,
           theme,
           intent_zh="零分配单遍扫描",
@@ -2151,7 +2162,9 @@ pub fn evalloop_run_scenario_themed(
       "status": @json.to_json(st),
       "diagnostics": @json.to_json(@engine.diagnose_session(eng)),
       "wal_jsonl": Json::string(eng.export_wal_jsonl()),
-      "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
+      "trajectory_svg": Json::string(
+        @report.render_trajectory_svg(st, theme~, show_title=false),
+      ),
       "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
       "aba_svg": Json::string(aba_svg),
       "focus_case_index": Json::number(focus_case_index.to_double()),

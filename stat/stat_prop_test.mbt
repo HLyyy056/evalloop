@@ -291,3 +291,117 @@ test "quickcheck: Holm-Bonferroni adjusted p-values bound raw p-values in [p, 1]
   })
   @qc.quick_check(prop, max_success=80, seed=808UL)
 }
+
+///|
+test "quickcheck: ABBA promotion verdict is strictly monotonic in min_abs_gain and min_rel_gain" {
+  let gen_abba_mono = @qc_gen.int_range(4, 10, inclusive=true).flat_map(half => {
+    let n = half * 2
+    @qc_gen.int_range(-50, 250, inclusive=true)
+    .array_with_size(n)
+    .flat_map(deltas => {
+      @qc_gen.int_range(0, 150, inclusive=true).flat_map(a1 => {
+        @qc_gen.int_range(0, 150, inclusive=true).flat_map(a2 => {
+          @qc_gen.int_range(0, 200, inclusive=true).flat_map(r1 => {
+            @qc_gen.int_range(0, 200, inclusive=true).map(r2 => {
+              let blocks : Array[@stat.InterleavedBlock] = Array(capacity=n)
+              for i in 0..<n {
+                let ord = if i % 4 == 1 || i % 4 == 2 { "BA" } else { "AB" }
+                let base = 100.0 + i.to_double() * 0.1
+                let cand = base - deltas[i].to_double() / 10.0
+                blocks.push({
+                  block_id: i + 1,
+                  order: ord,
+                  baseline_value: base,
+                  candidate_value: cand,
+                })
+              }
+              let lo_abs = Int32::min(a1, a2).to_double() / 10.0
+              let hi_abs = Int32::max(a1, a2).to_double() / 10.0
+              let lo_rel = Int32::min(r1, r2).to_double() / 1000.0
+              let hi_rel = Int32::max(r1, r2).to_double() / 1000.0
+              (blocks, lo_abs, hi_abs, lo_rel, hi_rel)
+            })
+          })
+        })
+      })
+    })
+  })
+  let prop = @qc.forall(gen_abba_mono, item => {
+    let (blocks, lo_abs, hi_abs, lo_rel, hi_rel) = item
+    try {
+      let r_lo = @stat.evaluate_interleaved_blocks(
+        blocks,
+        min_abs_gain=lo_abs,
+        min_rel_gain=lo_rel,
+        bootstrap_resamples=60,
+        seed=909UL,
+      )
+      let r_hi = @stat.evaluate_interleaved_blocks(
+        blocks,
+        min_abs_gain=hi_abs,
+        min_rel_gain=hi_rel,
+        bootstrap_resamples=60,
+        seed=909UL,
+      )
+      // Stricter thresholds can NEVER flip a non-Promote into Promote!
+      !(r_hi.verdict is Promote) || r_lo.verdict is Promote
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=100, seed=909UL)
+}
+
+///|
+test "quickcheck: exact tie-aware Mann-Whitney and Wilcoxon never undercut planner p_min" {
+  let gen_tied_pair = @qc_gen.int_range(2, 10, inclusive=true).flat_map(n1 => {
+    @qc_gen.int_range(2, 8, inclusive=true).flat_map(n2 => {
+      // Small discrete domain [0..3] forces frequent ties across both samples
+      @qc_gen.int_range(0, 3, inclusive=true)
+      .array_with_size(n1)
+      .flat_map(xs => {
+        @qc_gen.int_range(0, 3, inclusive=true)
+        .array_with_size(n2)
+        .map(ys => (xs.map(v => v.to_double()), ys.map(v => v.to_double())))
+      })
+    })
+  })
+  let prop_mwu = @qc.forall(gen_tied_pair, pair => {
+    let (xs, ys) = pair
+    try {
+      let res = @stat.mann_whitney_u(xs, ys, alternative=TwoSided)
+      let bound = @stat.mann_whitney_min_two_sided_p(xs.length(), ys.length())
+      match res.exact_p_value {
+        Some(ex_p) =>
+          ex_p >= bound - 1.0e-12 &&
+          ex_p <= 1.0 + 1.0e-12 &&
+          res.effective_p_value == ex_p
+        None => false
+      }
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop_mwu, max_success=100, seed=1010UL)
+  let gen_tied_gains = @qc_gen.int_range(2, 14, inclusive=true).flat_map(n => {
+    @qc_gen.int_range(-2, 2, inclusive=true)
+    .array_with_size(n)
+    .map(gs => gs.map(v => v.to_double()))
+  })
+  let prop_wx = @qc.forall(gen_tied_gains, gs => {
+    try {
+      let (_, _, p) = @stat.wilcoxon_signed_rank(gs)
+      let mut nz = 0
+      for g in gs {
+        if g != 0.0 {
+          nz += 1
+        }
+      }
+      let bound = @stat.wilcoxon_min_two_sided_p(nz)
+      p >= bound - 1.0e-12 && p <= 1.0 + 1.0e-12
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop_wx, max_success=100, seed=1111UL)
+}

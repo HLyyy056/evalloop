@@ -599,15 +599,25 @@ def pct(v: float) -> str:
     return f"{v * 100.0:.1f}%"
 
 
-def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int) -> str:
+def detect_binary_version(binary: str) -> str:
+    try:
+        out = subprocess.run([binary, "version"], check=True, capture_output=True, text=True).stdout.strip()
+        parts = out.split()
+        return parts[-1] if parts else "0.4.1"
+    except Exception:
+        return "0.4.1"
+
+
+def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int, version: str) -> str:
     s1 = results["null_noise"]
     s2 = results["temporal_drift"]
     s3 = results["heavy_tails"]
     s4 = results["guard_traps"]
     s5 = results["agent_loop"]
     total_sessions = n_per_scenario * 5
+    v_label = f"v{version}" if not version.startswith("v") else version
 
-    return f"""# EvalLoop v0.4.0 — 1,000-Session Monte Carlo Quantitative Impact Report
+    return f"""# EvalLoop {v_label} — 1,000-Session Monte Carlo Quantitative Impact Report
 
 > **Reproducibility**: Generated directly by `scripts/benchmark_eval_impact.py` invoking the compiled native MoonBit binary (`evalloop mcp`, zero Python simulation of EvalLoop logic).
 > **Total Sessions**: **{total_sessions:,}** ({n_per_scenario} sessions × 5 stress regimes) · **Wall Time**: `{elapsed_s:.2f}s` · **Seed**: `202612`.
@@ -616,7 +626,7 @@ def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int
 
 ## Executive Comparison Table
 
-| Benchmark Regime ({n_per_scenario} Sessions Each) | Key Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.4.0** |
+| Benchmark Regime ({n_per_scenario} Sessions Each) | Key Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop {v_label}** |
 |---|---|---:|---:|---:|
 | **1. Pure Null Noise** (0% true gain, 8 rounds/session) | Session False Positive Rate (FPR ↓) | {pct(s1['naive_fpr'])} | {pct(s1['median_fpr'])} | **{pct(s1['evalloop_fpr'])}** |
 | **1. Pure Null Noise** | Avg False Promotions / Session (↓) | {s1['naive_avg_fp']:.2f} | {s1['median_avg_fp']:.2f} | **{s1['evalloop_avg_fp']:.3f}** |
@@ -637,7 +647,7 @@ def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int
 
 ### 1. Multi-Round Multiple-Testing Control (Pure Null Noise)
 - **Setup**: Each session evaluates 8 consecutive zero-effect candidates (`N(100, 3²)` ms, 6 samples per window).
-- **Finding**: Without sequential multiple-testing control, Naive Mean suffers **{pct(s1['naive_fpr'])}** session-level FPR ({s1['naive_avg_fp']:.2f} false promotions/session) and Simple Median still suffers **{pct(s1['median_fpr'])}** FPR. EvalLoop v0.4.0's **2× Consistent MAD noise floor + 3-window conservative Bootstrap CI + session-level geometric Alpha-Spending (`sum(alpha_k) = 0.05`)** reduces session-level FPR to **{pct(s1['evalloop_fpr'])}**.
+- **Finding**: Without sequential multiple-testing control, Naive Mean suffers **{pct(s1['naive_fpr'])}** session-level FPR ({s1['naive_avg_fp']:.2f} false promotions/session) and Simple Median still suffers **{pct(s1['median_fpr'])}** FPR. EvalLoop {v_label}'s **2× Consistent MAD noise floor + 3-window conservative Bootstrap CI + session-level geometric Alpha-Spending (`sum(alpha_k) = 0.05`)** reduces session-level FPR to **{pct(s1['evalloop_fpr'])}**.
 
 ### 2. Correlated Temporal Drift & Counterbalanced ABBA Design (Shared AR(1) + Drift Sequence)
 - **Setup**: Zero true speedup under monotonic machine cooling (`-0.55` to `-0.75 ms/sample`) combined with lag-1 AR(1) autocorrelation ($\\rho = 0.75$). Crucially, Naive, Median, EvalLoop A-B-A (`seq[0:6], seq[6:12], seq[12:18]`), and EvalLoop counterbalanced 8-block ABBA (`(seq[2k], seq[2k+1])` for `k=0..7`) are all evaluated on the **exact same noise realization** for an apples-to-apples comparison.
@@ -645,11 +655,11 @@ def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int
 
 ### 3. Heavy-Tail GC / Network Outlier Resilience
 - **Setup**: 8% probability of `+400..700 ms` tail spikes on every observation; half pure null (`0%`), half true `+10%` speedup.
-- **Finding**: Mean-based decisions collapse under heavy tails (FPR **{pct(s3['naive_fpr'])}**, TPR only **{pct(s3['naive_tpr'])}**). EvalLoop v0.4.0 holds FPR at **{pct(s3['evalloop_fpr'])}** while achieving **{pct(s3['evalloop_tpr'])}** TPR.
+- **Finding**: Mean-based decisions collapse under heavy tails (FPR **{pct(s3['naive_fpr'])}**, TPR only **{pct(s3['naive_tpr'])}**). EvalLoop {v_label} holds FPR at **{pct(s3['evalloop_fpr'])}** while achieving **{pct(s3['evalloop_tpr'])}** TPR.
 
 ### 4. Adversarial Frozen Guardrail Enforcement
 - **Setup**: Primary (`weight=0.8`) accelerates `+12%` while Guard (`weight=0.2`) regresses `-8%` (net weighted latency improves `+8%`); caller even attempts to tamper incoming payload weights (`0.99/0.01`) and relax `max_regression_ratio` to `0.30`.
-- **Finding**: Weighted mean and median block **{pct(s4['naive_guard_block_rate'])}** of regressions. EvalLoop v0.4.0 injects the frozen `ExperimentConfig.cases` protocol server-side and intercepts **{pct(s4['evalloop_guard_block_rate'])}** of guard regressions (`statistical_verdict=Regress`, `final_decision=Revert`).
+- **Finding**: Weighted mean and median block **{pct(s4['naive_guard_block_rate'])}** of regressions. EvalLoop {v_label} injects the frozen `ExperimentConfig.cases` protocol server-side and intercepts **{pct(s4['evalloop_guard_block_rate'])}** of guard regressions (`statistical_verdict=Regress`, `final_decision=Revert`).
 
 ### 5. End-to-End Agent Optimization Loop Efficiency (Rounds vs Total Samples)
 - **Setup**: 10 proposals per session combining 3 true `-9%` wins, 2 near-duplicate bucket tweaks, 1 exact duplicate patch fingerprint, and 4 proposals on a dead-end track.
@@ -694,7 +704,8 @@ def main() -> int:
             "agent_loop": f5.result(),
         }
     elapsed = time.monotonic() - t0
-    report = render_report(results, elapsed, n)
+    ver = detect_binary_version(args.binary)
+    report = render_report(results, elapsed, n, ver)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report, encoding="utf-8")
     print(f"Wrote {args.out} ({n * 5} Monte Carlo sessions in {elapsed:.2f}s)")

@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.4.0"
+pub const VERSION : String = "0.4.1"
 
 ///|
 pub using @stat {
@@ -13,6 +13,7 @@ pub using @stat {
   type CaseRole,
   type ConfidenceInterval,
   type DiffConfidenceInterval,
+  type EvaluationPlan,
   type InterleavedBlock,
   type InterleavedResult,
   type MannWhitneyResult,
@@ -25,6 +26,8 @@ pub using @stat {
   type SampleSummary,
   type StatError,
   MIN_CASE_WEIGHT,
+  MWU_EXACT_MAX_PRODUCT,
+  WILCOXON_EXACT_MAX_N,
   autocorr_lag1,
   bootstrap_aba_conservative_ci,
   bootstrap_diff_ci,
@@ -43,10 +46,13 @@ pub using @stat {
   hodges_lehmann_shift,
   holm_bonferroni,
   iqr,
+  mann_whitney_min_two_sided_p,
   mann_whitney_u,
   mcnemar_exact_p,
   median,
+  plan_statistical_evaluation,
   summarize,
+  wilcoxon_min_two_sided_p,
   wilcoxon_signed_rank,
 }
 
@@ -63,6 +69,7 @@ pub using @gate {
   type ParamValue,
   type TrackPolicy,
   type TrackStatus,
+  compute_raw_bytes_sha256,
   compute_source_fingerprint,
 }
 
@@ -95,6 +102,7 @@ pub using @engine {
   type HaltKind,
   type RecoveryOutcome,
   type SessionDiagnostics,
+  type SessionEvalPlan,
   type StatisticalVerdict,
   alpha_for_test,
   classify_halt_kind,

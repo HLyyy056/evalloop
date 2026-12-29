@@ -51,17 +51,35 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Smoke-test compiled JS Workbench exports
+      - name: Smoke-test compiled JS Workbench exports & version parity
         run: |
           node -e '
+          const fs = require("fs");
+          const { execFileSync } = require("child_process");
+          const modVer = (fs.readFileSync("moon.mod", "utf8").match(/version\s*=\s*"([^"]+)"/) || [])[1];
+          const cliVer = execFileSync("./_build/native/release/build/cmd/evalloop/evalloop.exe", ["version"], { encoding: "utf8" }).trim().split(/\s+/).pop();
           require("./_build/js/release/build/cmd/web/web.js");
-          for (const sc of ["sql_planner", "moonbit_csv_real"]) {
+          const webVer = globalThis.evalloop_version();
+          const init = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:0,method:"initialize",params:{clientInfo:{name:"ci",version:"1.0"}}})));
+          const mcpVer = init.result.serverInfo.version;
+          if (!modVer || modVer !== cliVer || modVer !== webVer || modVer !== mcpVer) {
+            console.error("Version mismatch:", { modVer, cliVer, webVer, mcpVer });
+            process.exit(1);
+          }
+          const scenarios = ["sql_planner", "moonbit_csv_real", "llm_prompt", "drift_breaker", "hetero_kernel"];
+          for (const sc of scenarios) {
             const s = JSON.parse(globalThis.evalloop_run_scenario(sc));
-            if (s.error || !s.diagnostics.wal_integrity_ok) process.exit(1);
+            if (s.error || !s.diagnostics.wal_integrity_ok) {
+              console.error("Scenario failed:", sc, s.error);
+              process.exit(1);
+            }
           }
           const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
-          if (mcp.result.tools.length !== 17) process.exit(1);
-          console.log("JS Workbench exports OK (17 MCP tools + 5 scenarios)");
+          if (mcp.result.tools.length !== 18) {
+            console.error("Expected 18 MCP tools, got", mcp.result.tools.length);
+            process.exit(1);
+          }
+          console.log("JS Workbench & version parity OK (" + modVer + ", 18 MCP tools + all 5 scenarios)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E

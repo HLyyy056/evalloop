@@ -1,13 +1,13 @@
-# EvalLoop v0.4.0 — 1,000-Session Monte Carlo Quantitative Impact Report
+# EvalLoop v0.4.1 — 1,000-Session Monte Carlo Quantitative Impact Report
 
 > **Reproducibility**: Generated directly by `scripts/benchmark_eval_impact.py` invoking the compiled native MoonBit binary (`evalloop mcp`, zero Python simulation of EvalLoop logic).
-> **Total Sessions**: **1,000** (200 sessions × 5 stress regimes) · **Wall Time**: `1.15s` · **Seed**: `202612`.
+> **Total Sessions**: **1,000** (200 sessions × 5 stress regimes) · **Wall Time**: `1.18s` · **Seed**: `202612`.
 
 ---
 
 ## Executive Comparison Table
 
-| Benchmark Regime (200 Sessions Each) | Key Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.4.0** |
+| Benchmark Regime (200 Sessions Each) | Key Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.4.1** |
 |---|---|---:|---:|---:|
 | **1. Pure Null Noise** (0% true gain, 8 rounds/session) | Session False Positive Rate (FPR ↓) | 89.5% | 91.0% | **0.5%** |
 | **1. Pure Null Noise** | Avg False Promotions / Session (↓) | 2.11 | 2.35 | **0.005** |
@@ -28,7 +28,7 @@
 
 ### 1. Multi-Round Multiple-Testing Control (Pure Null Noise)
 - **Setup**: Each session evaluates 8 consecutive zero-effect candidates (`N(100, 3²)` ms, 6 samples per window).
-- **Finding**: Without sequential multiple-testing control, Naive Mean suffers **89.5%** session-level FPR (2.11 false promotions/session) and Simple Median still suffers **91.0%** FPR. EvalLoop v0.4.0's **2× Consistent MAD noise floor + 3-window conservative Bootstrap CI + session-level geometric Alpha-Spending (`sum(alpha_k) = 0.05`)** reduces session-level FPR to **0.5%**.
+- **Finding**: Without sequential multiple-testing control, Naive Mean suffers **89.5%** session-level FPR (2.11 false promotions/session) and Simple Median still suffers **91.0%** FPR. EvalLoop v0.4.1's **2× Consistent MAD noise floor + 3-window conservative Bootstrap CI + session-level geometric Alpha-Spending (`sum(alpha_k) = 0.05`)** reduces session-level FPR to **0.5%**.
 
 ### 2. Correlated Temporal Drift & Counterbalanced ABBA Design (Shared AR(1) + Drift Sequence)
 - **Setup**: Zero true speedup under monotonic machine cooling (`-0.55` to `-0.75 ms/sample`) combined with lag-1 AR(1) autocorrelation ($\rho = 0.75$). Crucially, Naive, Median, EvalLoop A-B-A (`seq[0:6], seq[6:12], seq[12:18]`), and EvalLoop counterbalanced 8-block ABBA (`(seq[2k], seq[2k+1])` for `k=0..7`) are all evaluated on the **exact same noise realization** for an apples-to-apples comparison.
@@ -36,11 +36,11 @@
 
 ### 3. Heavy-Tail GC / Network Outlier Resilience
 - **Setup**: 8% probability of `+400..700 ms` tail spikes on every observation; half pure null (`0%`), half true `+10%` speedup.
-- **Finding**: Mean-based decisions collapse under heavy tails (FPR **33.0%**, TPR only **62.0%**). EvalLoop v0.4.0 holds FPR at **0.0%** while achieving **86.0%** TPR.
+- **Finding**: Mean-based decisions collapse under heavy tails (FPR **33.0%**, TPR only **62.0%**). EvalLoop v0.4.1 holds FPR at **0.0%** while achieving **86.0%** TPR.
 
 ### 4. Adversarial Frozen Guardrail Enforcement
 - **Setup**: Primary (`weight=0.8`) accelerates `+12%` while Guard (`weight=0.2`) regresses `-8%` (net weighted latency improves `+8%`); caller even attempts to tamper incoming payload weights (`0.99/0.01`) and relax `max_regression_ratio` to `0.30`.
-- **Finding**: Weighted mean and median block **0.0%** of regressions. EvalLoop v0.4.0 injects the frozen `ExperimentConfig.cases` protocol server-side and intercepts **100.0%** of guard regressions (`statistical_verdict=Regress`, `final_decision=Revert`).
+- **Finding**: Weighted mean and median block **0.0%** of regressions. EvalLoop v0.4.1 injects the frozen `ExperimentConfig.cases` protocol server-side and intercepts **100.0%** of guard regressions (`statistical_verdict=Regress`, `final_decision=Revert`).
 
 ### 5. End-to-End Agent Optimization Loop Efficiency (Rounds vs Total Samples)
 - **Setup**: 10 proposals per session combining 3 true `-9%` wins, 2 near-duplicate bucket tweaks, 1 exact duplicate patch fingerprint, and 4 proposals on a dead-end track.

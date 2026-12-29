@@ -38,6 +38,27 @@ pub fn compute_source_fingerprint(
 }
 
 ///|
+/// Compute a strict raw-byte SHA-256 hex digest with zero whitespace or
+/// newline normalization. Use this (not `compute_source_fingerprint`) for
+/// stdout / artifact correctness verification so leading spaces, trailing tabs
+/// (e.g., empty TSV fields), CRLF vs LF, trailing newlines, and binary bytes
+/// are compared bit-for-bit.
+pub fn compute_raw_bytes_sha256(raw : Bytes) -> String {
+  @hex.encode(@sha256.sum256(raw))
+}
+
+///|
+/// Opt-in whitespace-relaxed SHA-256 hex digest for `--stdout-ignore-whitespace`.
+/// Normalizes line endings and trims trailing whitespace when valid UTF-8,
+/// falling back to strict raw-byte SHA-256 for binary payloads.
+pub fn compute_relaxed_output_sha256(raw : Bytes) -> String {
+  let text = @utf8.decode(raw) catch {
+    _ => return compute_raw_bytes_sha256(raw)
+  }
+  @hex.encode(@sha256.sum256(@utf8.encode(canonicalize_source(text))))
+}
+
+///|
 /// Quantize a single parameter value according to its `ParamBucketSpec`.
 /// Returns either the canonical bucket token or a `GateViolation`.
 pub fn bucket_param_value(

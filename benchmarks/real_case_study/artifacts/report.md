@@ -33,7 +33,7 @@
 
 ## Latest ABBA Interleaved Breakdown
 
-| Case | Blocks (AB/BA) | Baseline Med | Candidate Med | Median Gain | Rel Gain | Order Bias | Wilcoxon p | 95% Block Boot CI | Verdict |
+| Case | Blocks (AB/BA) | Baseline Med | Candidate Med | Median Gain | Rel Gain | Order Bias | Wilcoxon p | 99.26% Block Boot CI | Verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | `csv_telemetry_parse` | 10 (5/5) | 107.129 | 14.082 | 93.052 | +86.86% | 0.889 | 0.0020 | [91.92, 97.28] | **Promote** |
 

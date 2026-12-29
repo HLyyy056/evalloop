@@ -219,10 +219,11 @@ pub fn render_aba_distribution_svg(
     )
   }
   // Statistical telemetry footer (explicitly prints N/A CI when n < 3!)
+  let ci_lbl = fmt_confidence_pct(aba.bootstrap_diff.abs_gain.confidence)
   let ci_part = if aba.verdict is InsufficientEvidence {
     "CI N/A (n<3)"
   } else {
-    "CI [\{fmt_fixed(aba.bootstrap_diff.abs_gain.low, 2)}, \{fmt_fixed(aba.bootstrap_diff.abs_gain.high, 2)}]"
+    "\{ci_lbl} CI [\{fmt_fixed(aba.bootstrap_diff.abs_gain.low, 2)}, \{fmt_fixed(aba.bootstrap_diff.abs_gain.high, 2)}]"
   }
   let footer = "Drift \{fmt_fixed(aba.drift_ratio * 100.0, 1)}% · p=\{fmt_fixed(aba.mann_whitney.effective_p_value, 4)} · \{ci_part}"
   sb.write_string(
@@ -334,7 +335,7 @@ pub fn render_abba_blocks_svg(
       "  <line x1=\"\{fmt_fixed(pad_l, 1)}\" y1=\"\{fmt_fixed(py, 1)}\" x2=\"\{fmt_fixed(pad_l + plot_w, 1)}\" y2=\"\{fmt_fixed(py, 1)}\" stroke=\"\{pal.grid}\" stroke-width=\"1\" stroke-dasharray=\"\{if i == 4 { "" } else { "3,4" }}\"/>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(pad_l - 8.0, 1)}\" y=\"\{fmt_fixed(py + 5.0, 1)}\" text-anchor=\"end\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"15\">\{fmt_fixed(val, 0)}</text>\n",
+      "  <text x=\"\{fmt_fixed(pad_l - 8.0, 1)}\" y=\"\{fmt_fixed(py + 5.5, 1)}\" text-anchor=\"end\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"16.5\">\{fmt_fixed(val, 0)}</text>\n",
     )
   }
   // Baseline & candidate median horizontal reference lines
@@ -362,15 +363,15 @@ pub fn render_abba_blocks_svg(
     sb.write_string(
       "  <circle cx=\"\{fmt_fixed(cx, 1)}\" cy=\"\{fmt_fixed(yc, 1)}\" r=\"5.0\" fill=\"\{cand_col}\" stroke=\"\{pal.point_ring}\" stroke-width=\"1.4\"><title>Block #\{blk.block_id} (\{blk.order}) Candidate: \{fmt_fixed(blk.candidate_value, 2)} ms</title></circle>\n",
     )
-    // Annotate extreme OS scheduling spikes (e.g., #7 234.4ms OS spike) without clipping
+    // Annotate extreme baseline outliers (e.g., #7 234.4ms outlier) without clipping
     if !outlier_annotated &&
       abba.baseline_median > 0.0 &&
       blk.baseline_value > abba.baseline_median * 1.75 &&
       blk.baseline_value > abba.baseline_median + 30.0 {
       outlier_annotated = true
-      let tag_txt = "#\{blk.block_id} \{fmt_fixed(blk.baseline_value, 1)}ms OS spike"
-      let pill_w = 156.0
-      let pill_h = 24.0
+      let tag_txt = "#\{blk.block_id} \{fmt_fixed(blk.baseline_value, 1)}ms outlier"
+      let pill_w = 166.0
+      let pill_h = 27.0
       let place_left = cx > pad_l + plot_w * 0.45
       let px = if place_left {
         Double::max(pad_l + 6.0, cx - pill_w - 12.0)
@@ -390,14 +391,14 @@ pub fn render_abba_blocks_svg(
         "  <rect x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(py_top, 1)}\" width=\"\{fmt_fixed(pill_w, 1)}\" height=\"\{fmt_fixed(pill_h, 1)}\" rx=\"6\" fill=\"\{pal.pill_bg}\" fill-opacity=\"0.94\" stroke=\"\{pal.warn}\" stroke-opacity=\"0.75\" stroke-width=\"1.1\"/>\n",
       )
       sb.write_string(
-        "  <text x=\"\{fmt_fixed(px + pill_w / 2.0, 1)}\" y=\"\{fmt_fixed(py_top + 16.5, 1)}\" text-anchor=\"middle\" fill=\"\{pal.warn}\" font-family=\"system-ui,-apple-system,BlinkMacSystemFont,sans-serif\" font-size=\"13\" font-weight=\"700\">\{escape_xml(tag_txt)}</text>\n",
+        "  <text x=\"\{fmt_fixed(px + pill_w / 2.0, 1)}\" y=\"\{fmt_fixed(py_top + 18.5, 1)}\" text-anchor=\"middle\" fill=\"\{pal.warn}\" font-family=\"system-ui,-apple-system,BlinkMacSystemFont,sans-serif\" font-size=\"15\" font-weight=\"700\">\{escape_xml(tag_txt)}</text>\n",
       )
     }
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 20.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.title}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"14\" font-weight=\"600\">#\{blk.block_id}</text>\n",
+      "  <text x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 21.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.title}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"16.5\" font-weight=\"600\">#\{blk.block_id}</text>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 38.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"13\">\{escape_xml(blk.order)}</text>\n",
+      "  <text class=\"abba-order-lbl\" x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 39.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"14\">\{escape_xml(blk.order)}</text>\n",
     )
   }
   if show_footer {
@@ -409,10 +410,11 @@ pub fn render_abba_blocks_svg(
         s
       }
     }
+    let ci_lbl = fmt_confidence_pct(abba.bootstrap_gain.confidence)
     let footer = if !accuracy_passed {
       "\{abba.blocks_count} Blocks (\{abba.ab_count} AB / \{abba.ba_count} BA) · Wilcoxon p=\{fmt_fixed(abba.wilcoxon_p_value, 4)} · SHA-256 MISMATCH (Revert)"
     } else {
-      "\{abba.blocks_count} Blocks (\{abba.ab_count} AB / \{abba.ba_count} BA) · Wilcoxon p=\{fmt_fixed(abba.wilcoxon_p_value, 4)} · CI [\{fmt_signed_val(abba.bootstrap_gain.low)}, \{fmt_signed_val(abba.bootstrap_gain.high)}] ms"
+      "\{abba.blocks_count} Blocks (\{abba.ab_count} AB / \{abba.ba_count} BA) · Wilcoxon p=\{fmt_fixed(abba.wilcoxon_p_value, 4)} · \{ci_lbl} CI [\{fmt_signed_val(abba.bootstrap_gain.low)}, \{fmt_signed_val(abba.bootstrap_gain.high)}] ms"
     }
     sb.write_string(
       "  <text x=\"\{w / 2}\" y=\"\{h - 9}\" text-anchor=\"middle\" fill=\"\{if !accuracy_passed { pal.bad } else { pal.subtext }}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"13.5\" font-weight=\"\{if !accuracy_passed { "700" } else { "500" }}\">\{escape_xml(footer)}</text>\n",

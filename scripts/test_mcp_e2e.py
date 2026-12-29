@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""End-to-end test for EvalLoop v0.4.0 native JSON-RPC 2.0 stdio MCP server
-(17 tools), dual-MCP live task leases + heartbeat renewal, preflight exec-aba,
+"""End-to-end test for EvalLoop v0.4.1 native JSON-RPC 2.0 stdio MCP server
+(18 tools), dual-MCP live task leases + heartbeat renewal, preflight exec-aba,
+raw-byte stdout SHA-256 verification, sample-size feasibility planner,
 native ABBA verification, P0-1 three-layer falsification, P0-4 coverage checks,
 and full `--run-dir` CLI."""
 
@@ -311,22 +312,39 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.2.0"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.4.1"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
+        assert init["result"]["serverInfo"]["version"] == "0.4.1"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 17, f"Expected 17 tools, got {len(tools)}: {tool_names}"
+        assert len(tools) == 18, f"Expected 18 tools, got {len(tools)}: {tool_names}"
         assert {
             "evalloop_start_eval",
             "evalloop_record_eval_failure",
             "evalloop_heartbeat",
+            "evalloop_plan_evaluation",
             "evalloop_ingest_benchmark",
             "evalloop_evaluate_interleaved",
             "evalloop_evaluate_paired_binary",
             "evalloop_evaluate_abba",
         }.issubset(tool_names)
+
+        # P1-2: Standalone sample-size planner over MCP
+        plan_out = call_tool(
+            client,
+            "evalloop_plan_evaluation",
+            {
+                "protocol": "abba",
+                "planned_units": 6,
+                "alpha": 0.007392,
+                "warmup_runs": 1,
+            },
+        )
+        assert plan_out["significance_reachable"] is False
+        assert plan_out["min_reachable_units"] == 9
+        assert plan_out["recommended_units"] == 10
 
         # Interleaved ABBA and Paired Binary MCP tools
         pb_out = call_tool(
@@ -484,8 +502,9 @@ def run_e2e(binary: str) -> None:
     run_exec_aba_and_paired_binary_e2e(binary)
     run_p1_preflight_stale_failure_and_heartbeat_e2e(binary)
     run_concurrency_reservation_and_confirmation_e2e(binary)
+    run_v041_raw_stdout_and_plan_e2e(binary)
     print(
-        "MCP stdio (17 tools, atomic exec-aba reservation/CAS, anti-double-run, strict confirmation start_eval, mandatory failure job_id & heartbeat) & full CLI E2E PASSED!"
+        "MCP stdio (18 tools, atomic exec-aba reservation/CAS, anti-double-run, strict confirmation start_eval, mandatory failure job_id, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
     )
 
 
@@ -1554,6 +1573,401 @@ def run_concurrency_reservation_and_confirmation_e2e(binary: str) -> None:
             assert ev2["status"]["promotions_count"] == 1
         finally:
             mcp.close()
+
+
+def run_v041_raw_stdout_and_plan_e2e(binary: str) -> None:
+    """Verify v0.4.1 P0-1 raw-byte stdout verification (leading space, trailing tab,
+    CRLF vs LF, binary bytes, opt-in --stdout-ignore-whitespace) and P1-2 `evalloop plan`."""
+    # 1. Trailing tab mismatch ("id\t" vs "id") MUST fail default --check-stdout-match!
+    out_tab = json.loads(
+        subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                "python3 -c 'import sys, time; time.sleep(0.015); sys.stdout.write(\"id\\t\")'",
+                "--cmd-b",
+                "python3 -c 'import sys, time; time.sleep(0.002); sys.stdout.write(\"id\")'",
+                "--blocks",
+                "6",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    assert out_tab["stdout_compare_mode"] == "raw_bytes"
+    assert out_tab["stdout_matched"] is False
+    assert out_tab["accuracy_status"] == "Failed"
+    assert isinstance(out_tab["final_decision"], list) and out_tab["final_decision"][0] == "Revert"
+
+    # 2. Leading space mismatch (" A" vs "A") MUST fail default --check-stdout-match!
+    out_sp = json.loads(
+        subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                "python3 -c 'import sys; sys.stdout.write(\" A\")'",
+                "--cmd-b",
+                "python3 -c 'import sys; sys.stdout.write(\"A\")'",
+                "--blocks",
+                "4",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    assert out_sp["stdout_matched"] is False
+    assert out_sp["accuracy_status"] == "Failed"
+
+    # 3. CRLF vs LF mismatch MUST fail default --check-stdout-match!
+    out_crlf = json.loads(
+        subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                "python3 -c 'import sys; sys.stdout.buffer.write(b\"a\\r\\n\")'",
+                "--cmd-b",
+                "python3 -c 'import sys; sys.stdout.buffer.write(b\"a\\n\")'",
+                "--blocks",
+                "4",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    assert out_crlf["stdout_matched"] is False
+    assert out_crlf["accuracy_status"] == "Failed"
+
+    # 4. Raw non-UTF-8 binary mismatch MUST fail default --check-stdout-match!
+    out_bin = json.loads(
+        subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                "python3 -c 'import sys; sys.stdout.buffer.write(b\"\\x00\\xff\\x01\")'",
+                "--cmd-b",
+                "python3 -c 'import sys; sys.stdout.buffer.write(b\"\\x00\\xff\\x02\")'",
+                "--blocks",
+                "4",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    assert out_bin["stdout_matched"] is False
+    assert out_bin["accuracy_status"] == "Failed"
+
+    # 5. Explicit opt-in --stdout-ignore-whitespace allows "id\t" vs "id"
+    out_ws = json.loads(
+        subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                "python3 -c 'import sys; sys.stdout.write(\"id\\t\")'",
+                "--cmd-b",
+                "python3 -c 'import sys; sys.stdout.write(\"id\")'",
+                "--blocks",
+                "4",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+                "--stdout-ignore-whitespace",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    assert out_ws["stdout_compare_mode"] == "ignore_whitespace"
+    assert out_ws["stdout_matched"] is True
+    assert out_ws["accuracy_status"] == "Passed"
+
+    # 6. CLI `evalloop plan` standalone + --warmup-drop + --run-dir phase & conflict preflight checks
+    plan_cli = json.loads(
+        subprocess.run(
+            [
+                binary,
+                "plan",
+                "--protocol",
+                "abba",
+                "--blocks",
+                "6",
+                "--alpha",
+                "0.007392",
+                "--warmup",
+                "1",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    assert plan_cli["significance_reachable"] is False
+    assert plan_cli["min_reachable_units"] == 9
+    assert plan_cli["recommended_units"] == 10
+
+    # ABBA plan with --require-significance false MUST be rejected!
+    bad_abba_nosig = subprocess.run(
+        [
+            binary,
+            "plan",
+            "--protocol",
+            "abba",
+            "--blocks",
+            "4",
+            "--require-significance",
+            "false",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert bad_abba_nosig.returncode != 0
+
+    # P1-1: standalone ABA plan with warmup_drop=2 -> effective=2, est_runs=3*4+2*1=14!
+    plan_aba = json.loads(
+        subprocess.run(
+            [
+                binary,
+                "plan",
+                "--protocol",
+                "aba",
+                "--samples",
+                "4",
+                "--warmup",
+                "1",
+                "--warmup-drop",
+                "2",
+                "--alpha",
+                "0.01155",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    assert plan_aba["effective_units"] == 2
+    assert plan_aba["estimated_command_runs"] == 14
+    assert plan_aba["significance_reachable"] is False
+    assert plan_aba["min_reachable_units"] == 6
+
+    # P1-4 & P1-5: Contradictory --blocks < --min-blocks AND conflicting --min-abs-gain with --run-dir
+    # MUST fail preflight with ZERO shell commands executed and ZERO budget charged!
+    with tempfile.TemporaryDirectory(prefix="evalloop_v041_preflight_") as tmp:
+        d = Path(tmp)
+        sentinel = d / "should_not_run.flag"
+        bad_blk = subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                f"touch {sentinel} && echo A",
+                "--cmd-b",
+                f"touch {sentinel} && echo A",
+                "--blocks",
+                "4",
+                "--min-blocks",
+                "5",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert bad_blk.returncode != 0
+        assert not sentinel.exists(), "--blocks < --min-blocks MUST execute 0 commands!"
+
+        run_dir = d / "conflict_run"
+        cfg = make_config()
+        cfg["cases"] = [
+            {"case_id": "primary_case", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}
+        ]
+        cfg["max_evals"] = 2
+        cfg.pop("goal_metric", None)
+        cfg_p = d / "cfg.json"
+        cfg_p.write_text(json.dumps(cfg), encoding="utf-8")
+        subprocess.run([binary, "init", "--run-dir", str(run_dir), "--config", str(cfg_p)], check=True, capture_output=True)
+        cal_p = d / "cal.json"
+        cal_p.write_text(json.dumps({"primary_case": [100.0, 100.1, 99.9, 100.0, 100.0]}), encoding="utf-8")
+        subprocess.run(
+            [binary, "calibrate", "--run-dir", str(run_dir), "--snapshot", "base-0", "--samples", str(cal_p), "--bottlenecks", "latency_ms"],
+            check=True,
+            capture_output=True,
+        )
+        # Ready phase: planner MUST report can_start_new_job=False, ready_to_run=False
+        p_ready = json.loads(
+            subprocess.run(
+                [binary, "plan", "--run-dir", str(run_dir), "--protocol", "abba", "--blocks", "10", "--check-stdout-match"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert p_ready["statistically_feasible"] is True
+        assert p_ready["can_start_new_job"] is False
+        assert p_ready["ready_to_run"] is False
+
+        hyp_p = d / "hyp.json"
+        hyp_p.write_text(
+            json.dumps(
+                {
+                    "hypothesis_id": "h-conf-cli",
+                    "track": "algo",
+                    "title": "CLI conflict check",
+                    "mechanism": "Test",
+                    "target_metric": "latency_ms",
+                    "params": {"tile": ["Number", 32.0]},
+                    "target_files": ["src/core.mbt"],
+                    "patch_content": "const T = 32",
+                    "falsification": {
+                        "expected_direction": "LowerIsBetter",
+                        "min_expected_rel_gain": 0.02,
+                        "falsify_if": "gain < 2%",
+                        "guard_invariants": ["exact"],
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run([binary, "propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp_p)], check=True, capture_output=True)
+        # Conflicting --min-abs-gain 1000000 vs frozen 0.0 MUST fail preflight with 0 commands!
+        conflict = subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                f"touch {sentinel} && echo OK",
+                "--cmd-b",
+                f"touch {sentinel} && echo OK",
+                "--blocks",
+                "6",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--min-abs-gain",
+                "1000000",
+                "--check-stdout-match",
+                "--run-dir",
+                str(run_dir),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert conflict.returncode != 0
+        assert "conflicts with frozen session config" in (conflict.stderr + conflict.stdout)
+        assert not sentinel.exists(), "Conflicting --min-abs-gain MUST execute 0 commands!"
+
+        # Reserve the LAST evaluation slot -> evals_remaining == 0, yet planner reports can_settle_active_job=True!
+        subprocess.run([binary, "start-eval", "--run-dir", str(run_dir), "--job-id", "last-slot-job"], check=True, capture_output=True)
+        p_active = json.loads(
+            subprocess.run(
+                [binary, "plan", "--run-dir", str(run_dir), "--protocol", "abba", "--blocks", "10", "--check-stdout-match"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert p_active["evals_remaining"] == 0
+        assert p_active["can_settle_active_job"] is True
+        assert p_active["budget_available"] is True
+        assert p_active["ready_to_run"] is True
+
+        # Frozen min_samples_per_window=7 alignment between `plan` and `exec-aba --order aba`
+        frz_dir = d / "frozen_min7_run"
+        frz_cfg = make_config()
+        frz_cfg["cases"] = [
+            {"case_id": "primary_case", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}
+        ]
+        frz_cfg["aba"]["min_samples_per_window"] = 7
+        frz_cfg.pop("goal_metric", None)
+        frz_cfg_p = d / "frz_cfg.json"
+        frz_cfg_p.write_text(json.dumps(frz_cfg), encoding="utf-8")
+        subprocess.run([binary, "init", "--run-dir", str(frz_dir), "--config", str(frz_cfg_p)], check=True, capture_output=True)
+        frz_cal_p = d / "frz_cal.json"
+        frz_cal_p.write_text(json.dumps({"primary_case": [100.0] * 7}), encoding="utf-8")
+        subprocess.run(
+            [binary, "calibrate", "--run-dir", str(frz_dir), "--snapshot", "base-0", "--samples", str(frz_cal_p), "--bottlenecks", "latency_ms"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run([binary, "propose", "--run-dir", str(frz_dir), "--hypothesis", str(hyp_p)], check=True, capture_output=True)
+        # Explicit relaxation (--samples 6 --min-samples 3) MUST be rejected by BOTH plan and exec-aba!
+        p_frz_bad = json.loads(
+            subprocess.run(
+                [binary, "plan", "--run-dir", str(frz_dir), "--protocol", "aba", "--samples", "6", "--min-samples", "3"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert p_frz_bad["stat_plan"]["min_required_units"] == 7
+        assert p_frz_bad["ready_to_run"] is False
+        # Default omitted --blocks on BOTH plan and exec-aba resolves identically to 7!
+        p_frz_def = json.loads(
+            subprocess.run(
+                [binary, "plan", "--run-dir", str(frz_dir), "--protocol", "aba"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert p_frz_def["stat_plan"]["planned_units"] == 7
+        assert p_frz_def["ready_to_run"] is True
+        exec_frz_def = json.loads(
+            subprocess.run(
+                [
+                    binary,
+                    "exec-aba",
+                    "--cmd-a",
+                    "python3 -c 'import sys; sys.stdout.write(\"OK\")'",
+                    "--cmd-b",
+                    "python3 -c 'import sys; sys.stdout.write(\"OK\")'",
+                    "--order",
+                    "aba",
+                    "--warmup",
+                    "0",
+                    "--check-stdout-match",
+                    "--run-dir",
+                    str(frz_dir),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert len(exec_frz_def["a1_ms"]) == 7 and len(exec_frz_def["b_ms"]) == 7 and len(exec_frz_def["a2_ms"]) == 7
 
 
 def main() -> int:

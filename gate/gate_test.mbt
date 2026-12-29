@@ -190,3 +190,39 @@ test "record_promotion clears seen_buckets for new baseline while retaining sour
     .any(v => v is DuplicateSourceFingerprint(prior_hypothesis_id="h-p1", ..)),
   )
 }
+
+///|
+test "P0-1: compute_raw_bytes_sha256 strictly distinguishes leading space, trailing tab, CRLF, trailing newline, and binary bytes" {
+  // Leading space vs trimmed
+  assert_not_eq(
+    @gate.compute_raw_bytes_sha256(@utf8.encode(" A")),
+    @gate.compute_raw_bytes_sha256(@utf8.encode("A")),
+  )
+  // Trailing tab (empty TSV column) vs dropped column
+  assert_not_eq(
+    @gate.compute_raw_bytes_sha256(@utf8.encode("id\t")),
+    @gate.compute_raw_bytes_sha256(@utf8.encode("id")),
+  )
+  // CRLF vs LF
+  assert_not_eq(
+    @gate.compute_raw_bytes_sha256(@utf8.encode("row1\r\n")),
+    @gate.compute_raw_bytes_sha256(@utf8.encode("row1\n")),
+  )
+  // Trailing newline vs no newline
+  assert_not_eq(
+    @gate.compute_raw_bytes_sha256(@utf8.encode("row1\n")),
+    @gate.compute_raw_bytes_sha256(@utf8.encode("row1")),
+  )
+  // Arbitrary non-UTF-8 binary payload
+  let bin_a : Bytes = b"\x00\xff\x01\x02"
+  let bin_b : Bytes = b"\x00\xff\x01\x03"
+  assert_not_eq(
+    @gate.compute_raw_bytes_sha256(bin_a),
+    @gate.compute_raw_bytes_sha256(bin_b),
+  )
+  // Standard SHA-256 of empty bytes matches NIST test vector e3b0c442...
+  inspect(
+    @gate.compute_raw_bytes_sha256(b""),
+    content="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  )
+}

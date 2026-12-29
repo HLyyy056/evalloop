@@ -86,6 +86,12 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
   assert_true(traj.contains("fill=\"#FFFFFF\""))
   assert_true(traj.contains("Goal 75.0"))
   assert_true(traj.contains("</svg>"))
+  let traj_compact = @report.render_trajectory_svg(
+    eng.status(),
+    show_title=false,
+  )
+  assert_true(!traj_compact.contains("&lt;P95&gt;"))
+  assert_true(traj_compact.contains("Goal 75.0"))
   let traj_dark = @report.render_trajectory_svg(eng.status(), theme="dark")
   assert_true(traj_dark.contains("fill=\"#111620\""))
   let dist = @report.render_aba_distribution_svg(
@@ -143,7 +149,10 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
   inspect(@report.fmt_fixed(12.3456, 2), content="12.35")
   inspect(@report.fmt_fixed(-0.004, 2), content="0.00")
   inspect(@report.fmt_signed_pct(0.18), content="+18.00%")
-  // ABBA blocks SVG annotates OS scheduling spike and supports show_footer=false
+  inspect(@report.fmt_confidence_pct(0.95), content="95%")
+  inspect(@report.fmt_confidence_pct(0.99), content="99%")
+  inspect(@report.fmt_confidence_pct(0.98845), content="98.85%")
+  // ABBA blocks SVG annotates baseline outlier and supports show_footer=false
   let abba_blks : Array[@stat.InterleavedBlock] = [
     { block_id: 1, order: "AB", baseline_value: 105.0, candidate_value: 14.0, },
     { block_id: 2, order: "BA", baseline_value: 106.0, candidate_value: 14.1, },
@@ -163,7 +172,7 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
     show_title=false,
     show_footer=false,
   )
-  assert_true(abba_svg.contains("#7 234.4ms OS spike"))
+  assert_true(abba_svg.contains("#7 234.4ms outlier"))
   assert_true(!abba_svg.contains("Wilcoxon p="))
   // ABBA footer signed formatting must never emit "+-" for negative lower CI
   let neg_blks : Array[@stat.InterleavedBlock] = [

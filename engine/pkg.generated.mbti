@@ -161,9 +161,11 @@ pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
 pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
 pub fn ExperimentEngine::new(ExperimentConfig, timestamp_ms? : Int64) -> Self raise EngineError
 pub fn ExperimentEngine::next_eval_alpha(Self) -> Double
+pub fn ExperimentEngine::plan_evaluation(Self, protocol? : String, planned_units? : Int32, min_required_units? : Int32, warmup_runs? : Int32, accuracy_configured? : Bool) -> SessionEvalPlan raise EngineError
 pub fn ExperimentEngine::propose(Self, @gate.Hypothesis, timestamp_ms? : Int64) -> @gate.AdmissionDecision raise EngineError
 pub fn ExperimentEngine::record_eval_failure(Self, String, String, job_id? : String, timestamp_ms? : Int64) -> EnginePhase raise EngineError
 pub fn ExperimentEngine::recover_from_wal(ExperimentConfig, String, timestamp_ms? : Int64) -> (Self, RecoveryOutcome) raise EngineError
+pub fn ExperimentEngine::resolve_eval_units(Self, String, planned_units? : Int32, min_required_units? : Int32) -> (Int32, Int32, Int32, String?) raise EngineError
 pub fn ExperimentEngine::start_eval(Self, job_id? : String, timestamp_ms? : Int64) -> String raise EngineError
 pub fn ExperimentEngine::status(Self) -> EngineStatus
 
@@ -214,6 +216,34 @@ pub(all) struct SessionDiagnostics {
   drift_incidents : Int32
   track_diagnostics : Array[TrackDiagnostic]
   next_actions : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct SessionEvalPlan {
+  session_id : String
+  phase : String
+  evals_used : Int32
+  evals_remaining : Int32
+  alpha_budget : Double
+  alpha_spent : Double
+  next_eval_alpha : Double
+  require_significance : Bool
+  min_abs_gain : Double
+  min_rel_gain : Double
+  cases_count : Int32
+  primary_cases_count : Int32
+  abba_compatible : Bool
+  statistically_feasible : Bool
+  can_start_new_job : Bool
+  can_settle_active_job : Bool
+  budget_available : Bool
+  accuracy_verification_configured : Bool
+  estimated_suite_command_runs : Int32
+  recommended_suite_command_runs : Int32
+  stat_plan : @stat.EvaluationPlan
+  ready_to_run : Bool
+  warnings : Array[String]
+  summary : String
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

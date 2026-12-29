@@ -1,6 +1,6 @@
 # Autonomous AI Coding Agent Workflow with EvalLoop MCP
 
-Drop this instruction block into your repository's `CLAUDE.md`, `.cursorrules`, or Agent system prompt to turn Claude Code, Cursor, Codex, or Antigravity into a **scientifically governed autonomous optimization agent** backed by EvalLoop's 17-tool MCP server.
+Drop this instruction block into your repository's `CLAUDE.md`, `.cursorrules`, or Agent system prompt to turn Claude Code, Cursor, Codex, or Antigravity into a **scientifically governed autonomous optimization agent** backed by EvalLoop's 18-tool MCP server.
 
 ---
 
@@ -44,9 +44,14 @@ or reverting edits:
      `DuplicateSourceFingerprint`, `TrackLocked`), do NOT compile or benchmark;
      immediately formulate an orthogonal hypothesis.
 
-3. **Run real counterbalanced measurements with correctness verification**
+3. **Plan sample size & run counterbalanced measurements with correctness verification**
+   - Before running expensive benchmarks, call `evalloop_plan_evaluation` (or
+     `evalloop plan --run-dir /path/to/evalloop_run --protocol abba --blocks 10 --check-stdout-match`)
+     to verify that planned blocks/samples can mathematically reach the active
+     `next_eval_alpha` threshold.
    - For single-case native workloads, run:
      `evalloop exec-aba --cmd-a "<baseline>" --cmd-b "<candidate>" --blocks 10 --order abba --check-stdout-match --run-dir /path/to/evalloop_run`
+     (strict raw-byte SHA-256 stdout verification by default).
    - For multi-case `Primary + Guard` suites, call `evalloop_start_eval` to
      acquire a unique `job_id`, collect `A1 -> B -> A2` samples for EVERY
      frozen case, and settle via `evalloop_evaluate_aba` with that exact `job_id`.

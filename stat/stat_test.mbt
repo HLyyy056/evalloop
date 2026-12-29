@@ -775,3 +775,338 @@ test "P0-3: ABBA rejects duplicate block_ids, invalid order enum, single-order i
   assert_true(res_bias.order_bias_abs > 10.0)
   assert_true(res_bias.reason.contains("order bias"))
 }
+
+///|
+test "v0.4.1 P1-1 & P1-2: ABBA enforces min_abs_gain and sample-size planner checks exact reachability" {
+  // P1-1: Baseline 100 ms -> candidate ~90.45 ms (+9.55 ms), min_abs_gain=20.0 -> MUST be NoGain!
+  let abs_blocks : Array[@stat.InterleavedBlock] = [
+    { block_id: 1, order: "AB", baseline_value: 100.0, candidate_value: 90.40, },
+    { block_id: 2, order: "BA", baseline_value: 100.1, candidate_value: 90.50, },
+    { block_id: 3, order: "BA", baseline_value: 99.9, candidate_value: 90.35, },
+    { block_id: 4, order: "AB", baseline_value: 100.2, candidate_value: 90.60, },
+    { block_id: 5, order: "AB", baseline_value: 100.0, candidate_value: 90.45, },
+    { block_id: 6, order: "BA", baseline_value: 99.8, candidate_value: 90.30, },
+    { block_id: 7, order: "BA", baseline_value: 100.1, candidate_value: 90.55, },
+    { block_id: 8, order: "AB", baseline_value: 100.0, candidate_value: 90.42, },
+  ]
+  let blocked_abs = @stat.evaluate_interleaved_blocks(
+    abs_blocks,
+    min_abs_gain=20.0,
+    min_rel_gain=0.02,
+    alpha=0.05,
+    bootstrap_resamples=300,
+  )
+  debug_inspect(blocked_abs.verdict, content="NoGain")
+  assert_true(blocked_abs.reason.contains("20.000"))
+  // Same data with min_abs_gain=5.0 -> Promote!
+  let passed_abs = @stat.evaluate_interleaved_blocks(
+    abs_blocks,
+    min_abs_gain=5.0,
+    min_rel_gain=0.02,
+    alpha=0.05,
+    bootstrap_resamples=300,
+  )
+  debug_inspect(passed_abs.verdict, content="Promote")
+  // P1-2: Exact Wilcoxon p_min = 2 / 2^n & Mann-Whitney p_min = 2 / C(3k, k)
+  assert_true(
+    @stat.wilcoxon_min_two_sided_p(6).is_close(
+      0.03125,
+      absolute_tolerance=1.0e-12,
+    ),
+  )
+  assert_true(
+    @stat.wilcoxon_min_two_sided_p(8).is_close(
+      0.0078125,
+      absolute_tolerance=1.0e-12,
+    ),
+  )
+  assert_true(
+    @stat.wilcoxon_min_two_sided_p(10).is_close(
+      0.001953125,
+      absolute_tolerance=1.0e-12,
+    ),
+  )
+  assert_true(
+    @stat.mann_whitney_min_two_sided_p(6, 3).is_close(
+      2.0 / 84.0,
+      absolute_tolerance=1.0e-9,
+    ),
+  )
+  // At alpha=0.007392, 6 ABBA blocks are mathematically UNREACHABLE; exact min is 9 (|AB-BA|=1), balanced rec is 10!
+  let p_unreach = @stat.plan_statistical_evaluation(
+    protocol="abba",
+    alpha=0.007392,
+    require_significance=true,
+    planned_units=6,
+    min_required_units=4,
+    warmup_runs=1,
+  )
+  inspect(p_unreach.significance_reachable, content="false")
+  inspect(p_unreach.min_reachable_units, content="9")
+  inspect(p_unreach.recommended_units, content="10")
+  inspect(p_unreach.recommended_command_runs, content="22")
+  assert_true(!p_unreach.warnings.is_empty())
+  // 9 blocks at alpha=0.007392 IS reachable (p_min=0.00390625) and matches min_reachable_units=9!
+  let p_nine = @stat.plan_statistical_evaluation(
+    protocol="abba",
+    alpha=0.007392,
+    planned_units=9,
+  )
+  inspect(p_nine.significance_reachable, content="true")
+  inspect(p_nine.min_reachable_units, content="9")
+  inspect(p_nine.recommended_units, content="10")
+  // At alpha=0.01155, 8 blocks reach p_min=0.0078125 < alpha, with recommended safety margin = 10
+  let p_tight = @stat.plan_statistical_evaluation(
+    protocol="abba",
+    alpha=0.01155,
+    require_significance=true,
+    planned_units=8,
+    warmup_runs=0,
+  )
+  inspect(p_tight.significance_reachable, content="true")
+  inspect(p_tight.min_reachable_units, content="8")
+  inspect(p_tight.recommended_units, content="10")
+  // PairedBinaryResult exposes dynamic confidence = 1 - alpha
+  let pb99 = @stat.evaluate_paired_binary_counts(
+    { both_pass: 70, base_only_pass: 1, cand_only_pass: 12, both_fail: 17, },
+    alpha=0.01,
+  )
+  assert_true(pb99.confidence.is_close(0.99, absolute_tolerance=1.0e-12))
+  // P0 (v0.4.1 audit): Order-bias rejection MUST remain monotonic as min_abs_gain increases!
+  // Baseline 100, AB median gain 12.3, BA median gain 6.3 -> overall median 9.3, order_bias 6.0.
+  // Raising min_abs_gain across {0, 5, 7, 8, 10} MUST NEVER turn NoGain into Promote!
+  let mono_blocks : Array[@stat.InterleavedBlock] = [
+    { block_id: 1, order: "AB", baseline_value: 100.0, candidate_value: 87.7, },
+    { block_id: 2, order: "BA", baseline_value: 100.0, candidate_value: 93.7, },
+    { block_id: 3, order: "BA", baseline_value: 100.0, candidate_value: 93.7, },
+    { block_id: 4, order: "AB", baseline_value: 100.0, candidate_value: 87.7, },
+    { block_id: 5, order: "AB", baseline_value: 100.0, candidate_value: 87.7, },
+    { block_id: 6, order: "BA", baseline_value: 100.0, candidate_value: 93.7, },
+    { block_id: 7, order: "BA", baseline_value: 100.0, candidate_value: 93.7, },
+    { block_id: 8, order: "AB", baseline_value: 100.0, candidate_value: 87.7, },
+    { block_id: 9, order: "AB", baseline_value: 100.0, candidate_value: 87.7, },
+    { block_id: 10, order: "BA", baseline_value: 100.0, candidate_value: 93.7, },
+  ]
+  for thr in [0.0, 5.0, 7.0, 8.0, 10.0] {
+    let r = @stat.evaluate_interleaved_blocks(
+      mono_blocks,
+      min_abs_gain=thr,
+      min_rel_gain=0.01,
+      alpha=0.05,
+      bootstrap_resamples=200,
+    )
+    debug_inspect(r.verdict, content="NoGain")
+  }
+  // P1-2: Planner wilcoxon_min_two_sided_p MUST match actual wilcoxon_signed_rank
+  // across BOTH exact (n <= 18) and asymptotic (n > 18) regimes!
+  for n in 1..<=28 {
+    let all_wins : Array[Double] = Array::makei(n, i => (i + 1).to_double())
+    let (_, _, actual_p) = @stat.wilcoxon_signed_rank(all_wins)
+    let planned_p = @stat.wilcoxon_min_two_sided_p(n)
+    assert_true(
+      planned_p.is_close(
+        actual_p,
+        relative_tolerance=1.0e-12,
+        absolute_tolerance=1.0e-12,
+      ),
+    )
+  }
+  // At alpha=0.00001: n=18 reachable (exact), n=20 UNREACHABLE (asymptotic CC -> recommends 26), n=26 reachable!
+  let p18 = @stat.plan_statistical_evaluation(
+    protocol="abba",
+    alpha=0.00001,
+    planned_units=18,
+  )
+  inspect(p18.significance_reachable, content="true")
+  let p20 = @stat.plan_statistical_evaluation(
+    protocol="abba",
+    alpha=0.00001,
+    planned_units=20,
+  )
+  inspect(p20.significance_reachable, content="false")
+  inspect(p20.recommended_units, content="26")
+  let p26 = @stat.plan_statistical_evaluation(
+    protocol="abba",
+    alpha=0.00001,
+    planned_units=26,
+  )
+  inspect(p26.significance_reachable, content="true")
+  // P1-1: ABA planner subtracts warmup_drop and uses 3*k + 2*w run count!
+  let aba_p = @stat.plan_statistical_evaluation(
+    protocol="aba",
+    alpha=0.01155,
+    planned_units=4,
+    min_required_units=3,
+    warmup_runs=1,
+    warmup_drop=2,
+  )
+  inspect(aba_p.effective_units, content="2")
+  inspect(aba_p.significance_reachable, content="false")
+  inspect(aba_p.estimated_command_runs, content="14")
+  inspect(aba_p.min_reachable_units, content="6")
+  // Multi-Primary Holm-Bonferroni lower bound (alpha=0.011550248):
+  // 1 or 2 Primaries pass at k=4, 3 Primaries FAIL at k=4 (3*0.004040=0.012121 >= 0.01155) and pass at k=5!
+  let holm_p1 = @stat.plan_statistical_evaluation(
+    protocol="aba",
+    alpha=0.011550248,
+    planned_units=4,
+    min_required_units=3,
+    primary_cases=1,
+  )
+  inspect(holm_p1.significance_reachable, content="true")
+  let holm_p2 = @stat.plan_statistical_evaluation(
+    protocol="aba",
+    alpha=0.011550248,
+    planned_units=4,
+    min_required_units=3,
+    primary_cases=2,
+  )
+  inspect(holm_p2.significance_reachable, content="true")
+  let holm_p3_4 = @stat.plan_statistical_evaluation(
+    protocol="aba",
+    alpha=0.011550248,
+    planned_units=4,
+    min_required_units=3,
+    primary_cases=3,
+  )
+  inspect(holm_p3_4.significance_reachable, content="false")
+  inspect(holm_p3_4.min_reachable_units, content="5")
+  let holm_p3_5 = @stat.plan_statistical_evaluation(
+    protocol="aba",
+    alpha=0.011550248,
+    planned_units=5,
+    min_required_units=3,
+    primary_cases=3,
+  )
+  inspect(holm_p3_5.significance_reachable, content="true")
+  // 0 Primary cases -> no Primary Holm barrier
+  let holm_p0 = @stat.plan_statistical_evaluation(
+    protocol="aba",
+    alpha=0.011550248,
+    planned_units=3,
+    min_required_units=3,
+    primary_cases=0,
+  )
+  inspect(holm_p0.significance_reachable, content="true")
+  // ABBA rejects require_significance=false explicitly
+  try
+    @stat.plan_statistical_evaluation(
+      protocol="abba",
+      alpha=0.05,
+      require_significance=false,
+      planned_units=4,
+    )
+  catch {
+    @stat.StatError::InvalidParameter(msg) =>
+      assert_true(msg.contains("require_significance=false"))
+    other => fail("expected InvalidParameter, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected abba + require_significance=false rejection")
+  }
+  // ABA with require_significance=false never prints false p < alpha inequality
+  let aba_nosig = @stat.plan_statistical_evaluation(
+    protocol="aba",
+    alpha=0.01,
+    require_significance=false,
+    planned_units=3,
+    min_required_units=3,
+  )
+  inspect(aba_nosig.significance_reachable, content="true")
+  assert_true(!aba_nosig.recommendation.contains("< alpha"))
+  assert_true(
+    aba_nosig.recommendation.contains("significance testing is disabled"),
+  )
+}
+
+///|
+test "v0.4.1 P0: exact tie-aware Mann-Whitney and Wilcoxon permutation DP prevent coarse-timer false promotions" {
+  // 1. P3-tied: A1=[100,100,100], B=[80,80,80], A2=[100,100,100] -> n1=6, n2=3, C(9,3)=84
+  // Asymptotic normal gives 0.007556 (< 0.01155), but exact permutation is 2/84 = 0.023810 (>= 0.01155)!
+  let mw_p3 = @stat.mann_whitney_u([100.0, 100.0, 100.0, 100.0, 100.0, 100.0], [
+    80.0, 80.0, 80.0,
+  ])
+  inspect(mw_p3.has_ties, content="true")
+  guard mw_p3.exact_p_value is Some(ex_p3) else {
+    fail("expected exact permutation p-value for small tied sample")
+  }
+  assert_true(ex_p3.is_close(2.0 / 84.0, absolute_tolerance=1.0e-12))
+  assert_true(
+    mw_p3.effective_p_value.is_close(2.0 / 84.0, absolute_tolerance=1.0e-12),
+  )
+  assert_true(mw_p3.p_value < 0.01) // asymptotic preserved separately
+  // One-sided directions with asymmetric ties (n1=6 > n2=3, flipped internal DP)
+  let mw_p3_gt = @stat.mann_whitney_u(
+    [100.0, 100.0, 100.0, 100.0, 100.0, 100.0],
+    [80.0, 80.0, 80.0],
+    alternative=Greater,
+  )
+  let mw_p3_lt = @stat.mann_whitney_u(
+    [100.0, 100.0, 100.0, 100.0, 100.0, 100.0],
+    [80.0, 80.0, 80.0],
+    alternative=Less,
+  )
+  guard mw_p3_gt.exact_p_value is Some(ex_gt) else { fail("expected exact gt") }
+  guard mw_p3_lt.exact_p_value is Some(ex_lt) else { fail("expected exact lt") }
+  assert_true(ex_gt.is_close(1.0 / 84.0, absolute_tolerance=1.0e-12))
+  assert_true(ex_lt.is_close(1.0, absolute_tolerance=1.0e-12))
+  // 2. PPP4-tied (n1=8, n2=4 -> 2/495) and PPP5-tied (n1=10, n2=5 -> 2/3003)
+  let mw_p4 = @stat.mann_whitney_u(Array::make(8, 100.0), Array::make(4, 80.0))
+  assert_true(
+    mw_p4.effective_p_value.is_close(2.0 / 495.0, absolute_tolerance=1.0e-12),
+  )
+  let mw_p5 = @stat.mann_whitney_u(Array::make(10, 100.0), Array::make(5, 80.0))
+  assert_true(
+    mw_p5.effective_p_value.is_close(2.0 / 3003.0, absolute_tolerance=1.0e-12),
+  )
+  // 3. Partial ties verified against SciPy PermutationMethod(n_resamples=inf)
+  let mw_partial = @stat.mann_whitney_u([1.0, 2.0, 2.0, 3.0], [
+    2.0, 3.0, 3.0, 4.0,
+  ])
+  guard mw_partial.exact_p_value is Some(ex_part) else {
+    fail("expected exact partial tie p")
+  }
+  // Exact 2 * 10 / C(8,4) = 20/70 = 2/7 = 0.2857142857142857
+  assert_true(ex_part.is_close(20.0 / 70.0, absolute_tolerance=1.0e-12))
+  // 4. All-equal degenerate ties -> p = 1.0
+  let mw_eq = @stat.mann_whitney_u([5.0, 5.0, 5.0, 5.0], [5.0, 5.0, 5.0])
+  assert_true(mw_eq.effective_p_value.is_close(1.0, absolute_tolerance=1.0e-12))
+  // 5. Coarse-timer A-B-A at alpha=0.01155 with k=3 MUST NOT Promote (matches planner!)
+  let aba_tied = @stat.evaluate_aba(
+    [100.0, 100.0, 100.0],
+    [80.0, 80.0, 80.0],
+    [100.0, 100.0, 100.0],
+    config=@stat.AbaConfig::default(
+      min_rel_gain=0.02,
+      alpha=0.01155,
+      require_significance=true,
+      bootstrap_resamples=200,
+    ),
+  )
+  debug_inspect(aba_tied.verdict, content="NoGain")
+  // 6. Wilcoxon tied exact permutation DP: 8 identical gains -> 2 / 2^8 = 0.0078125 (NOT asymptotic 0.00596!)
+  let (_, _, wp6) = @stat.wilcoxon_signed_rank(Array::make(6, 20.0))
+  assert_true(wp6.is_close(0.03125, absolute_tolerance=1.0e-12))
+  let (_, _, wp8) = @stat.wilcoxon_signed_rank(Array::make(8, 20.0))
+  assert_true(wp8.is_close(0.0078125, absolute_tolerance=1.0e-12))
+  // At alpha=0.007392, 8 tied ABBA blocks MUST be NoGain (matching planner's min_reachable_units=9)!
+  let tied_abba8 : Array[@stat.InterleavedBlock] = Array::makei(8, i => {
+    block_id: i + 1,
+    order: if i % 2 == 0 {
+      "AB"
+    } else {
+      "BA"
+    },
+    baseline_value: 100.0,
+    candidate_value: 80.0,
+  })
+  let abba8_res = @stat.evaluate_interleaved_blocks(
+    tied_abba8,
+    min_rel_gain=0.02,
+    alpha=0.007392,
+    bootstrap_resamples=200,
+  )
+  debug_inspect(abba8_res.verdict, content="NoGain")
+  assert_true(
+    abba8_res.wilcoxon_p_value.is_close(0.0078125, absolute_tolerance=1.0e-12),
+  )
+}

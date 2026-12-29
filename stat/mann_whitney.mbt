@@ -129,6 +129,13 @@ pub fn normal_cdf(z : Double) -> Double {
 }
 
 ///|
+/// Maximum sample-size product `n1 * n2` for exact DP Mann-Whitney U p-values
+/// (both untied partition DP and tie-aware exact permutation DP; above this
+/// threshold, continuity-corrected normal approximation is used). Shared with
+/// the sample-size planner.
+pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
+
+///|
 /// Exact cumulative distribution `P(U <= u)` under the null hypothesis with no
 /// ties, computed via dynamic programming on partition counts.
 fn mann_whitney_exact_cdf(n1 : Int32, n2 : Int32, u_int : Int32) -> Double {
@@ -175,6 +182,103 @@ fn mann_whitney_exact_cdf(n1 : Int32, n2 : Int32, u_int : Int32) -> Double {
     0.0
   } else {
     p
+  }
+}
+
+///|
+/// Exact permutation p-value for Mann-Whitney U with arbitrary ties when
+/// `n1 * n2 <= MWU_EXACT_MAX_PRODUCT`.
+///
+/// Uses exact doubled mid-ranks (`2 * avg_rank = i + 1 + j`, always an integer)
+/// and runs subset-sum DP over the smaller group `m = min(n1, n2)` with
+/// shifted non-negative weights `w[k] = doubled_ranks[k] - r_min`.
+/// Since `m <= 20` and `max_s <= m * (2 * n_large + m - 1) <= 1200`, the DP
+/// table stays compact (`<= 25,221` cells) and all combination counts are exact
+/// in IEEE-754 `Double` (`<= C(40, 20) < 2^53`).
+/// Matches `scipy.stats.mannwhitneyu(..., method=PermutationMethod(n_resamples=inf))`.
+fn mann_whitney_exact_permutation_p(
+  doubled_ranks : Array[Int32],
+  n1 : Int32,
+  n2 : Int32,
+  obs_dr1 : Int32,
+  alternative : Alternative,
+) -> Double {
+  let total = doubled_ranks.length()
+  if total == 0 || n1 <= 0 || n2 <= 0 {
+    return 1.0
+  }
+  let r_min = doubled_ranks[0]
+  let w : Array[Int32] = Array::makei(total, i => doubled_ranks[i] - r_min)
+  let flip = n2 < n1
+  let m = if flip { n2 } else { n1 }
+  let total_dr = total * (total + 1)
+  let obs_dr_target = if flip { total_dr - obs_dr1 } else { obs_dr1 }
+  let obs_s = obs_dr_target - m * r_min
+  let mut max_s = 0
+  for i in (total - m)..<total {
+    max_s += w[i]
+  }
+  if max_s <= 0 {
+    return 1.0
+  }
+  let dp : Array[Array[Double]] = Array::makei(m + 1, _ => {
+    Array::make(max_s + 1, 0.0)
+  })
+  dp[0][0] = 1.0
+  let mut cur_max = 0
+  for idx in 0..<total {
+    let wi = w[idx]
+    let next_max = cur_max + wi
+    let cap_s = if next_max < max_s { next_max } else { max_s }
+    let k_hi = if idx + 1 < m { idx + 1 } else { m }
+    let mut k = k_hi
+    while k >= 1 {
+      let prev = dp[k - 1]
+      let cur = dp[k]
+      let mut s = cap_s
+      while s >= wi {
+        let v = prev[s - wi]
+        if v != 0.0 {
+          cur[s] += v
+        }
+        s -= 1
+      }
+      k -= 1
+    }
+    cur_max = cap_s
+  }
+  let row = dp[m]
+  let mut total_comb = 0.0
+  let mut fav_le = 0.0
+  let mut fav_ge = 0.0
+  for s in 0..<=max_s {
+    let c = row[s]
+    total_comb += c
+    if s <= obs_s {
+      fav_le += c
+    }
+    if s >= obs_s {
+      fav_ge += c
+    }
+  }
+  if total_comb <= 0.0 {
+    return 1.0
+  }
+  let p_le_target = fav_le / total_comb
+  let p_ge_target = fav_ge / total_comb
+  let p_less = if flip { p_ge_target } else { p_le_target }
+  let p_greater = if flip { p_le_target } else { p_ge_target }
+  let raw_p = match alternative {
+    Less => p_less
+    Greater => p_greater
+    TwoSided => 2.0 * Double::min(p_less, p_greater)
+  }
+  if raw_p > 1.0 {
+    1.0
+  } else if raw_p < 0.0 {
+    0.0
+  } else {
+    raw_p
   }
 }
 
@@ -285,8 +389,9 @@ pub fn hodges_lehmann_shift(
 /// Asymptotic `p_value` uses tie-corrected normal variance and optional
 /// continuity correction (`continuity=true`), matching
 /// `scipy.stats.mannwhitneyu(..., method='asymptotic')`.
-/// When there are no ties and `n1 * n2 <= 400`, `exact_p_value` is also
-/// computed and promoted into `effective_p_value`.
+/// Whenever `n1 * n2 <= 400`, `exact_p_value` is also computed (via exact
+/// partition DP when untied, or exact tie-aware permutation DP when ties are
+/// present) and promoted into `effective_p_value`.
 pub fn mann_whitney_u(
   x : ArrayView[Double],
   y : ArrayView[Double],
@@ -313,6 +418,13 @@ pub fn mann_whitney_u(
   }
   combined.sort_by((a, b) => a.0.compare(b.0))
   let total = n1 + n2
+  let collect_exact = n1 * n2 <= MWU_EXACT_MAX_PRODUCT
+  let doubled_ranks : Array[Int32] = if collect_exact {
+    Array(capacity=total)
+  } else {
+    []
+  }
+  let mut obs_dr1 = 0
   let mut rank_sum_x = 0.0
   let mut tie_term = 0.0
   let mut has_ties = false
@@ -328,10 +440,17 @@ pub fn mann_whitney_u(
       let t = count.to_double()
       tie_term += t * t * t - t
     }
-    let avg_rank = (i + 1 + j).to_double() / 2.0
+    let dr = i + 1 + j
+    let avg_rank = dr.to_double() / 2.0
     for k in i..<j {
+      if collect_exact {
+        doubled_ranks.push(dr)
+      }
       if combined[k].1 == 0 {
         rank_sum_x += avg_rank
+        if collect_exact {
+          obs_dr1 += dr
+        }
       }
     }
     i = j
@@ -379,23 +498,31 @@ pub fn mann_whitney_u(
       }
     }
   }
-  let exact_p_value : Double? = if !has_ties && n1 * n2 <= 400 {
-    let u1_i = @math.round(u1).to_int()
-    let u2_i = @math.round(u2).to_int()
-    let p_ex = match alternative {
-      Less => mann_whitney_exact_cdf(n1, n2, u1_i)
-      Greater => mann_whitney_exact_cdf(n1, n2, u2_i)
-      TwoSided => {
-        let u_min = if u1_i <= u2_i { u1_i } else { u2_i }
-        let p2 = 2.0 * mann_whitney_exact_cdf(n1, n2, u_min)
-        if p2 > 1.0 {
-          1.0
-        } else {
-          p2
+  let exact_p_value : Double? = if collect_exact {
+    if !has_ties {
+      let u1_i = @math.round(u1).to_int()
+      let u2_i = @math.round(u2).to_int()
+      let p_ex = match alternative {
+        Less => mann_whitney_exact_cdf(n1, n2, u1_i)
+        Greater => mann_whitney_exact_cdf(n1, n2, u2_i)
+        TwoSided => {
+          let u_min = if u1_i <= u2_i { u1_i } else { u2_i }
+          let p2 = 2.0 * mann_whitney_exact_cdf(n1, n2, u_min)
+          if p2 > 1.0 {
+            1.0
+          } else {
+            p2
+          }
         }
       }
+      Some(p_ex)
+    } else {
+      Some(
+        mann_whitney_exact_permutation_p(
+          doubled_ranks, n1, n2, obs_dr1, alternative,
+        ),
+      )
     }
-    Some(p_ex)
   } else {
     None
   }

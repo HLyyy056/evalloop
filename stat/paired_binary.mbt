@@ -40,6 +40,7 @@ pub(all) struct PairedBinaryResult {
   baseline_pass_rate : Double
   candidate_pass_rate : Double
   pass_rate_diff : Double
+  confidence : Double
   ci_low : Double
   ci_high : Double
   mcnemar_exact_p : Double
@@ -301,6 +302,7 @@ pub fn evaluate_paired_binary_counts(
     baseline_pass_rate: p_base,
     candidate_pass_rate: p_cand,
     pass_rate_diff: diff,
+    confidence: 1.0 - alpha,
     ci_low,
     ci_high,
     mcnemar_exact_p: exact_p,

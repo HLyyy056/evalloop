@@ -67,10 +67,20 @@ def compute_scipy_truth(x: list[float], y: list[float]) -> dict[str, Any]:
 
     has_ties = len(set(x + y)) < len(x) + len(y)
     exact_two = None
-    if not has_ties and len(x) * len(y) <= 400:
-        exact_two = float(
-            stats.mannwhitneyu(ax, ay, alternative="two-sided", method="exact").pvalue
-        )
+    if len(x) * len(y) <= 400:
+        if not has_ties:
+            exact_two = float(
+                stats.mannwhitneyu(ax, ay, alternative="two-sided", method="exact").pvalue
+            )
+        else:
+            exact_two = float(
+                stats.mannwhitneyu(
+                    ax,
+                    ay,
+                    alternative="two-sided",
+                    method=stats.PermutationMethod(n_resamples=float("inf")),
+                ).pvalue
+            )
 
     diffs = [xi - yj for xi in x for yj in y]
     hl_shift = float(np.median(diffs))
@@ -237,14 +247,49 @@ def verify_cli(cli_path: str) -> None:
         actual_p = json.loads(proc_mc.stdout)["mcnemar_exact_p"]
         assert_close(f"mcnemar({n10},{n01})", actual_p, expected_p, tol=1e-9)
 
-    # Verify Exact Wilcoxon Signed-Rank (interleaved ABBA) against scipy.stats.wilcoxon
+    # Verify Exact Tie-Aware Mann-Whitney U permutation DP against SciPy PermutationMethod(inf)
+    tied_mwu_cases = [
+        ("p3_tied", [100.0] * 3, [80.0] * 3, [100.0] * 3),
+        ("p4_tied", [100.0] * 4, [80.0] * 4, [100.0] * 4),
+        ("p5_tied", [100.0] * 5, [80.0] * 5, [100.0] * 5),
+        ("partial_ties", [10.0, 12.0, 12.0, 14.0], [10.0, 10.0, 12.0, 12.0], [12.0, 14.0, 14.0, 16.0]),
+    ]
+    for tname, ta1, tb, ta2 in tied_mwu_cases:
+        expected_perm = float(
+            stats.mannwhitneyu(
+                ta1 + ta2,
+                tb,
+                alternative="two-sided",
+                method=stats.PermutationMethod(n_resamples=float("inf")),
+            ).pvalue
+        )
+        payload = json.dumps({"a1": ta1, "b": tb, "a2": ta2, "bootstrap_resamples": 50})
+        proc_tm = subprocess.run(
+            [cli_path, "stat", "--json", payload],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        mw_out = json.loads(proc_tm.stdout)["mann_whitney"]
+        assert_close(f"mwu_tied_perm.{tname}", mw_out["effective_p_value"], expected_perm, tol=1e-11)
+
+    # Verify Exact Wilcoxon Signed-Rank (interleaved ABBA, incl. tied gains) against scipy.stats.wilcoxon
     diffs_sets = [
         [2.1, 3.4, 1.8, 4.2, 2.9, 3.7],
         [5.2, -1.1, 3.8, 4.5, 2.7, 6.1, 3.3, 4.9],
         [1.5, -2.3, 0.8, -1.9, 2.4, -0.5, 1.1, -0.7, 3.0, -1.4],
+        [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0],
+        [2.0, 2.0, 2.0, -2.0, 5.0, 5.0, 8.0, 8.0],
     ]
     for idx, gs in enumerate(diffs_sets):
-        expected_wp = float(stats.wilcoxon(gs, alternative="two-sided", method="exact").pvalue)
+        has_t = len(set(abs(v) for v in gs if v != 0.0)) < len([v for v in gs if v != 0.0])
+        expected_wp = float(
+            stats.wilcoxon(
+                gs,
+                alternative="two-sided",
+                method=stats.PermutationMethod(n_resamples=float("inf")) if has_t else "exact",
+            ).pvalue
+        )
         blocks = [
             {
                 "block_id": i + 1,
@@ -266,6 +311,7 @@ def verify_cli(cli_path: str) -> None:
 
     print(
         f"SciPy CLI cross-validation PASSED across {len(cases)} A-B-A datasets, "
+        f"{len(tied_mwu_cases)} exact tie-aware Mann-Whitney permutation suites, "
         f"22,500-pair exact Hodges-Lehmann, {len(mcnemar_tables)} exact McNemar tables, "
         f"and {len(diffs_sets)} exact Wilcoxon signed-rank ABBA suites (max tolerance 1e-9)."
     )
