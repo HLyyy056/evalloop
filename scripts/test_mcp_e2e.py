@@ -310,12 +310,30 @@ def run_e2e(binary: str) -> None:
 
         tools = client.send("tools/list")["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 13, f"Expected 13 tools, got {len(tools)}: {tool_names}"
+        assert len(tools) == 15, f"Expected 15 tools, got {len(tools)}: {tool_names}"
         assert {
             "evalloop_start_eval",
             "evalloop_record_eval_failure",
             "evalloop_ingest_benchmark",
+            "evalloop_evaluate_interleaved",
+            "evalloop_evaluate_paired_binary",
         }.issubset(tool_names)
+
+        # Interleaved ABBA and Paired Binary MCP tools
+        pb_out = call_tool(
+            client,
+            "evalloop_evaluate_paired_binary",
+            {
+                "counts": {
+                    "both_pass": 65,
+                    "base_only_pass": 1,
+                    "cand_only_pass": 11,
+                    "both_fail": 23,
+                }
+            },
+        )
+        assert pb_out["verdict"] == "Promote"
+        assert pb_out["mcnemar_exact_p"] < 0.01
 
         # Ingest tool test (LLM eval JSONL + hyperfine)
         ing_llm = call_tool(
@@ -449,9 +467,173 @@ def run_e2e(binary: str) -> None:
         client2.close()
 
     run_cli_lifecycle_e2e(binary)
+    run_concurrent_mcp_cli_e2e(binary)
+    run_exec_aba_and_paired_binary_e2e(binary)
     print(
-        "MCP stdio (13 tools, --run-dir auto-resume) & full --run-dir CLI E2E PASSED!"
+        "MCP stdio (15 tools, P0-2 multi-process concurrency, --run-dir auto-resume), exec-aba, paired-binary & full CLI E2E PASSED!"
     )
+
+
+def run_concurrent_mcp_cli_e2e(binary: str) -> None:
+    """P0-2 E2E: Persistent MCP server + concurrent CLI mutation on same --run-dir.
+    Read-only MCP ops (ping, get_status) MUST NEVER clobber external CLI commits."""
+    cfg = make_config()
+    with tempfile.TemporaryDirectory(prefix="evalloop_p02_e2e_") as tmp:
+        d = Path(tmp)
+        run_dir = d / "shared_run"
+        client = McpClient(binary, ["--run-dir", str(run_dir)])
+        try:
+            client.send("initialize", {"clientInfo": {"name": "p02-test", "version": "0.3.0"}})
+            call_tool(client, "evalloop_init_session", {"config": cfg})
+            call_tool(
+                client,
+                "evalloop_calibrate_baseline",
+                {
+                    "snapshot_id": "base-0",
+                    "case_samples": {
+                        "primary_case": [100.0, 100.1, 99.9, 100.0, 100.0],
+                        "guard_case": [50.0, 50.0, 50.0, 50.0, 50.0],
+                    },
+                    "bottlenecks": ["latency_ms"],
+                },
+            )
+            # External CLI process submits a hypothesis to the SAME --run-dir while MCP is alive!
+            hyp_path = d / "cli_hyp.json"
+            hyp_path.write_text(
+                json.dumps(
+                    {
+                        "hypothesis_id": "h-from-cli",
+                        "track": "algo",
+                        "title": "External CLI proposal",
+                        "mechanism": "Concurrent process safety test",
+                        "target_metric": "latency_ms",
+                        "params": {"tile": ["Number", 64.0]},
+                        "target_files": ["src/core.mbt"],
+                        "patch_content": "const TILE = 64",
+                        "falsification": {
+                            "expected_direction": "LowerIsBetter",
+                            "min_expected_rel_gain": 0.04,
+                            "falsify_if": "gain < 4%",
+                            "guard_invariants": ["exact_match"],
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            cli_prop = subprocess.run(
+                [binary, "propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp_path)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            prop_data = json.loads(cli_prop.stdout)
+            assert prop_data["decision"][0] == "Admitted"
+            wal_after_cli = (run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
+
+            # Send read-only ping + tools/list to persistent MCP -> MUST NOT overwrite WAL!
+            ping_resp = client.send("ping")
+            assert "result" in ping_resp
+            assert (run_dir / "session.wal.jsonl").read_text(encoding="utf-8") == wal_after_cli
+
+            # Send evalloop_get_status -> MCP reloads fresh WAL and sees CLI proposal!
+            st = call_tool(client, "evalloop_get_status", {})
+            assert st["status"]["proposals_used"] == 1
+            assert st["status"]["phase"][0] == "PendingCandidate"
+            assert st["status"]["phase"][1]["hypothesis_id"] == "h-from-cli"
+
+            # MCP can now directly evaluate the CLI-proposed candidate without losing state!
+            ev = call_tool(
+                client,
+                "evalloop_evaluate_aba",
+                {
+                    "measurements": [
+                        {
+                            "case_id": "primary_case",
+                            "weight": 7.0,
+                            "role": "Primary",
+                            "accuracy_passed": True,
+                            "max_regression_ratio": 0.02,
+                            "a1": [100.0, 100.1, 99.9, 100.0, 100.0],
+                            "b": [85.0, 85.1, 84.9, 85.0, 85.0],
+                            "a2": [100.0, 100.1, 99.9, 100.0, 100.0],
+                        },
+                        {
+                            "case_id": "guard_case",
+                            "weight": 3.0,
+                            "role": "Guard",
+                            "accuracy_passed": True,
+                            "max_regression_ratio": 0.02,
+                            "a1": [50.0, 50.0, 50.0, 50.0, 50.0],
+                            "b": [50.0, 50.0, 50.0, 50.0, 50.0],
+                            "a2": [50.0, 50.0, 50.0, 50.0, 50.0],
+                        },
+                    ]
+                },
+            )
+            assert ev["evaluation"]["verdict"] == "Promote"
+            assert ev["status"]["promotions_count"] == 1
+        finally:
+            client.close()
+
+
+def run_exec_aba_and_paired_binary_e2e(binary: str) -> None:
+    """Verify live shell command execution (`exec-aba` ABBA) & `paired-binary` CLI."""
+    with tempfile.TemporaryDirectory(prefix="evalloop_exec_e2e_") as tmp:
+        d = Path(tmp)
+        src_file = d / "algo.txt"
+        src_file.write_text("v1 optimized implementation\n", encoding="utf-8")
+
+        # Real commands: baseline sleeps 35ms, candidate sleeps 5ms across 6 counterbalanced ABBA blocks
+        proc = subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                "python3 -c 'import time; time.sleep(0.035)'",
+                "--cmd-b",
+                "python3 -c 'import time; time.sleep(0.005)'",
+                "--blocks",
+                "6",
+                "--warmup",
+                "1",
+                "--order",
+                "abba",
+                "--source-files",
+                str(src_file),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        out = json.loads(proc.stdout)
+        assert out["order"] == "abba"
+        assert len(out["blocks"]) == 6
+        assert len(out["source_fingerprint"]) == 64
+        assert out["interleaved_result"]["verdict"] == "Promote"
+        assert out["interleaved_result"]["ab_count"] == 3
+        assert out["interleaved_result"]["ba_count"] == 3
+
+        # Paired binary CLI on real JSONL files
+        base_j = d / "base.jsonl"
+        cand_j = d / "cand.jsonl"
+        base_j.write_text(
+            "\n".join(json.dumps({"id": f"q{i}", "pass": i < 12}) for i in range(30)) + "\n",
+            encoding="utf-8",
+        )
+        cand_j.write_text(
+            "\n".join(json.dumps({"id": f"q{i}", "pass": i < 24}) for i in range(30)) + "\n",
+            encoding="utf-8",
+        )
+        pb_proc = subprocess.run(
+            [binary, "paired-binary", "--base", str(base_j), "--cand", str(cand_j)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        pb_out = json.loads(pb_proc.stdout)
+        assert pb_out["verdict"] == "Promote"
+        assert pb_out["counts"]["cand_only_pass"] == 12
+        assert pb_out["mcnemar_exact_p"] < 0.001
 
 
 def main() -> int:

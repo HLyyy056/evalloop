@@ -114,3 +114,117 @@ pub fn ingest_llm_eval_jsonl(
     failure_counts, metadata,
   )
 }
+
+///|
+/// Parse `(optional_id, pass_bool)` rows from an LLM evaluation JSONL stream.
+fn parse_llm_pass_rows(
+  raw_jsonl : String,
+) -> Array[(String?, Bool)] raise IngestError {
+  if raw_jsonl.trim().is_empty() {
+    raise IngestError::EmptyInput
+  }
+  let rows : Array[(String?, Bool)] = []
+  let mut line_no = 0
+  for view in raw_jsonl.split("\n") {
+    line_no += 1
+    let trimmed = view.trim().to_owned()
+    if trimmed.is_empty() {
+      continue
+    }
+    let parsed = @json.parse(trimmed) catch {
+      err => raise IngestError::MalformedJson("line \{line_no}: \{err}")
+    }
+    guard parsed is Object(obj) else {
+      raise IngestError::MalformedJson("line \{line_no}: expected JSON object")
+    }
+    let id_opt : String? = match obj.get("id") {
+      Some(String(s)) if !s.trim().is_empty() => Some(s.trim().to_owned())
+      Some(Number(n, ..)) => Some(n.to_string())
+      _ => None
+    }
+    let pass_flag : Bool = match obj.get("pass") {
+      Some(True) => true
+      Some(False) => false
+      _ =>
+        match obj.get("score") {
+          Some(Number(v, ..)) => v > 0.5
+          _ =>
+            raise IngestError::MalformedJson(
+              "line \{line_no}: missing boolean 'pass' (or numeric 'score') field",
+            )
+        }
+    }
+    rows.push((id_opt, pass_flag))
+  }
+  if rows.is_empty() {
+    raise IngestError::EmptyInput
+  }
+  rows
+}
+
+///|
+/// Compare two aligned LLM/Agent per-item evaluation JSONL logs (baseline vs
+/// candidate) using **Exact McNemar Test** and **Newcombe-Wilson Method 10 CI**.
+/// Aligns items by `id` when every row carries an `id`, or by line index when
+/// both files have matching row counts.
+pub fn ingest_llm_paired_jsonl(
+  baseline_jsonl : String,
+  candidate_jsonl : String,
+  alpha~ : Double = 0.05,
+  min_abs_gain~ : Double = 0.0,
+  max_regression~ : Double = 0.02,
+) -> @stat.PairedBinaryResult raise IngestError {
+  let base_rows = parse_llm_pass_rows(baseline_jsonl)
+  let cand_rows = parse_llm_pass_rows(candidate_jsonl)
+  let mut all_have_ids = true
+  for r in base_rows {
+    if r.0 is None {
+      all_have_ids = false
+    }
+  }
+  for r in cand_rows {
+    if r.0 is None {
+      all_have_ids = false
+    }
+  }
+  let base_flags : Array[Bool] = []
+  let cand_flags : Array[Bool] = []
+  if all_have_ids {
+    let cand_by_id : Map[String, Bool] = Map([])
+    for r in cand_rows {
+      if r.0 is Some(k) {
+        cand_by_id[k] = r.1
+      }
+    }
+    for r in base_rows {
+      if r.0 is Some(k) && cand_by_id.get(k) is Some(cf) {
+        base_flags.push(r.1)
+        cand_flags.push(cf)
+      }
+    }
+    if base_flags.is_empty() {
+      raise IngestError::InsufficientSamples(
+        "no overlapping item 'id' values between baseline and candidate JSONL",
+      )
+    }
+  } else {
+    if base_rows.length() != cand_rows.length() {
+      raise IngestError::InsufficientSamples(
+        "positional paired comparison requires equal item counts (\{base_rows.length()} vs \{cand_rows.length()}); include 'id' fields to align subsets",
+      )
+    }
+    for i in 0..<base_rows.length() {
+      base_flags.push(base_rows[i].1)
+      cand_flags.push(cand_rows[i].1)
+    }
+  }
+  @stat.evaluate_paired_binary(
+    base_flags,
+    cand_flags,
+    alpha~,
+    min_abs_gain~,
+    max_regression~,
+  ) catch {
+    err => raise IngestError::StatFailure(err)
+  }
+}

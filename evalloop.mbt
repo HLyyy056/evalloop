@@ -131,8 +131,13 @@ pub using @ingest {
   ingest_hyperfine_aba,
   ingest_hyperfine_json,
   ingest_llm_eval_jsonl,
+  ingest_llm_paired_jsonl,
   parse_csv,
 }
 
 ///|
-pub using @mcp {type EvalLoopMcpServer}
+pub using @mcp {
+  type EvalLoopMcpServer,
+  type McpAccessKind,
+  classify_mcp_request,
+}

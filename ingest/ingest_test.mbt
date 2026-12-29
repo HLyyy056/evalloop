@@ -149,3 +149,30 @@ test "lightweight CSV presets parse ascend_msprof and nvidia_ncu cleanly" {
     ),
   )
 }
+
+///|
+test "ingest_llm_paired_jsonl aligns items by id and runs exact McNemar + Newcombe-Wilson CI" {
+  // Out-of-order IDs in candidate JSONL must still align properly by id!
+  let base_sb = StringBuilder()
+  let cand_sb = StringBuilder()
+  for i in 0..<20 {
+    let b_pass = i < 10
+    base_sb.write_string("{\"id\":\"item-\{i}\",\"pass\":\{b_pass}}\n")
+    let rev = 19 - i
+    // Candidate keeps all 10 passes and fixes 8 of the 10 failures!
+    let c_rev = rev < 18
+    cand_sb.write_string("{\"id\":\"item-\{rev}\",\"pass\":\{c_rev}}\n")
+  }
+  let res = @ingest.ingest_llm_paired_jsonl(
+    base_sb.to_string(),
+    cand_sb.to_string(),
+    alpha=0.05,
+    min_abs_gain=0.10,
+  )
+  debug_inspect(res.verdict, content="Promote")
+  inspect(res.counts.both_pass, content="10")
+  inspect(res.counts.cand_only_pass, content="8")
+  inspect(res.counts.base_only_pass, content="0")
+  assert_true(res.mcnemar_exact_p < 0.01)
+  assert_true(res.ci_low > 0.13 && res.ci_low < 0.16)
+}
