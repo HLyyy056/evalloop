@@ -1,0 +1,70 @@
+{
+  "session_id": "moonbit-csv-parser-case-study",
+  "title": "Pure-MoonBit Telemetry CSV Parser Optimization (Real Native ABBA)",
+  "description": "End-to-end optimization of a 240k-row pure-MoonBit telemetry parser verified via counterbalanced ABBA + SHA-256 stdout matching",
+  "direction": "LowerIsBetter",
+  "goal_metric": 51.84,
+  "max_evals": 10,
+  "max_fix_attempts": 0,
+  "aba": {
+    "direction": "LowerIsBetter",
+    "max_drift_ratio": 0.08,
+    "noise_multiplier": 2,
+    "min_abs_gain": 0,
+    "min_rel_gain": 0.03,
+    "max_regression_ratio": 0.02,
+    "alpha": 0.05,
+    "require_significance": true,
+    "bootstrap_resamples": 1000,
+    "seed": "202612",
+    "min_samples_per_window": 3
+  },
+  "gate": {
+    "tracks": [
+      {
+        "name": "quick_hacks",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      },
+      {
+        "name": "zero_alloc_scanner",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      }
+    ],
+    "global_proposal_budget": 8,
+    "top_bottlenecks": [
+      "heap_alloc_ms",
+      "split_overhead_ms"
+    ],
+    "allowed_files": [
+      "benchmarks/real_case_study/workload/main.mbt"
+    ],
+    "param_schemas": [
+      {
+        "name": "strategy",
+        "required": true,
+        "spec": [
+          "EnumSet",
+          {
+            "allowed": [
+              "skip_odd_shortcut",
+              "prealloc_vec",
+              "single_pass_code_unit"
+            ]
+          }
+        ]
+      }
+    ],
+    "strict_params": true,
+    "permanent_blacklist": []
+  },
+  "cases": [
+    {
+      "case_id": "csv_telemetry_parse",
+      "weight": 1,
+      "role": "Primary",
+      "max_regression_ratio": 0.02
+    }
+  ]
+}

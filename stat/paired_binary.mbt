@@ -14,12 +14,29 @@ pub(all) struct PairedBinaryCounts {
 }
 
 ///|
+/// Verdict for paired per-item binary pass/fail evaluations, including explicit
+/// dataset completeness guard (`IncompleteDataset`).
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum PairedBinaryVerdict {
+  Promote
+  NoGain
+  Regress
+  InsufficientEvidence
+  IncompleteDataset
+}
+
+///|
 /// Exact McNemar & Newcombe-Wilson paired binomial evaluation result.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct PairedBinaryResult {
-  verdict : AbaVerdict
+  verdict : PairedBinaryVerdict
   counts : PairedBinaryCounts
   total : Int32
+  matched_items : Int32
+  union_items : Int32
+  missing_in_candidate : Int32
+  missing_in_baseline : Int32
+  coverage : Double
   baseline_pass_rate : Double
   candidate_pass_rate : Double
   pass_rate_diff : Double
@@ -144,12 +161,17 @@ fn normal_quantile(p : Double) -> Double {
 
 ///|
 /// Evaluate paired 2x2 binary counts using **Exact McNemar Test** and
-/// **Newcombe-Wilson Method 10 Paired Difference CI**.
+/// **Newcombe-Wilson Method 10 Paired Difference CI**, enforcing optional
+/// dataset coverage (`min_coverage`, default `1.0`).
 pub fn evaluate_paired_binary_counts(
   counts : PairedBinaryCounts,
   alpha~ : Double = 0.05,
   min_abs_gain~ : Double = 0.0,
   max_regression~ : Double = 0.02,
+  union_items? : Int32,
+  missing_in_candidate~ : Int32 = 0,
+  missing_in_baseline~ : Int32 = 0,
+  min_coverage~ : Double = 1.0,
 ) -> PairedBinaryResult raise StatError {
   if counts.both_pass < 0 ||
     counts.base_only_pass < 0 ||
@@ -166,6 +188,18 @@ pub fn evaluate_paired_binary_counts(
   }
   if !alpha.is_finite() || alpha <= 0.0 || alpha >= 1.0 {
     raise StatError::InvalidParameter("alpha must lie strictly in (0, 1)")
+  }
+  if !min_coverage.is_finite() || min_coverage <= 0.0 || min_coverage > 1.0 {
+    raise StatError::InvalidParameter("min_coverage must lie in (0, 1]")
+  }
+  let u_items = match union_items {
+    Some(u) if u >= n => u
+    _ => n + missing_in_candidate + missing_in_baseline
+  }
+  let coverage = if u_items <= 0 {
+    0.0
+  } else {
+    n.to_double() / u_items.to_double()
   }
   let nd = n.to_double()
   let base_pass = counts.both_pass + counts.base_only_pass
@@ -228,24 +262,30 @@ pub fn evaluate_paired_binary_counts(
   ).sqrt()
   let ci_low = Double::max(-1.0, diff - delta_low)
   let ci_high = Double::min(1.0, diff + delta_high)
-  let (verdict, reason) : (AbaVerdict, String) = if n < 5 {
+  let (verdict, reason) : (PairedBinaryVerdict, String) = if coverage <
+    min_coverage - 1.0e-12 {
     (
-      AbaVerdict::InsufficientEvidence,
+      PairedBinaryVerdict::IncompleteDataset,
+      "incomplete paired dataset: matched \{n}/\{u_items} items (coverage \{fmt_pct(coverage)} < required \{fmt_pct(min_coverage)}; missing_in_cand=\{missing_in_candidate}, missing_in_base=\{missing_in_baseline})",
+    )
+  } else if n < 5 {
+    (
+      PairedBinaryVerdict::InsufficientEvidence,
       "paired binary evaluation has only \{n} items (< 5 minimum)",
     )
   } else if diff < -max_regression {
     (
-      AbaVerdict::Regress,
+      PairedBinaryVerdict::Regress,
       "pass rate regressed by \{fmt_pct(-diff)} (\{fmt_pct(p_base)} -> \{fmt_pct(p_cand)}, exact McNemar p=\{fmt_fixed(exact_p, 4)})",
     )
   } else if diff > min_abs_gain && exact_p < alpha && ci_low > 0.0 {
     (
-      AbaVerdict::Promote,
+      PairedBinaryVerdict::Promote,
       "pass rate improved \{fmt_pct(p_base)} -> \{fmt_pct(p_cand)} (\{fmt_pct(diff)}, fixes=\{counts.cand_only_pass}, regressions=\{counts.base_only_pass}, exact McNemar p=\{fmt_fixed(exact_p, 4)}, CI [\{fmt_pct(ci_low)}, \{fmt_pct(ci_high)}])",
     )
   } else {
     (
-      AbaVerdict::NoGain,
+      PairedBinaryVerdict::NoGain,
       "pass rate delta \{fmt_pct(diff)} (fixes=\{counts.cand_only_pass}, regressions=\{counts.base_only_pass}) not statistically significant (exact McNemar p=\{fmt_fixed(exact_p, 4)}, CI [\{fmt_pct(ci_low)}, \{fmt_pct(ci_high)}])",
     )
   }
@@ -253,6 +293,11 @@ pub fn evaluate_paired_binary_counts(
     verdict,
     counts,
     total: n,
+    matched_items: n,
+    union_items: u_items,
+    missing_in_candidate,
+    missing_in_baseline,
+    coverage,
     baseline_pass_rate: p_base,
     candidate_pass_rate: p_cand,
     pass_rate_diff: diff,
@@ -273,6 +318,10 @@ pub fn evaluate_paired_binary(
   alpha~ : Double = 0.05,
   min_abs_gain~ : Double = 0.0,
   max_regression~ : Double = 0.02,
+  union_items? : Int32,
+  missing_in_candidate~ : Int32 = 0,
+  missing_in_baseline~ : Int32 = 0,
+  min_coverage~ : Double = 1.0,
 ) -> PairedBinaryResult raise StatError {
   if baseline_pass.length() != candidate_pass.length() {
     raise StatError::InvalidParameter(
@@ -291,15 +340,33 @@ pub fn evaluate_paired_binary(
       (false, false) => n00 += 1
     }
   }
-  evaluate_paired_binary_counts(
-    {
-      both_pass: n11,
-      base_only_pass: n10,
-      cand_only_pass: n01,
-      both_fail: n00,
-    },
-    alpha~,
-    min_abs_gain~,
-    max_regression~,
-  )
+  let counts : PairedBinaryCounts = {
+    both_pass: n11,
+    base_only_pass: n10,
+    cand_only_pass: n01,
+    both_fail: n00,
+  }
+  match union_items {
+    Some(u) =>
+      evaluate_paired_binary_counts(
+        counts,
+        alpha~,
+        min_abs_gain~,
+        max_regression~,
+        union_items=u,
+        missing_in_candidate~,
+        missing_in_baseline~,
+        min_coverage~,
+      )
+    None =>
+      evaluate_paired_binary_counts(
+        counts,
+        alpha~,
+        min_abs_gain~,
+        max_regression~,
+        missing_in_candidate~,
+        missing_in_baseline~,
+        min_coverage~,
+      )
+  }
 }

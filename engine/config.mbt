@@ -22,6 +22,14 @@ pub(all) struct ExperimentConfig {
   aba : @stat.AbaConfig
   gate : @gate.GateConfig
   cases : Array[CaseSpec]
+  require_confirmation_run : Bool?
+}
+
+///|
+/// Return whether two-stage independent confirmation runs are required before
+/// promoting a winning candidate.
+pub fn ExperimentConfig::requires_confirmation(self : ExperimentConfig) -> Bool {
+  self.require_confirmation_run.unwrap_or(false)
 }
 
 ///|
@@ -31,6 +39,11 @@ pub fn ExperimentConfig::validate(
 ) -> Unit raise EngineError {
   if @gate.is_blank(self.session_id) {
     raise EngineError::ConfigMismatch("session_id must be non-empty")
+  }
+  if self.direction != self.aba.direction {
+    raise EngineError::ConfigMismatch(
+      "ExperimentConfig.direction must match aba.direction",
+    )
   }
   if self.max_evals <= 0 {
     raise EngineError::ConfigMismatch("max_evals must be > 0")
@@ -46,12 +59,19 @@ pub fn ExperimentConfig::validate(
       "at least one optimization track is required",
     )
   }
+  let mut total_w = 0.0
   for c in self.cases {
-    if !c.weight.is_finite() || c.weight <= 0.0 {
+    if !c.weight.is_finite() || c.weight < @stat.MIN_CASE_WEIGHT {
       raise EngineError::ConfigMismatch(
-        "case \{c.case_id} weight must be positive and finite",
+        "case \{c.case_id} weight must be finite and >= \{@stat.MIN_CASE_WEIGHT}",
       )
     }
+    total_w += c.weight
+  }
+  if total_w < @stat.MIN_CASE_WEIGHT {
+    raise EngineError::ConfigMismatch(
+      "total case weight must be >= \{@stat.MIN_CASE_WEIGHT}",
+    )
   }
 }
 

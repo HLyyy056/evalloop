@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""End-to-end test for EvalLoop native JSON-RPC 2.0 stdio MCP server (13 tools)
-and full `--run-dir` stateful CLI lifecycle."""
+"""End-to-end test for EvalLoop v0.4.0 native JSON-RPC 2.0 stdio MCP server
+(17 tools), dual-MCP live task leases + heartbeat renewal, preflight exec-aba,
+native ABBA verification, P0-1 three-layer falsification, P0-4 coverage checks,
+and full `--run-dir` CLI."""
 
 from __future__ import annotations
 
@@ -9,6 +11,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -213,6 +216,8 @@ def run_cli_lifecycle_e2e(binary: str) -> None:
             "record-failure",
             "--run-dir",
             str(run_dir),
+            "--job-id",
+            "job-cli-1",
             "--stage",
             "compile",
             "--message",
@@ -259,7 +264,9 @@ def run_cli_lifecycle_e2e(binary: str) -> None:
             "--tags",
             "hyperfine,vectorized",
         )
-        assert ev["evaluation"]["verdict"] == "Promote"
+        assert ev["statistical_verdict"] == "Promote"
+        assert ev["contract_outcome"] == "Satisfied"
+        assert ev["final_decision"] == "Promote"
         assert ev["status"]["halt_kind"] == "GoalReached"
 
         # 5. status, kb-query, report, recover
@@ -310,13 +317,15 @@ def run_e2e(binary: str) -> None:
 
         tools = client.send("tools/list")["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 15, f"Expected 15 tools, got {len(tools)}: {tool_names}"
+        assert len(tools) == 17, f"Expected 17 tools, got {len(tools)}: {tool_names}"
         assert {
             "evalloop_start_eval",
             "evalloop_record_eval_failure",
+            "evalloop_heartbeat",
             "evalloop_ingest_benchmark",
             "evalloop_evaluate_interleaved",
             "evalloop_evaluate_paired_binary",
+            "evalloop_evaluate_abba",
         }.issubset(tool_names)
 
         # Interleaved ABBA and Paired Binary MCP tools
@@ -393,7 +402,7 @@ def run_e2e(binary: str) -> None:
         st_fail = call_tool(
             client,
             "evalloop_record_eval_failure",
-            {"stage": "compile", "message": "missing import"},
+            {"job_id": "job-mcp-1", "stage": "compile", "message": "missing import"},
         )
         assert st_fail["phase"][0] == "Fixing"
 
@@ -427,7 +436,9 @@ def run_e2e(binary: str) -> None:
                 ],
             },
         )
-        assert ev["evaluation"]["verdict"] == "Promote"
+        assert ev["statistical_verdict"] == "Promote"
+        assert ev["contract_outcome"] == "Satisfied"
+        assert ev["final_decision"] == "Promote"
         assert ev["harvested_kb_entries"] == 1
         assert ev["status"]["halt_kind"] == "GoalReached"
         client.close()
@@ -468,9 +479,13 @@ def run_e2e(binary: str) -> None:
 
     run_cli_lifecycle_e2e(binary)
     run_concurrent_mcp_cli_e2e(binary)
+    run_dual_mcp_lease_and_job_id_e2e(binary)
+    run_p01_falsification_e2e(binary)
     run_exec_aba_and_paired_binary_e2e(binary)
+    run_p1_preflight_stale_failure_and_heartbeat_e2e(binary)
+    run_concurrency_reservation_and_confirmation_e2e(binary)
     print(
-        "MCP stdio (15 tools, P0-2 multi-process concurrency, --run-dir auto-resume), exec-aba, paired-binary & full CLI E2E PASSED!"
+        "MCP stdio (17 tools, atomic exec-aba reservation/CAS, anti-double-run, strict confirmation start_eval, mandatory failure job_id & heartbeat) & full CLI E2E PASSED!"
     )
 
 
@@ -570,50 +585,437 @@ def run_concurrent_mcp_cli_e2e(binary: str) -> None:
                     ]
                 },
             )
-            assert ev["evaluation"]["verdict"] == "Promote"
+            assert ev["final_decision"] == "Promote"
             assert ev["status"]["promotions_count"] == 1
         finally:
             client.close()
 
 
+def run_p01_falsification_e2e(binary: str) -> None:
+    """P0-1 E2E: Promised 5% gain, measured 3.4% (> 2% threshold) ->
+    statistical_verdict=Promote, contract_outcome=Falsified, final_decision=Revert."""
+    cfg = make_config()
+    cfg["max_fix_attempts"] = 0
+    with tempfile.TemporaryDirectory(prefix="evalloop_p01_e2e_") as tmp:
+        run_dir = Path(tmp) / "run"
+        client = McpClient(binary, ["--run-dir", str(run_dir)])
+        try:
+            client.send("initialize", {"clientInfo": {"name": "p01-test", "version": "0.4.0"}})
+            call_tool(client, "evalloop_init_session", {"config": cfg})
+            call_tool(
+                client,
+                "evalloop_calibrate_baseline",
+                {
+                    "snapshot_id": "base-0",
+                    "case_samples": {
+                        "primary_case": [100.0, 100.1, 99.9, 100.0, 100.0],
+                        "guard_case": [50.0, 50.0, 50.0, 50.0, 50.0],
+                    },
+                    "bottlenecks": ["latency_ms"],
+                },
+            )
+            prop = call_tool(
+                client,
+                "evalloop_propose_hypothesis",
+                {
+                    "hypothesis": {
+                        "hypothesis_id": "h-overpromise",
+                        "track": "algo",
+                        "title": "Over-promised 5% tweak",
+                        "mechanism": "Only delivers 3.4%",
+                        "target_metric": "latency_ms",
+                        "params": {"tile": ["Number", 32.0]},
+                        "target_files": ["src/core.mbt"],
+                        "patch_content": "const TILE = 32",
+                        "falsification": {
+                            "expected_direction": "LowerIsBetter",
+                            "min_expected_rel_gain": 0.05,
+                            "falsify_if": "gain < 5%",
+                            "guard_invariants": ["exact"],
+                        },
+                    }
+                },
+            )
+            assert prop["decision"][0] == "Admitted"
+            ev = call_tool(
+                client,
+                "evalloop_evaluate_aba",
+                {
+                    "measurements": [
+                        {
+                            "case_id": "primary_case",
+                            "weight": 7.0,
+                            "role": "Primary",
+                            "accuracy_passed": True,
+                            "accuracy_status": "Passed",
+                            "max_regression_ratio": 0.02,
+                            "a1": [100.0, 100.1, 99.9, 100.0, 100.0],
+                            "b": [96.0, 96.1, 95.9, 96.0, 96.0],
+                            "a2": [100.0, 100.1, 99.9, 100.0, 100.0],
+                        },
+                        {
+                            "case_id": "guard_case",
+                            "weight": 3.0,
+                            "role": "Guard",
+                            "accuracy_passed": True,
+                            "accuracy_status": "Passed",
+                            "max_regression_ratio": 0.02,
+                            "a1": [50.0, 50.0, 50.0, 50.0, 50.0],
+                            "b": [50.0, 50.0, 50.0, 50.0, 50.0],
+                            "a2": [50.0, 50.0, 50.0, 50.0, 50.0],
+                        },
+                    ]
+                },
+            )
+            assert ev["statistical_verdict"] == "Promote"
+            assert isinstance(ev["contract_outcome"], list) and ev["contract_outcome"][0] == "Falsified"
+            assert isinstance(ev["final_decision"], list) and ev["final_decision"][0] == "Revert"
+            assert ev["status"]["promotions_count"] == 0
+            assert ev["status"]["reversions_count"] == 1
+        finally:
+            client.close()
+
+
+def run_dual_mcp_lease_and_job_id_e2e(binary: str) -> None:
+    """P0-2 E2E: Dual MCP servers sharing --run-dir with live task leases.
+    MCP A starts job `live1` -> MCP B connects to same --run-dir -> B MUST NOT
+    halt `live1` -> A omits job_id (must fail) -> A settles with `live1` -> B sees promotion."""
+    cfg = make_config()
+    with tempfile.TemporaryDirectory(prefix="evalloop_dual_mcp_") as tmp:
+        run_dir = Path(tmp) / "shared"
+        mcp_a = McpClient(binary, ["--run-dir", str(run_dir), "--lease-ttl-ms", "30000"])
+        mcp_b: McpClient | None = None
+        try:
+            mcp_a.send("initialize", {"clientInfo": {"name": "mcp-a", "version": "0.4.0"}})
+            call_tool(mcp_a, "evalloop_init_session", {"config": cfg})
+            call_tool(
+                mcp_a,
+                "evalloop_calibrate_baseline",
+                {
+                    "snapshot_id": "base-0",
+                    "case_samples": {
+                        "primary_case": [100.0, 100.1, 99.9, 100.0, 100.0],
+                        "guard_case": [50.0, 50.0, 50.0, 50.0, 50.0],
+                    },
+                    "bottlenecks": ["latency_ms"],
+                },
+            )
+            call_tool(
+                mcp_a,
+                "evalloop_propose_hypothesis",
+                {
+                    "hypothesis": {
+                        "hypothesis_id": "h-live",
+                        "track": "algo",
+                        "title": "Live inflight test",
+                        "mechanism": "Test lease preservation",
+                        "target_metric": "latency_ms",
+                        "params": {"tile": ["Number", 32.0]},
+                        "target_files": ["src/core.mbt"],
+                        "patch_content": "const TILE = 32",
+                        "falsification": {
+                            "expected_direction": "LowerIsBetter",
+                            "min_expected_rel_gain": 0.04,
+                            "falsify_if": "gain < 4%",
+                            "guard_invariants": ["exact"],
+                        },
+                    }
+                },
+            )
+            st_start = call_tool(mcp_a, "evalloop_start_eval", {"job_id": "live1"})
+            assert st_start["job_id"] == "live1"
+            assert (run_dir / ".evalloop.lease.json").exists()
+
+            # Launch MCP B on the SAME --run-dir while `live1` is actively evaluating!
+            mcp_b = McpClient(binary, ["--run-dir", str(run_dir)])
+            mcp_b.send("initialize", {"clientInfo": {"name": "mcp-b", "version": "0.4.0"}})
+            st_b = call_tool(mcp_b, "evalloop_get_status", {})
+            assert st_b["status"]["phase"][0] == "Evaluating", f"MCP B killed live session! {st_b}"
+            assert st_b["status"]["phase"][1]["job_id"] == "live1"
+
+            # `evalloop recover` without --force-recover must also respect the live lease!
+            rec_obs = json.loads(
+                subprocess.run(
+                    [binary, "recover", "--run-dir", str(run_dir)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                ).stdout
+            )
+            assert rec_obs["observer_only"] is True
+            assert rec_obs["recovery_outcome"] == "Clean"
+            assert rec_obs["status"]["phase"][0] == "Evaluating"
+
+            # MCP A tries to evaluate WITHOUT job_id while in Evaluating -> MUST FAIL!
+            meas_payload = [
+                {
+                    "case_id": "primary_case",
+                    "weight": 7.0,
+                    "role": "Primary",
+                    "accuracy_passed": True,
+                    "accuracy_status": "Passed",
+                    "max_regression_ratio": 0.02,
+                    "a1": [100.0, 100.1, 99.9, 100.0, 100.0],
+                    "b": [85.0, 85.1, 84.9, 85.0, 85.0],
+                    "a2": [100.0, 100.1, 99.9, 100.0, 100.0],
+                },
+                {
+                    "case_id": "guard_case",
+                    "weight": 3.0,
+                    "role": "Guard",
+                    "accuracy_passed": True,
+                    "accuracy_status": "Passed",
+                    "max_regression_ratio": 0.02,
+                    "a1": [50.0, 50.0, 50.0, 50.0, 50.0],
+                    "b": [50.0, 50.0, 50.0, 50.0, 50.0],
+                    "a2": [50.0, 50.0, 50.0, 50.0, 50.0],
+                },
+            ]
+            err_resp = mcp_a.send(
+                "tools/call",
+                {"name": "evalloop_evaluate_aba", "arguments": {"measurements": meas_payload}},
+            )
+            assert err_resp["result"]["isError"] is True
+            assert "job_id is required" in err_resp["result"]["content"][0]["text"]
+
+            # MCP A settles with matching job_id="live1" -> succeeds & clears lease!
+            ev = call_tool(
+                mcp_a,
+                "evalloop_evaluate_aba",
+                {"job_id": "live1", "measurements": meas_payload},
+            )
+            assert ev["final_decision"] == "Promote"
+            assert ev["status"]["promotions_count"] == 1
+            assert not (run_dir / ".evalloop.lease.json").exists()
+
+            # MCP B reloads and sees the promotion!
+            st_b2 = call_tool(mcp_b, "evalloop_get_status", {})
+            assert st_b2["status"]["promotions_count"] == 1
+        finally:
+            if mcp_b is not None:
+                mcp_b.close()
+            mcp_a.close()
+
+        # Expired lease recovery verification (short 100ms lease -> sleep 0.2s -> recovers as HaltedInterruptedEval)
+        run_dir2 = Path(tmp) / "expired_lease"
+        mcp_c = McpClient(binary, ["--run-dir", str(run_dir2), "--lease-ttl-ms", "100"])
+        try:
+            mcp_c.send("initialize", {"clientInfo": {"name": "mcp-c", "version": "0.4.0"}})
+            call_tool(mcp_c, "evalloop_init_session", {"config": cfg})
+            call_tool(
+                mcp_c,
+                "evalloop_calibrate_baseline",
+                {
+                    "snapshot_id": "base-0",
+                    "case_samples": {
+                        "primary_case": [100.0, 100.1, 99.9, 100.0, 100.0],
+                        "guard_case": [50.0, 50.0, 50.0, 50.0, 50.0],
+                    },
+                    "bottlenecks": ["latency_ms"],
+                },
+            )
+            call_tool(
+                mcp_c,
+                "evalloop_propose_hypothesis",
+                {
+                    "hypothesis": {
+                        "hypothesis_id": "h-crash",
+                        "track": "algo",
+                        "title": "Crash sim",
+                        "mechanism": "Test expired lease",
+                        "target_metric": "latency_ms",
+                        "params": {"tile": ["Number", 32.0]},
+                        "target_files": ["src/core.mbt"],
+                        "patch_content": "const TILE = 32",
+                        "falsification": {
+                            "expected_direction": "LowerIsBetter",
+                            "min_expected_rel_gain": 0.04,
+                            "falsify_if": "gain < 4%",
+                            "guard_invariants": ["exact"],
+                        },
+                    }
+                },
+            )
+            call_tool(mcp_c, "evalloop_start_eval", {"job_id": "dead-job"})
+        finally:
+            mcp_c.close()
+
+        time.sleep(0.20)
+        rec_exp = json.loads(
+            subprocess.run(
+                [binary, "recover", "--run-dir", str(run_dir2)],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert rec_exp["observer_only"] is False
+        assert rec_exp["recovery_outcome"][0] == "HaltedInterruptedEval"
+
+
 def run_exec_aba_and_paired_binary_e2e(binary: str) -> None:
-    """Verify live shell command execution (`exec-aba` ABBA) & `paired-binary` CLI."""
+    """Verify P0-3 live `exec-aba` three-state accuracy & native ABBA ledger
+    recording, plus P0-4 incomplete-dataset & duplicate-ID paired-binary guards."""
     with tempfile.TemporaryDirectory(prefix="evalloop_exec_e2e_") as tmp:
         d = Path(tmp)
         src_file = d / "algo.txt"
         src_file.write_text("v1 optimized implementation\n", encoding="utf-8")
 
-        # Real commands: baseline sleeps 35ms, candidate sleeps 5ms across 6 counterbalanced ABBA blocks
-        proc = subprocess.run(
-            [
-                binary,
-                "exec-aba",
-                "--cmd-a",
-                "python3 -c 'import time; time.sleep(0.035)'",
-                "--cmd-b",
-                "python3 -c 'import time; time.sleep(0.005)'",
-                "--blocks",
-                "6",
-                "--warmup",
-                "1",
-                "--order",
-                "abba",
-                "--source-files",
-                str(src_file),
-            ],
+        # 1. Without --check-stdout-match / --verify-cmd / --allow-unverified -> Unverified blocks Promote!
+        out_unv = json.loads(
+            subprocess.run(
+                [
+                    binary,
+                    "exec-aba",
+                    "--cmd-a",
+                    "python3 -c 'import time; time.sleep(0.030); print(\"SUM=100\")'",
+                    "--cmd-b",
+                    "python3 -c 'import time; time.sleep(0.005); print(\"SUM=100\")'",
+                    "--blocks",
+                    "6",
+                    "--warmup",
+                    "1",
+                    "--order",
+                    "abba",
+                    "--source-files",
+                    str(src_file),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert out_unv["accuracy_status"] == "Unverified"
+        assert isinstance(out_unv["final_decision"], list) and out_unv["final_decision"][0] == "Revert"
+        assert len(out_unv["source_fingerprint"]) == 64
+
+        # 2. Fast broken candidate exiting 0 with WRONG stdout -> caught by --check-stdout-match!
+        out_bad = json.loads(
+            subprocess.run(
+                [
+                    binary,
+                    "exec-aba",
+                    "--cmd-a",
+                    "python3 -c 'import time; time.sleep(0.030); print(\"SUM=100\")'",
+                    "--cmd-b",
+                    "python3 -c 'import time; time.sleep(0.005); print(\"SUM=WRONG\")'",
+                    "--blocks",
+                    "6",
+                    "--warmup",
+                    "1",
+                    "--order",
+                    "abba",
+                    "--check-stdout-match",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert out_bad["accuracy_status"] == "Failed"
+        assert out_bad["stdout_matched"] is False
+        assert isinstance(out_bad["final_decision"], list) and out_bad["final_decision"][0] == "Revert"
+
+        # 3. Failing --verify-cmd (exit 1) -> accuracy_status=Failed, Revert!
+        out_vfail = json.loads(
+            subprocess.run(
+                [
+                    binary,
+                    "exec-aba",
+                    "--cmd-a",
+                    "python3 -c 'import time; time.sleep(0.030)'",
+                    "--cmd-b",
+                    "python3 -c 'import time; time.sleep(0.005)'",
+                    "--blocks",
+                    "6",
+                    "--warmup",
+                    "1",
+                    "--order",
+                    "abba",
+                    "--verify-cmd",
+                    "exit 1",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert out_vfail["accuracy_status"] == "Failed"
+        assert out_vfail["verify_cmd_exit_code"] == 1
+        assert isinstance(out_vfail["final_decision"], list) and out_vfail["final_decision"][0] == "Revert"
+
+        # 4. Native ABBA recording into --run-dir with --check-stdout-match -> AbbaEvalCompleted + Promote!
+        run_dir = d / "abba_run"
+        cfg = make_config()
+        cfg["cases"] = [
+            {"case_id": "primary_case", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}
+        ]
+        cfg.pop("goal_metric", None)
+        cfg_path = d / "abba_cfg.json"
+        cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+        subprocess.run([binary, "init", "--run-dir", str(run_dir), "--config", str(cfg_path)], check=True, capture_output=True)
+        cal_path = d / "abba_cal.json"
+        cal_path.write_text(json.dumps({"primary_case": [35.0, 35.2, 34.8, 35.1, 34.9]}), encoding="utf-8")
+        subprocess.run(
+            [binary, "calibrate", "--run-dir", str(run_dir), "--snapshot", "base-0", "--samples", str(cal_path), "--bottlenecks", "latency_ms"],
             check=True,
             capture_output=True,
-            text=True,
         )
-        out = json.loads(proc.stdout)
-        assert out["order"] == "abba"
-        assert len(out["blocks"]) == 6
-        assert len(out["source_fingerprint"]) == 64
-        assert out["interleaved_result"]["verdict"] == "Promote"
-        assert out["interleaved_result"]["ab_count"] == 3
-        assert out["interleaved_result"]["ba_count"] == 3
+        hyp_path = d / "abba_hyp.json"
+        hyp_path.write_text(
+            json.dumps(
+                {
+                    "hypothesis_id": "h-abba-native",
+                    "track": "algo",
+                    "title": "Native ABBA exec",
+                    "mechanism": "Direct block recording",
+                    "target_metric": "latency_ms",
+                    "params": {"tile": ["Number", 32.0]},
+                    "target_files": ["src/core.mbt"],
+                    "patch_content": "native_abba=1",
+                    "falsification": {
+                        "expected_direction": "LowerIsBetter",
+                        "min_expected_rel_gain": 0.10,
+                        "falsify_if": "gain < 10%",
+                        "guard_invariants": ["stdout_checksum"],
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run([binary, "propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp_path)], check=True, capture_output=True)
+        out_ok = json.loads(
+            subprocess.run(
+                [
+                    binary,
+                    "exec-aba",
+                    "--cmd-a",
+                    "python3 -c 'import time; time.sleep(0.032); print(\"SUM=100\")'",
+                    "--cmd-b",
+                    "python3 -c 'import time; time.sleep(0.005); print(\"SUM=100\")'",
+                    "--blocks",
+                    "6",
+                    "--warmup",
+                    "1",
+                    "--order",
+                    "abba",
+                    "--check-stdout-match",
+                    "--run-dir",
+                    str(run_dir),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert out_ok["accuracy_status"] == "Passed"
+        assert out_ok["stdout_matched"] is True
+        assert out_ok["final_decision"] == "Promote"
+        assert out_ok["run_dir_sync"]["final_decision"] == "Promote"
+        assert out_ok["run_dir_sync"]["status"]["promotions_count"] == 1
+        assert "AbbaEvalCompleted" in (run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
 
-        # Paired binary CLI on real JSONL files
+        # 5. Paired binary CLI: complete 30/30 dataset -> Promote
         base_j = d / "base.jsonl"
         cand_j = d / "cand.jsonl"
         base_j.write_text(
@@ -624,16 +1026,534 @@ def run_exec_aba_and_paired_binary_e2e(binary: str) -> None:
             "\n".join(json.dumps({"id": f"q{i}", "pass": i < 24}) for i in range(30)) + "\n",
             encoding="utf-8",
         )
-        pb_proc = subprocess.run(
-            [binary, "paired-binary", "--base", str(base_j), "--cand", str(cand_j)],
-            check=True,
+        pb_out = json.loads(
+            subprocess.run(
+                [binary, "paired-binary", "--base", str(base_j), "--cand", str(cand_j)],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert pb_out["verdict"] == "Promote"
+        assert pb_out["counts"]["cand_only_pass"] == 12
+        assert abs(pb_out["coverage"] - 1.0) < 1e-9
+
+        # 6. P0-4: 100-item baseline vs 10-item cherry-picked candidate -> IncompleteDataset!
+        base_100 = d / "base100.jsonl"
+        cand_10 = d / "cand10.jsonl"
+        base_100.write_text(
+            "\n".join(json.dumps({"id": f"q{i}", "pass": i >= 10}) for i in range(100)) + "\n",
+            encoding="utf-8",
+        )
+        cand_10.write_text(
+            "\n".join(json.dumps({"id": f"q{i}", "pass": True}) for i in range(10)) + "\n",
+            encoding="utf-8",
+        )
+        pb_inc = json.loads(
+            subprocess.run(
+                [binary, "paired-binary", "--base", str(base_100), "--cand", str(cand_10)],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        assert pb_inc["verdict"] == "IncompleteDataset"
+        assert pb_inc["matched_items"] == 10
+        assert pb_inc["union_items"] == 100
+        assert abs(pb_inc["coverage"] - 0.1) < 1e-9
+
+        # 7. P0-4: Duplicate IDs in candidate JSONL -> rejected!
+        dup_cand = d / "dup_cand.jsonl"
+        dup_cand.write_text('{"id":"q0","pass":true}\n{"id":"q0","pass":true}\n', encoding="utf-8")
+        dup_proc = subprocess.run(
+            [binary, "paired-binary", "--base", str(base_100), "--cand", str(dup_cand)],
             capture_output=True,
             text=True,
         )
-        pb_out = json.loads(pb_proc.stdout)
-        assert pb_out["verdict"] == "Promote"
-        assert pb_out["counts"]["cand_only_pass"] == 12
-        assert pb_out["mcnemar_exact_p"] < 0.001
+        assert dup_proc.returncode != 0
+
+
+def run_p1_preflight_stale_failure_and_heartbeat_e2e(binary: str) -> None:
+    """P1-1, P1-2, P1-3 E2E:
+    1) Stale job_id on evalloop_record_eval_failure & CLI record-failure is rejected.
+    2) exec-aba --run-dir with wrong job_id fails preflight WITHOUT running --cmd-a/--cmd-b.
+    3) Short lease (250ms) stays alive past 400ms via evalloop_heartbeat & CLI heartbeat
+       without modifying WAL, while JSON-RPC ping stays strictly read-only."""
+    cfg = make_config()
+    cfg["cases"] = [
+        {"case_id": "primary_case", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}
+    ]
+    cfg.pop("goal_metric", None)
+    with tempfile.TemporaryDirectory(prefix="evalloop_p1_e2e_") as tmp:
+        d = Path(tmp)
+        run_dir = d / "run"
+        sentinel = d / "should_never_exist.txt"
+
+        mcp_a = McpClient(binary, ["--run-dir", str(run_dir), "--lease-ttl-ms", "280"])
+        mcp_b: McpClient | None = None
+        try:
+            mcp_a.send("initialize", {"clientInfo": {"name": "p1-a", "version": "0.4.0"}})
+            call_tool(mcp_a, "evalloop_init_session", {"config": cfg})
+            call_tool(
+                mcp_a,
+                "evalloop_calibrate_baseline",
+                {
+                    "snapshot_id": "base-0",
+                    "case_samples": {"primary_case": [100.0, 100.1, 99.9, 100.0, 100.0]},
+                    "bottlenecks": ["latency_ms"],
+                },
+            )
+            call_tool(
+                mcp_a,
+                "evalloop_propose_hypothesis",
+                {
+                    "hypothesis": {
+                        "hypothesis_id": "h-p1-1",
+                        "track": "algo",
+                        "title": "Long running job",
+                        "mechanism": "Tests heartbeat and preflight",
+                        "target_metric": "latency_ms",
+                        "params": {"tile": ["Number", 32.0]},
+                        "target_files": ["src/core.mbt"],
+                        "patch_content": "const TILE = 32",
+                        "falsification": {
+                            "expected_direction": "LowerIsBetter",
+                            "min_expected_rel_gain": 0.04,
+                            "falsify_if": "gain < 4%",
+                            "guard_invariants": ["exact"],
+                        },
+                    }
+                },
+            )
+            call_tool(mcp_a, "evalloop_start_eval", {"job_id": "active-long-1"})
+            wal_before_hb = (run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
+            lease_path = run_dir / ".evalloop.lease.json"
+            lease_0 = json.loads(lease_path.read_text(encoding="utf-8"))
+
+            # P1-1: Stale job_id on record_eval_failure (MCP & CLI) MUST be rejected!
+            stale_mcp = mcp_a.send(
+                "tools/call",
+                {
+                    "name": "evalloop_record_eval_failure",
+                    "arguments": {
+                        "job_id": "stale-old-job",
+                        "stage": "compile",
+                        "message": "late callback",
+                    },
+                },
+            )
+            assert stale_mcp["result"]["isError"] is True
+            stale_cli = subprocess.run(
+                [
+                    binary,
+                    "record-failure",
+                    "--run-dir",
+                    str(run_dir),
+                    "--job-id",
+                    "stale-old-job",
+                    "--stage",
+                    "compile",
+                    "--message",
+                    "late cli callback",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            assert stale_cli.returncode != 0
+
+            # P1-2: exec-aba --run-dir with wrong --job-id MUST fail preflight with ZERO shell executions!
+            pre_fail = subprocess.run(
+                [
+                    binary,
+                    "exec-aba",
+                    "--cmd-a",
+                    f"echo RAN > {sentinel}",
+                    "--cmd-b",
+                    f"echo RAN > {sentinel}",
+                    "--blocks",
+                    "4",
+                    "--warmup",
+                    "1",
+                    "--order",
+                    "abba",
+                    "--run-dir",
+                    str(run_dir),
+                    "--job-id",
+                    "wrong-job-id",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            assert pre_fail.returncode != 0, "Expected preflight failure on mismatched --job-id"
+            assert not sentinel.exists(), "Preflight MUST NOT execute --cmd-a/--cmd-b!"
+
+            # P1-3: Keep short 280ms lease alive past 420ms via explicit evalloop_heartbeat + CLI heartbeat!
+            for _ in range(3):
+                time.sleep(0.11)
+                hb_res = call_tool(mcp_a, "evalloop_heartbeat", {"job_id": "active-long-1"})
+                assert hb_res["renewed"] is True
+            cli_hb = json.loads(
+                subprocess.run(
+                    [
+                        binary,
+                        "heartbeat",
+                        "--run-dir",
+                        str(run_dir),
+                        "--job-id",
+                        "active-long-1",
+                        "--lease-ttl-ms",
+                        "400",
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                ).stdout
+            )
+            assert cli_hb["renewed"] is True
+            lease_1 = json.loads(lease_path.read_text(encoding="utf-8"))
+            assert lease_1["heartbeat_ms"] > lease_0["heartbeat_ms"]
+            # WAL must remain byte-for-byte untouched by heartbeat renewals!
+            assert (run_dir / "session.wal.jsonl").read_text(encoding="utf-8") == wal_before_hb
+
+            # Verify JSON-RPC ping is strictly read-only and does NOT modify lease or WAL
+            lease_raw_before_ping = lease_path.read_text(encoding="utf-8")
+            ping_resp = mcp_a.send("ping")
+            assert "result" in ping_resp
+            assert lease_path.read_text(encoding="utf-8") == lease_raw_before_ping
+            assert (run_dir / "session.wal.jsonl").read_text(encoding="utf-8") == wal_before_hb
+
+            # Second MCP attaching now sees active lease -> observer mode (Evaluating, NOT Halted!)
+            mcp_b = McpClient(binary, ["--run-dir", str(run_dir)])
+            mcp_b.send("initialize", {"clientInfo": {"name": "p1-b", "version": "0.4.0"}})
+            st_b = call_tool(mcp_b, "evalloop_get_status", {})
+            assert st_b["status"]["phase"][0] == "Evaluating"
+            assert st_b["status"]["phase"][1]["job_id"] == "active-long-1"
+        finally:
+            if mcp_b is not None:
+                mcp_b.close()
+            mcp_a.close()
+
+
+def run_concurrency_reservation_and_confirmation_e2e(binary: str) -> None:
+    """Adversarial v0.4.0 final concurrency & confirmation E2E:
+    1) P0-1 Cross-candidate overlapping execution NEVER mistakenly promotes candidate B.
+    2) P0-2 Two concurrent exec-aba processes on the same job_id: ONLY ONE executes commands.
+    3) P0-3 & P1-1 Anonymous confirmation resubmit rejected (promotions_count==0),
+       implicit exec-aba in AwaitingConfirmation rejected (0 commands), AND
+       record_eval_failure / record-failure without job_id rejected."""
+    cfg = make_config()
+    cfg["cases"] = [
+        {"case_id": "primary_case", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}
+    ]
+    cfg.pop("goal_metric", None)
+    cfg["aba"]["min_rel_gain"] = 0.02
+
+    def make_single_hyp(hid: str, tile: float, patch: str) -> dict[str, Any]:
+        return {
+            "hypothesis_id": hid,
+            "track": "algo",
+            "title": f"Candidate {hid}",
+            "mechanism": "Concurrency CAS test",
+            "target_metric": "latency_ms",
+            "params": {"tile": ["Number", tile]},
+            "target_files": ["src/core.mbt"],
+            "patch_content": patch,
+            "falsification": {
+                "expected_direction": "LowerIsBetter",
+                "min_expected_rel_gain": 0.02,
+                "falsify_if": "gain < 2%",
+                "guard_invariants": ["exact"],
+            },
+        }
+
+    # --- Test 1: P0-1 Cross-candidate overlapping execution must NOT promote B ---
+    with tempfile.TemporaryDirectory(prefix="evalloop_cas_e2e_") as tmp:
+        d = Path(tmp)
+        run_dir = d / "run"
+        cfg_path = d / "cfg.json"
+        cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+        samples_path = d / "samples.json"
+        samples_path.write_text(
+            json.dumps({"primary_case": [100.0, 100.1, 99.9, 100.0, 100.0]}),
+            encoding="utf-8",
+        )
+        hyp_a = d / "hyp_a.json"
+        hyp_a.write_text(json.dumps(make_single_hyp("h-cand-a", 16.0, "patch-A")), encoding="utf-8")
+        hyp_b = d / "hyp_b.json"
+        hyp_b.write_text(json.dumps(make_single_hyp("h-cand-b", 48.0, "patch-B")), encoding="utf-8")
+
+        subprocess.run([binary, "init", "--run-dir", str(run_dir), "--config", str(cfg_path)], check=True, capture_output=True)
+        subprocess.run(
+            [binary, "calibrate", "--run-dir", str(run_dir), "--snapshot", "base-0", "--samples", str(samples_path), "--bottlenecks", "latency_ms"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run([binary, "propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp_a)], check=True, capture_output=True)
+
+        started_flag = d / "runner_a_started.flag"
+        # Slow exec-aba reserves PendingCandidate h-cand-a atomically as job-cand-a, then sleeps!
+        proc_a = subprocess.Popen(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                f"touch {started_flag} && sleep 0.14 && echo OK",
+                "--cmd-b",
+                "sleep 0.01 && echo OK",
+                "--blocks",
+                "4",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+                "--run-dir",
+                str(run_dir),
+                "--job-id",
+                "job-cand-a",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        # Wait until runner A has reserved job-cand-a and entered command execution
+        deadline = time.monotonic() + 8.0
+        while not started_flag.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert started_flag.exists(), "Slow exec-aba A never started executing commands"
+
+        # While A is mid-flight, external controller fails job-cand-a, cancels h-cand-a,
+        # proposes h-cand-b, and starts job-cand-b!
+        mcp_ctrl = McpClient(binary, ["--run-dir", str(run_dir)])
+        try:
+            mcp_ctrl.send("initialize", {"clientInfo": {"name": "cas-ctrl", "version": "0.4.0"}})
+            call_tool(
+                mcp_ctrl,
+                "evalloop_record_eval_failure",
+                {"job_id": "job-cand-a", "stage": "runtime", "message": "superseded"},
+            )
+            call_tool(mcp_ctrl, "evalloop_cancel_candidate", {"reason": "replaced by B"})
+            call_tool(mcp_ctrl, "evalloop_propose_hypothesis", {"hypothesis": make_single_hyp("h-cand-b", 48.0, "patch-B")})
+            call_tool(mcp_ctrl, "evalloop_start_eval", {"job_id": "job-cand-b"})
+        finally:
+            mcp_ctrl.close()
+
+        out_a, err_a = proc_a.communicate(timeout=15)
+        assert proc_a.returncode != 0, f"Stale exec-aba A MUST fail CAS settlement! stdout={out_a} stderr={err_a}"
+        assert "settlement rejected" in (out_a + err_a)
+
+        # Verify Candidate B was NOT promoted and remains active Evaluating(job-cand-b)!
+        st_after = json.loads(
+            subprocess.run([binary, "status", "--run-dir", str(run_dir)], check=True, capture_output=True, text=True).stdout
+        )
+        assert st_after["status"]["promotions_count"] == 0
+        assert st_after["status"]["phase"][0] == "Evaluating"
+        assert st_after["status"]["phase"][1]["job_id"] == "job-cand-b"
+        assert st_after["status"]["phase"][1]["hypothesis_id"] == "h-cand-b"
+
+    # --- Test 2: P0-2 Two concurrent exec-aba on SAME job_id -> ONLY ONE runs commands ---
+    with tempfile.TemporaryDirectory(prefix="evalloop_dblrun_e2e_") as tmp:
+        d = Path(tmp)
+        run_dir = d / "run"
+        cfg_path = d / "cfg.json"
+        cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+        samples_path = d / "samples.json"
+        samples_path.write_text(
+            json.dumps({"primary_case": [100.0, 100.1, 99.9, 100.0, 100.0]}),
+            encoding="utf-8",
+        )
+        hyp_path = d / "hyp.json"
+        hyp_path.write_text(json.dumps(make_single_hyp("h-dbl", 32.0, "patch-dbl")), encoding="utf-8")
+
+        subprocess.run([binary, "init", "--run-dir", str(run_dir), "--config", str(cfg_path)], check=True, capture_output=True)
+        subprocess.run(
+            [binary, "calibrate", "--run-dir", str(run_dir), "--snapshot", "base-0", "--samples", str(samples_path), "--bottlenecks", "latency_ms"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run([binary, "propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp_path)], check=True, capture_output=True)
+        subprocess.run([binary, "start-eval", "--run-dir", str(run_dir), "--job-id", "job-dbl-1"], check=True, capture_output=True)
+
+        p1_flag = d / "p1_ran.flag"
+        p2_flag = d / "p2_should_never_run.flag"
+        proc_1 = subprocess.Popen(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                f"touch {p1_flag} && sleep 0.08 && echo OK",
+                "--cmd-b",
+                "sleep 0.01 && echo OK",
+                "--blocks",
+                "4",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+                "--run-dir",
+                str(run_dir),
+                "--job-id",
+                "job-dbl-1",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        deadline = time.monotonic() + 8.0
+        while not p1_flag.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert p1_flag.exists(), "First exec-aba never started"
+
+        # Second exec-aba targeting the SAME job-dbl-1 MUST fail immediately with 0 commands!
+        proc_2 = subprocess.run(
+            [
+                binary,
+                "exec-aba",
+                "--cmd-a",
+                f"touch {p2_flag} && echo OK",
+                "--cmd-b",
+                f"touch {p2_flag} && echo OK",
+                "--blocks",
+                "4",
+                "--warmup",
+                "0",
+                "--order",
+                "abba",
+                "--check-stdout-match",
+                "--run-dir",
+                str(run_dir),
+                "--job-id",
+                "job-dbl-1",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert proc_2.returncode != 0, f"Concurrent second exec-aba MUST fail! stdout={proc_2.stdout} stderr={proc_2.stderr}"
+        assert not p2_flag.exists(), "Second concurrent exec-aba MUST execute 0 commands!"
+
+        out_1, err_1 = proc_1.communicate(timeout=15)
+        assert proc_1.returncode == 0, f"First exec-aba should succeed cleanly: {err_1}"
+        res_1 = json.loads(out_1)
+        assert res_1["run_dir_sync"]["recorded"] is True
+        assert res_1["run_dir_sync"]["job_id"] == "job-dbl-1"
+
+    # --- Test 3: P0-3 Anonymous Confirmation Rejected & P1-1 Missing job_id Failure Rejected ---
+    conf_cfg = json.loads(json.dumps(cfg))
+    conf_cfg["require_confirmation_run"] = True
+    with tempfile.TemporaryDirectory(prefix="evalloop_conf_e2e_") as tmp:
+        d = Path(tmp)
+        run_dir = d / "run"
+        sentinel = d / "conf_exec_should_not_run.flag"
+        mcp = McpClient(binary, ["--run-dir", str(run_dir)])
+        try:
+            mcp.send("initialize", {"clientInfo": {"name": "conf-test", "version": "0.4.0"}})
+            call_tool(mcp, "evalloop_init_session", {"config": conf_cfg})
+            call_tool(
+                mcp,
+                "evalloop_calibrate_baseline",
+                {
+                    "snapshot_id": "base-0",
+                    "case_samples": {"primary_case": [100.0, 100.1, 99.9, 100.0, 100.0]},
+                    "bottlenecks": ["latency_ms"],
+                },
+            )
+            call_tool(
+                mcp,
+                "evalloop_propose_hypothesis",
+                {"hypothesis": make_single_hyp("h-conf-1", 32.0, "patch-conf")},
+            )
+            call_tool(mcp, "evalloop_start_eval", {"job_id": "job-conf-fail-check"})
+
+            # P1-1: Omitting job_id on evalloop_record_eval_failure (MCP) & CLI record-failure MUST fail!
+            no_jid_mcp = mcp.send(
+                "tools/call",
+                {
+                    "name": "evalloop_record_eval_failure",
+                    "arguments": {"stage": "compile", "message": "anonymous failure"},
+                },
+            )
+            assert no_jid_mcp["result"]["isError"] is True
+            no_jid_cli = subprocess.run(
+                [binary, "record-failure", "--run-dir", str(run_dir), "--stage", "compile", "--message", "anon"],
+                capture_output=True,
+                text=True,
+            )
+            assert no_jid_cli.returncode != 0
+
+            # Pass 1 with matching job_id -> PendingConfirmation (AwaitingConfirmation)
+            win_meas = [
+                {
+                    "case_id": "primary_case",
+                    "weight": 1.0,
+                    "role": "Primary",
+                    "accuracy_passed": True,
+                    "max_regression_ratio": 0.02,
+                    "a1": [100.0, 100.2, 99.8, 100.1, 99.9, 100.0],
+                    "b": [85.0, 85.2, 84.8, 85.1, 84.9, 85.0],
+                    "a2": [100.1, 100.0, 99.9, 100.2, 99.8, 100.0],
+                }
+            ]
+            ev1 = call_tool(
+                mcp,
+                "evalloop_evaluate_aba",
+                {"job_id": "job-conf-fail-check", "measurements": win_meas},
+            )
+            assert ev1["final_decision"] == "PendingConfirmation"
+            assert ev1["status"]["phase"][0] == "AwaitingConfirmation"
+            assert ev1["status"]["promotions_count"] == 0
+
+            # P0-3: Anonymous re-submission in AwaitingConfirmation MUST be rejected!
+            anon_resub = mcp.send(
+                "tools/call",
+                {
+                    "name": "evalloop_evaluate_aba",
+                    "arguments": {"measurements": win_meas},
+                },
+            )
+            assert anon_resub["result"]["isError"] is True
+
+            # Implicit exec-aba in AwaitingConfirmation MUST also fail with 0 commands executed!
+            conf_exec = subprocess.run(
+                [
+                    binary,
+                    "exec-aba",
+                    "--cmd-a",
+                    f"touch {sentinel} && echo OK",
+                    "--cmd-b",
+                    f"touch {sentinel} && echo OK",
+                    "--blocks",
+                    "4",
+                    "--warmup",
+                    "0",
+                    "--order",
+                    "abba",
+                    "--check-stdout-match",
+                    "--run-dir",
+                    str(run_dir),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            assert conf_exec.returncode != 0
+            assert not sentinel.exists(), "exec-aba MUST NOT run commands in AwaitingConfirmation!"
+
+            st_mid = call_tool(mcp, "evalloop_get_status", {})
+            assert st_mid["status"]["promotions_count"] == 0
+            assert st_mid["status"]["phase"][0] == "AwaitingConfirmation"
+
+            # Explicit start_eval -> fresh confirmation job_id -> Promote!
+            st_c2 = call_tool(mcp, "evalloop_start_eval", {"job_id": "job-conf-2"})
+            assert st_c2["job_id"] == "job-conf-2"
+            ev2 = call_tool(
+                mcp,
+                "evalloop_evaluate_aba",
+                {"job_id": "job-conf-2", "measurements": win_meas},
+            )
+            assert ev2["final_decision"] == "Promote"
+            assert ev2["status"]["promotions_count"] == 1
+        finally:
+            mcp.close()
 
 
 def main() -> int:

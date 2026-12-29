@@ -1,28 +1,70 @@
 ///|
-const CLI_VERSION : String = "0.3.0"
+const CLI_VERSION : String = "0.4.0"
+
+///|
+const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
+
+///|
+/// Live inflight task lease stored at `<run-dir>/.evalloop.lease.json` so a
+/// second MCP/CLI process attaching to the same `--run-dir` observes an active
+/// `Evaluating` job instead of misclassifying it as crashed (P0-2), and so at
+/// most one `exec-aba` runner executes commands for a given `job_id` (P0-1/P0-2).
+#derive(ToJson, FromJson)
+priv struct TaskLease {
+  owner_id : String
+  job_id : String
+  heartbeat_ms : Int64
+  lease_ttl_ms : Int64
+  runner_owner : String?
+}
+
+///|
+priv struct ExecReservation {
+  run_dir : String
+  job_id : String
+  hypothesis_id : String
+  attempt : Int32
+  case_id : String
+  runner_owner : String
+  lease_ttl_ms : Int64
+}
+
+///|
+let local_nonce_seq : Ref[Int64] = { val: 0L, }
+
+///|
+fn next_local_nonce() -> Int64 {
+  local_nonce_seq.val += 1L
+  local_nonce_seq.val
+}
 
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.3.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.4.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
-    #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked):
+    #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop init --run-dir <dir> --config <config.json>
     #|  evalloop calibrate --run-dir <dir> --snapshot <id> --samples <samples.json> [--bottlenecks a,b]
     #|  evalloop propose --run-dir <dir> --hypothesis <hypothesis.json>
-    #|  evalloop start-eval --run-dir <dir> [--job-id <id>]
-    #|  evalloop record-failure --run-dir <dir> --stage <compile|runtime|accuracy> --message <msg>
-    #|  evalloop evaluate --run-dir <dir> --measurements <meas.json> [--job-id <id>] [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
+    #|  evalloop start-eval --run-dir <dir> [--job-id <id>] [--lease-ttl-ms N]
+    #|  evalloop heartbeat --run-dir <dir> --job-id <id> [--lease-ttl-ms N]
+    #|  evalloop record-failure --run-dir <dir> --job-id <id> --stage <compile|runtime|accuracy> --message <msg>
+    #|  evalloop evaluate --run-dir <dir> --measurements <meas.json> [--job-id <id>] [--allow-unverified] \
+    #|                    [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
     #|  evalloop status --run-dir <dir>
-    #|  evalloop recover (--run-dir <dir> | --config <config.json> --wal <session.wal.jsonl>)
+    #|  evalloop recover (--run-dir <dir> [--force-recover] | --config <config.json> --wal <session.wal.jsonl>)
     #|  evalloop kb-query --run-dir <dir> --query <query.json> [--markdown]
     #|  evalloop report (--run-dir <dir> | --config <cfg> --wal <wal>) [--format md|html|svg] [--theme light|dark] [--out <file>]
     #|
     #|LIVE INTERLEAVED BENCHMARK RUNNER & PAIRED BINARY EVAL:
     #|  evalloop exec-aba --cmd-a <cmd> --cmd-b <cmd> [--blocks 6] [--order abba|aba] [--warmup 1] \
+    #|                    [--verify-cmd <cmd>] [--check-stdout-match] [--allow-unverified] \
     #|                    [--source-files f1,f2] [--alpha 0.05] [--min-rel-gain 0.01] [--max-regression 0.02] \
-    #|                    [--run-dir <dir>] [--case-id <id>]
-    #|  evalloop paired-binary --base <base.jsonl> --cand <cand.jsonl> [--alpha 0.05] [--min-abs-gain 0.0] [--max-regression 0.02]
+    #|                    [--min-blocks 4] [--run-dir <dir>] [--case-id <id>] [--job-id <id>] \
+    #|                    [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
+    #|  evalloop paired-binary --base <base.jsonl> --cand <cand.jsonl> [--alpha 0.05] \
+    #|                         [--min-abs-gain 0.0] [--max-regression 0.02] [--min-coverage 1.0]
     #|
     #|BENCHMARK INGESTION (Zero-Dep Multi-Format Adapters):
     #|  evalloop ingest --format <csv|hyperfine|llm_jsonl|json|jsonl|ascend_msprof|nvidia_ncu> \
@@ -32,9 +74,9 @@ fn usage_text() -> String {
     #|                  [--scale F] [--unit U] [--warmup-drop N]
     #|
     #|MCP SERVER & STANDALONE TOOLS:
-    #|  evalloop mcp [--run-dir <dir>] [--wal <path>] [--kb <path>]
-    #|      Start standard JSON-RPC 2.0 stdio MCP Server (15 tools + 4 resources).
-    #|      With --run-dir, uses cross-process lock + strict R/W separation (read-only ops never clobber WAL).
+    #|  evalloop mcp [--run-dir <dir>] [--force-recover] [--lease-ttl-ms N] [--wal <path>] [--kb <path>]
+    #|      Start standard JSON-RPC 2.0 stdio MCP Server (17 tools + 4 resources).
+    #|      With --run-dir, uses cross-process lock, live task leases, and strict R/W separation.
     #|  evalloop stat (--json <payload> | --file <payload.json>)
     #|  evalloop demo [--out-dir <dir>]
     #|  evalloop version | help
@@ -91,7 +133,7 @@ fn split_csv_arg(raw : String?) -> Array[String] {
 /// Crash-safe atomic text write: flush unique `.tmp` with `sync=Data`, then
 /// atomically rename into place.
 async fn atomic_write_text(path : String, content : String) -> Unit {
-  let tmp = "\{path}.tmp.\{@async.now()}"
+  let tmp = "\{path}.tmp.\{@async.now()}.\{next_local_nonce()}"
   @fs.write_text(tmp, content, sync=Data)
   @fs.rename(tmp, path, replace=true)
 }
@@ -170,25 +212,163 @@ async fn persist_run_dir(
 }
 
 ///|
-async fn load_run_dir(
+fn lease_path(run_dir : String) -> String {
+  "\{run_dir}/.evalloop.lease.json"
+}
+
+///|
+async fn write_task_lease(
+  run_dir : String,
+  owner_id : String,
+  job_id : String,
+  lease_ttl_ms : Int64,
+  runner_owner~ : String? = None,
+) -> Unit {
+  let lease : TaskLease = {
+    owner_id,
+    job_id,
+    heartbeat_ms: @async.now(),
+    lease_ttl_ms,
+    runner_owner,
+  }
+  atomic_write_text(
+    lease_path(run_dir),
+    @json.to_json(lease).stringify(indent=2) + "\n",
+  )
+}
+
+///|
+async fn clear_task_lease(run_dir : String) -> Unit {
+  @fs.remove(lease_path(run_dir), allow_missing=true)
+}
+
+///|
+/// Read raw `.evalloop.lease.json` if present and syntactically valid.
+async fn read_lease_raw(run_dir : String) -> TaskLease? {
+  let p = lease_path(run_dir)
+  if !@fs.exists(p) {
+    return None
+  }
+  try {
+    let raw = @fs.read_text(p)
+    let lease : TaskLease = @json.from_json(@json.parse(raw))
+    Some(lease)
+  } catch {
+    _ => None
+  }
+}
+
+///|
+/// Return the active `TaskLease` if `.evalloop.lease.json` exists, matches
+/// `job_id`, and has not expired.
+async fn read_active_lease(run_dir : String, job_id : String) -> TaskLease? {
+  match read_lease_raw(run_dir) {
+    Some(lease) =>
+      if lease.job_id == job_id &&
+        lease.lease_ttl_ms > 0L &&
+        @async.now() - lease.heartbeat_ms < lease.lease_ttl_ms {
+        Some(lease)
+      } else {
+        None
+      }
+    None => None
+  }
+}
+
+///|
+/// Synchronize `.evalloop.lease.json` after a state-mutating operation.
+async fn sync_lease_after_mutation(
+  run_dir : String,
+  owner_id : String,
+  eng : @engine.ExperimentEngine,
+  lease_ttl_ms : Int64,
+) -> Unit {
+  match eng.phase {
+    Evaluating(job_id~, ..) =>
+      write_task_lease(run_dir, owner_id, job_id, lease_ttl_ms)
+    _ => clear_task_lease(run_dir)
+  }
+}
+
+///|
+/// Load `run_dir`, honoring active inflight task leases (P0-2) when
+/// `recover=true` and `force_recover=false`.
+async fn load_run_dir_safe(
   run_dir : String,
   recover~ : Bool = false,
-) -> (@engine.ExperimentEngine, @engine.RecoveryOutcome, @kb.KnowledgeBase) {
+  force_recover~ : Bool = false,
+) -> (
+  @engine.ExperimentEngine,
+  @engine.RecoveryOutcome,
+  @kb.KnowledgeBase,
+  TaskLease?,
+) {
   let cfg_raw = @fs.read_text("\{run_dir}/config.json")
   let cfg : @engine.ExperimentConfig = @json.from_json(@json.parse(cfg_raw))
   let wal_path = "\{run_dir}/session.wal.jsonl"
-  let (eng, outcome) = if @fs.exists(wal_path) {
+  let (eng, outcome, active_lease) = if @fs.exists(wal_path) {
     let wal_raw = @fs.read_text(wal_path)
-    if recover {
-      @engine.ExperimentEngine::recover_from_wal(cfg, wal_raw)
-    } else {
+    if !recover {
       (
         @engine.ExperimentEngine::load_from_wal(cfg, wal_raw),
         @engine.RecoveryOutcome::Clean,
+        None,
       )
+    } else {
+      let loaded_res : Result[@engine.ExperimentEngine, Error] = try
+        Ok(@engine.ExperimentEngine::load_from_wal(cfg, wal_raw))
+      catch {
+        err => Err(err)
+      } noraise {
+        v => v
+      }
+      match loaded_res {
+        Ok(loaded) =>
+          match loaded.phase {
+            Evaluating(job_id=active_job, ..) if !force_recover =>
+              match read_active_lease(run_dir, active_job) {
+                // Active lease owned by a live worker -> observer mode ONLY!
+                Some(lease) =>
+                  (loaded, @engine.RecoveryOutcome::Clean, Some(lease))
+                None => {
+                  clear_task_lease(run_dir)
+                  let (rec_eng, rec_out) = @engine.ExperimentEngine::recover_from_wal(
+                    cfg, wal_raw,
+                  )
+                  (rec_eng, rec_out, None)
+                }
+              }
+            Evaluating(..) => {
+              clear_task_lease(run_dir)
+              let (rec_eng, rec_out) = @engine.ExperimentEngine::recover_from_wal(
+                cfg, wal_raw,
+              )
+              (rec_eng, rec_out, None)
+            }
+            _ =>
+              if loaded.pending_completed_eval is Some(_) ||
+                loaded.pending_completed_abba is Some(_) {
+                clear_task_lease(run_dir)
+                let (rec_eng, rec_out) = @engine.ExperimentEngine::recover_from_wal(
+                  cfg, wal_raw,
+                )
+                (rec_eng, rec_out, None)
+              } else {
+                (loaded, @engine.RecoveryOutcome::Clean, None)
+              }
+          }
+        Err(_) => {
+          // Torn tail JSON or corrupt WAL -> delegate to recover_from_wal
+          // (which truncates torn tail safely and rejects tampered chains).
+          let (rec_eng, rec_out) = @engine.ExperimentEngine::recover_from_wal(
+            cfg, wal_raw,
+          )
+          (rec_eng, rec_out, None)
+        }
+      }
     }
   } else {
-    (@engine.ExperimentEngine::new(cfg), @engine.RecoveryOutcome::Clean)
+    (@engine.ExperimentEngine::new(cfg), @engine.RecoveryOutcome::Clean, None)
   }
   let kb_path = "\{run_dir}/kb.jsonl"
   let knowledge = if @fs.exists(kb_path) {
@@ -196,6 +376,15 @@ async fn load_run_dir(
   } else {
     @kb.KnowledgeBase::new()
   }
+  (eng, outcome, knowledge, active_lease)
+}
+
+///|
+async fn load_run_dir(
+  run_dir : String,
+  recover~ : Bool = false,
+) -> (@engine.ExperimentEngine, @engine.RecoveryOutcome, @kb.KnowledgeBase) {
+  let (eng, outcome, knowledge, _) = load_run_dir_safe(run_dir, recover~)
   (eng, outcome, knowledge)
 }
 
@@ -259,6 +448,7 @@ fn demo_config() -> @engine.ExperimentConfig {
         max_regression_ratio: 0.02,
       },
     ],
+    require_confirmation_run: None,
   }
 }
 
@@ -306,6 +496,7 @@ fn demo_meas(
       weight: 0.7,
       role: Primary,
       accuracy_passed: true,
+      accuracy_status: Some(Passed),
       max_regression_ratio: 0.02,
       a1: [
         hot_a,
@@ -337,6 +528,7 @@ fn demo_meas(
       weight: 0.3,
       role: Guard,
       accuracy_passed: true,
+      accuracy_status: Some(Passed),
       max_regression_ratio: 0.02,
       a1: [
         guard_a,
@@ -390,6 +582,7 @@ async fn run_demo(out_dir : String?) -> Unit {
   let _ = eng.record_eval_failure(
     "compile",
     "type mismatch in bitmask width",
+    job_id="job-compile-err",
     timestamp_ms=3200L,
   )
   let r1 = eng.evaluate_aba(
@@ -398,7 +591,7 @@ async fn run_demo(out_dir : String?) -> Unit {
     timestamp_ms=4000L,
   )
   @stdio.stdout.text.write(
-    "2. h-01-bloom (after compile fix retry): \{Repr(r1.verdict)} -> best = \{@report.fmt_fixed(eng.status().best_metric.unwrap(), 2)} ms\n",
+    "2. h-01-bloom (after compile fix retry): \{Repr(r1.final_decision)} -> best = \{@report.fmt_fixed(eng.status().best_metric.unwrap(), 2)} ms\n",
   )
   let _ = eng.propose(
     demo_hyp(
@@ -413,7 +606,7 @@ async fn run_demo(out_dir : String?) -> Unit {
     timestamp_ms=6000L,
   )
   @stdio.stdout.text.write(
-    "3. h-02-noisy: \{Repr(r2.verdict)} (noise floor blocked false positive)\n",
+    "3. h-02-noisy: \{Repr(r2.final_decision)} (noise floor blocked false positive)\n",
   )
   let d_dup = eng.propose(
     demo_hyp(
@@ -438,7 +631,7 @@ async fn run_demo(out_dir : String?) -> Unit {
     timestamp_ms=9000L,
   )
   @stdio.stdout.text.write(
-    "5. h-04-guard-reg: \{Repr(r4.verdict)} -> track 'join_algo' LOCKED\n",
+    "5. h-04-guard-reg: \{Repr(r4.final_decision)} -> track 'join_algo' LOCKED\n",
   )
   let _ = eng.propose(
     demo_hyp(
@@ -453,7 +646,7 @@ async fn run_demo(out_dir : String?) -> Unit {
     timestamp_ms=11000L,
   )
   @stdio.stdout.text.write(
-    "6. h-05-lru-cache: \{Repr(r5.verdict)} -> best = \{@report.fmt_fixed(eng.status().best_metric.unwrap(), 2)} ms, status = \{eng.status().phase.semantic_label()}\n",
+    "6. h-05-lru-cache: \{Repr(r5.final_decision)} -> best = \{@report.fmt_fixed(eng.status().best_metric.unwrap(), 2)} ms, status = \{eng.status().phase.semantic_label()}\n",
   )
   let knowledge = @kb.KnowledgeBase::new()
   let harvested = knowledge.harvest_from_engine(
@@ -812,12 +1005,15 @@ async fn run_ingest_cmd(args : Array[String]) -> Unit {
 ///|
 /// Synchronize an `EvalLoopMcpServer`'s in-memory engine and KB from `run_dir`
 /// whenever the on-disk WAL or KB changed (e.g., due to a concurrent CLI write).
+/// Honors active `.evalloop.lease.json` leases during startup recovery so a
+/// newly attaching MCP server observes live inflight jobs instead of halting them.
 async fn sync_server_from_disk(
   dir : String,
   server : @mcp.EvalLoopMcpServer,
   last_wal_text : Ref[String],
   last_kb_text : Ref[String],
   recover~ : Bool = false,
+  force_recover~ : Bool = false,
 ) -> @engine.RecoveryOutcome {
   let mut outcome = @engine.RecoveryOutcome::Clean
   let cfg_path = "\{dir}/config.json"
@@ -825,20 +1021,17 @@ async fn sync_server_from_disk(
   if @fs.exists(cfg_path) && @fs.exists(wal_path) {
     let wal_raw = @fs.read_text(wal_path)
     if wal_raw != last_wal_text.val || server.active_engine() is None {
-      let cfg : @engine.ExperimentConfig = @json.from_json(
-        @json.parse(@fs.read_text(cfg_path)),
+      let (eng, out, knowledge, _) = load_run_dir_safe(
+        dir,
+        recover~,
+        force_recover~,
       )
-      let (eng, out) = if recover {
-        @engine.ExperimentEngine::recover_from_wal(cfg, wal_raw)
-      } else {
-        (
-          @engine.ExperimentEngine::load_from_wal(cfg, wal_raw),
-          @engine.RecoveryOutcome::Clean,
-        )
-      }
       server.register_engine(eng)
+      server.replace_kb(knowledge)
       last_wal_text.val = eng.export_wal_jsonl()
+      last_kb_text.val = knowledge.to_jsonl()
       outcome = out
+      return outcome
     }
   }
   let kb_path = "\{dir}/kb.jsonl"
@@ -867,11 +1060,41 @@ fn is_session_reset_request(line : String) -> Bool {
 }
 
 ///|
+/// Extract optional `lease_ttl_ms` argument from a JSON-RPC `evalloop_heartbeat`
+/// request line.
+fn extract_heartbeat_ttl(line : String) -> Int64? {
+  try {
+    let parsed = @json.parse(line)
+    match parsed {
+      Json::Object(root) =>
+        match root.get("params") {
+          Some(Json::Object(p)) =>
+            match p.get("arguments") {
+              Some(Json::Object(args)) =>
+                match args.get("lease_ttl_ms") {
+                  Some(Json::Number(n, ..)) => Some(n.to_int64())
+                  _ => None
+                }
+              _ => None
+            }
+          _ => None
+        }
+      _ => None
+    }
+  } catch {
+    _ => None
+  }
+}
+
+///|
 async fn run_mcp_stdio(
   run_dir : String?,
   wal_path : String?,
   kb_path : String?,
+  force_recover~ : Bool = false,
+  lease_ttl_ms~ : Int64 = DEFAULT_LEASE_TTL_MS,
 ) -> Unit {
+  let owner_id = "mcp-\{@async.now()}"
   let knowledge = match run_dir {
     Some(dir) => {
       let kp = "\{dir}/kb.jsonl"
@@ -892,7 +1115,8 @@ async fn run_mcp_stdio(
   let last_wal_text : Ref[String] = { val: "", }
   let last_kb_text : Ref[String] = { val: knowledge.to_jsonl(), }
   // Auto-resume existing session from --run-dir under cross-process lock;
-  // only write back to disk if crash recovery actually modified the WAL.
+  // live inflight jobs with valid leases are loaded in observer mode without
+  // touching disk. Only write back if crash recovery actually modified WAL.
   if run_dir is Some(dir) {
     with_run_dir_lock(dir, () => {
       if @fs.exists("\{dir}/config.json") {
@@ -902,9 +1126,11 @@ async fn run_mcp_stdio(
           last_wal_text,
           last_kb_text,
           recover=true,
+          force_recover~,
         )
         if !(out is Clean) && server.active_engine() is Some(eng) {
           persist_run_dir(dir, eng, Some(server.kb))
+          sync_lease_after_mutation(dir, owner_id, eng, lease_ttl_ms)
           last_wal_text.val = eng.export_wal_jsonl()
           last_kb_text.val = server.kb.to_jsonl()
         }
@@ -929,8 +1155,52 @@ async fn run_mcp_stdio(
             )
             server.handle_line(line)
           }
+          // P1-3 Lease renewal: reloads fresh disk state, validates active
+          // Evaluating job_id, and refreshes ONLY .evalloop.lease.json (zero WAL writes!).
+          LeaseRenew =>
+            with_run_dir_lock(dir, () => {
+              let _ = sync_server_from_disk(
+                dir,
+                server,
+                last_wal_text,
+                last_kb_text,
+                recover=false,
+              )
+              let r = server.handle_line(line)
+              if r is Some(resp) && !is_mcp_error_response(resp) {
+                if server.active_engine() is Some(eng) &&
+                  eng.phase is Evaluating(job_id=active_job, ..) {
+                  let prev = read_lease_raw(dir)
+                  let effective_ttl = match extract_heartbeat_ttl(line) {
+                    Some(t) if t > 0L => t
+                    _ =>
+                      match prev {
+                        Some(l) if l.job_id == active_job && l.lease_ttl_ms > 0L =>
+                          l.lease_ttl_ms
+                        _ => lease_ttl_ms
+                      }
+                  }
+                  let effective_owner = match prev {
+                    Some(l) if l.job_id == active_job => l.owner_id
+                    _ => owner_id
+                  }
+                  let effective_runner = match prev {
+                    Some(l) if l.job_id == active_job => l.runner_owner
+                    _ => None
+                  }
+                  write_task_lease(
+                    dir,
+                    effective_owner,
+                    active_job,
+                    effective_ttl,
+                    runner_owner=effective_runner,
+                  )
+                }
+              }
+              r
+            })
           // P0-2 Mutations hold cross-process lock, reload fresh state first,
-          // execute mutation, and persist atomically ONLY if succeeded!
+          // execute mutation, update task lease, and persist atomically ONLY if succeeded!
           SessionMutate =>
             with_run_dir_lock(dir, () => {
               if !is_session_reset_request(line) {
@@ -946,6 +1216,7 @@ async fn run_mcp_stdio(
               if r is Some(resp) && !is_mcp_error_response(resp) {
                 if server.active_engine() is Some(eng) {
                   persist_run_dir(dir, eng, Some(server.kb))
+                  sync_lease_after_mutation(dir, owner_id, eng, lease_ttl_ms)
                   last_wal_text.val = eng.export_wal_jsonl()
                   last_kb_text.val = server.kb.to_jsonl()
                 } else {
@@ -983,6 +1254,7 @@ async fn run_init_cmd(run_dir : String, config_path : String) -> Unit {
   let cfg : @engine.ExperimentConfig = @json.from_json(@json.parse(cfg_raw))
   let st = with_run_dir_lock(run_dir, () => {
     let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1000L)
+    clear_task_lease(run_dir)
     persist_run_dir(run_dir, eng, Some(@kb.KnowledgeBase::new()))
     eng.status()
   })
@@ -1033,7 +1305,12 @@ async fn run_propose_cmd(run_dir : String, hyp_path : String) -> Unit {
 }
 
 ///|
-async fn run_start_eval_cmd(run_dir : String, job_id : String?) -> Unit {
+async fn run_start_eval_cmd(
+  run_dir : String,
+  job_id : String?,
+  lease_ttl_ms : Int64,
+) -> Unit {
+  let owner_id = "cli-\{@async.now()}"
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
     let jid = match job_id {
@@ -1041,6 +1318,7 @@ async fn run_start_eval_cmd(run_dir : String, job_id : String?) -> Unit {
       None => eng.start_eval(timestamp_ms=next_logical_ts(eng))
     }
     persist_run_dir(run_dir, eng, Some(knowledge))
+    sync_lease_after_mutation(run_dir, owner_id, eng, lease_ttl_ms)
     Json::object({
       "job_id": Json::string(jid),
       "status": @json.to_json(eng.status()),
@@ -1050,19 +1328,94 @@ async fn run_start_eval_cmd(run_dir : String, job_id : String?) -> Unit {
 }
 
 ///|
+async fn run_heartbeat_cmd(
+  run_dir : String,
+  job_id : String,
+  lease_ttl_ms : Int64?,
+) -> Unit {
+  if @gate.is_blank(job_id) {
+    fail("evalloop heartbeat requires non-empty --job-id <id>")
+  }
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, _) = load_run_dir(run_dir)
+    match eng.phase {
+      Evaluating(job_id=active_job, hypothesis_id~, track~) => {
+        if active_job != job_id {
+          fail(
+            "heartbeat rejected: active evaluating job is '\{active_job}', got '\{job_id}'",
+          )
+        }
+        let prev = read_lease_raw(run_dir)
+        let effective_ttl = match lease_ttl_ms {
+          Some(t) if t > 0L => t
+          Some(_) => fail("heartbeat --lease-ttl-ms must be > 0")
+          None =>
+            match prev {
+              Some(l) if l.job_id == active_job && l.lease_ttl_ms > 0L =>
+                l.lease_ttl_ms
+              _ => DEFAULT_LEASE_TTL_MS
+            }
+        }
+        let owner = match prev {
+          Some(l) if l.job_id == active_job => l.owner_id
+          _ => "cli-\{@async.now()}"
+        }
+        let existing_runner = match prev {
+          Some(l) if l.job_id == active_job => l.runner_owner
+          _ => None
+        }
+        let now = @async.now()
+        let lease : TaskLease = {
+          owner_id: owner,
+          job_id: active_job,
+          heartbeat_ms: now,
+          lease_ttl_ms: effective_ttl,
+          runner_owner: existing_runner,
+        }
+        atomic_write_text(
+          lease_path(run_dir),
+          @json.to_json(lease).stringify(indent=2) + "\n",
+        )
+        Json::object({
+          "renewed": Json::boolean(true),
+          "job_id": Json::string(active_job),
+          "hypothesis_id": Json::string(hypothesis_id),
+          "track": Json::string(track),
+          "owner_id": Json::string(owner),
+          "heartbeat_ms": Json::number(now.to_double()),
+          "lease_ttl_ms": Json::number(effective_ttl.to_double()),
+        })
+      }
+      other =>
+        fail(
+          "heartbeat rejected: session is in phase '\{other.label()}', not Evaluating",
+        )
+    }
+  })
+  @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
+}
+
+///|
 async fn run_record_failure_cmd(
   run_dir : String,
   stage : String,
   message : String,
+  job_id : String,
 ) -> Unit {
+  if @gate.is_blank(job_id) {
+    fail("evalloop record-failure requires non-empty --job-id <id>")
+  }
+  let owner_id = "cli-\{@async.now()}"
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
     let phase = eng.record_eval_failure(
       stage,
       message,
+      job_id~,
       timestamp_ms=next_logical_ts(eng),
     )
     persist_run_dir(run_dir, eng, Some(knowledge))
+    sync_lease_after_mutation(run_dir, owner_id, eng, DEFAULT_LEASE_TTL_MS)
     Json::object({
       "phase": @json.to_json(phase),
       "status": @json.to_json(eng.status()),
@@ -1076,10 +1429,12 @@ async fn run_evaluate_cmd(
   run_dir : String,
   meas_path : String,
   job_id : String?,
+  allow_unverified : Bool,
   domain : String,
   tags : Array[String],
   new_bottlenecks : Array[String],
 ) -> Unit {
+  let owner_id = "cli-\{@async.now()}"
   let measurements : Array[@stat.CaseMeasurement] = @json.from_json(
     @json.parse(@fs.read_text(meas_path)),
   )
@@ -1090,20 +1445,26 @@ async fn run_evaluate_cmd(
         eng.evaluate_aba(
           measurements,
           job_id=jid,
+          allow_unverified~,
           new_bottlenecks~,
           timestamp_ms=next_logical_ts(eng),
         )
       None =>
         eng.evaluate_aba(
           measurements,
+          allow_unverified~,
           new_bottlenecks~,
           timestamp_ms=next_logical_ts(eng),
         )
     }
     let harvested = knowledge.harvest_from_engine(eng, domain~, tags~)
     persist_run_dir(run_dir, eng, Some(knowledge))
+    sync_lease_after_mutation(run_dir, owner_id, eng, DEFAULT_LEASE_TTL_MS)
     Json::object({
-      "evaluation": @json.to_json(res),
+      "statistical_verdict": @json.to_json(res.statistical_verdict),
+      "contract_outcome": @json.to_json(res.contract_outcome),
+      "final_decision": @json.to_json(res.final_decision),
+      "decision": @json.to_json(res),
       "harvested_kb_entries": Json::number(harvested.length().to_double()),
       "status": @json.to_json(eng.status()),
     })
@@ -1145,54 +1506,208 @@ async fn run_recover_cmd(
   run_dir : String?,
   config_path : String,
   wal_path : String,
+  force_recover : Bool,
 ) -> Unit {
-  let (eng, outcome) = match run_dir {
+  let (eng, outcome, active_lease) = match run_dir {
     Some(dir) =>
       with_run_dir_lock(dir, () => {
-        let (e, o, k) = load_run_dir(dir, recover=true)
+        let (e, o, k, lease) = load_run_dir_safe(
+          dir,
+          recover=true,
+          force_recover~,
+        )
         if !(o is Clean) {
           persist_run_dir(dir, e, Some(k))
+          clear_task_lease(dir)
         }
-        (e, o)
+        (e, o, lease)
       })
     None => {
       let cfg : @engine.ExperimentConfig = @json.from_json(
         @json.parse(@fs.read_text(config_path)),
       )
-      @engine.ExperimentEngine::recover_from_wal(cfg, @fs.read_text(wal_path))
+      let (e, o) = @engine.ExperimentEngine::recover_from_wal(
+        cfg,
+        @fs.read_text(wal_path),
+      )
+      (e, o, None)
     }
   }
-  let out = Json::object({
+  let obj : Map[String, Json] = {
     "recovery_outcome": @json.to_json(outcome),
+    "observer_only": Json::boolean(active_lease is Some(_)),
     "status": @json.to_json(eng.status()),
     "diagnostics": @json.to_json(@engine.diagnose_session(eng)),
-  })
-  @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
+  }
+  if active_lease is Some(l) {
+    obj["active_lease"] = @json.to_json(l)
+  }
+  @stdio.stdout.text.write("\{Json::object(obj).stringify(indent=2)}\n")
 }
 
 ///|
 /// Execute a shell command once via `/bin/sh -c` and return wall-clock
-/// duration in milliseconds using MoonBit's monotonic clock.
-async fn time_shell_command(cmd : String) -> Double {
+/// duration in milliseconds along with optional stdout capture.
+async fn time_shell_command(
+  cmd : String,
+  capture_stdout~ : Bool = false,
+) -> (Double, String) {
   let start = @bench.monotonic_clock_start()
   let res = @process.run(
     "/bin/sh",
     ["-c", cmd],
-    stdout=@process.ProcessOutput::Discard,
+    stdout=if capture_stdout {
+      @process.ProcessOutput::Collect
+    } else {
+      @process.ProcessOutput::Discard
+    },
     stderr=@process.ProcessOutput::Discard,
   )
   let elapsed_us = @bench.monotonic_clock_end(start)
   if res.exit_code != 0 {
     fail("command exited with code \{res.exit_code}: \{cmd}")
   }
-  elapsed_us / 1000.0
+  let out_text = if capture_stdout {
+    res.stdout_text() catch {
+      _ => {
+        let bs = res.stdout_binary()
+        let sb = StringBuilder()
+        for b in bs {
+          sb.write_string(b.to_int().to_string())
+          sb.write_char(',')
+        }
+        sb.to_string()
+      }
+    }
+  } else {
+    ""
+  }
+  (elapsed_us / 1000.0, out_text)
+}
+
+///|
+/// Run a verification command without raising on non-zero exit code; returns exit code.
+async fn run_verify_command(cmd : String) -> Int32 {
+  let res = @process.run(
+    "/bin/sh",
+    ["-c", cmd],
+    stdout=@process.ProcessOutput::Discard,
+    stderr=@process.ProcessOutput::Discard,
+    accepted_exit_code=fn(_) { true },
+  )
+  res.exit_code
+}
+
+///|
+/// Compute unified three-layer decision for standalone `exec-aba` runs so
+/// standalone and `--run-dir` modes enforce the exact same accuracy & verdict policy.
+fn standalone_exec_decision(
+  case_id : String,
+  stat_verdict : @engine.StatisticalVerdict,
+  stat_reason : String,
+  accuracy_status : @stat.AccuracyStatus,
+  allow_unverified : Bool,
+) -> (
+  @engine.StatisticalVerdict,
+  @engine.ContractOutcome,
+  @engine.FinalDecision,
+) {
+  let effective_stat : (@engine.StatisticalVerdict, String) = match
+    accuracy_status {
+    Failed =>
+      (
+        AccuracyFailed([case_id]),
+        "accuracy verification failed (--verify-cmd or --check-stdout-match)",
+      )
+    Unverified if !allow_unverified =>
+      (
+        UnverifiedAccuracy([case_id]),
+        "accuracy status is Unverified; pass --verify-cmd, --check-stdout-match, or explicit --allow-unverified",
+      )
+    _ => (stat_verdict, stat_reason)
+  }
+  let (sv, reason) = effective_stat
+  let final_dec : @engine.FinalDecision = match sv {
+    Promote => Promote
+    DriftHalt(_) => DriftHalt(reason~)
+    _ => Revert(reason~)
+  }
+  (sv, @engine.ContractOutcome::NotApplicable, final_dec)
+}
+
+///|
+/// Renew ONLY `.evalloop.lease.json` while an `exec-aba` runner is executing
+/// blocks, strictly ONLY if the lease on disk still belongs to this exact
+/// `(job_id, runner_owner)`. Never modifies WAL and never resurrects a lease
+/// cancelled or replaced by another process.
+async fn renew_exec_runner_lease(res : ExecReservation) -> Unit {
+  try
+    with_run_dir_lock(res.run_dir, () => {
+      if read_lease_raw(res.run_dir) is Some(l) &&
+        l.job_id == res.job_id &&
+        l.runner_owner == Some(res.runner_owner) {
+        let ttl = if l.lease_ttl_ms > 0L {
+          l.lease_ttl_ms
+        } else {
+          res.lease_ttl_ms
+        }
+        write_task_lease(
+          res.run_dir,
+          l.owner_id,
+          res.job_id,
+          ttl,
+          runner_owner=Some(res.runner_owner),
+        )
+      }
+    })
+  catch {
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+}
+
+///|
+/// Clear `runner_owner` inside `.evalloop.lease.json` (caller holds lock),
+/// ONLY if the lease still points to this exact `(job_id, runner_owner)`.
+async fn release_exec_runner_unlocked(res : ExecReservation) -> Unit {
+  if read_lease_raw(res.run_dir) is Some(l) &&
+    l.job_id == res.job_id &&
+    l.runner_owner == Some(res.runner_owner) {
+    let lease : TaskLease = {
+      owner_id: l.owner_id,
+      job_id: l.job_id,
+      heartbeat_ms: l.heartbeat_ms,
+      lease_ttl_ms: l.lease_ttl_ms,
+      runner_owner: None,
+    }
+    atomic_write_text(
+      lease_path(res.run_dir),
+      @json.to_json(lease).stringify(indent=2) + "\n",
+    )
+  }
+}
+
+///|
+/// Best-effort lock-guarded release of `runner_owner` when external command
+/// execution fails before settlement.
+async fn release_exec_runner(res : ExecReservation) -> Unit {
+  try
+    with_run_dir_lock(res.run_dir, () => release_exec_runner_unlocked(res))
+  catch {
+    _ => ()
+  } noraise {
+    _ => ()
+  }
 }
 
 ///|
 /// Execute real baseline and candidate commands in counterbalanced `ABBA`
-/// blocks or sequential `A-B-A` windows, compute real SHA-256 fingerprints of
-/// `--source-files`, run non-parametric verification, and optionally record
-/// into `--run-dir`.
+/// blocks or sequential `A-B-A` windows, verify correctness via `--verify-cmd`
+/// and/or `--check-stdout-match` (three-state `AccuracyStatus`), compute real
+/// SHA-256 fingerprints of `--source-files`, and record natively into `--run-dir`
+/// (`evaluate_abba` for ABBA, `evaluate_aba` for A-B-A) with atomic task
+/// reservation, anti-double-execution locking, and CAS settlement (P0-1/P0-2).
 async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   let cmd_a = find_flag_value(args, "--cmd-a").unwrap_or("")
   let cmd_b = find_flag_value(args, "--cmd-b").unwrap_or("")
@@ -1203,6 +1718,10 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     Some(s) => @string.parse_int(s)
     None => 6
   }
+  let min_blocks = match find_flag_value(args, "--min-blocks") {
+    Some(s) => @string.parse_int(s)
+    None => 4
+  }
   let warmup_n = match find_flag_value(args, "--warmup") {
     Some(s) => @string.parse_int(s)
     None => 1
@@ -1212,6 +1731,23 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     .trim()
     .to_lower()
     .to_owned()
+  if order != "abba" && order != "aba" {
+    fail("exec-aba --order must be 'abba' or 'aba' (got '\{order}')")
+  }
+  if blocks_n <= 0 {
+    fail("exec-aba --blocks must be > 0 (got \{blocks_n})")
+  }
+  if order == "abba" && blocks_n < 2 {
+    fail(
+      "exec-aba --order abba requires at least 2 counterbalanced blocks (got --blocks \{blocks_n})",
+    )
+  }
+  if min_blocks <= 0 {
+    fail("exec-aba --min-blocks must be > 0 (got \{min_blocks})")
+  }
+  if warmup_n < 0 {
+    fail("exec-aba --warmup must be >= 0 (got \{warmup_n})")
+  }
   let alpha = match find_flag_value(args, "--alpha") {
     Some(s) => @string.parse_double(s)
     None => 0.05
@@ -1224,7 +1760,29 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     Some(s) => @string.parse_double(s)
     None => 0.02
   }
+  let lease_ttl_override : Int64? = match
+    find_flag_value(args, "--lease-ttl-ms") {
+    Some(s) => {
+      let v = @string.parse_int64(s)
+      if v <= 0L {
+        fail("exec-aba --lease-ttl-ms must be > 0")
+      }
+      Some(v)
+    }
+    None => None
+  }
+  let check_stdout = has_flag(args, "--check-stdout-match")
+  let verify_cmd = find_flag_value(args, "--verify-cmd")
+  let allow_unverified = has_flag(args, "--allow-unverified")
+  let job_id_opt = find_flag_value(args, "--job-id")
+  let new_bottlenecks = split_csv_arg(
+    find_flag_value(args, "--new-bottlenecks"),
+  )
+  let tags = split_csv_arg(find_flag_value(args, "--tags"))
   let source_files = split_csv_arg(find_flag_value(args, "--source-files"))
+  let run_dir_opt = find_flag_value(args, "--run-dir")
+  // Compute source fingerprint BEFORE acquiring reservation so missing files
+  // never leave a dangling EvalStarted in WAL.
   let source_fingerprint : String? = if source_files.is_empty() {
     None
   } else {
@@ -1236,130 +1794,482 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     }
     Some(@gate.compute_source_fingerprint(contents.to_string(), source_files))
   }
-  // Unrecorded warmups for both commands
-  for _ in 0..<warmup_n {
-    let _ = time_shell_command(cmd_a)
-    let _ = time_shell_command(cmd_b)
+  // P0-1 & P0-2: Atomic task reservation under short-lived .evalloop.lock
+  // BEFORE running any warmup or external shell command!
+  let reservation : ExecReservation? = match run_dir_opt {
+    None => None
+    Some(run_dir) =>
+      Some(
+        with_run_dir_lock(run_dir, () => {
+          let (eng, _, knowledge) = load_run_dir(run_dir)
+          if eng.config.cases.length() != 1 {
+            let mode_lbl = if order == "aba" { "aba" } else { "abba" }
+            fail(
+              "preflight failed: exec-aba --order \{mode_lbl} --run-dir only supports single-case sessions (configured \{eng.config.cases.length()} cases; use evaluate_aba for multi-case suites)",
+            )
+          }
+          let sole_case = eng.config.cases[0]
+          if order != "aba" && !(sole_case.role is Primary) {
+            fail(
+              "preflight failed: exec-aba --order abba --run-dir requires sole case '\{sole_case.case_id}' to have role Primary",
+            )
+          }
+          if find_flag_value(args, "--case-id") is Some(cid) &&
+            !@gate.is_blank(cid) &&
+            cid != sole_case.case_id {
+            fail(
+              "preflight failed: --case-id '\{cid}' does not match sole configured case '\{sole_case.case_id}'",
+            )
+          }
+          if order != "aba" && blocks_n < 2 {
+            fail(
+              "preflight failed: --order abba requires at least 2 counterbalanced blocks (got --blocks \{blocks_n})",
+            )
+          }
+          let base_runner_id = "exec-\{@async.now()}-\{next_local_nonce()}"
+          match eng.phase {
+            PendingCandidate(hypothesis_id~, ..) | Fixing(hypothesis_id~, ..) => {
+              if eng.evals_used >= eng.config.max_evals {
+                fail(
+                  "preflight failed: evaluation budget exhausted (\{eng.evals_used}/\{eng.config.max_evals})",
+                )
+              }
+              if job_id_opt is Some(jid) &&
+                !@gate.is_blank(jid) &&
+                eng.completed_job_ids.contains(jid) {
+                fail(
+                  "preflight failed: job_id '\{jid}' has already been settled; provide a fresh unique --job-id",
+                )
+              }
+              let reserved_job_id = match job_id_opt {
+                Some(jid) if !@gate.is_blank(jid) =>
+                  eng.start_eval(job_id=jid, timestamp_ms=next_logical_ts(eng))
+                _ => eng.start_eval(timestamp_ms=next_logical_ts(eng))
+              }
+              let reserved_attempt = match eng.inflight_job {
+                Some(j) => j.attempt
+                None => eng.fix_attempts + 1
+              }
+              let eff_ttl = lease_ttl_override.unwrap_or(DEFAULT_LEASE_TTL_MS)
+              persist_run_dir(run_dir, eng, Some(knowledge))
+              write_task_lease(
+                run_dir,
+                base_runner_id,
+                reserved_job_id,
+                eff_ttl,
+                runner_owner=Some(base_runner_id),
+              )
+              {
+                run_dir,
+                job_id: reserved_job_id,
+                hypothesis_id,
+                attempt: reserved_attempt,
+                case_id: sole_case.case_id,
+                runner_owner: base_runner_id,
+                lease_ttl_ms: eff_ttl,
+              }
+            }
+            AwaitingConfirmation(hypothesis_id~, track~, ..) =>
+              fail(
+                "preflight failed: session is in AwaitingConfirmation for '\{hypothesis_id}' (track '\{track}'); run 'evalloop start-eval --run-dir \{run_dir}' first to issue a fresh confirmation job_id before running exec-aba",
+              )
+            Evaluating(job_id=active_job, hypothesis_id=active_hyp, ..) => {
+              match job_id_opt {
+                Some(jid) if !@gate.is_blank(jid) && jid == active_job => ()
+                Some(jid) =>
+                  fail(
+                    "preflight failed: --job-id mismatch (active evaluating job is '\{active_job}', got '\{jid}')",
+                  )
+                None =>
+                  fail(
+                    "preflight failed: --job-id is required while session is in Evaluating phase (active job is '\{active_job}')",
+                  )
+              }
+              // P0-2: Reject concurrent double execution if another live runner owns this job!
+              if read_active_lease(run_dir, active_job) is Some(active_lease) &&
+                active_lease.runner_owner is Some(existing_runner) &&
+                !@gate.is_blank(existing_runner) {
+                fail(
+                  "preflight failed: job '\{active_job}' is already actively executing under runner '\{existing_runner}'; concurrent exec-aba rejected (0 commands executed)",
+                )
+              }
+              let prev_raw = read_lease_raw(run_dir)
+              let eff_ttl = match lease_ttl_override {
+                Some(t) => t
+                None =>
+                  match prev_raw {
+                    Some(l) if l.job_id == active_job && l.lease_ttl_ms > 0L =>
+                      l.lease_ttl_ms
+                    _ => DEFAULT_LEASE_TTL_MS
+                  }
+              }
+              let lease_owner = match prev_raw {
+                Some(l) if l.job_id == active_job => l.owner_id
+                _ => base_runner_id
+              }
+              let runner_owner = match prev_raw {
+                Some(l) if l.runner_owner == Some(base_runner_id) =>
+                  "\{base_runner_id}-takeover"
+                _ => base_runner_id
+              }
+              let reserved_attempt = match eng.inflight_job {
+                Some(j) => j.attempt
+                None => eng.fix_attempts + 1
+              }
+              // Atomically claim runner_owner in .evalloop.lease.json (zero WAL mutation)
+              write_task_lease(
+                run_dir,
+                lease_owner,
+                active_job,
+                eff_ttl,
+                runner_owner=Some(runner_owner),
+              )
+              {
+                run_dir,
+                job_id: active_job,
+                hypothesis_id: active_hyp,
+                attempt: reserved_attempt,
+                case_id: sole_case.case_id,
+                runner_owner,
+                lease_ttl_ms: eff_ttl,
+              }
+            }
+            other =>
+              fail(
+                "preflight failed: invalid engine phase '\{other.label()}' (expected PendingCandidate|Fixing|Evaluating)",
+              )
+          }
+        }),
+      )
   }
+  // Lock is now RELEASED during benchmark execution! Clean up runner_owner if
+  // any external command raises an error.
   let a1 : Array[Double] = []
   let b_samples : Array[Double] = []
   let a2 : Array[Double] = []
   let blocks : Array[@stat.InterleavedBlock] = []
-  if order == "aba" {
-    for _ in 0..<blocks_n {
-      a1.push(time_shell_command(cmd_a))
+  let mut ref_stdout_hash : String? = None
+  let mut cand_stdout_hash : String? = None
+  let mut stdout_matched = true
+  let mut stdout_mismatch_detail : String? = None
+  let mut verify_exit_code : Int32? = None
+  let check_out = fn(label : String, raw_out : String) {
+    if !check_stdout {
+      return
     }
-    for _ in 0..<blocks_n {
-      b_samples.push(time_shell_command(cmd_b))
+    let h = @gate.compute_source_fingerprint(raw_out, ["stdout"])
+    if label == "A" {
+      match ref_stdout_hash {
+        None => ref_stdout_hash = Some(h)
+        Some(expected) =>
+          if h != expected && stdout_matched {
+            stdout_matched = false
+            stdout_mismatch_detail = Some(
+              "non-deterministic baseline stdout hash mismatch: \{expected} vs \{h}",
+            )
+          }
+      }
+    } else {
+      cand_stdout_hash = Some(h)
+      match ref_stdout_hash {
+        Some(expected) =>
+          if h != expected && stdout_matched {
+            stdout_matched = false
+            stdout_mismatch_detail = Some(
+              "candidate stdout hash \{h} differs from baseline stdout hash \{expected}",
+            )
+          }
+        None => ()
+      }
     }
-    for _ in 0..<blocks_n {
-      a2.push(time_shell_command(cmd_a))
+  }
+  {
+    errdefer (if reservation is Some(res) {
+      @async.protect_from_cancel(() => release_exec_runner(res))
+    })
+    // Unrecorded warmups for both commands
+    for _ in 0..<warmup_n {
+      let _ = time_shell_command(cmd_a)
+      let _ = time_shell_command(cmd_b)
     }
+    if order == "aba" {
+      for _ in 0..<blocks_n {
+        let (t, out) = time_shell_command(cmd_a, capture_stdout=check_stdout)
+        check_out("A", out)
+        a1.push(t)
+      }
+      if reservation is Some(res) {
+        renew_exec_runner_lease(res)
+      }
+      for _ in 0..<blocks_n {
+        let (t, out) = time_shell_command(cmd_b, capture_stdout=check_stdout)
+        check_out("B", out)
+        b_samples.push(t)
+      }
+      if reservation is Some(res) {
+        renew_exec_runner_lease(res)
+      }
+      for _ in 0..<blocks_n {
+        let (t, out) = time_shell_command(cmd_a, capture_stdout=check_stdout)
+        check_out("A", out)
+        a2.push(t)
+      }
+    } else {
+      // Counterbalanced ABBA order: AB, BA, BA, AB, ...
+      let half = (blocks_n + 1) / 2
+      for i in 0..<blocks_n {
+        let is_ba = i % 4 == 1 || i % 4 == 2
+        let (ta, tb, ord) = if is_ba {
+          let (tb0, ob0) = time_shell_command(
+            cmd_b,
+            capture_stdout=check_stdout,
+          )
+          let (ta0, oa0) = time_shell_command(
+            cmd_a,
+            capture_stdout=check_stdout,
+          )
+          check_out("A", oa0)
+          check_out("B", ob0)
+          (ta0, tb0, "BA")
+        } else {
+          let (ta0, oa0) = time_shell_command(
+            cmd_a,
+            capture_stdout=check_stdout,
+          )
+          let (tb0, ob0) = time_shell_command(
+            cmd_b,
+            capture_stdout=check_stdout,
+          )
+          check_out("A", oa0)
+          check_out("B", ob0)
+          (ta0, tb0, "AB")
+        }
+        blocks.push({
+          block_id: i + 1,
+          order: ord,
+          baseline_value: ta,
+          candidate_value: tb,
+        })
+        if i < half {
+          a1.push(ta)
+        } else {
+          a2.push(ta)
+        }
+        b_samples.push(tb)
+        // Refresh lease heartbeat (no WAL writes) after each block completes
+        if reservation is Some(res) {
+          renew_exec_runner_lease(res)
+        }
+      }
+    }
+    if verify_cmd is Some(vcmd) {
+      verify_exit_code = Some(run_verify_command(vcmd))
+    }
+  }
+  let accuracy_status : @stat.AccuracyStatus = if !check_stdout &&
+    verify_cmd is None {
+    Unverified
   } else {
-    // Counterbalanced ABBA order: AB, BA, BA, AB, ...
-    let half = (blocks_n + 1) / 2
-    for i in 0..<blocks_n {
-      let is_ba = i % 4 == 1 || i % 4 == 2
-      let (ta, tb, ord) = if is_ba {
-        let tb0 = time_shell_command(cmd_b)
-        let ta0 = time_shell_command(cmd_a)
-        (ta0, tb0, "BA")
-      } else {
-        let ta0 = time_shell_command(cmd_a)
-        let tb0 = time_shell_command(cmd_b)
-        (ta0, tb0, "AB")
-      }
-      blocks.push({
-        block_id: i + 1,
-        order: ord,
-        baseline_value: ta,
-        candidate_value: tb,
-      })
-      if i < half {
-        a1.push(ta)
-      } else {
-        a2.push(ta)
-      }
-      b_samples.push(tb)
+    let verify_ok = match verify_exit_code {
+      Some(code) => code == 0
+      None => true
+    }
+    if stdout_matched && verify_ok {
+      Passed
+    } else {
+      Failed
     }
   }
   let obj : Map[String, Json] = {
     "order": Json::string(order),
     "unit": Json::string("ms"),
     "warmup_runs": Json::number(warmup_n.to_double()),
+    "accuracy_status": @json.to_json(accuracy_status),
+    "check_stdout_match": Json::boolean(check_stdout),
+    "stdout_matched": Json::boolean(stdout_matched),
     "a1_ms": @json.to_json(a1),
     "b_ms": @json.to_json(b_samples),
     "a2_ms": @json.to_json(a2),
+  }
+  if ref_stdout_hash is Some(h) {
+    obj["baseline_stdout_hash"] = Json::string(h)
+  }
+  if cand_stdout_hash is Some(h) {
+    obj["candidate_stdout_hash"] = Json::string(h)
+  }
+  if stdout_mismatch_detail is Some(d) {
+    obj["stdout_mismatch"] = Json::string(d)
+  }
+  if verify_exit_code is Some(code) {
+    obj["verify_cmd_exit_code"] = Json::number(code.to_double())
   }
   if source_fingerprint is Some(fp) {
     obj["source_fingerprint"] = Json::string(fp)
     obj["source_files"] = @json.to_json(source_files)
   }
-  if order == "aba" {
-    let aba_res = @stat.evaluate_aba(
-      a1,
-      b_samples,
-      a2,
-      config=@stat.AbaConfig::default(
-        alpha~,
-        min_rel_gain=min_rel,
-        max_regression_ratio=max_reg,
-        require_significance=true,
-      ),
-    )
-    obj["aba_result"] = @json.to_json(aba_res)
-  } else {
-    let inter_res = @stat.evaluate_interleaved_blocks(
-      blocks,
-      min_rel_gain=min_rel,
-      max_regression_ratio=max_reg,
-      alpha~,
-    )
+  if order != "aba" {
     obj["blocks"] = @json.to_json(blocks)
-    obj["interleaved_result"] = @json.to_json(inter_res)
   }
-  // Optional: record single-case run directly into --run-dir ledger
-  if find_flag_value(args, "--run-dir") is Some(run_dir) {
-    let recorded = with_run_dir_lock(run_dir, () => {
-      let (eng, _, knowledge) = load_run_dir(run_dir)
-      let cid = find_flag_value(args, "--case-id").unwrap_or(
-        eng.config.cases[0].case_id,
-      )
-      if eng.config.cases.length() == 1 && !a1.is_empty() && !a2.is_empty() {
+  // If --run-dir was reserved, re-acquire .evalloop.lock and perform strict CAS
+  // verification on (job_id, hypothesis_id, attempt, runner_owner) before settling!
+  if reservation is Some(res) {
+    let (ev, st) = with_run_dir_lock(res.run_dir, () => {
+      let (eng, _, knowledge) = load_run_dir(res.run_dir)
+      let cas_ok = match (eng.phase, eng.inflight_job) {
+        (
+          Evaluating(job_id=cur_job, hypothesis_id=cur_hyp, ..),
+          Some(cur_inflight),
+        ) =>
+          cur_job == res.job_id &&
+          cur_hyp == res.hypothesis_id &&
+          cur_inflight.job_id == res.job_id &&
+          cur_inflight.hypothesis_id == res.hypothesis_id &&
+          cur_inflight.attempt == res.attempt
+        _ => false
+      }
+      let runner_taken_over = match read_lease_raw(res.run_dir) {
+        Some(l) if l.job_id == res.job_id =>
+          match l.runner_owner {
+            Some(other) if other != res.runner_owner => true
+            _ => false
+          }
+        _ => false
+      }
+      if !cas_ok || runner_taken_over {
+        release_exec_runner_unlocked(res)
+        fail(
+          "settlement rejected: reserved evaluation (job_id='\{res.job_id}', hypothesis='\{res.hypothesis_id}', attempt=\{res.attempt}) is no longer active or was superseded (current phase='\{eng.phase.label()}'); refusing to apply stale measurements",
+        )
+      }
+      let cid = res.case_id
+      let decision : @engine.EvaluationDecision = if order == "aba" {
         let spec = eng.config.cases[0]
         let meas : Array[@stat.CaseMeasurement] = [
           {
             case_id: cid,
             weight: spec.weight,
             role: spec.role,
-            accuracy_passed: true,
+            accuracy_passed: accuracy_status is Passed,
+            accuracy_status: Some(accuracy_status),
             max_regression_ratio: spec.max_regression_ratio,
             a1,
             b: b_samples,
             a2,
           },
         ]
-        let ev = eng.evaluate_aba(meas, timestamp_ms=next_logical_ts(eng))
-        let _ = knowledge.harvest_from_engine(
-          eng,
-          domain=find_flag_value(args, "--domain").unwrap_or("exec-aba"),
+        eng.evaluate_aba(
+          meas,
+          job_id=res.job_id,
+          allow_unverified~,
+          new_bottlenecks~,
+          timestamp_ms=next_logical_ts(eng),
         )
-        persist_run_dir(run_dir, eng, Some(knowledge))
-        Json::object({
-          "recorded": Json::boolean(true),
-          "evaluation": @json.to_json(ev),
-          "status": @json.to_json(eng.status()),
-        })
       } else {
-        Json::object({
-          "recorded": Json::boolean(false),
-          "note": Json::string(
-            "run-dir recording requires a single-case config and non-empty A1/A2 windows",
-          ),
-        })
+        eng.evaluate_abba(
+          blocks,
+          case_id=cid,
+          job_id=res.job_id,
+          accuracy_status~,
+          allow_unverified~,
+          min_blocks~,
+          new_bottlenecks~,
+          timestamp_ms=next_logical_ts(eng),
+        )
       }
+      let _ = knowledge.harvest_from_engine(
+        eng,
+        domain=find_flag_value(args, "--domain").unwrap_or("exec-aba"),
+        tags~,
+      )
+      persist_run_dir(res.run_dir, eng, Some(knowledge))
+      sync_lease_after_mutation(
+        res.run_dir,
+        res.runner_owner,
+        eng,
+        res.lease_ttl_ms,
+      )
+      (decision, eng.status())
     })
-    obj["run_dir_sync"] = recorded
+    obj["statistical_verdict"] = @json.to_json(ev.statistical_verdict)
+    obj["contract_outcome"] = @json.to_json(ev.contract_outcome)
+    obj["final_decision"] = @json.to_json(ev.final_decision)
+    obj["decision"] = @json.to_json(ev)
+    if ev.aba_detail is Some(d) {
+      obj["aba_result"] = @json.to_json(d)
+    }
+    if ev.abba_detail is Some(d) {
+      obj["interleaved_result"] = @json.to_json(d)
+    }
+    obj["run_dir_sync"] = Json::object({
+      "recorded": Json::boolean(true),
+      "job_id": Json::string(res.job_id),
+      "hypothesis_id": Json::string(res.hypothesis_id),
+      "attempt": Json::number(res.attempt.to_double()),
+      "statistical_verdict": @json.to_json(ev.statistical_verdict),
+      "contract_outcome": @json.to_json(ev.contract_outcome),
+      "final_decision": @json.to_json(ev.final_decision),
+      "decision": @json.to_json(ev),
+      "status": @json.to_json(st),
+    })
+  } else {
+    let cid = find_flag_value(args, "--case-id").unwrap_or("cli_case")
+    if order == "aba" {
+      let aba_res = @stat.evaluate_aba(
+        a1,
+        b_samples,
+        a2,
+        config=@stat.AbaConfig::default(
+          alpha~,
+          min_rel_gain=min_rel,
+          max_regression_ratio=max_reg,
+          require_significance=true,
+        ),
+      )
+      let raw_sv : @engine.StatisticalVerdict = match aba_res.verdict {
+        Promote => Promote
+        NoGain => NoGain
+        Regress => Regress([cid])
+        DriftHalt => DriftHalt([cid])
+        InsufficientEvidence => InsufficientEvidence([cid])
+      }
+      let (sv, co, fd) = standalone_exec_decision(
+        cid,
+        raw_sv,
+        aba_res.reason,
+        accuracy_status,
+        allow_unverified,
+      )
+      obj["aba_result"] = @json.to_json(aba_res)
+      obj["statistical_verdict"] = @json.to_json(sv)
+      obj["contract_outcome"] = @json.to_json(co)
+      obj["final_decision"] = @json.to_json(fd)
+    } else {
+      let inter_res = @stat.evaluate_interleaved_blocks(
+        blocks,
+        min_rel_gain=min_rel,
+        max_regression_ratio=max_reg,
+        alpha~,
+        min_blocks~,
+      )
+      let raw_sv : @engine.StatisticalVerdict = match inter_res.verdict {
+        Promote => Promote
+        NoGain => NoGain
+        Regress => Regress([cid])
+        DriftHalt => DriftHalt([cid])
+        InsufficientEvidence => InsufficientEvidence([cid])
+      }
+      let (sv, co, fd) = standalone_exec_decision(
+        cid,
+        raw_sv,
+        inter_res.reason,
+        accuracy_status,
+        allow_unverified,
+      )
+      obj["interleaved_result"] = @json.to_json(inter_res)
+      obj["statistical_verdict"] = @json.to_json(sv)
+      obj["contract_outcome"] = @json.to_json(co)
+      obj["final_decision"] = @json.to_json(fd)
+    }
   }
   @stdio.stdout.text.write("\{Json::object(obj).stringify(indent=2)}\n")
 }
@@ -1385,12 +2295,17 @@ async fn run_paired_binary_cmd(args : Array[String]) -> Unit {
     Some(s) => @string.parse_double(s)
     None => 0.02
   }
+  let min_cov = match find_flag_value(args, "--min-coverage") {
+    Some(s) => @string.parse_double(s)
+    None => 1.0
+  }
   let res = @ingest.ingest_llm_paired_jsonl(
     @fs.read_text(base_path),
     @fs.read_text(cand_path),
     alpha~,
     min_abs_gain=min_abs,
     max_regression=max_reg,
+    min_coverage=min_cov,
   )
   @stdio.stdout.text.write("\{@json.to_json(res).stringify(indent=2)}\n")
 }
@@ -1404,10 +2319,42 @@ async fn run_report_cmd(
   theme : String,
   out_path : String?,
 ) -> Unit {
-  let eng = match run_dir {
+  let (eng, kb_matches) = match run_dir {
     Some(dir) => {
-      let (e, _, _) = load_run_dir(dir)
-      e
+      let (e, _, knowledge) = load_run_dir(dir)
+      let matches = if knowledge.entries.is_empty() {
+        []
+      } else {
+        let st = e.status()
+        let first_bn = if st.current_bottlenecks.is_empty() {
+          None
+        } else {
+          Some(st.current_bottlenecks[0])
+        }
+        let prof : Map[String, Double] = Map([])
+        if e.baseline_metric is Some(b) {
+          prof["baseline_metric"] = b
+        }
+        let mut domain = knowledge.entries[knowledge.entries.length() - 1].context.domain
+        let mut idx = knowledge.entries.length() - 1
+        while idx >= 0 {
+          if knowledge.entries[idx].session_id == e.config.session_id {
+            domain = knowledge.entries[idx].context.domain
+            break
+          }
+          idx -= 1
+        }
+        knowledge.query({
+          domain,
+          track: None,
+          bottleneck: first_bn,
+          tags: [],
+          numeric_profile: prof,
+          outcome_filter: None,
+          top_k: 5,
+        })
+      }
+      (e, matches)
     }
     None => {
       let cfg : @engine.ExperimentConfig = @json.from_json(
@@ -1417,13 +2364,13 @@ async fn run_report_cmd(
         cfg,
         @fs.read_text(wal_path),
       )
-      e
+      (e, [])
     }
   }
   let content = match fmt {
-    "html" => @report.render_html_report(eng, theme~)
+    "html" => @report.render_html_report(eng, kb_matches~, theme~)
     "svg" => @report.render_trajectory_svg(eng.status(), theme~)
-    _ => @report.render_markdown_report(eng)
+    _ => @report.render_markdown_report(eng, kb_matches~)
   }
   match out_path {
     Some(p) => {
@@ -1461,12 +2408,19 @@ fn main {
     "exec-aba" => run_exec_aba_cmd(args)
     "paired-binary" => run_paired_binary_cmd(args)
     "ingest" => run_ingest_cmd(args)
-    "mcp" =>
+    "mcp" => {
+      let ttl = match find_flag_value(args, "--lease-ttl-ms") {
+        Some(s) => @string.parse_int64(s)
+        None => DEFAULT_LEASE_TTL_MS
+      }
       run_mcp_stdio(
         find_flag_value(args, "--run-dir"),
         find_flag_value(args, "--wal"),
         find_flag_value(args, "--kb"),
+        force_recover=has_flag(args, "--force-recover"),
+        lease_ttl_ms=ttl,
       )
+    }
     "init" => {
       let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
       let cfg = find_flag_value(args, "--config").unwrap_or("")
@@ -1506,18 +2460,40 @@ fn main {
       if run_dir.is_empty() {
         fail("evalloop start-eval requires --run-dir <dir>")
       }
-      run_start_eval_cmd(run_dir, find_flag_value(args, "--job-id"))
+      let ttl = match find_flag_value(args, "--lease-ttl-ms") {
+        Some(s) => @string.parse_int64(s)
+        None => DEFAULT_LEASE_TTL_MS
+      }
+      run_start_eval_cmd(run_dir, find_flag_value(args, "--job-id"), ttl)
+    }
+    "heartbeat" => {
+      let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
+      let job_id = find_flag_value(args, "--job-id").unwrap_or("")
+      if run_dir.is_empty() || job_id.is_empty() {
+        fail(
+          "evalloop heartbeat requires --run-dir <dir> --job-id <id> [--lease-ttl-ms N]",
+        )
+      }
+      let ttl_opt : Int64? = match find_flag_value(args, "--lease-ttl-ms") {
+        Some(s) => Some(@string.parse_int64(s))
+        None => None
+      }
+      run_heartbeat_cmd(run_dir, job_id, ttl_opt)
     }
     "record-failure" => {
       let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
+      let job_id = find_flag_value(args, "--job-id").unwrap_or("")
       let stage = find_flag_value(args, "--stage").unwrap_or("")
       let msg = find_flag_value(args, "--message").unwrap_or("")
-      if run_dir.is_empty() || stage.is_empty() || msg.is_empty() {
+      if run_dir.is_empty() ||
+        @gate.is_blank(job_id) ||
+        stage.is_empty() ||
+        msg.is_empty() {
         fail(
-          "evalloop record-failure requires --run-dir <dir> --stage <stage> --message <msg>",
+          "evalloop record-failure requires --run-dir <dir> --job-id <id> --stage <stage> --message <msg>",
         )
       }
-      run_record_failure_cmd(run_dir, stage, msg)
+      run_record_failure_cmd(run_dir, stage, msg, job_id)
     }
     "evaluate" => {
       let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
@@ -1531,6 +2507,7 @@ fn main {
         run_dir,
         meas,
         find_flag_value(args, "--job-id"),
+        has_flag(args, "--allow-unverified"),
         find_flag_value(args, "--domain").unwrap_or("general"),
         split_csv_arg(find_flag_value(args, "--tags")),
         split_csv_arg(find_flag_value(args, "--new-bottlenecks")),
@@ -1560,7 +2537,7 @@ fn main {
           "evalloop recover requires --run-dir <dir> or (--config <f> --wal <f>)",
         )
       }
-      run_recover_cmd(run_dir, cfg, wal)
+      run_recover_cmd(run_dir, cfg, wal, has_flag(args, "--force-recover"))
     }
     "report" => {
       let run_dir = find_flag_value(args, "--run-dir")

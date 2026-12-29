@@ -1,0 +1,16 @@
+{
+  "hypothesis_id": "h-03-zero-alloc-scan",
+  "track": "zero_alloc_scanner",
+  "title": "Zero-allocation single-pass UTF-16 code-unit scanner",
+  "mechanism": "Eliminates split/trim/Array heap allocations via inline ASCII digit scanning",
+  "target_metric": "heap_alloc_ms",
+  "params": { "strategy": ["Text", "single_pass_code_unit"] },
+  "target_files": ["benchmarks/real_case_study/workload/main.mbt"],
+  "patch_content": "fn parse_optimized(data) { code_unit_at single-pass inline parser }",
+  "falsification": {
+    "expected_direction": "LowerIsBetter",
+    "min_expected_rel_gain": 0.25,
+    "falsify_if": "stdout checksum diverges or ABBA speedup < 25%",
+    "guard_invariants": ["bit_exact_stdout_checksum"]
+  }
+}

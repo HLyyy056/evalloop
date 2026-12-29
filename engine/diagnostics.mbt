@@ -63,7 +63,8 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
           no_gain += 1
         } else if t.verdict == "regress" {
           regress += 1
-        } else if t.verdict == "accuracy_failed" {
+        } else if t.verdict == "accuracy_failed" ||
+          t.verdict == "unverified_accuracy" {
           acc_fail += 1
         } else if t.verdict == "gate_rejected" {
           gate_rej += 1
@@ -74,9 +75,22 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
         }
       }
     }
-    let locked = match engine.gate.track_status(policy.name) {
+    let track_st = engine.gate.track_status(policy.name)
+    let locked = match track_st {
       Some(st) => st.locked
       None => false
+    }
+    let budget_exhausted = match track_st {
+      Some(st) => st.used_proposals >= st.max_proposals
+      None => false
+    }
+    let goal_done = match engine.phase {
+      Halted(reason~) =>
+        match classify_halt_kind(reason) {
+          GoalReached | GoalReachedNormalized => true
+          _ => false
+        }
+      _ => false
     }
     let dominant : FailureCategory? = if regress >= no_gain && regress > 0 {
       Some(GuardRegression)
@@ -101,6 +115,14 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
           "Track '\{policy.name}' repeatedly broke correctness invariants; add unit tests before retrying."
         _ =>
           "Track '\{policy.name}' is locked after consecutive failures; pivot to an available track."
+      }
+    } else if budget_exhausted {
+      "Track '\{policy.name}' exhausted its proposal budget (\{policy.max_proposals}/\{policy.max_proposals})."
+    } else if goal_done {
+      if wins > 0 {
+        "Session goal reached; track '\{policy.name}' contributed \{wins} verified win(s)."
+      } else {
+        "Session goal already reached; no further exploration required on '\{policy.name}'."
       }
     } else if wins > 0 {
       "Track '\{policy.name}' produced \{wins} verified win(s); continue exploring orthogonal buckets."

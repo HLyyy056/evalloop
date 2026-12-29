@@ -74,6 +74,7 @@ test "quickcheck: live engine status equals WAL replay status across promotions,
       )
       outcome is Clean &&
       replayed.status() == eng.status() &&
+      replayed.completed_job_ids == eng.completed_job_ids &&
       @ledger.verify_integrity(replayed.wal.entries)
     } catch {
       _ => false
@@ -145,7 +146,9 @@ test "quickcheck: P0-3 chained promotions under random global host shifts keep c
         cfg,
         eng.export_wal_jsonl(),
       )
-      outcome is Clean && replayed.status() == eng.status()
+      outcome is Clean &&
+      replayed.status() == eng.status() &&
+      replayed.completed_job_ids == eng.completed_job_ids
     } catch {
       _ => false
     }

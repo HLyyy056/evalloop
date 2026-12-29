@@ -1,0 +1,298 @@
+{
+  "order": "abba",
+  "unit": "ms",
+  "warmup_runs": 2,
+  "accuracy_status": "Passed",
+  "check_stdout_match": true,
+  "stdout_matched": true,
+  "a1_ms": [
+    104.95916700000001,
+    105.35158299999999,
+    107.499458,
+    113.039875,
+    106.725791
+  ],
+  "b_ms": [
+    13.600333000000001,
+    13.429709,
+    14.003334,
+    15.323875,
+    14.386667,
+    14.012958000000001,
+    16.923209,
+    14.395,
+    14.15075,
+    13.462417000000016
+  ],
+  "a2_ms": [
+    110.307042,
+    234.393875,
+    111.239208,
+    106.75775,
+    106.011833
+  ],
+  "baseline_stdout_hash": "bbc8b588c2e88418b39bf222e372431993c173270c23e11ded32375877fa6dad",
+  "candidate_stdout_hash": "bbc8b588c2e88418b39bf222e372431993c173270c23e11ded32375877fa6dad",
+  "source_fingerprint": "a92ab180d0c3b92c0a95c08a340400269d284aa71856f642422f2f9049e650b9",
+  "source_files": [
+    "/Users/heyichong/Desktop/算子开发/evalloop/benchmarks/real_case_study/workload/main.mbt"
+  ],
+  "blocks": [
+    {
+      "block_id": 1,
+      "order": "AB",
+      "baseline_value": 104.95916700000001,
+      "candidate_value": 13.600333000000001
+    },
+    {
+      "block_id": 2,
+      "order": "BA",
+      "baseline_value": 105.35158299999999,
+      "candidate_value": 13.429709
+    },
+    {
+      "block_id": 3,
+      "order": "BA",
+      "baseline_value": 107.499458,
+      "candidate_value": 14.003334
+    },
+    {
+      "block_id": 4,
+      "order": "AB",
+      "baseline_value": 113.039875,
+      "candidate_value": 15.323875
+    },
+    {
+      "block_id": 5,
+      "order": "AB",
+      "baseline_value": 106.725791,
+      "candidate_value": 14.386667
+    },
+    {
+      "block_id": 6,
+      "order": "BA",
+      "baseline_value": 110.307042,
+      "candidate_value": 14.012958000000001
+    },
+    {
+      "block_id": 7,
+      "order": "BA",
+      "baseline_value": 234.393875,
+      "candidate_value": 16.923209
+    },
+    {
+      "block_id": 8,
+      "order": "AB",
+      "baseline_value": 111.239208,
+      "candidate_value": 14.395
+    },
+    {
+      "block_id": 9,
+      "order": "AB",
+      "baseline_value": 106.75775,
+      "candidate_value": 14.15075
+    },
+    {
+      "block_id": 10,
+      "order": "BA",
+      "baseline_value": 106.011833,
+      "candidate_value": 13.462417000000016
+    }
+  ],
+  "statistical_verdict": "Promote",
+  "contract_outcome": "Satisfied",
+  "final_decision": "Promote",
+  "decision": {
+    "statistical_verdict": "Promote",
+    "contract_outcome": "Satisfied",
+    "final_decision": "Promote",
+    "weighted_baseline": 107.128604,
+    "weighted_candidate": 14.081854,
+    "weighted_rel_gain": 0.8685967941857994,
+    "accuracy_status": "Passed",
+    "abba_detail": {
+      "verdict": "Promote",
+      "blocks_count": 10,
+      "ab_count": 5,
+      "ba_count": 5,
+      "baseline_median": 107.128604,
+      "candidate_median": 14.081854,
+      "median_gain": 93.051562,
+      "rel_gain": 0.8685967941857994,
+      "order_bias_abs": 0.8891240000000096,
+      "wilcoxon_w_pos": 55,
+      "wilcoxon_w_neg": 0,
+      "wilcoxon_p_value": 0.001953125,
+      "bootstrap_gain": {
+        "point": 93.051562,
+        "low": 91.92187399999999,
+        "high": 97.280104,
+        "confidence": 0.9926078412471814,
+        "resamples": 1000,
+        "seed": "13008828676317100447"
+      },
+      "reason": "interleaved 10-block median gain 93.052 (+86.86%) significant (Wilcoxon p=0.0020 < alpha=0.0074, Boot CI [91.922, 97.280])"
+    },
+    "reason": "interleaved 10-block median gain 93.052 (+86.86%) significant (Wilcoxon p=0.0020 < alpha=0.0074, Boot CI [91.922, 97.280])"
+  },
+  "interleaved_result": {
+    "verdict": "Promote",
+    "blocks_count": 10,
+    "ab_count": 5,
+    "ba_count": 5,
+    "baseline_median": 107.128604,
+    "candidate_median": 14.081854,
+    "median_gain": 93.051562,
+    "rel_gain": 0.8685967941857994,
+    "order_bias_abs": 0.8891240000000096,
+    "wilcoxon_w_pos": 55,
+    "wilcoxon_w_neg": 0,
+    "wilcoxon_p_value": 0.001953125,
+    "bootstrap_gain": {
+      "point": 93.051562,
+      "low": 91.92187399999999,
+      "high": 97.280104,
+      "confidence": 0.9926078412471814,
+      "resamples": 1000,
+      "seed": "13008828676317100447"
+    },
+    "reason": "interleaved 10-block median gain 93.052 (+86.86%) significant (Wilcoxon p=0.0020 < alpha=0.0074, Boot CI [91.922, 97.280])"
+  },
+  "run_dir_sync": {
+    "recorded": true,
+    "statistical_verdict": "Promote",
+    "contract_outcome": "Satisfied",
+    "final_decision": "Promote",
+    "decision": {
+      "statistical_verdict": "Promote",
+      "contract_outcome": "Satisfied",
+      "final_decision": "Promote",
+      "weighted_baseline": 107.128604,
+      "weighted_candidate": 14.081854,
+      "weighted_rel_gain": 0.8685967941857994,
+      "accuracy_status": "Passed",
+      "abba_detail": {
+        "verdict": "Promote",
+        "blocks_count": 10,
+        "ab_count": 5,
+        "ba_count": 5,
+        "baseline_median": 107.128604,
+        "candidate_median": 14.081854,
+        "median_gain": 93.051562,
+        "rel_gain": 0.8685967941857994,
+        "order_bias_abs": 0.8891240000000096,
+        "wilcoxon_w_pos": 55,
+        "wilcoxon_w_neg": 0,
+        "wilcoxon_p_value": 0.001953125,
+        "bootstrap_gain": {
+          "point": 93.051562,
+          "low": 91.92187399999999,
+          "high": 97.280104,
+          "confidence": 0.9926078412471814,
+          "resamples": 1000,
+          "seed": "13008828676317100447"
+        },
+        "reason": "interleaved 10-block median gain 93.052 (+86.86%) significant (Wilcoxon p=0.0020 < alpha=0.0074, Boot CI [91.922, 97.280])"
+      },
+      "reason": "interleaved 10-block median gain 93.052 (+86.86%) significant (Wilcoxon p=0.0020 < alpha=0.0074, Boot CI [91.922, 97.280])"
+    },
+    "status": {
+      "session_id": "moonbit-csv-parser-case-study",
+      "title": "Pure-MoonBit Telemetry CSV Parser Optimization (Real Native ABBA)",
+      "phase": [
+        "Halted",
+        {
+          "reason": "goal reached: weighted metric 13.625 satisfied target"
+        }
+      ],
+      "halt_kind": "GoalReached",
+      "best_snapshot_id": "best-1",
+      "baseline_metric": 103.686,
+      "best_metric": 13.624672798051206,
+      "last_raw_best_metric": 14.081854,
+      "goal_metric": 51.84,
+      "cumulative_rel_gain": 0.8685967941857994,
+      "compounded_gain_factor": 0.13140320581420062,
+      "last_env_shift_ratio": 0.033202206662422976,
+      "awaiting_confirmation": false,
+      "alpha_budget": 0.05,
+      "alpha_spent": 0.028182605245121038,
+      "next_eval_alpha": 0.005913727002254907,
+      "evals_used": 4,
+      "evals_remaining": 6,
+      "proposals_used": 3,
+      "proposals_remaining": 5,
+      "promotions_count": 1,
+      "rejections_count": 0,
+      "reversions_count": 2,
+      "current_bottlenecks": [
+        "heap_alloc_ms",
+        "split_overhead_ms"
+      ],
+      "tracks": [
+        {
+          "name": "quick_hacks",
+          "max_proposals": 4,
+          "used_proposals": 2,
+          "consecutive_failures": 0,
+          "max_consecutive_failures": 2,
+          "wins": 0,
+          "locked": false
+        },
+        {
+          "name": "zero_alloc_scanner",
+          "max_proposals": 4,
+          "used_proposals": 1,
+          "consecutive_failures": 0,
+          "max_consecutive_failures": 2,
+          "wins": 1,
+          "locked": false
+        }
+      ],
+      "available_tracks": [
+        "quick_hacks",
+        "zero_alloc_scanner"
+      ],
+      "wal_entries": 16,
+      "wal_tip_hash": "e4ddf9f300eae230feb719fc03b9255b4082ed56d321730874e9934369568e95",
+      "trials": [
+        {
+          "seq": "6",
+          "hypothesis_id": "h-01-broken-fast",
+          "track": "quick_hacks",
+          "title": "Skip odd rows shortcut (buggy fast candidate)",
+          "verdict": "accuracy_failed",
+          "weighted_metric": 62.249875,
+          "rel_gain": 0.40818679899097704,
+          "bucket_key": "track=quick_hacks|strategy=e:skip_odd_shortcut",
+          "source_fingerprint": "086188c5f69c6c6a6c96c21ad2ddb3017a6dae227e61ede4c1d1f08df336fb57",
+          "reason": "accuracy failed on cases: csv_telemetry_parse"
+        },
+        {
+          "seq": "10",
+          "hypothesis_id": "h-02-noisy-noop",
+          "track": "quick_hacks",
+          "title": "Cosmetic Array(capacity=5) wrapper (retains split allocations)",
+          "verdict": "no_gain",
+          "weighted_metric": 102.85837550000001,
+          "rel_gain": 0.025119526204563095,
+          "bucket_key": "track=quick_hacks|strategy=e:prealloc_vec",
+          "source_fingerprint": "86164146f13a2142271ef6bb04eb5e854941ed827f4f99cc5b07464460bd96a3",
+          "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+        },
+        {
+          "seq": "15",
+          "hypothesis_id": "h-03-zero-alloc-scan",
+          "track": "zero_alloc_scanner",
+          "title": "Zero-allocation single-pass UTF-16 code-unit scanner",
+          "verdict": "promoted",
+          "weighted_metric": 13.624672798051206,
+          "rel_gain": 0.8685967941857994,
+          "bucket_key": "track=zero_alloc_scanner|strategy=e:single_pass_code_unit",
+          "source_fingerprint": "be1a4772ddb876cd077b1b7483bf1434cb3a56ac676dfe7a6a1d072921ddc9f5",
+          "reason": "promoted snapshot best-1"
+        }
+      ]
+    }
+  }
+}

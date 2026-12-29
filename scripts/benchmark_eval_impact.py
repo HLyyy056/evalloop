@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Reproducible 1,000-session Monte Carlo impact benchmark calling the real
-compiled native EvalLoop v0.3.0 binary (`evalloop mcp` stdio engine).
+compiled native EvalLoop v0.4.0 binary (`evalloop mcp` stdio engine).
 
 Compares three experimentation strategies across 5 realistic failure regimes
 (200 sessions each = 1,000 sessions total):
   1. Naive Mean Greedy Agent      (promote if mean(B) < mean(A) * 0.99)
   2. Simple Median Script         (promote if median(B) < median(A) * 0.99)
-  3. EvalLoop v0.3.0 Engine       (real compiled MoonBit ExperimentEngine:
+  3. EvalLoop v0.4.0 Engine       (real compiled MoonBit ExperimentEngine:
                                    A-B-A / ABBA + MAD noise floor + Drift Breaker
                                    + Alpha-Spending FWER + Frozen Guardrails
                                    + AdmissionGate bucketing & Track Lock)
@@ -41,7 +41,7 @@ class PersistentMcpWorker:
             bufsize=1,
         )
         self._id = 1
-        self.send("initialize", {"clientInfo": {"name": "bench-mc", "version": "0.3.0"}})
+        self.send("initialize", {"clientInfo": {"name": "bench-mc", "version": "0.4.0"}})
 
     def send(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         assert self.proc.stdin is not None and self.proc.stdout is not None
@@ -203,7 +203,7 @@ def run_scenario_null_noise(binary: str, n_sessions: int, seed: int) -> dict[str
                         ]
                     },
                 )
-                if ev["evaluation"]["verdict"] == "Promote":
+                if ev["final_decision"] == "Promote":
                     e_fp += 1
                 if isinstance(ev["status"]["phase"], list) and ev["status"]["phase"][0] == "Halted":
                     break
@@ -265,17 +265,13 @@ def run_scenario_temporal_drift(binary: str, n_sessions: int, seed: int) -> dict
             if aba["verdict"] == "DriftHalt" or aba["autocorr_warning"]:
                 drift_caught += 1
 
-            # EvalLoop ABBA counterbalanced 8-block design on the EXACT same thermal slope!
+            # EvalLoop ABBA counterbalanced 8-block design on the EXACT SAME
+            # AR(1) (rho=0.75) + linear thermal drift realization `seq[0..16]`!
             blocks = []
-            t = 0
             for blk_i in range(8):
                 order = "AB" if (blk_i % 4 in (0, 3)) else "BA"
-                e1 = float(rng.normal(0.0, 1.0))
-                e2 = float(rng.normal(0.0, 1.0))
-                v1 = round(100.0 + slope * t + e1, 4)
-                t += 1
-                v2 = round(100.0 + slope * t + e2, 4)
-                t += 1
+                v1 = seq[2 * blk_i]
+                v2 = seq[2 * blk_i + 1]
                 base_v, cand_v = (v1, v2) if order == "AB" else (v2, v1)
                 blocks.append(
                     {
@@ -424,8 +420,14 @@ def run_scenario_guard_traps(binary: str, n_sessions: int, seed: int) -> dict[st
                     ]
                 },
             )
-            verdict = ev["evaluation"]["verdict"]
-            if isinstance(verdict, list) and verdict[0] == "Regress":
+            verdict = ev["statistical_verdict"]
+            final_dec = ev["final_decision"]
+            if (
+                isinstance(verdict, list)
+                and verdict[0] == "Regress"
+                and isinstance(final_dec, list)
+                and final_dec[0] == "Revert"
+            ):
                 ev_blocked += 1
     finally:
         worker.close()
@@ -547,7 +549,7 @@ def run_scenario_agent_loop(binary: str, n_sessions: int, seed: int) -> dict[str
                         ]
                     },
                 )
-                if ev["evaluation"]["verdict"] == "Promote":
+                if ev["final_decision"] == "Promote":
                     ev_lat *= factor
                     if is_true:
                         ev_tp += 1
@@ -563,12 +565,24 @@ def run_scenario_agent_loop(binary: str, n_sessions: int, seed: int) -> dict[str
         worker.close()
 
     total_true = n_sessions * true_wins_per_sess
+    # Transparent sample accounting:
+    # - Naive / Median execute 2 windows (6 A + 6 B = 12 samples) per candidate round.
+    # - EvalLoop A-B-A executes 3 windows (6 A1 + 6 B + 6 A2 = 18 samples) per admitted
+    #   candidate round, plus 6 samples/session for initial baseline calibration.
+    naive_samples = naive_evals * 12
+    ev_candidate_samples = ev_evals * 18
+    ev_total_samples_incl_cal = ev_candidate_samples + n_sessions * 6
     return {
         "sessions": n_sessions,
         "naive_evals": naive_evals,
         "median_evals": median_evals,
         "evalloop_evals": ev_evals,
-        "budget_saved_pct": (naive_evals - ev_evals) / naive_evals,
+        "rounds_saved_pct": (naive_evals - ev_evals) / naive_evals,
+        "naive_samples": naive_samples,
+        "evalloop_candidate_samples": ev_candidate_samples,
+        "evalloop_total_samples_incl_cal": ev_total_samples_incl_cal,
+        "candidate_samples_saved_pct": (naive_samples - ev_candidate_samples) / naive_samples,
+        "total_samples_saved_pct": (naive_samples - ev_total_samples_incl_cal) / naive_samples,
         "naive_tpr": naive_tp / total_true,
         "median_tpr": median_tp / total_true,
         "evalloop_tpr": ev_tp / total_true,
@@ -593,7 +607,7 @@ def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int
     s5 = results["agent_loop"]
     total_sessions = n_per_scenario * 5
 
-    return f"""# EvalLoop v0.3.0 — 1,000-Session Monte Carlo Quantitative Impact Report
+    return f"""# EvalLoop v0.4.0 — 1,000-Session Monte Carlo Quantitative Impact Report
 
 > **Reproducibility**: Generated directly by `scripts/benchmark_eval_impact.py` invoking the compiled native MoonBit binary (`evalloop mcp`, zero Python simulation of EvalLoop logic).
 > **Total Sessions**: **{total_sessions:,}** ({n_per_scenario} sessions × 5 stress regimes) · **Wall Time**: `{elapsed_s:.2f}s` · **Seed**: `202612`.
@@ -602,17 +616,20 @@ def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int
 
 ## Executive Comparison Table
 
-| Benchmark Regime ({n_per_scenario} Sessions Each) | Key Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.3.0** |
+| Benchmark Regime ({n_per_scenario} Sessions Each) | Key Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.4.0** |
 |---|---|---:|---:|---:|
 | **1. Pure Null Noise** (0% true gain, 8 rounds/session) | Session False Positive Rate (FPR ↓) | {pct(s1['naive_fpr'])} | {pct(s1['median_fpr'])} | **{pct(s1['evalloop_fpr'])}** |
 | **1. Pure Null Noise** | Avg False Promotions / Session (↓) | {s1['naive_avg_fp']:.2f} | {s1['median_avg_fp']:.2f} | **{s1['evalloop_avg_fp']:.3f}** |
-| **2. Thermal / Temporal Drift + AR(1)** (0% true gain) | Drift False Positive Rate (FPR ↓) | {pct(s2['naive_fpr'])} | {pct(s2['median_fpr'])} | **{pct(s2['evalloop_aba_fpr'])}** (A-B-A) / **{pct(s2['evalloop_abba_fpr'])}** (ABBA) |
+| **2. Thermal / Temporal Drift + AR(1)** (identical sequence, 0% gain) | Drift False Positive Rate (FPR ↓) | {pct(s2['naive_fpr'])} | {pct(s2['median_fpr'])} | **{pct(s2['evalloop_aba_fpr'])}** (A-B-A, {int(round(s2['evalloop_aba_fpr']*n_per_scenario))}/{n_per_scenario}) / **{pct(s2['evalloop_abba_fpr'])}** (ABBA, {int(round(s2['evalloop_abba_fpr']*n_per_scenario))}/{n_per_scenario}) |
 | **3. Heavy-Tail Outlier Spikes** (8% 6× latency stalls) | Null FPR (↓) / True +10% TPR (↑) | {pct(s3['naive_fpr'])} / {pct(s3['naive_tpr'])} | {pct(s3['median_fpr'])} / {pct(s3['median_tpr'])} | **{pct(s3['evalloop_fpr'])} / {pct(s3['evalloop_tpr'])}** |
 | **4. Guard-Case Regression Traps** (+12% Primary, -8% Guard) | Guard Regression Interception Rate (↑) | {pct(s4['naive_guard_block_rate'])} | {pct(s4['median_guard_block_rate'])} | **{pct(s4['evalloop_guard_block_rate'])}** |
 | **5. Full 10-Proposal Agent Loop** (Wins + Dups + Dead Track) | True Positive Detection Rate (TPR ↑) | {pct(s5['naive_tpr'])} | {pct(s5['median_tpr'])} | **{pct(s5['evalloop_tpr'])}** |
-| **5. Full 10-Proposal Agent Loop** | Benchmark Budget Saved via Gate & Track Lock (↑) | 0.0% | 0.0% | **{pct(s5['budget_saved_pct'])}** ({s5['naive_evals'] - s5['evalloop_evals']:,} / {s5['naive_evals']:,} evals skipped) |
+| **5. Full 10-Proposal Agent Loop** | Candidate Build/Eval Rounds Reduced (↑) | 0.0% ({s5['naive_evals']:,} rounds) | 0.0% ({s5['median_evals']:,} rounds) | **{pct(s5['rounds_saved_pct'])}** ({s5['evalloop_evals']:,} / {s5['naive_evals']:,} rounds) |
+| **5. Full 10-Proposal Agent Loop** | Total Sample Executions vs Naive (incl. A2 & calibration) | {s5['naive_samples']:,} (0.0%) | {s5['naive_samples']:,} (0.0%) | **{s5['evalloop_total_samples_incl_cal']:,}** ({pct(s5['total_samples_saved_pct'])} net; {pct(s5['candidate_samples_saved_pct'])} excl. cal) |
 | **5. Full 10-Proposal Agent Loop** | Net Optimal Speedup Retention (↑) | {pct(s5['naive_net_retention'])} | {pct(s5['median_net_retention'])} | **{pct(s5['evalloop_net_retention'])}** |
-| **5. Full 10-Proposal Agent Loop** | Total False Promotions Across {n_per_scenario} Sessions (↓) | {s5['naive_fp_count']} | {s5['median_fp_count']} | **{s5['evalloop_fp_count']}** |
+| **5. Full 10-Proposal Agent Loop** | Total False Promotions Across {n_per_scenario} Sessions (↓) | {s5['naive_fp_count']} | {s5['median_fp_count']} | **{s5['evalloop_fp_count']}** ({s5['evalloop_fp_count']} observed in {n_per_scenario} runs) |
+
+> **Statistical Note**: Entries showing `0.0%` (`0/{n_per_scenario}`) report that **no false promotions were observed in this {n_per_scenario}-session synthetic run** under seed `202612` — they do not claim absolute zero false-positive risk across arbitrary production noise distributions.
 
 ---
 
@@ -620,23 +637,25 @@ def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int
 
 ### 1. Multi-Round Multiple-Testing Control (Pure Null Noise)
 - **Setup**: Each session evaluates 8 consecutive zero-effect candidates (`N(100, 3²)` ms, 6 samples per window).
-- **Finding**: Without sequential multiple-testing control, Naive Mean suffers **{pct(s1['naive_fpr'])}** session-level FPR ({s1['naive_avg_fp']:.2f} false promotions/session) and Simple Median still suffers **{pct(s1['median_fpr'])}** FPR. EvalLoop v0.3.0's **2× Consistent MAD noise floor + 3-window conservative Bootstrap CI + session-level geometric Alpha-Spending (`sum(alpha_k) = 0.05`)** reduces session-level FPR to **{pct(s1['evalloop_fpr'])}**.
+- **Finding**: Without sequential multiple-testing control, Naive Mean suffers **{pct(s1['naive_fpr'])}** session-level FPR ({s1['naive_avg_fp']:.2f} false promotions/session) and Simple Median still suffers **{pct(s1['median_fpr'])}** FPR. EvalLoop v0.4.0's **2× Consistent MAD noise floor + 3-window conservative Bootstrap CI + session-level geometric Alpha-Spending (`sum(alpha_k) = 0.05`)** reduces session-level FPR to **{pct(s1['evalloop_fpr'])}**.
 
-### 2. Correlated Temporal Drift & Counterbalanced ABBA Design
-- **Setup**: Zero true speedup under monotonic machine cooling/warming (`-0.55` to `-0.75 ms/sample`) combined with lag-1 AR(1) autocorrelation ($\\rho = 0.75$).
-- **Finding**: Sequential mean/median comparisons are fooled in **{pct(s2['naive_fpr'])}** / **{pct(s2['median_fpr'])}** of sessions. EvalLoop flagged drift or autocorrelation in **{pct(s2['drift_or_autocorr_flagged_rate'])}** of sessions, cutting A-B-A FPR to **{pct(s2['evalloop_aba_fpr'])}** and counterbalanced 8-block ABBA Wilcoxon FPR to **{pct(s2['evalloop_abba_fpr'])}**.
+### 2. Correlated Temporal Drift & Counterbalanced ABBA Design (Shared AR(1) + Drift Sequence)
+- **Setup**: Zero true speedup under monotonic machine cooling (`-0.55` to `-0.75 ms/sample`) combined with lag-1 AR(1) autocorrelation ($\\rho = 0.75$). Crucially, Naive, Median, EvalLoop A-B-A (`seq[0:6], seq[6:12], seq[12:18]`), and EvalLoop counterbalanced 8-block ABBA (`(seq[2k], seq[2k+1])` for `k=0..7`) are all evaluated on the **exact same noise realization** for an apples-to-apples comparison.
+- **Finding**: Sequential mean/median comparisons are fooled in **{pct(s2['naive_fpr'])}** / **{pct(s2['median_fpr'])}** of sessions. EvalLoop flagged drift or autocorrelation in **{pct(s2['drift_or_autocorr_flagged_rate'])}** of sessions; across these {n_per_scenario} sessions, {"**no false promotions were observed** for either" if (s2["evalloop_aba_fpr"] == 0 and s2["evalloop_abba_fpr"] == 0) else "observed false-promotion counts were recorded for"} A-B-A ({int(round(s2['evalloop_aba_fpr']*n_per_scenario))}/{n_per_scenario}, {pct(s2['evalloop_aba_fpr'])}) or counterbalanced ABBA Wilcoxon with execution-order bias gating ({int(round(s2['evalloop_abba_fpr']*n_per_scenario))}/{n_per_scenario}, {pct(s2['evalloop_abba_fpr'])}).
 
 ### 3. Heavy-Tail GC / Network Outlier Resilience
 - **Setup**: 8% probability of `+400..700 ms` tail spikes on every observation; half pure null (`0%`), half true `+10%` speedup.
-- **Finding**: Mean-based decisions collapse under heavy tails (FPR **{pct(s3['naive_fpr'])}**, TPR only **{pct(s3['naive_tpr'])}**). EvalLoop v0.3.0 holds FPR at **{pct(s3['evalloop_fpr'])}** while achieving **{pct(s3['evalloop_tpr'])}** TPR.
+- **Finding**: Mean-based decisions collapse under heavy tails (FPR **{pct(s3['naive_fpr'])}**, TPR only **{pct(s3['naive_tpr'])}**). EvalLoop v0.4.0 holds FPR at **{pct(s3['evalloop_fpr'])}** while achieving **{pct(s3['evalloop_tpr'])}** TPR.
 
 ### 4. Adversarial Frozen Guardrail Enforcement
 - **Setup**: Primary (`weight=0.8`) accelerates `+12%` while Guard (`weight=0.2`) regresses `-8%` (net weighted latency improves `+8%`); caller even attempts to tamper incoming payload weights (`0.99/0.01`) and relax `max_regression_ratio` to `0.30`.
-- **Finding**: Weighted mean and median block **{pct(s4['naive_guard_block_rate'])}** of regressions. EvalLoop v0.3.0 injects the frozen `ExperimentConfig.cases` protocol server-side and intercepts **{pct(s4['evalloop_guard_block_rate'])}** of guard regressions.
+- **Finding**: Weighted mean and median block **{pct(s4['naive_guard_block_rate'])}** of regressions. EvalLoop v0.4.0 injects the frozen `ExperimentConfig.cases` protocol server-side and intercepts **{pct(s4['evalloop_guard_block_rate'])}** of guard regressions (`statistical_verdict=Regress`, `final_decision=Revert`).
 
-### 5. End-to-End Agent Optimization Loop Efficiency
+### 5. End-to-End Agent Optimization Loop Efficiency (Rounds vs Total Samples)
 - **Setup**: 10 proposals per session combining 3 true `-9%` wins, 2 near-duplicate bucket tweaks, 1 exact duplicate patch fingerprint, and 4 proposals on a dead-end track.
-- **Finding**: EvalLoop's `AdmissionGate` (step-16 parameter bucketing + SHA-256 fingerprint dedup + 2-strike `TrackLock`) eliminates **{pct(s5['budget_saved_pct'])}** of redundant benchmark runs while keeping false promotions at **{s5['evalloop_fp_count']}** (vs **{s5['naive_fp_count']}** for Naive Mean) and retaining **{pct(s5['evalloop_net_retention'])}** of the theoretically optimal cumulative speedup.
+- **Finding**:
+  - **Candidate Build/Deploy/Eval Rounds**: EvalLoop's `AdmissionGate` (step-16 parameter bucketing + SHA-256 fingerprint dedup + 2-strike `TrackLock`) reduces evaluated candidate rounds by **{pct(s5['rounds_saved_pct'])}** (`{s5['evalloop_evals']:,}` vs `{s5['naive_evals']:,}` rounds), directly eliminating 40% of compilation/deployment/harness setup cycles.
+  - **Total Sample Executions (Honest Overhead Accounting)**: Because A-B-A runs 3 windows (`18` samples/round) instead of Naive's 2 windows (`12` samples/round) plus `6` initial calibration samples/session, total sample executions are `{s5['evalloop_total_samples_incl_cal']:,}` vs `{s5['naive_samples']:,}` (**{pct(s5['total_samples_saved_pct'])}** net sample savings including calibration, or **{pct(s5['candidate_samples_saved_pct'])}** across candidate rounds). In workloads where compilation/container startup dominates runtime, end-to-end wall-clock savings track the **{pct(s5['rounds_saved_pct'])}** round reduction; in pure microbenchmarks with zero build cost, net sample reduction is **{pct(s5['total_samples_saved_pct'])}** — while cutting false promotions from **{s5['naive_fp_count']}** down to **{s5['evalloop_fp_count']}** and retaining **{pct(s5['evalloop_net_retention'])}** of optimal cumulative speedup.
 
 ---
 

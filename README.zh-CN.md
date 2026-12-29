@@ -5,43 +5,66 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 [![CI](https://github.com/HLyyy056/evalloop/actions/workflows/ci.yml/badge.svg)](https://github.com/HLyyy056/evalloop/actions/workflows/ci.yml)
 
-[English](README.mbt.md) | **简体中文** | [**在线交互工作台（GitHub Pages）**](https://hlyyy056.github.io/evalloop/) | [**1,000 场量化收益报告**](benchmarks/IMPACT_REPORT.md) | [**评委 2 分钟导览**](docs/JUDGE_GUIDE.md) | [**mooncakes.io 文档页**](https://mooncakes.io/docs/HLyyy056/evalloop)
+[English](README.mbt.md) | **简体中文** | [**在线交互工作台（GitHub Pages）**](https://hlyyy056.github.io/evalloop/) | [**1,000 场量化收益报告**](benchmarks/IMPACT_REPORT.md) | [**真实 MoonBit 案例**](benchmarks/real_case_study/CASE_STUDY.md) | [**评委 2 分钟导览**](docs/JUDGE_GUIDE.md) | [**mooncakes.io 文档页**](https://mooncakes.io/docs/HLyyy056/evalloop)
 
-**EvalLoop**（模块名：`HLyyy056/evalloop`，`v0.3.0`，MIT 协议）是一个基于 **纯 MoonBit 1.0** 从零打造的**完全领域无关**通用 AI Agent 科学实验闭环引擎。平等适用于 **Web/微服务性能优化、SQL/数据库调优、CLI/编译器/算法优化、大模型 Prompt/Agent 逐题评测、超参搜索以及异构 GPU/NPU 算子调优** 等一切可量化迭代场景。
+**EvalLoop**（模块名：`HLyyy056/evalloop`，`v0.4.0`，MIT 协议）是一个基于 **纯 MoonBit 1.0** 从零打造的**完全领域无关**通用 AI Agent 科学实验闭环引擎。平等适用于 **Web/微服务性能优化、SQL/数据库调优、CLI/编译器/算法优化、大模型 Prompt/Agent 逐题评测、超参搜索以及异构 GPU/NPU 算子调优** 等一切可量化迭代场景。
+
+> **工程起源**：EvalLoop 提炼自高强度异构 NPU/GPU 算子自动调优实战——我们在真机闭环中反复踩过“机器热降频制造假提速、单点加速却拖垮边界 Shape、Agent 在死胡同轨道上盲目微调耗尽编译预算”等真实痛点，最终将整套防作弊统计与实验治理体系抽象为纯 MoonBit 1.0 零依赖通用基础设施。开箱即用的 Claude Code / Cursor / Antigravity Agent 指令模板见 [examples/agent_mcp_prompt.md](examples/agent_mcp_prompt.md)。
 
 同一套零外部运行时依赖的纯 MoonBit 源码支持 **双形态运行**：
-1. **Native CLI & Stdio MCP Server**：原生可执行文件，内置跨进程锁保护的 `--run-dir` 原子化生命周期、真实交错命令行压测器 **`evalloop exec-aba`**、逐题二元统计 **`evalloop paired-binary`**，以及 **15 工具标准 JSON-RPC 2.0 MCP Server**（严格读写分离、启动自动断点续接 WAL）；
-2. **中英双语离线交互工作台（GitHub Pages）**：访问 **[https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)** 或双击 [docs/index.html](docs/index.html)，即可零后端体验 4 大跨领域交互剧场、A-B-A 抗噪声裁判台、WAL 离线哈希链断电/篡改恢复、经验知识库检索与现场基准数据解析。
+1. **Native CLI & Stdio MCP Server**：原生可执行文件，内置跨进程锁 + 活租约（`.evalloop.lease.json` 含执行器 `runner_owner` 互斥锁 + 无 WAL 改写主动续租 `evalloop heartbeat`）保护的 `--run-dir` 原子化生命周期、支持原子任务预留与 CAS 防错晋升结算且带 `--check-stdout-match`/`--verify-cmd` 三态正确性校验的 **`evalloop exec-aba`**、带完整度/重复 ID 门禁的 **`evalloop paired-binary`**，以及 **17 工具标准 JSON-RPC 2.0 MCP Server**；
+2. **中英双语离线交互工作台（GitHub Pages）**：访问 **[https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)** 或双击 [docs/index.html](docs/index.html)，即可零后端体验 **5 大场景交互剧场（含[真实 CPU 实测数据回放：纯 MoonBit CSV 解析器](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)）**、A-B-A / ABBA / McNemar 统计裁判台、WAL 离线哈希链断电/篡改恢复、经验知识库检索与现场基准数据解析。
+
+### 整体性能提升 4.10%，为什么 EvalLoop 仍然回滚？
+
+![EvalLoop v0.4.0 护栏红线回滚工作台](https://raw.githubusercontent.com/HLyyy056/evalloop/main/docs/assets/workbench-guard-veto.png)
+
+> *如[在线工作台 SQL 场景第 5 步](https://hlyyy056.github.io/evalloop/?step=5)所示：主用例 `olap_skew_join` 提速 +5.88%（带动整体加权延迟改善 +4.10%），但护栏用例 `oltp_point_lookup` 退化 -6.50%，直接越过冻结的 `40.80 ms`（2.0%）红线。EvalLoop 当场回滚该候选、保留 `best-1`，并自动封锁连败的 `join_algo` 轨道以引导下一轮换轨。*
 
 ---
 
 ## 1,000 场蒙特卡洛量化收益证明（真实 Native 二进制实测）
 
-由 `scripts/benchmark_eval_impact.py` 直接驱动编译后的 Native `evalloop` 二进制运行 **1,000 场完整实验会话**（5 大压力场景 × 200 场，三种策略接受完全一致的相对测量噪声，固定种子 `202612`，详见 [benchmarks/IMPACT_REPORT.md](benchmarks/IMPACT_REPORT.md)）：
+由 `scripts/benchmark_eval_impact.py` 直接驱动编译后的 Native `evalloop` 二进制运行 **1,000 场完整实验会话**（5 大压力场景 × 200 场，A-B-A 与 ABBA 在**完全同一条 AR(1)+漂移噪声序列**上同台实测，固定种子 `202612`，详见 [benchmarks/IMPACT_REPORT.md](benchmarks/IMPACT_REPORT.md)）：
 
-| 压力场景（每场景 200 场） | 核心评估指标 | 朴素均值贪心 Agent | 简单中位数脚本 | **EvalLoop v0.3.0** |
+| 压力场景（每场景 200 场） | 核心评估指标 | 朴素均值贪心 Agent | 简单中位数脚本 | **EvalLoop v0.4.0** |
 |---|---|---:|---:|---:|
-| **1. 纯噪声零收益**（每场 8 轮） | 会话级假阳性误晋升率 (FPR ↓) | 89.5% | 91.0% | **0.5%** |
-| **2. 机器热漂移 + AR(1) 自相关 ($\rho=0.75$)** | 漂移诱发误晋升率 (FPR ↓) | 98.5% | 98.5% | **0.0%**（A-B-A 与 ABBA） |
-| **3. 重尾尖刺异常**（8% 概率 6× 尖刺） | 零收益 FPR (↓) / 真 +10% 检出率 TPR (↑) | 33.0% / 62.0% | 13.0% / 100.0% | **0.0% / 86.0%** |
+| **1. 纯噪声零收益**（每场 8 轮） | 会话级假阳性误晋升率 (FPR ↓) | 89.5% | 91.0% | **0.5%**（1/200） |
+| **2. 机器热漂移 + AR(1) ($\rho=0.75$)**（同一噪声序列） | 漂移诱发误晋升率 (FPR ↓) | 99.5% | 98.5% | **0.0%**（A-B-A 与 ABBA 本次 200 场均未观察到误晋升） |
+| **3. 重尾尖刺异常**（8% 概率 6× 尖刺） | 零收益 FPR (↓) / 真 +10% 检出率 TPR (↑) | 33.0% / 62.0% | 13.0% / 100.0% | **0.0%**（0/100 未观察到）/ **86.0%** |
 | **4. 护栏用例退化陷阱**（主 +12%、护栏 -8%，含参数篡改攻击） | 护栏退化拦截率 (↑) | 0.0% | 0.0% | **100.0%** |
-| **5. 10 轮完整 Agent 闭环**（真提速 + 重复微调 + 死胡同轨道） | 门禁与封轨节省评测预算 (↑) | 0.0% | 0.0% | **40.0%**（省去 800/2,000 次实测） |
-| **5. 10 轮完整 Agent 闭环** | 总误晋升次数 (↓) / 真提速检出率 TPR (↑) | 163 / 100.0% | 186 / 100.0% | **0 / 95.3%** |
+| **5. 10 轮完整 Agent 闭环**（真提速 + 重复微调 + 死胡同轨道） | 候选构建/评测轮次减少比例 (↑) | 0.0%（2,000 轮） | 0.0%（2,000 轮） | **40.0%**（1,200 / 2,000 轮） |
+| **5. 10 轮完整 Agent 闭环** | 总采样执行次数（含 A2 复核与基线标定） | 24,000（0.0%） | 24,000（0.0%） | **22,800**（净省 5.0%；不含标定省 10.0%） |
+| **5. 10 轮完整 Agent 闭环** | 总误晋升次数 (↓) / 真提速检出率 TPR (↑) | 163 / 100.0% | 186 / 100.0% | **0（本次 200 场未观察到） / 95.3%** |
+
+> *统计口径说明：表中 `0.0%`（`0/200` 或 `0/100`）仅表示在固定种子 `202612` 的本次 200 场合成实验条件下未观察到误晋升，并不意味着在所有任意生产噪声分布下绝对零风险。*
 
 ---
 
-## 8 大高内聚纯 MoonBit 包（v0.3.0 工业级加固）
+## 一键复现的真实 MoonBit 性能优化案例（`benchmarks/real_case_study/`）
+
+用仓库真实编译的 `evalloop exec-aba --order abba --blocks 10 --check-stdout-match --run-dir ...` 对一个真实纯 MoonBit 240,000 行遥测 CSV 解析热点执行端到端优化（保留实测 WAL [session.wal.jsonl](benchmarks/real_case_study/artifacts/session.wal.jsonl)、报告 [report.md](benchmarks/real_case_study/artifacts/report.md) 与 [CASE_STUDY.md](benchmarks/real_case_study/CASE_STUDY.md)，支持在[在线工作台第 5 剧场直接回放](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)，执行 `bash benchmarks/real_case_study/run_case_study.sh` 即可本机一键复现；注：`+86.86%` 加速来自零分配单遍扫描算法本身，EvalLoop 负责防错算、拒噪音、封轨引导、证真加速与 WAL 记账）：
+
+| 轮次 | 候选方案（轨道） | 基线 → 候选中位耗时 | ABBA 收益 (`Wilcoxon p`) | Stdout SHA-256 一致性 | 三层统一裁决 (`stat` / `contract` / `final`) |
+|---|---|---:|---:|---|---|
+| **1** | `h-01-broken-fast` (`quick_hacks`) | 105.44 → 62.25 ms | +40.82% (`0.0020`) | **不匹配**（退出码 0 偷工减料！） | `AccuracyFailed` / `NotApplicable` / **`Revert`** |
+| **2** | `h-02-noisy-noop` (`quick_hacks`) | 105.70 → 102.86 ms | +2.51%（未达 3% 门槛） | 完全一致 | `NoGain` / `NotApplicable` / **`Revert`** → **自动封轨** |
+| **3** | `h-03-zero-alloc-scan` (`zero_alloc_scanner`) | 107.13 → 14.08 ms | **+86.86%** (`0.0020`) | **完全一致** | `Promote` / `Satisfied` / **`Promote`** → **`GoalReached`** |
+
+---
+
+## 8 大高内聚纯 MoonBit 包（v0.4.0 裁决一致性与工业级加固）
 
 | 包名 | 核心职责 | 关键算法与工程不变量 |
 |---|---|---|
-| `stat` | 抗噪声稳健统计、多用例与二元配对 | 中位数、`IQR`、一致 `MAD`、**Lag-1 自相关与有效样本量 $n_{\text{eff}}$**、**精确 $O((n+m)\log(n+m)\log R)$ Hodges-Lehmann**（跨越 20,000 对无断层）、精确 DP 优先 **Mann-Whitney U**、**分层三窗口保守 Bootstrap CI**、**套件级分层加权 Bootstrap + Holm-Bonferroni 校正**、**ABBA 配对区组 Wilcoxon**、**精确 McNemar + Newcombe-Wilson 配对二元 CI**（Python `SciPy` 全项对拍误差 `<= 1e-9`） |
-| `gate` | 强类型假设门禁与轨道封锁 | `Hypothesis` + **强制执行证伪契约 (`min_expected_rel_gain`)**、定宽数值/枚举分桶去重、规范化 SHA-256 源码指纹、连败自动封轨（晋升后清空 `seen_buckets` 保留永久指纹去重） |
-| `ledger` | 本地崩溃安全 JSONL WAL 账本 | 追加式 **本地 SHA-256 哈希链**（用于防意外损坏与离线审计完整性校验，非外部加密公证）、绑定 `ExperimentConfig` 指纹、严格区分尾部半行撕裂 (`TruncatedTornTail`) 与完整记录哈希不匹配 (`HashChainBroken`) |
-| `engine` | 确定性实验状态机与根因诊断 | **冻结评价协议服务端注入**（防回传数据篡改权重/护栏）、**先校验后扣费 (Validate-Before-Mutate)** + 严格 `job_id` 校验、**跨轮环境漂移链式归一化 (`compounded_gain_factor`)**、**会话级几何 Alpha-Spending (FWER 预算追踪)**、QuickCheck 严格验证 **实时态 == WAL 恢复态逐字段相等** |
+| `stat` | 抗噪声稳健统计、多用例与二元配对 | 中位数、`IQR`、一致 `MAD`、Lag-1 自相关与 $n_{\text{eff}}$、精确 $O((n+m)\log(n+m)\log R)$ Hodges-Lehmann、精确 DP 优先 Mann-Whitney U、分层三窗口保守 Bootstrap CI、套件级分层加权 Bootstrap + Holm-Bonferroni（禁止两个各自 `NoGain` 的 Primary 拼凑晋升）、ABBA 配对区组 Wilcoxon（强制 `block_id` 唯一、`|AB - BA| <= 1` 顺序平衡与顺序偏差保护）、**三态 `AccuracyStatus`**（`Passed / Failed / Unverified`）、**精确 McNemar + Newcombe-Wilson CI + `IncompleteDataset` 覆盖率门禁**（Python `SciPy` 全项对拍 `<= 1e-9`） |
+| `gate` | 强类型假设门禁与轨道封锁 | `Hypothesis` + 证伪契约 (`min_expected_rel_gain`)、定宽数值/枚举分桶去重、规范化 SHA-256 源码指纹、连败自动封轨（晋升后清空 `seen_buckets` 保留永久指纹去重） |
+| `ledger` | 本地崩溃安全 JSONL WAL 账本 | 追加式本地 SHA-256 哈希链（防意外损坏与离线审计完整性校验，非外部加密公证）、绑定 `ExperimentConfig` 指纹、原生 `AbbaEvalCompleted` 与 `ConfirmationRequested` 事件、严格区分尾部撕裂 (`TruncatedTornTail`) 与哈希篡改 (`HashChainBroken`) |
+| `engine` | 确定性实验状态机与根因诊断 | **三层统一裁决 `EvaluationDecision`**（`statistical_verdict` / `contract_outcome` / `final_decision`）、**原生 `evaluate_abba`**（强制单 Primary 用例防绕过护栏）、冻结协议服务端注入 + 方向/最小权重校验、**`GoalReachedNormalized`** 与可选 **两阶段独立复测 (`require_confirmation_run`：`AwaitingConfirmation` 强制先显式 `start_eval` 领新任务 ID + `completed_job_ids` 防重放)**、先校验后扣费 + `job_id` 强制绑定（含 `record_eval_failure`）、会话级 Alpha-Spending；三后端 **78 项测试**含 **17 项 QuickCheck（每后端 1,340 组随机用例）** 验证实时态 == WAL 恢复态 |
 | `kb` | 实测经验知识库 | 自动回收胜招/反例/漂移、多特征加权检索（领域 + 轨道 + 瓶颈 + 标签 Jaccard + 数值高斯 RBF）、Markdown 经验手册导出 |
-| `report` | 纯 MoonBit 可视化与诊断报告 | 浅色/深色双主题 SVG（碰撞避让 Goal 胶囊标签轨迹图、A1/B/A2 箱线+MAD 噪声带、轨道预算图）与自包含 HTML 看板 |
-| `ingest` | 零依赖多格式基准数据适配器 | RFC-4180 CSV、`hyperfine --export-json`、大模型评测 JSONL（含 **配对 `id` 对齐精确 McNemar 比较** 与 Top-2 失败瓶颈聚合）、通用 JSON/JSONL Path，附带 `ascend_msprof` / `nvidia_ncu` 薄列映射预设 |
-| `mcp` | 标准 JSON-RPC 2.0 MCP Server | 与 I/O 解耦的纯协议核心，暴露 **15 个含完整嵌套 JSON Schema 的闭环工具** + 4 个实时资源 + **R/W 请求分类器** |
+| `report` | 纯 MoonBit 可视化与诊断报告 | 浅色/深色双主题 SVG（碰撞避让 Goal 胶囊标签轨迹图、A1/B/A2 箱线+MAD 噪声带、ABBA 配对区组图、轨道预算图）与自包含 HTML 看板 |
+| `ingest` | 零依赖多格式基准数据适配器 | RFC-4180 CSV、`hyperfine --export-json`、大模型评测 JSONL（**严格拒绝重复题目 ID 与残缺子集**，`min_coverage = 1.0`）、通用 JSON/JSONL Path，附带 `ascend_msprof` / `nvidia_ncu` 薄列映射预设 |
+| `mcp` | 标准 JSON-RPC 2.0 MCP Server | 与 I/O 解耦的纯协议核心，暴露 **17 个含嵌套 JSON Schema 的闭环工具**（含 `evalloop_evaluate_abba` 与无 WAL 改写续租工具 `evalloop_heartbeat`）+ 4 个实时资源 + **R/W 分类器（`ping` 严格只读不落盘）** + **双 MCP 进程活租约保护（`.evalloop.lease.json`）** |
 
 ---
 
@@ -63,22 +86,23 @@ cd evalloop
 moon build --deny-warn --target native --release cmd/evalloop
 BIN=_build/native/release/build/cmd/evalloop/evalloop.exe
 
-# 1. 真实交错命令行 ABBA 压测 + 源码 SHA-256 指纹
-$BIN exec-aba --cmd-a "./bench_base" --cmd-b "./bench_cand" --blocks 6 --order abba --source-files src/core.mbt
+# 1. 真实交错命令行 ABBA 压测 + SHA-256 Stdout 一致性校验 + 源码指纹
+$BIN exec-aba --cmd-a "./bench_base" --cmd-b "./bench_cand" --blocks 10 --order abba --check-stdout-match --source-files src/core.mbt
 
-# 2. 大模型 / Agent 逐题通过率配对检验（精确 McNemar + Newcombe-Wilson CI）
+# 2. 大模型 / Agent 逐题通过率配对检验（精确 McNemar + 默认覆盖率 1.0 完整性门禁）
 $BIN paired-binary --base eval_v0.jsonl --cand eval_v1.jsonl
 
-# 3. 通用 --run-dir 闭环（含跨进程原子锁 .evalloop.lock，可与常驻 MCP Server 安全并发操作！）
+# 3. 通用 --run-dir 闭环（跨进程原子锁 .evalloop.lock + 活租约 .evalloop.lease.json，支持双 MCP 安全并发！）
 $BIN init --run-dir ./run --config ./config.json
 $BIN calibrate --run-dir ./run --snapshot base-0 --samples ./base.json --bottlenecks latency_ms
 $BIN propose --run-dir ./run --hypothesis ./hyp.json
 $BIN start-eval --run-dir ./run --job-id job-1
-$BIN evaluate --run-dir ./run --measurements ./meas.json --domain web-api --tags cache
+$BIN heartbeat --run-dir ./run --job-id job-1 --lease-ttl-ms 60000
+$BIN evaluate --run-dir ./run --job-id job-1 --measurements ./meas.json --domain web-api --tags cache
 $BIN report --run-dir ./run --format html --theme light --out ./run/report.html
 ```
 
-### 方式三：接入 Claude Code / Cursor / Antigravity MCP Server（15 工具 + 并发读写安全）
+### 方式三：接入 Claude Code / Cursor / Antigravity MCP Server（17 工具 + 双进程租约安全）
 
 ```json
 {
@@ -103,6 +127,7 @@ moon build --deny-warn --target native --release cmd/evalloop
 python3 scripts/verify_stat_scipy.py --cli _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/benchmark_eval_impact.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+bash benchmarks/real_case_study/run_case_study.sh
 ```
 
 ---

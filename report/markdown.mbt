@@ -115,6 +115,29 @@ pub fn render_markdown_report(
     }
     sb.write_string("\n")
   }
+  if engine.last_abba_result is Some(abba) {
+    let case_id = if engine.config.cases.is_empty() {
+      "primary"
+    } else {
+      engine.config.cases[0].case_id
+    }
+    let ci = abba.bootstrap_gain
+    let verdict_s = match abba.verdict {
+      Promote => "Promote"
+      NoGain => "NoGain"
+      Regress => "Regress"
+      DriftHalt => "DriftHalt"
+      InsufficientEvidence => "InsufficientEvidence"
+    }
+    sb.write_string("## Latest ABBA Interleaved Breakdown\n\n")
+    sb.write_string(
+      "| Case | Blocks (AB/BA) | Baseline Med | Candidate Med | Median Gain | Rel Gain | Order Bias | Wilcoxon p | 95% Block Boot CI | Verdict |\n",
+    )
+    sb.write_string("|---|---|---|---|---|---|---|---|---|---|\n")
+    sb.write_string(
+      "| `\{case_id}` | \{abba.blocks_count} (\{abba.ab_count}/\{abba.ba_count}) | \{fmt_fixed(abba.baseline_median, 3)} | \{fmt_fixed(abba.candidate_median, 3)} | \{fmt_fixed(abba.median_gain, 3)} | \{fmt_signed_pct(abba.rel_gain)} | \{fmt_fixed(abba.order_bias_abs, 3)} | \{fmt_fixed(abba.wilcoxon_p_value, 4)} | [\{fmt_fixed(ci.low, 2)}, \{fmt_fixed(ci.high, 2)}] | **\{verdict_s}** |\n\n",
+    )
+  }
   if !kb_matches.is_empty() {
     sb.write_string("## Relevant Knowledge Base Guidance\n\n")
     for m in kb_matches {

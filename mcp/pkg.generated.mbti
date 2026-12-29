@@ -50,6 +50,7 @@ pub fn EvalLoopMcpServer::replace_kb(Self, @kb.KnowledgeBase) -> Unit
 pub(all) enum McpAccessKind {
   StatelessRead
   SessionRead
+  LeaseRenew
   SessionMutate
 }
 

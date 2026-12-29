@@ -56,7 +56,7 @@ fn schema_object(
 }
 
 ///|
-/// Return the static MCP `tools/list` catalog exposed by EvalLoop (15 tools)
+/// Return the static MCP `tools/list` catalog exposed by EvalLoop (17 tools)
 /// with structured nested JSON Schema definitions for strict client validation.
 pub fn mcp_tools_catalog() -> Json {
   let num_arr = (desc : String) => {
@@ -111,6 +111,9 @@ pub fn mcp_tools_catalog() -> Json {
       ),
       "cases": schema_array(
         case_spec_schema, "Frozen multi-case suite weights and guardrails.",
+      ),
+      "require_confirmation_run": schema_prop(
+        "boolean", "Optional: require an independent confirmation evaluation before promoting a passing candidate.",
       ),
     },
     [
@@ -179,7 +182,11 @@ pub fn mcp_tools_catalog() -> Json {
         "Ignored on server (overwritten from frozen config.cases).",
       ),
       "accuracy_passed": schema_prop(
-        "boolean", "Whether correctness invariants passed on this case.",
+        "boolean", "Whether correctness invariants passed on this case (fallback when accuracy_status is omitted).",
+      ),
+      "accuracy_status": schema_enum(
+        ["Passed", "Failed", "Unverified"],
+        "Optional explicit three-state correctness verification status.",
       ),
       "max_regression_ratio": schema_prop(
         "number", "Ignored on server (overwritten from frozen config.cases).",
@@ -298,6 +305,9 @@ pub fn mcp_tools_catalog() -> Json {
         "max_regression": schema_prop(
           "number", "Maximum tolerated pass-rate drop (default 0.02).",
         ),
+        "min_coverage": schema_prop(
+          "number", "Minimum matched/union item coverage required for Promote (default 1.0).",
+        ),
       },
       [],
     ),
@@ -360,9 +370,12 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_record_eval_failure",
-      "Record a compile, runtime, or harness failure on the active evaluation. Transitions to Fixing for retries up to max_fix_attempts or reverts and updates track lock.",
+      "Record a compile, runtime, or harness failure on the active Evaluating job. Requires matching job_id to reject stale or anonymous callbacks. Transitions to Fixing for retries up to max_fix_attempts or reverts and updates track lock.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
+        "job_id": schema_prop(
+          "string", "Required non-empty job_id matching the active Evaluating job_id (prevents stale or anonymous callbacks from harming active jobs).",
+        ),
         "stage": schema_prop(
           "string", "Failure stage such as compile, runtime, or accuracy.",
         ),
@@ -371,7 +384,21 @@ pub fn mcp_tools_catalog() -> Json {
           "integer", "Optional logical timestamp in ms.",
         ),
       },
-      ["stage", "message"],
+      ["job_id", "stage", "message"],
+    ),
+    tool_descriptor(
+      "evalloop_heartbeat",
+      "Renew the live task lease (.evalloop.lease.json) for an active Evaluating job without rewriting the WAL or session state. Keeps long-running benchmarks alive while keeping JSON-RPC ping strictly read-only.",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "job_id": schema_prop(
+          "string", "Required active Evaluating job_id whose lease should be renewed.",
+        ),
+        "lease_ttl_ms": schema_prop(
+          "integer", "Optional positive lease TTL override in milliseconds.",
+        ),
+      },
+      ["job_id"],
     ),
     tool_descriptor(
       "evalloop_ingest_benchmark",
@@ -439,14 +466,17 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_aba",
-      "Submit multi-case A-B-A benchmark measurements for the active candidate. Enforces frozen weights/guardrails, hypothesis falsification, session alpha-spending, chained env-shift normalization, and KB harvesting.",
+      "Submit multi-case A-B-A benchmark measurements for the active candidate. Returns unified three-layer decision (statistical_verdict, contract_outcome, final_decision) while enforcing frozen weights/guardrails, three-state AccuracyStatus, hypothesis falsification, session alpha-spending, chained env-shift normalization, and KB harvesting.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
         "job_id": schema_prop(
-          "string", "Optional job_id (must match active job when already in Evaluating).",
+          "string", "Required and must match active job_id when already in Evaluating phase.",
         ),
         "measurements": schema_array(
           measurement_schema, "Complete array of measurements covering every frozen case_id.",
+        ),
+        "allow_unverified": schema_prop(
+          "boolean", "Optional: allow Unverified accuracy status to promote (default false).",
         ),
         "new_bottlenecks": str_arr(
           "Optional refreshed Top-K bottlenecks if promoted.",
@@ -460,6 +490,60 @@ pub fn mcp_tools_catalog() -> Json {
         ),
       },
       ["measurements"],
+    ),
+    tool_descriptor(
+      "evalloop_evaluate_abba",
+      "Submit counterbalanced multi-block interleaved ABBA measurements natively into the active EvalLoop session. Returns unified three-layer decision (statistical_verdict, contract_outcome, final_decision), enforces three-state AccuracyStatus, falsification contracts, alpha-spending, and persists AbbaEvalCompleted into the hash-chained WAL.",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "case_id": schema_prop(
+          "string", "Optional configured case_id (defaults to sole case in single-case sessions).",
+        ),
+        "job_id": schema_prop(
+          "string", "Required and must match active job_id when already in Evaluating phase.",
+        ),
+        "blocks": schema_array(
+          schema_object(
+            {
+              "block_id": schema_prop("integer", "1-based block index."),
+              "order": schema_enum(
+                ["AB", "BA"],
+                "Execution order within block.",
+              ),
+              "baseline_value": schema_prop(
+                "number", "Baseline measurement in this block.",
+              ),
+              "candidate_value": schema_prop(
+                "number", "Candidate measurement in this block.",
+              ),
+            },
+            ["block_id", "order", "baseline_value", "candidate_value"],
+            "Counterbalanced paired block measurement.",
+          ),
+          "Array of AB/BA interleaved blocks.",
+        ),
+        "accuracy_status": schema_enum(
+          ["Passed", "Failed", "Unverified"],
+          "Three-state correctness verification status (default Unverified; pass Passed after running verification).",
+        ),
+        "allow_unverified": schema_prop(
+          "boolean", "Optional: allow Unverified accuracy status to promote (default false).",
+        ),
+        "min_blocks": schema_prop(
+          "integer", "Minimum required paired blocks (default 4).",
+        ),
+        "new_bottlenecks": str_arr(
+          "Optional refreshed Top-K bottlenecks if promoted.",
+        ),
+        "domain": schema_prop(
+          "string", "Optional KB domain label for automatic experience harvesting.",
+        ),
+        "tags": str_arr("Optional KB context tags."),
+        "timestamp_ms": schema_prop(
+          "integer", "Optional logical timestamp in ms.",
+        ),
+      },
+      ["blocks"],
     ),
     tool_descriptor(
       "evalloop_cancel_candidate",

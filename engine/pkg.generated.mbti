@@ -37,12 +37,20 @@ pub(all) struct CaseSpec {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ContractOutcome {
+  Satisfied
+  Falsified(reason~ : String)
+  NotApplicable
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum EnginePhase {
   Uninitialized
   Ready
   PendingCandidate(hypothesis_id~ : String, track~ : String)
   Evaluating(job_id~ : String, hypothesis_id~ : String, track~ : String)
   Fixing(hypothesis_id~ : String, track~ : String, attempts_used~ : Int32)
+  AwaitingConfirmation(hypothesis_id~ : String, track~ : String, initial_rel_gain~ : Double)
   Halted(reason~ : String)
 }
 pub fn EnginePhase::label(Self) -> String
@@ -57,10 +65,12 @@ pub(all) struct EngineStatus {
   best_snapshot_id : String?
   baseline_metric : Double?
   best_metric : Double?
+  last_raw_best_metric : Double?
   goal_metric : Double?
   cumulative_rel_gain : Double?
   compounded_gain_factor : Double
   last_env_shift_ratio : Double?
+  awaiting_confirmation : Bool
   alpha_budget : Double
   alpha_spent : Double
   next_eval_alpha : Double
@@ -80,6 +90,20 @@ pub(all) struct EngineStatus {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct EvaluationDecision {
+  statistical_verdict : StatisticalVerdict
+  contract_outcome : ContractOutcome
+  final_decision : FinalDecision
+  weighted_baseline : Double
+  weighted_candidate : Double
+  weighted_rel_gain : Double
+  accuracy_status : @stat.AccuracyStatus
+  aba_detail : @stat.MultiCaseResult?
+  abba_detail : @stat.InterleavedResult?
+  reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct ExperimentConfig {
   session_id : String
   title : String
@@ -91,8 +115,10 @@ pub(all) struct ExperimentConfig {
   aba : @stat.AbaConfig
   gate : @gate.GateConfig
   cases : Array[CaseSpec]
+  require_confirmation_run : Bool?
 }
 pub fn ExperimentConfig::goal_reached(Self, Double) -> Bool
+pub fn ExperimentConfig::requires_confirmation(Self) -> Bool
 pub fn ExperimentConfig::validate(Self) -> Unit raise EngineError
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -104,14 +130,17 @@ pub struct ExperimentEngine {
   mut best_snapshot_id : String?
   mut baseline_metric : Double?
   mut best_metric : Double?
+  mut last_raw_best_metric : Double?
   mut compounded_gain_factor : Double
   mut last_env_shift_ratio : Double?
+  mut awaiting_confirmation : Bool
   best_case_medians : Map[String, Double]
   mut active_hypothesis : @gate.Hypothesis?
   mut active_bucket_key : String?
   mut active_fingerprint : String?
   mut inflight_job : @ledger.InflightJob?
-  mut pending_completed_eval : (String, @stat.MultiCaseResult, Array[String])?
+  mut pending_completed_eval : (String, @stat.MultiCaseResult, Bool, Array[String])?
+  mut pending_completed_abba : (String, String, @stat.InterleavedResult, @stat.AccuracyStatus, Bool, Array[String])?
   mut fix_attempts : Int32
   mut evals_used : Int32
   mut stat_tests_conducted : Int32
@@ -120,17 +149,20 @@ pub struct ExperimentEngine {
   mut rejections_count : Int32
   mut reversions_count : Int32
   mut last_eval_result : @stat.MultiCaseResult?
+  mut last_abba_result : @stat.InterleavedResult?
+  completed_job_ids : Map[String, Bool]
   mut eval_counter : Int32
 }
 pub fn ExperimentEngine::calibrate_baseline(Self, String, Map[String, Array[Double]], Array[String], timestamp_ms? : Int64) -> Double raise EngineError
 pub fn ExperimentEngine::cancel_candidate(Self, String, timestamp_ms? : Int64) -> Unit raise EngineError
-pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, new_bottlenecks? : Array[String], timestamp_ms? : Int64) -> @stat.MultiCaseResult raise EngineError
+pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, allow_unverified? : Bool, new_bottlenecks? : Array[String], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
+pub fn ExperimentEngine::evaluate_abba(Self, Array[@stat.InterleavedBlock], case_id? : String, job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, min_blocks? : Int32, new_bottlenecks? : Array[String], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
 pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
 pub fn ExperimentEngine::new(ExperimentConfig, timestamp_ms? : Int64) -> Self raise EngineError
 pub fn ExperimentEngine::next_eval_alpha(Self) -> Double
 pub fn ExperimentEngine::propose(Self, @gate.Hypothesis, timestamp_ms? : Int64) -> @gate.AdmissionDecision raise EngineError
-pub fn ExperimentEngine::record_eval_failure(Self, String, String, timestamp_ms? : Int64) -> EnginePhase raise EngineError
+pub fn ExperimentEngine::record_eval_failure(Self, String, String, job_id? : String, timestamp_ms? : Int64) -> EnginePhase raise EngineError
 pub fn ExperimentEngine::recover_from_wal(ExperimentConfig, String, timestamp_ms? : Int64) -> (Self, RecoveryOutcome) raise EngineError
 pub fn ExperimentEngine::start_eval(Self, job_id? : String, timestamp_ms? : Int64) -> String raise EngineError
 pub fn ExperimentEngine::status(Self) -> EngineStatus
@@ -146,8 +178,18 @@ pub(all) enum FailureCategory {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum FinalDecision {
+  Promote
+  PendingConfirmation
+  Revert(reason~ : String)
+  RetryFix(stage~ : String, attempt~ : Int32)
+  DriftHalt(reason~ : String)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum HaltKind {
   GoalReached
+  GoalReachedNormalized
   DriftCircuitBreaker
   EvalBudgetExhausted
   ProposalBudgetExhausted
@@ -172,6 +214,17 @@ pub(all) struct SessionDiagnostics {
   drift_incidents : Int32
   track_diagnostics : Array[TrackDiagnostic]
   next_actions : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum StatisticalVerdict {
+  Promote
+  NoGain
+  Regress(Array[String])
+  DriftHalt(Array[String])
+  AccuracyFailed(Array[String])
+  UnverifiedAccuracy(Array[String])
+  InsufficientEvidence(Array[String])
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

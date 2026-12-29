@@ -1,6 +1,6 @@
 ///|
-/// Visual color tokens for light (archival lab paper) and dark (precision
-/// scientific instrument) SVG chart themes. Every foreground/background pair
+/// Visual color tokens for dark (precision scientific laboratory) and light
+/// (crisp archival paper) SVG chart themes. Every foreground/background pair
 /// maintains >= 4.5:1 WCAG AA contrast.
 priv struct SvgPalette {
   bg : String
@@ -29,49 +29,49 @@ priv struct SvgPalette {
 fn palette_for(theme : String) -> SvgPalette {
   if theme == "dark" {
     {
-      bg: "#0f131a",
-      surface: "#141a23",
-      border: "#232c3b",
-      grid: "#1f2735",
-      title: "#f0f4fa",
-      subtext: "#b8c4d6",
-      axis: "#8d9bb0",
-      primary: "#60a5fa",
-      good: "#34d399",
-      good_soft: "#34d399",
-      warn: "#f5b942",
-      bad: "#f87171",
-      purple: "#c084fc",
-      muted: "#7c8aa1",
-      bar_track: "#18202c",
-      pill_bg: "#15253d",
-      pill_stroke: "#3b82f6",
-      pill_text: "#dbeafe",
-      median_line: "#f8fafc",
-      point_ring: "#0f131a",
+      bg: "#111620",
+      surface: "#171D28",
+      border: "#252D3B",
+      grid: "#202836",
+      title: "#E8EDF5",
+      subtext: "#94A3B8",
+      axis: "#8A9AB0",
+      primary: "#638BFF",
+      good: "#32D5A4",
+      good_soft: "#32D5A4",
+      warn: "#F5B94C",
+      bad: "#F97066",
+      purple: "#C084FC",
+      muted: "#7B8BA1",
+      bar_track: "#171D28",
+      pill_bg: "#172033",
+      pill_stroke: "#638BFF",
+      pill_text: "#DCE7FF",
+      median_line: "#F8FAFC",
+      point_ring: "#111620",
     }
   } else {
     {
-      bg: "#ffffff",
-      surface: "#f6f5f0",
-      border: "#dedcd3",
-      grid: "#e6e4dc",
-      title: "#14181f",
-      subtext: "#3b4454",
-      axis: "#566173",
-      primary: "#1d4ed8",
-      good: "#047857",
-      good_soft: "#10b981",
-      warn: "#b45309",
-      bad: "#b91c1c",
-      purple: "#6d28d9",
-      muted: "#64748b",
-      bar_track: "#eeece5",
-      pill_bg: "#eff6ff",
-      pill_stroke: "#93c5fd",
-      pill_text: "#1e40af",
-      median_line: "#14181f",
-      point_ring: "#ffffff",
+      bg: "#FFFFFF",
+      surface: "#F5F7FA",
+      border: "#DCE3EE",
+      grid: "#E6ECF5",
+      title: "#0F172A",
+      subtext: "#475569",
+      axis: "#526075",
+      primary: "#2F5CE0",
+      good: "#059669",
+      good_soft: "#10B981",
+      warn: "#B45309",
+      bad: "#DC2626",
+      purple: "#7C3AED",
+      muted: "#64748B",
+      bar_track: "#EEF2F7",
+      pill_bg: "#EEF3FF",
+      pill_stroke: "#93B4FF",
+      pill_text: "#1E40AF",
+      median_line: "#0F172A",
+      point_ring: "#FFFFFF",
     }
   }
 }

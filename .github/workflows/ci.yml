@@ -55,11 +55,13 @@ jobs:
         run: |
           node -e '
           require("./_build/js/release/build/cmd/web/web.js");
-          const s = JSON.parse(globalThis.evalloop_run_scenario("sql_planner"));
-          if (s.error || !s.diagnostics.wal_integrity_ok) process.exit(1);
+          for (const sc of ["sql_planner", "moonbit_csv_real"]) {
+            const s = JSON.parse(globalThis.evalloop_run_scenario(sc));
+            if (s.error || !s.diagnostics.wal_integrity_ok) process.exit(1);
+          }
           const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
-          if (mcp.result.tools.length !== 15) process.exit(1);
-          console.log("JS Workbench exports OK");
+          if (mcp.result.tools.length !== 17) process.exit(1);
+          console.log("JS Workbench exports OK (17 MCP tools + 5 scenarios)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E

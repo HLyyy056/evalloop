@@ -165,58 +165,113 @@ fn parse_llm_pass_rows(
 ///|
 /// Compare two aligned LLM/Agent per-item evaluation JSONL logs (baseline vs
 /// candidate) using **Exact McNemar Test** and **Newcombe-Wilson Method 10 CI**.
-/// Aligns items by `id` when every row carries an `id`, or by line index when
-/// both files have matching row counts.
+///
+/// P0-4 Dataset Integrity Guards:
+/// - Strictly rejects duplicate item `id`s within either stream.
+/// - Strictly rejects mixed ID/ID-less rows within a stream.
+/// - Computes `coverage = matched_ids / union_ids` and enforces `min_coverage`
+///   (default `1.0`), returning `IncompleteDataset` (never `Promote`) when
+///   items are missing from either baseline or candidate logs!
 pub fn ingest_llm_paired_jsonl(
   baseline_jsonl : String,
   candidate_jsonl : String,
   alpha~ : Double = 0.05,
   min_abs_gain~ : Double = 0.0,
   max_regression~ : Double = 0.02,
+  min_coverage~ : Double = 1.0,
 ) -> @stat.PairedBinaryResult raise IngestError {
   let base_rows = parse_llm_pass_rows(baseline_jsonl)
   let cand_rows = parse_llm_pass_rows(candidate_jsonl)
-  let mut all_have_ids = true
+  let mut base_id_count = 0
+  let mut cand_id_count = 0
   for r in base_rows {
-    if r.0 is None {
-      all_have_ids = false
+    if r.0 is Some(_) {
+      base_id_count += 1
     }
   }
   for r in cand_rows {
-    if r.0 is None {
-      all_have_ids = false
+    if r.0 is Some(_) {
+      cand_id_count += 1
     }
   }
+  if base_id_count > 0 && base_id_count < base_rows.length() {
+    raise IngestError::MalformedJson(
+      "baseline JSONL mixes rows with and without 'id' field",
+    )
+  }
+  if cand_id_count > 0 && cand_id_count < cand_rows.length() {
+    raise IngestError::MalformedJson(
+      "candidate JSONL mixes rows with and without 'id' field",
+    )
+  }
+  let all_have_ids = base_id_count == base_rows.length() &&
+    cand_id_count == cand_rows.length()
   let base_flags : Array[Bool] = []
   let cand_flags : Array[Bool] = []
+  let mut union_items = 0
+  let mut missing_in_candidate = 0
+  let mut missing_in_baseline = 0
   if all_have_ids {
+    let base_by_id : Map[String, Bool] = Map([])
+    for r in base_rows {
+      if r.0 is Some(k) {
+        if base_by_id.contains(k) {
+          raise IngestError::MalformedJson(
+            "duplicate item id '\{k}' in baseline JSONL",
+          )
+        }
+        base_by_id[k] = r.1
+      }
+    }
     let cand_by_id : Map[String, Bool] = Map([])
     for r in cand_rows {
       if r.0 is Some(k) {
+        if cand_by_id.contains(k) {
+          raise IngestError::MalformedJson(
+            "duplicate item id '\{k}' in candidate JSONL",
+          )
+        }
         cand_by_id[k] = r.1
       }
     }
     for r in base_rows {
-      if r.0 is Some(k) && cand_by_id.get(k) is Some(cf) {
-        base_flags.push(r.1)
-        cand_flags.push(cf)
+      if r.0 is Some(k) {
+        match cand_by_id.get(k) {
+          Some(cf) => {
+            base_flags.push(r.1)
+            cand_flags.push(cf)
+          }
+          None => missing_in_candidate += 1
+        }
       }
     }
+    for r in cand_rows {
+      if r.0 is Some(k) && !base_by_id.contains(k) {
+        missing_in_baseline += 1
+      }
+    }
+    union_items = base_by_id.length() + missing_in_baseline
     if base_flags.is_empty() {
       raise IngestError::InsufficientSamples(
-        "no overlapping item 'id' values between baseline and candidate JSONL",
+        "no overlapping item 'id' values between baseline and candidate JSONL (union=\{union_items})",
       )
     }
   } else {
+    if base_id_count != 0 || cand_id_count != 0 {
+      raise IngestError::MalformedJson(
+        "cannot pair one ID-keyed JSONL stream with an ID-less JSONL stream",
+      )
+    }
     if base_rows.length() != cand_rows.length() {
       raise IngestError::InsufficientSamples(
-        "positional paired comparison requires equal item counts (\{base_rows.length()} vs \{cand_rows.length()}); include 'id' fields to align subsets",
+        "positional paired comparison requires equal item counts (\{base_rows.length()} vs \{cand_rows.length()}); include 'id' fields to align",
       )
     }
     for i in 0..<base_rows.length() {
       base_flags.push(base_rows[i].1)
       cand_flags.push(cand_rows[i].1)
     }
+    union_items = base_rows.length()
   }
   @stat.evaluate_paired_binary(
     base_flags,
@@ -224,6 +279,10 @@ pub fn ingest_llm_paired_jsonl(
     alpha~,
     min_abs_gain~,
     max_regression~,
+    union_items~,
+    missing_in_candidate~,
+    missing_in_baseline~,
+    min_coverage~,
   ) catch {
     err => raise IngestError::StatFailure(err)
   }

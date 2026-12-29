@@ -1,0 +1,16 @@
+{
+  "hypothesis_id": "h-02-noisy-noop",
+  "track": "quick_hacks",
+  "title": "Cosmetic Array(capacity=5) wrapper (retains split allocations)",
+  "mechanism": "Pre-sizes line column array while keeping split/trim string allocations",
+  "target_metric": "heap_alloc_ms",
+  "params": { "strategy": ["Text", "prealloc_vec"] },
+  "target_files": ["benchmarks/real_case_study/workload/main.mbt"],
+  "patch_content": "fn parse_noisy_noop(data) { Array(capacity=5) }",
+  "falsification": {
+    "expected_direction": "LowerIsBetter",
+    "min_expected_rel_gain": 0.05,
+    "falsify_if": "ABBA Wilcoxon shows < 5% gain or p >= alpha",
+    "guard_invariants": ["bit_exact_stdout_checksum"]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "status": {
+    "session_id": "moonbit-csv-parser-case-study",
+    "title": "Pure-MoonBit Telemetry CSV Parser Optimization (Real Native ABBA)",
+    "phase": [
+      "Halted",
+      {
+        "reason": "goal reached: weighted metric 13.625 satisfied target"
+      }
+    ],
+    "halt_kind": "GoalReached",
+    "best_snapshot_id": "best-1",
+    "baseline_metric": 103.686,
+    "best_metric": 13.624672798051206,
+    "last_raw_best_metric": 14.081854,
+    "goal_metric": 51.84,
+    "cumulative_rel_gain": 0.8685967941857994,
+    "compounded_gain_factor": 0.13140320581420062,
+    "last_env_shift_ratio": 0.033202206662422976,
+    "awaiting_confirmation": false,
+    "alpha_budget": 0.05,
+    "alpha_spent": 0.028182605245121038,
+    "next_eval_alpha": 0.005913727002254907,
+    "evals_used": 4,
+    "evals_remaining": 6,
+    "proposals_used": 3,
+    "proposals_remaining": 5,
+    "promotions_count": 1,
+    "rejections_count": 0,
+    "reversions_count": 2,
+    "current_bottlenecks": [
+      "heap_alloc_ms",
+      "split_overhead_ms"
+    ],
+    "tracks": [
+      {
+        "name": "quick_hacks",
+        "max_proposals": 4,
+        "used_proposals": 2,
+        "consecutive_failures": 0,
+        "max_consecutive_failures": 2,
+        "wins": 0,
+        "locked": false
+      },
+      {
+        "name": "zero_alloc_scanner",
+        "max_proposals": 4,
+        "used_proposals": 1,
+        "consecutive_failures": 0,
+        "max_consecutive_failures": 2,
+        "wins": 1,
+        "locked": false
+      }
+    ],
+    "available_tracks": [
+      "quick_hacks",
+      "zero_alloc_scanner"
+    ],
+    "wal_entries": 16,
+    "wal_tip_hash": "e4ddf9f300eae230feb719fc03b9255b4082ed56d321730874e9934369568e95",
+    "trials": [
+      {
+        "seq": "6",
+        "hypothesis_id": "h-01-broken-fast",
+        "track": "quick_hacks",
+        "title": "Skip odd rows shortcut (buggy fast candidate)",
+        "verdict": "accuracy_failed",
+        "weighted_metric": 62.249875,
+        "rel_gain": 0.40818679899097704,
+        "bucket_key": "track=quick_hacks|strategy=e:skip_odd_shortcut",
+        "source_fingerprint": "086188c5f69c6c6a6c96c21ad2ddb3017a6dae227e61ede4c1d1f08df336fb57",
+        "reason": "accuracy failed on cases: csv_telemetry_parse"
+      },
+      {
+        "seq": "10",
+        "hypothesis_id": "h-02-noisy-noop",
+        "track": "quick_hacks",
+        "title": "Cosmetic Array(capacity=5) wrapper (retains split allocations)",
+        "verdict": "no_gain",
+        "weighted_metric": 102.85837550000001,
+        "rel_gain": 0.025119526204563095,
+        "bucket_key": "track=quick_hacks|strategy=e:prealloc_vec",
+        "source_fingerprint": "86164146f13a2142271ef6bb04eb5e854941ed827f4f99cc5b07464460bd96a3",
+        "reason": "interleaved 10-block median gain 2.655 (+2.51%) did not pass threshold/significance (Wilcoxon p=0.0020 vs alpha=0.0092, Boot CI_low=1.459)"
+      },
+      {
+        "seq": "15",
+        "hypothesis_id": "h-03-zero-alloc-scan",
+        "track": "zero_alloc_scanner",
+        "title": "Zero-allocation single-pass UTF-16 code-unit scanner",
+        "verdict": "promoted",
+        "weighted_metric": 13.624672798051206,
+        "rel_gain": 0.8685967941857994,
+        "bucket_key": "track=zero_alloc_scanner|strategy=e:single_pass_code_unit",
+        "source_fingerprint": "be1a4772ddb876cd077b1b7483bf1434cb3a56ac676dfe7a6a1d072921ddc9f5",
+        "reason": "promoted snapshot best-1"
+      }
+    ]
+  },
+  "diagnostics": {
+    "session_id": "moonbit-csv-parser-case-study",
+    "wal_integrity_ok": true,
+    "total_trials": 3,
+    "drift_incidents": 0,
+    "track_diagnostics": [
+      {
+        "track": "quick_hacks",
+        "wins": 0,
+        "no_gain_count": 1,
+        "regress_count": 0,
+        "accuracy_fail_count": 1,
+        "gate_reject_count": 0,
+        "locked": false,
+        "dominant_failure": "WithinNoise",
+        "recommendation": "Track 'quick_hacks' remains open with remaining proposal budget."
+      },
+      {
+        "track": "zero_alloc_scanner",
+        "wins": 1,
+        "no_gain_count": 0,
+        "regress_count": 0,
+        "accuracy_fail_count": 0,
+        "gate_reject_count": 0,
+        "locked": false,
+        "recommendation": "Track 'zero_alloc_scanner' produced 1 verified win(s); continue exploring orthogonal buckets."
+      }
+    ],
+    "next_actions": [
+      "Session halted: goal reached: weighted metric 13.625 satisfied target."
+    ]
+  }
+}

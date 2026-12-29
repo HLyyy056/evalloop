@@ -9,6 +9,8 @@ import {
 // Values
 pub const CONSISTENT_MAD_SCALE : Double = 1.4826022185056018
 
+pub const MIN_CASE_WEIGHT : Double = 1.0e-6
+
 pub fn autocorr_lag1(ArrayView[Double]) -> Double raise StatError
 
 pub fn bootstrap_aba_conservative_ci(ArrayView[Double], ArrayView[Double], ArrayView[Double], direction? : MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> DiffConfidenceInterval raise StatError
@@ -31,11 +33,11 @@ pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], con
 
 pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : MetricDirection, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> InterleavedResult raise StatError
 
-pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig) -> MultiCaseResult raise StatError
+pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig, allow_unverified? : Bool) -> MultiCaseResult raise StatError
 
-pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double) -> PairedBinaryResult raise StatError
+pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> PairedBinaryResult raise StatError
 
-pub fn evaluate_paired_binary_counts(PairedBinaryCounts, alpha? : Double, min_abs_gain? : Double, max_regression? : Double) -> PairedBinaryResult raise StatError
+pub fn evaluate_paired_binary_counts(PairedBinaryCounts, alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> PairedBinaryResult raise StatError
 
 pub fn fmt_fixed(Double, Int32) -> String
 
@@ -78,6 +80,7 @@ pub(all) suberror StatError {
   InsufficientSamples(min_required~ : Int32, actual~ : Int32)
   NonFiniteValue(index~ : Int32)
   InvalidParameter(String)
+  InvalidConfig(String)
 }
 
 // Types and methods
@@ -133,6 +136,13 @@ pub(all) enum AbaVerdict {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum AccuracyStatus {
+  Passed
+  Failed
+  Unverified
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Alternative {
   TwoSided
   Less
@@ -145,6 +155,7 @@ pub(all) struct CaseEvaluation {
   weight : Double
   role : CaseRole
   accuracy_passed : Bool
+  accuracy_status : AccuracyStatus
   regressed : Bool
   aba : AbaResult
 }
@@ -155,11 +166,13 @@ pub(all) struct CaseMeasurement {
   weight : Double
   role : CaseRole
   accuracy_passed : Bool
+  accuracy_status : AccuracyStatus?
   max_regression_ratio : Double
   a1 : Array[Double]
   b : Array[Double]
   a2 : Array[Double]
 }
+pub fn CaseMeasurement::effective_accuracy(Self) -> AccuracyStatus
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum CaseRole {
@@ -256,6 +269,7 @@ pub(all) enum MultiCaseVerdict {
   Regress(Array[String])
   DriftHalt(Array[String])
   AccuracyFailed(Array[String])
+  UnverifiedAccuracy(Array[String])
   InsufficientEvidence(Array[String])
 }
 
@@ -269,9 +283,14 @@ pub(all) struct PairedBinaryCounts {
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct PairedBinaryResult {
-  verdict : AbaVerdict
+  verdict : PairedBinaryVerdict
   counts : PairedBinaryCounts
   total : Int32
+  matched_items : Int32
+  union_items : Int32
+  missing_in_candidate : Int32
+  missing_in_baseline : Int32
+  coverage : Double
   baseline_pass_rate : Double
   candidate_pass_rate : Double
   pass_rate_diff : Double
@@ -280,6 +299,15 @@ pub(all) struct PairedBinaryResult {
   mcnemar_exact_p : Double
   mcnemar_chi2_p : Double
   reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum PairedBinaryVerdict {
+  Promote
+  NoGain
+  Regress
+  InsufficientEvidence
+  IncompleteDataset
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

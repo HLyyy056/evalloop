@@ -155,6 +155,7 @@ test "multi-case evaluation enforces accuracy, drift, and guard regression" {
         weight: 0.8,
         role: Primary,
         accuracy_passed: true,
+        accuracy_status: None,
         max_regression_ratio: 0.02,
         a1: [100.0, 100.2, 99.8, 100.1, 99.9],
         b: [85.0, 85.2, 84.8, 85.1, 84.9],
@@ -165,6 +166,7 @@ test "multi-case evaluation enforces accuracy, drift, and guard regression" {
         weight: 0.2,
         role: Guard,
         accuracy_passed: true,
+        accuracy_status: None,
         max_regression_ratio: 0.02,
         a1: [50.0, 50.1, 49.9, 50.0, 50.2],
         b: [54.0, 54.2, 53.9, 54.1, 54.0],
@@ -182,6 +184,7 @@ test "multi-case evaluation enforces accuracy, drift, and guard regression" {
         weight: 1.0,
         role: Primary,
         accuracy_passed: false,
+        accuracy_status: None,
         max_regression_ratio: 0.02,
         a1: [100.0, 100.0, 100.0],
         b: [50.0, 50.0, 50.0],
@@ -220,6 +223,7 @@ test "warmup_drop strips cold-start spikes and multi-case normalizes arbitrary w
           weight: w1,
           role: @stat.CaseRole::Primary,
           accuracy_passed: true,
+          accuracy_status: None,
           max_regression_ratio: 0.02,
           a1: [100.0, 100.1, 99.9, 100.0, 100.2],
           b: [85.0, 85.1, 84.9, 85.0, 85.2],
@@ -230,6 +234,7 @@ test "warmup_drop strips cold-start spikes and multi-case normalizes arbitrary w
         weight: w2,
         role: Guard,
         accuracy_passed: true,
+        accuracy_status: None,
         max_regression_ratio: 0.02,
         a1: [40.0, 40.0, 40.0, 40.0, 40.0],
         b: [40.0, 40.0, 40.0, 40.0, 40.0],
@@ -308,6 +313,7 @@ test "P0-4: strict multi-case blocks tiny-weight significant + large-weight nois
         weight: 1.0,
         role: Primary,
         accuracy_passed: true,
+        accuracy_status: None,
         max_regression_ratio: 0.05,
         a1: [100.0, 100.01, 99.99, 100.02, 99.98],
         b: [99.8, 99.81, 99.79, 99.82, 99.78],
@@ -318,6 +324,7 @@ test "P0-4: strict multi-case blocks tiny-weight significant + large-weight nois
         weight: 99.0,
         role: Primary,
         accuracy_passed: true,
+        accuracy_status: None,
         max_regression_ratio: 0.15,
         a1: [80.0, 95.0, 100.0, 115.0, 125.0],
         b: [75.0, 82.0, 90.0, 118.0, 130.0],
@@ -519,6 +526,7 @@ test "multi-case evaluation is strictly invariant to case ordering" {
     weight: 0.6,
     role: Primary,
     accuracy_passed: true,
+    accuracy_status: None,
     max_regression_ratio: 0.02,
     a1: [100.0, 100.2, 99.8, 100.1, 99.9],
     b: [88.0, 88.2, 87.8, 88.1, 87.9],
@@ -529,6 +537,7 @@ test "multi-case evaluation is strictly invariant to case ordering" {
     weight: 0.4,
     role: Primary,
     accuracy_passed: true,
+    accuracy_status: None,
     max_regression_ratio: 0.02,
     a1: [50.0, 50.1, 49.9, 50.2, 49.8],
     b: [46.0, 46.2, 45.8, 46.1, 45.9],
@@ -540,4 +549,229 @@ test "multi-case evaluation is strictly invariant to case ordering" {
   assert_eq(r1.weighted_bootstrap, r2.weighted_bootstrap)
   assert_eq(r1.primary_holm_p_values, r2.primary_holm_p_values)
   assert_true(r1.weighted_rel_gain.is_close(r2.weighted_rel_gain))
+}
+
+///|
+test "v0.4: multi-case blocks two individually NoGain Primaries, tiny weights, and Unverified accuracy" {
+  // 1. Two Primary cases that EACH fail their own noise floor (each individually NoGain)
+  //    must NOT combine into a suite Promote!
+  let cfg = @stat.AbaConfig::default(
+    max_drift_ratio=0.10,
+    noise_multiplier=2.0,
+    min_rel_gain=0.01,
+    require_significance=false,
+    bootstrap_resamples=200,
+  )
+  // Case A: median 100 -> 97 (+3.0), MAD ~ 2.96 -> noise_floor ~ 5.93 > 3.0 => NoGain
+  // Case B: median 100 -> 97 (+3.0), MAD ~ 2.96 -> noise_floor ~ 5.93 > 3.0 => NoGain
+  // Even with noise_multiplier=0.5 where weighted gain > threshold, use require_significance=true
+  // so both Primaries fail individually (p > 0.05 -> each aba.verdict is NoGain).
+  let strict_cfg = @stat.AbaConfig::default(
+    max_drift_ratio=0.10,
+    noise_multiplier=0.5,
+    min_rel_gain=0.01,
+    alpha=0.05,
+    require_significance=true,
+    bootstrap_resamples=300,
+  )
+  let two_nogain = @stat.evaluate_multi_case(
+    [
+      {
+        case_id: "p1",
+        weight: 0.5,
+        role: Primary,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+        max_regression_ratio: 0.05,
+        a1: [96.0, 99.0, 100.0, 101.0, 104.0],
+        b: [94.0, 96.0, 97.5, 100.5, 102.0],
+        a2: [96.5, 99.0, 100.0, 101.0, 103.5],
+      },
+      {
+        case_id: "p2",
+        weight: 0.5,
+        role: Primary,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+        max_regression_ratio: 0.05,
+        a1: [96.0, 99.0, 100.0, 101.0, 104.0],
+        b: [94.0, 96.0, 97.5, 100.5, 102.0],
+        a2: [96.5, 99.0, 100.0, 101.0, 103.5],
+      },
+    ],
+    config=strict_cfg,
+  )
+  debug_inspect(two_nogain.cases[0].aba.verdict, content="NoGain")
+  debug_inspect(two_nogain.cases[1].aba.verdict, content="NoGain")
+  debug_inspect(two_nogain.verdict, content="NoGain")
+  // 2. Unverified accuracy is rejected by default (allow_unverified=false)
+  let unv = @stat.evaluate_multi_case(
+    [
+      {
+        case_id: "p_unv",
+        weight: 1.0,
+        role: Primary,
+        accuracy_passed: true,
+        accuracy_status: Some(Unverified),
+        max_regression_ratio: 0.02,
+        a1: [100.0, 100.1, 99.9, 100.0, 100.0],
+        b: [80.0, 80.1, 79.9, 80.0, 80.0],
+        a2: [100.0, 100.1, 99.9, 100.0, 100.0],
+      },
+    ],
+    config=cfg,
+  )
+  debug_inspect(unv.verdict, content="UnverifiedAccuracy([\"p_unv\"])")
+  // Explicit allow_unverified=true opts in
+  let unv_ok = @stat.evaluate_multi_case(
+    [
+      {
+        case_id: "p_unv",
+        weight: 1.0,
+        role: Primary,
+        accuracy_passed: true,
+        accuracy_status: Some(Unverified),
+        max_regression_ratio: 0.02,
+        a1: [100.0, 100.1, 99.9, 100.0, 100.0],
+        b: [80.0, 80.1, 79.9, 80.0, 80.0],
+        a2: [100.0, 100.1, 99.9, 100.0, 100.0],
+      },
+    ],
+    config=cfg,
+    allow_unverified=true,
+  )
+  debug_inspect(unv_ok.verdict, content="Promote")
+  // 3. Sub-threshold tiny weight (< 1e-6) must be rejected
+  try
+    @stat.evaluate_multi_case(
+      [
+        {
+          case_id: "tiny_w",
+          weight: 1.0e-9,
+          role: Primary,
+          accuracy_passed: true,
+          accuracy_status: Some(Passed),
+          max_regression_ratio: 0.02,
+          a1: [100.0, 100.0, 100.0],
+          b: [90.0, 90.0, 90.0],
+          a2: [100.0, 100.0, 100.0],
+        },
+      ],
+      config=cfg,
+    )
+  catch {
+    @stat.StatError::InvalidParameter(_) => ()
+    other => fail("expected InvalidParameter, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected tiny weight rejection")
+  }
+}
+
+///|
+test "P0-3: ABBA rejects duplicate block_ids, invalid order enum, single-order imbalance, and severe order bias" {
+  // 1. Duplicating the same block_id 10 times MUST raise StatError::InvalidConfig
+  let dup_blocks : Array[@stat.InterleavedBlock] = []
+  for i in 0..<10 {
+    dup_blocks.push({
+      block_id: 1,
+      order: if i % 2 == 0 {
+        "AB"
+      } else {
+        "BA"
+      },
+      baseline_value: 100.0,
+      candidate_value: 85.0,
+    })
+  }
+  try
+    @stat.evaluate_interleaved_blocks(dup_blocks, bootstrap_resamples=100)
+  catch {
+    @stat.StatError::InvalidConfig(msg) =>
+      assert_true(msg.contains("duplicate"))
+    other =>
+      fail("expected InvalidConfig for duplicate block_id, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected duplicate block_id rejection")
+  }
+  // 2. Invalid order="bad" MUST raise StatError::InvalidConfig
+  let bad_order : Array[@stat.InterleavedBlock] = [
+    { block_id: 1, order: "AB", baseline_value: 100.0, candidate_value: 90.0, },
+    { block_id: 2, order: "bad", baseline_value: 100.0, candidate_value: 90.0, },
+    { block_id: 3, order: "BA", baseline_value: 100.0, candidate_value: 90.0, },
+    { block_id: 4, order: "AB", baseline_value: 100.0, candidate_value: 90.0, },
+  ]
+  try
+    @stat.evaluate_interleaved_blocks(bad_order, bootstrap_resamples=100)
+  catch {
+    @stat.StatError::InvalidConfig(msg) =>
+      assert_true(msg.contains("invalid block order"))
+    other =>
+      fail("expected InvalidConfig for invalid order, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected invalid order rejection")
+  }
+  // 3. Pure "AB" without any "BA" MUST NOT Promote (returns InsufficientEvidence)
+  let only_ab : Array[@stat.InterleavedBlock] = []
+  for i in 0..<8 {
+    only_ab.push({
+      block_id: i + 1,
+      order: "AB",
+      baseline_value: 100.0 + i.to_double() * 0.1,
+      candidate_value: 85.0 + i.to_double() * 0.1,
+    })
+  }
+  let res_ab = @stat.evaluate_interleaved_blocks(
+    only_ab,
+    min_rel_gain=0.02,
+    alpha=0.05,
+    bootstrap_resamples=200,
+  )
+  debug_inspect(res_ab.verdict, content="InsufficientEvidence")
+  inspect(res_ab.ab_count, content="8")
+  inspect(res_ab.ba_count, content="0")
+  // 3b. P1-2: Severely imbalanced 9 AB + 1 BA (|AB - BA| = 8 > 1) MUST NOT Promote!
+  let imbalanced_9_1 : Array[@stat.InterleavedBlock] = []
+  for i in 0..<10 {
+    imbalanced_9_1.push({
+      block_id: i + 1,
+      order: if i == 9 {
+        "BA"
+      } else {
+        "AB"
+      },
+      baseline_value: 100.0 + i.to_double() * 0.1,
+      candidate_value: 85.0 + i.to_double() * 0.1,
+    })
+  }
+  let res_9_1 = @stat.evaluate_interleaved_blocks(
+    imbalanced_9_1,
+    min_rel_gain=0.02,
+    alpha=0.05,
+    bootstrap_resamples=200,
+  )
+  debug_inspect(res_9_1.verdict, content="InsufficientEvidence")
+  inspect(res_9_1.ab_count, content="9")
+  inspect(res_9_1.ba_count, content="1")
+  assert_true(res_9_1.reason.contains("|AB - BA| <= 1"))
+  // 4. Severe AB vs BA execution-order bias MUST block automatic Promote (returns NoGain)
+  // AB gains = +12.0 ms, BA gains = +1.0 ms -> median_gain = +6.5, order_bias_abs = 11.0 > 0.5*6.5 & > 100*0.02
+  let biased : Array[@stat.InterleavedBlock] = [
+    { block_id: 1, order: "AB", baseline_value: 100.0, candidate_value: 88.0, },
+    { block_id: 2, order: "BA", baseline_value: 100.0, candidate_value: 99.0, },
+    { block_id: 3, order: "AB", baseline_value: 100.1, candidate_value: 88.0, },
+    { block_id: 4, order: "BA", baseline_value: 100.1, candidate_value: 99.0, },
+    { block_id: 5, order: "AB", baseline_value: 100.2, candidate_value: 88.0, },
+    { block_id: 6, order: "BA", baseline_value: 100.2, candidate_value: 99.0, },
+    { block_id: 7, order: "AB", baseline_value: 100.3, candidate_value: 88.0, },
+    { block_id: 8, order: "BA", baseline_value: 100.3, candidate_value: 99.0, },
+  ]
+  let res_bias = @stat.evaluate_interleaved_blocks(
+    biased,
+    min_rel_gain=0.02,
+    alpha=0.05,
+    bootstrap_resamples=200,
+  )
+  debug_inspect(res_bias.verdict, content="NoGain")
+  assert_true(res_bias.order_bias_abs > 10.0)
+  assert_true(res_bias.reason.contains("order bias"))
 }

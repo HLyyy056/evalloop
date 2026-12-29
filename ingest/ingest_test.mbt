@@ -175,4 +175,40 @@ test "ingest_llm_paired_jsonl aligns items by id and runs exact McNemar + Newcom
   inspect(res.counts.base_only_pass, content="0")
   assert_true(res.mcnemar_exact_p < 0.01)
   assert_true(res.ci_low > 0.13 && res.ci_low < 0.16)
+  assert_true(res.coverage.is_close(1.0))
+  inspect(res.matched_items, content="20")
+  inspect(res.union_items, content="20")
+}
+
+///|
+test "P0-4: paired LLM JSONL rejects duplicate IDs and blocks incomplete 10/100 subset from Promote" {
+  // 1. 100-item baseline vs 10-item candidate (cherry-picked 10 fixes, 90 missing!)
+  //    Default min_coverage=1.0 MUST return IncompleteDataset, NEVER Promote!
+  let base_sb = StringBuilder()
+  let cand_sb = StringBuilder()
+  for i in 0..<100 {
+    base_sb.write_string("{\"id\":\"q-\{i}\",\"pass\":false}\n")
+    if i < 10 {
+      cand_sb.write_string("{\"id\":\"q-\{i}\",\"pass\":true}\n")
+    }
+  }
+  let partial = @ingest.ingest_llm_paired_jsonl(
+    base_sb.to_string(),
+    cand_sb.to_string(),
+  )
+  debug_inspect(partial.verdict, content="IncompleteDataset")
+  inspect(partial.matched_items, content="10")
+  inspect(partial.union_items, content="100")
+  inspect(partial.missing_in_candidate, content="90")
+  assert_true(partial.coverage.is_close(0.10))
+  // 2. Duplicate ID within candidate JSONL MUST fail with MalformedJson!
+  let dup_base = "{\"id\":\"q1\",\"pass\":false}\n{\"id\":\"q2\",\"pass\":false}\n"
+  let dup_cand = "{\"id\":\"q1\",\"pass\":true}\n{\"id\":\"q1\",\"pass\":true}\n"
+  try @ingest.ingest_llm_paired_jsonl(dup_base, dup_cand) catch {
+    @ingest.IngestError::MalformedJson(msg) =>
+      assert_true(msg.contains("duplicate item id"))
+    other => fail("expected MalformedJson for duplicate id, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected duplicate id rejection")
+  }
 }
