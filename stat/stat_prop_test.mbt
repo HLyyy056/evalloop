@@ -200,3 +200,92 @@ test "quickcheck: multi-case evaluation is invariant to positive scaling of weig
   })
   @qc.quick_check(prop, max_success=60, seed=506UL)
 }
+
+///|
+test "quickcheck: O((n+m)log(n+m)log R) Hodges-Lehmann matches brute-force exact median" {
+  let gen_pair = gen_samples(1, 25).flat_map(x => {
+    gen_samples(1, 25).map(y => (x, y))
+  })
+  let prop = @qc.forall(gen_pair, pair => {
+    let (x, y) = pair
+    try {
+      let fast = @stat.hodges_lehmann_shift(x, y)
+      let diffs : Array[Double] = Array(capacity=x.length() * y.length())
+      for xv in x {
+        for yv in y {
+          diffs.push(xv - yv)
+        }
+      }
+      diffs.sort()
+      let n = diffs.length()
+      let brute = if n % 2 == 1 {
+        diffs[n / 2]
+      } else {
+        0.5 * (diffs[n / 2 - 1] + diffs[n / 2])
+      }
+      fast.is_close(brute, absolute_tolerance=1.0e-12)
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=100, seed=606UL)
+}
+
+///|
+test "quickcheck: 3-window conservative bootstrap point estimate always matches abs_gain" {
+  let gen_aba = gen_samples(3, 12).flat_map(a1 => {
+    gen_samples(3, 12).flat_map(b => {
+      gen_samples(3, 12).map(a2 => {
+        (
+          a1.map(v => v.abs() + 10.0),
+          b.map(v => v.abs() + 10.0),
+          a2.map(v => v.abs() + 10.0),
+        )
+      })
+    })
+  })
+  let prop = @qc.forall(gen_aba, triple => {
+    let (a1, b, a2) = triple
+    try {
+      let res = @stat.evaluate_aba(
+        a1,
+        b,
+        a2,
+        config=@stat.AbaConfig::default(bootstrap_resamples=40),
+      )
+      res.bootstrap_diff.abs_gain.point.is_close(
+        res.abs_gain,
+        absolute_tolerance=1.0e-9,
+      ) &&
+      res.bootstrap_diff.abs_gain.low <= res.bootstrap_diff.abs_gain.high
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=60, seed=707UL)
+}
+
+///|
+test "quickcheck: Holm-Bonferroni adjusted p-values bound raw p-values in [p, 1]" {
+  let gen_ps = @qc_gen.int_range(1, 10, inclusive=true).flat_map(n => {
+    @qc_gen.int_range(0, 1000, inclusive=true)
+    .map(v => v.to_double() / 1000.0)
+    .array_with_size(n)
+  })
+  let prop = @qc.forall(gen_ps, ps => {
+    let pairs : Array[(String, Double)] = []
+    for i, p in ps {
+      pairs.push(("c\{i}", p))
+    }
+    let adj = @stat.holm_bonferroni(pairs)
+    let mut ok = true
+    for item in pairs {
+      let a = adj.get(item.0).unwrap_or(-1.0)
+      if a < item.1 - 1.0e-12 || a > 1.0 + 1.0e-12 {
+        ok = false
+      }
+    }
+    ok
+  })
+  @qc.quick_check(prop, max_success=80, seed=808UL)
+}

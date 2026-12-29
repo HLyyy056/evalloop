@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.2.0"
+  "0.3.0"
 }
 
 ///|
@@ -59,17 +59,129 @@ pub fn evalloop_analyze_aba(req_json : String) -> String {
       Some(Json::True) => true
       _ => false
     }
-    let cfg = @stat.AbaConfig::default(
-      direction~,
-      max_drift_ratio=max_drift,
-      noise_multiplier=noise_mult,
-      min_rel_gain=min_rel,
-      require_significance=require_sig,
-      bootstrap_resamples=600,
-    )
+    let alpha = match obj.get("alpha") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.05
+    }
+    let min_samples : Int32? = match obj.get("min_samples_per_window") {
+      Some(Json::Number(d, ..)) => Some(d.to_int())
+      _ => None
+    }
+    let cfg : @stat.AbaConfig = {
+      ..@stat.AbaConfig::default(
+        direction~,
+        max_drift_ratio=max_drift,
+        noise_multiplier=noise_mult,
+        min_rel_gain=min_rel,
+        alpha~,
+        require_significance=require_sig,
+        bootstrap_resamples=600,
+      ),
+      min_samples_per_window: min_samples,
+    }
     let res = @stat.evaluate_aba(a1, b, a2, config=cfg)
     let svg = @report.render_aba_distribution_svg(case_id, res, theme~)
     Json::object({ "result": @json.to_json(res), "svg": Json::string(svg) }).stringify()
+  } catch {
+    err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
+  }
+}
+
+///|
+#export_name("evalloop_evaluate_interleaved_web")
+pub fn evalloop_evaluate_interleaved_web(req_json : String) -> String {
+  try {
+    let parsed = @json.parse(req_json)
+    guard parsed is Object(obj) else {
+      return Json::object({
+        "error": Json::string("request must be JSON object"),
+      }).stringify()
+    }
+    let blocks : Array[@stat.InterleavedBlock] = @json.from_json(
+      obj.get("blocks").unwrap_or(Json::array([])),
+    )
+    let direction : @stat.MetricDirection = match obj.get("direction") {
+      Some(Json::String("HigherIsBetter")) => HigherIsBetter
+      _ => LowerIsBetter
+    }
+    let min_rel = match obj.get("min_rel_gain") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.01
+    }
+    let max_reg = match obj.get("max_regression_ratio") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.02
+    }
+    let alpha = match obj.get("alpha") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.05
+    }
+    let min_blocks = match obj.get("min_blocks") {
+      Some(Json::Number(d, ..)) => d.to_int()
+      _ => 4
+    }
+    let res = @stat.evaluate_interleaved_blocks(
+      blocks,
+      direction~,
+      min_rel_gain=min_rel,
+      max_regression_ratio=max_reg,
+      alpha~,
+      min_blocks~,
+      bootstrap_resamples=600,
+    )
+    @json.to_json(res).stringify()
+  } catch {
+    err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
+  }
+}
+
+///|
+#export_name("evalloop_evaluate_paired_binary_web")
+pub fn evalloop_evaluate_paired_binary_web(req_json : String) -> String {
+  try {
+    let parsed = @json.parse(req_json)
+    guard parsed is Object(obj) else {
+      return Json::object({
+        "error": Json::string("request must be JSON object"),
+      }).stringify()
+    }
+    let alpha = match obj.get("alpha") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.05
+    }
+    let min_abs = match obj.get("min_abs_gain") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.0
+    }
+    let max_reg = match obj.get("max_regression") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.02
+    }
+    let res = if obj.get("counts") is Some(cj) {
+      let counts : @stat.PairedBinaryCounts = @json.from_json(cj)
+      @stat.evaluate_paired_binary_counts(
+        counts,
+        alpha~,
+        min_abs_gain=min_abs,
+        max_regression=max_reg,
+      )
+    } else if obj.get("baseline_jsonl") is Some(Json::String(bj)) &&
+      obj.get("candidate_jsonl") is Some(Json::String(cj)) {
+      @ingest.ingest_llm_paired_jsonl(
+        bj,
+        cj,
+        alpha~,
+        min_abs_gain=min_abs,
+        max_regression=max_reg,
+      )
+    } else {
+      return Json::object({
+        "error": Json::string(
+          "provide 'counts' or ('baseline_jsonl' + 'candidate_jsonl')",
+        ),
+      }).stringify()
+    }
+    @json.to_json(res).stringify()
   } catch {
     err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
   }
@@ -349,6 +461,70 @@ fn mk_case(
 }
 
 ///|
+fn render_all_aba_svgs(
+  eng : @engine.ExperimentEngine,
+  theme : String,
+) -> (String, Int32, Array[Json]) {
+  let svgs : Array[Json] = []
+  let mut focus_idx = 0
+  let mut focus_found = false
+  if eng.last_eval_result is Some(last) {
+    // Prioritize whichever case triggered Regress, DriftHalt, or InsufficientEvidence
+    // so the default distribution chart ALWAYS aligns with the step's verdict!
+    for idx, c in last.cases {
+      let triggered = c.regressed ||
+        c.aba.drift_exceeded ||
+        !c.accuracy_passed ||
+        c.aba.verdict is InsufficientEvidence
+      if triggered && !focus_found {
+        focus_idx = idx
+        focus_found = true
+      }
+      let s = @report.render_aba_distribution_svg(c.case_id, c.aba, theme~)
+      let role_str = match c.role {
+        Primary => "Primary"
+        Boundary => "Boundary"
+        Guard => "Guard"
+      }
+      let verdict_str = match c.aba.verdict {
+        Promote => "Promote"
+        NoGain => "NoGain"
+        Regress => "Regress"
+        DriftHalt => "DriftHalt"
+        InsufficientEvidence => "InsufficientEvidence"
+      }
+      svgs.push(
+        Json::object({
+          "case_id": Json::string(c.case_id),
+          "role": Json::string(role_str),
+          "weight": Json::number(c.weight),
+          "verdict": Json::string(verdict_str),
+          "regressed": Json::boolean(c.regressed),
+          "drift_exceeded": Json::boolean(c.aba.drift_exceeded),
+          "triggered_veto": Json::boolean(triggered),
+          "rel_gain_fmt": Json::string(@report.fmt_signed_pct(c.aba.rel_gain)),
+          "p_value_fmt": Json::string(
+            @report.fmt_fixed(c.aba.mann_whitney.effective_p_value, 4),
+          ),
+          "svg": Json::string(s),
+        }),
+      )
+    }
+    let focus_svg = if focus_idx < last.cases.length() {
+      @report.render_aba_distribution_svg(
+        last.cases[focus_idx].case_id,
+        last.cases[focus_idx].aba,
+        theme~,
+      )
+    } else {
+      ""
+    }
+    return (focus_svg, focus_idx, svgs)
+  }
+  ("", -1, svgs)
+}
+
+///|
 fn capture_step(
   step_num : Int32,
   tag : String,
@@ -362,20 +538,21 @@ fn capture_step(
   explanation_en : String,
   eng : @engine.ExperimentEngine,
   theme : String,
+  gate_evidence? : Json,
 ) -> Json {
   let st = eng.status()
-  let aba_svg = match eng.last_eval_result {
-    Some(last) if !last.cases.is_empty() =>
-      @report.render_aba_distribution_svg(
-        last.cases[0].case_id,
-        last.cases[0].aba,
-        theme~,
-      )
-    _ => ""
+  // Steps that did not execute an A-B-A evaluation (baseline calibration or
+  // zero-cost gate rejection) must NEVER recycle a prior step's A-B-A chart!
+  let evaluated = tag != "baseline" && tag != "gate_rejected"
+  let (aba_svg, focus_case_index, aba_svgs) = if evaluated {
+    render_all_aba_svgs(eng, theme)
+  } else {
+    ("", -1, [])
   }
-  Json::object({
+  let obj : Map[String, Json] = {
     "step_num": Json::number(step_num.to_double()),
     "tag": Json::string(tag),
+    "evaluated": Json::boolean(evaluated),
     "title_zh": Json::string(title_zh),
     "title_en": Json::string(title_en),
     "hypothesis_zh": Json::string(hypothesis_zh),
@@ -388,7 +565,13 @@ fn capture_step(
     "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
     "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
     "aba_svg": Json::string(aba_svg),
-  })
+    "focus_case_index": Json::number(focus_case_index.to_double()),
+    "aba_svgs": Json::array(aba_svgs),
+  }
+  if gate_evidence is Some(ge) {
+    obj["gate_evidence"] = ge
+  }
+  Json::object(obj)
 }
 
 ///|
@@ -457,8 +640,8 @@ pub fn evalloop_run_scenario_themed(
           "AI 在 system_prompt 轨道提交 h-schema-1：加入显式 JSON 语法约束，消除工具参数幻觉。",
           "Agent proposes h-schema-1 on system_prompt: add explicit JSON grammar constraints to eliminate malformed tool args.",
           "验证晋升 best-1 · 88.76% (+8.64%)", "Promoted best-1 · 88.76% (+8.64%)",
-          "主用例从 76.0% 跃升至 86.0%，且安全拒答守卫稳定在 95.2%，远超 2×MAD 噪声门槛，正式晋升。",
-          "Primary accuracy jumped 76.0% → 86.0% while safety guard held at 95.2%, clearing the 2×MAD noise floor.",
+          "主用例由 76.00% 提升至 86.00%，安全拒答守卫保持 95.20%，收益高于 2×MAD 噪声门槛，予以晋升。",
+          "Primary accuracy rose 76.00% -> 86.00% while safety guard held at 95.20%, exceeding the 2x MAD noise floor.",
           eng, theme,
         ),
       )
@@ -669,12 +852,12 @@ pub fn evalloop_run_scenario_themed(
       )
       steps.push(
         capture_step(
-          3, "regress", "③ 边界尾块退化触发一票否决", "3. Boundary Tail Regression Vetoed",
-          "AI 继续增大分块至 tile_len=128，主族大 Shape 虽快了 6 us，但边界尾块 Shape 暴涨 +5.9%（超 2% 退化红线）。",
-          "Agent bumps tile_len=128: primary gains 6 us, but boundary_tail_shape regresses +5.9% (> 2% guard limit).",
-          "实测回滚 Regress · 守住边界 Shape", "Reverted (Regress) · Boundary Shape Protected",
-          "多用例门禁逐例检查退化容限，精准拦截「牺牲边界/回退族刷均值」的作弊改动，保留 best-1 快照。",
-          "Per-case regression guard vetoes sacrificing boundary shapes for average gain; best-1 snapshot remains intact.",
+          3, "regress", "③ 边界尾块超限退化回滚", "3. Boundary Tail Regression Reverted",
+          "候选将分块增大至 tile_len=128，主族大 Shape 降低 6.00 us，但边界尾块 Shape 退化 +5.92%（超过 2.00% 退化上限）。",
+          "Candidate raises tile_len=128: primary improves 6.00 us, but boundary_tail_shape regresses +5.92% (> 2.00% limit).",
+          "实测回滚 Regress · 保护边界 Shape", "Reverted (Regress) · Boundary Shape Preserved",
+          "多用例门禁按冻结配置逐例检查退化容限，拦截以牺牲边界族换取加权均值的改动，保留 best-1 快照。",
+          "Per-case frozen guardrails reject trading boundary-shape latency for aggregate averages; best-1 remains intact.",
           eng, theme,
         ),
       )
@@ -708,12 +891,12 @@ pub fn evalloop_run_scenario_themed(
       )
       steps.push(
         capture_step(
-          4, "goal_reached", "④ 换轨双缓冲流水线破局达标", "4. Double-Buffer Pipeline Reaches Goal",
-          "AI 切换至 pipelining 轨道，针对 Top-1 瓶颈 mte2_stall_ratio 引入双缓冲异步流水，三族 Shape 全面提速。",
-          "Agent pivots to pipelining track to hide mte2_stall_ratio via double-buffered DMA across all 3 shape families.",
-          "已达标停机 best-2 · 81.2 us (+27.5%)", "Goal Reached best-2 · 81.2 us (+27.5%)",
-          "加权耗时降至 81.2 us（≤ 86.0 us 目标线），累计提速 +27.5%，自动触发 GoalReached 并沉淀胜招/反例入库。",
-          "Weighted duration hits 81.2 us (≤ 86.0 us target, +27.5% net gain), halting cleanly as GoalReached.",
+          4, "goal_reached", "④ 切换至流水线轨道达成目标", "4. Pipeline Track Reaches Goal",
+          "候选切换至 pipelining 轨道，针对 Top-1 瓶颈 mte2_stall_ratio 引入双缓冲异步流水，三族 Shape 均获改善。",
+          "Candidate pivots to pipelining track to overlap DMA transfers for mte2_stall_ratio across all three shape families.",
+          "已达标停机 best-2 · 81.20 us (+27.50%)", "Goal Reached best-2 · 81.20 us (+27.50%)",
+          "加权耗时降至 81.20 us（≤ 86.00 us 目标阈值），累计改善 +27.50%，状态机进入 GoalReached 并归档经验记录。",
+          "Weighted duration reaches 81.20 us (<= 86.00 us target, +27.50% net gain), halting as GoalReached and updating KB.",
           eng, theme,
         ),
       )
@@ -813,12 +996,12 @@ pub fn evalloop_run_scenario_themed(
       )
       steps.push(
         capture_step(
-          3, "no_gain", "③ 高抖动假提速被 A-B-A 识破", "3. Noisy False-Positive Caught by MAD Floor",
-          "AI 在新基线 best-1 上提交 h-02-noisy（Robin-Hood 哈希探测，width=64），表观中位数从 102 ms 降到 99.5 ms。",
-          "On new best-1, agent submits h-02-noisy (Robin-Hood, width=64); raw median looks 2.5 ms faster (102 → 99.5 ms).",
-          "实测回滚 NoGain · 未越过 2×MAD 噪声门槛", "Reverted (NoGain) · Masked by 2×MAD Noise Floor",
-          "本轮样本抖动极大（MAD ≈ 3.3 ms），2×MAD 噪声底线高于表观收益，EvalLoop 识破「噪声幻觉」并登记当前基线分桶 b4，记 join_algo 连败 1/2。",
-          "High sample jitter pushes the 2×Consistent MAD noise floor above the apparent gain; EvalLoop reverts, records bucket b4, and logs streak 1/2.",
+          3, "no_gain", "③ 高方差表观收益被噪声门槛拦截", "3. Apparent Gain Masked by 2x MAD Noise Floor",
+          "在基线 best-1 上提交 h-02-noisy（Robin-Hood 探测，width=64），表观中位数从 102.00 ms 降至 99.50 ms。",
+          "On best-1, candidate submits h-02-noisy (Robin-Hood, width=64); sample median shifts 102.00 -> 99.50 ms.",
+          "实测回滚 NoGain · 未超过 2×MAD 噪声门槛", "Reverted (NoGain) · Below 2x MAD Noise Floor",
+          "样本方差较高（一致 MAD ≈ 3.34 ms），2×MAD 噪声门槛高于表观差值；系统回滚候选，登记参数桶 b4，并记录 join_algo 连败 1/2。",
+          "High sample dispersion (consistent MAD ~3.34 ms) places the 2x MAD noise floor above the median shift; reverted, bucket b4 logged, streak 1/2.",
           eng, theme,
         ),
       )
@@ -845,13 +1028,28 @@ pub fn evalloop_run_scenario_themed(
       )
       steps.push(
         capture_step(
-          4, "gate_rejected", "④ 重复微调被门禁零成本秒拦", "4. Near-Duplicate Tweak Blocked by Gate",
-          "AI 试图做无意义的微调 h-03-dup（把刚失败的 width=64 微调为 71，仍在同一 16 宽分桶 b4 内）。",
-          "Agent attempts trivial thrashing h-03-dup (nudging width 64 → 71 inside the same failed 16-wide bucket b4).",
-          "门禁拦截 DuplicateParamBucket · 0 评测消耗", "Gate Rejected (DuplicateParamBucket) · 0 Evals Spent",
-          "步长 16 分桶规则将 64 与 71 映射至同一分桶 b4，门禁在编译与运行前直接秒拦，省下昂贵的实测配额！",
-          "Step-16 bucketing maps both 64 and 71 to bucket b4 on best-1; AdmissionGate rejects instantly without spending benchmark budget.",
-          eng, theme,
+          4,
+          "gate_rejected",
+          "④ 重复参数桶由门禁预检拦截（零评测开销）",
+          "4. Duplicate Bucket Blocked by Gate (0 Evals)",
+          "候选提交微调提案 h-03-dup（将刚失败的 bucket_width=64 调整为 71，仍落入步长 16 的同一区间 [64, 80)）。",
+          "Candidate proposes h-03-dup (nudging failed bucket_width 64 -> 71, still inside step-16 bucket [64, 80)).",
+          "门禁拦截 DuplicateParamBucket · 跳过测量（0 算力消耗）",
+          "Gate Blocked (DuplicateParamBucket) · Evaluation Skipped",
+          "分桶规则将 64 与 71 映射至同一键 join_algo:b4；AdmissionGate 在编译与压测前直接拒收，避免重复消耗基准配额。",
+          "Step-16 bucketing maps both 64 and 71 to join_algo:b4 on best-1; AdmissionGate rejects before benchmarking, saving 1 full evaluation.",
+          eng,
+          theme,
+          gate_evidence=Json::object({
+            "hypothesis_id": Json::string("h-03-dup"),
+            "track": Json::string("join_algo"),
+            "violation": Json::string("DuplicateParamBucket"),
+            "param_name": Json::string("bucket_width"),
+            "attempted_value": Json::string("71"),
+            "bucket_range": Json::string("[64, 80) -> b4"),
+            "prior_failed": Json::string("h-02-noisy (width=64, NoGain)"),
+            "evals_saved": Json::number(1.0),
+          }),
         ),
       )
       // Step 5: Guard regression -> Revert & Auto Track Lock!
@@ -884,12 +1082,12 @@ pub fn evalloop_run_scenario_themed(
       )
       steps.push(
         capture_step(
-          5, "track_locked", "⑤ 守卫用例退化回滚 + 连败自动封轨",
-          "5. Guard Regression Triggers Auto Track Lock", "AI 继续死磕 join_algo，提交激进 4 倍预取 h-04-guard-reg：主用例虽降了 6 ms，但小查询守卫用例退化 +6.5%！",
-          "Agent keeps hammering join_algo with aggressive 4x prefetch: primary drops 6 ms, but guard case regresses +6.5%!",
-          "回滚 Regress · join_algo 轨道自动封锁 (LOCKED)", "Reverted (Regress) · Track 'join_algo' LOCKED",
-          "虽然加权均值看似略降，但守卫用例突破 2% 红线被一票否决；join_algo 连续 2 次失败自动封轨，迫使 AI 放弃死胡同换轨探索。",
-          "Guard regression (>2%) vetoes the patch; 2 consecutive failures automatically LOCK 'join_algo', forcing the agent to pivot.",
+          5, "track_locked", "⑤ 守卫用例超限退化回滚并自动封轨",
+          "5. Guard Regression Reverted & Track Locked", "候选在 join_algo 提交 4 倍预取 h-04-guard-reg：主用例降低 6.00 ms，但守卫用例 oltp_point_lookup 退化 +6.50%（上限 2.00%）。",
+          "Candidate submits 4x prefetch h-04-guard-reg on join_algo: primary drops 6.00 ms, but guard oltp_point_lookup regresses +6.50% (limit 2.00%).",
+          "实测回滚 Regress · 轨道 join_algo 自动封锁 (LOCKED)", "Reverted (Regress) · Track 'join_algo' LOCKED",
+          "冻结护栏规则按逐例检查拒绝本次改动（右侧默认展示触发回滚的 oltp_point_lookup 分布图）；join_algo 连续 2 次失败后自动封锁，引导换轨。",
+          "Frozen per-case guardrails veto the candidate (distribution defaults to the regressed guard case oltp_point_lookup); 2 consecutive failures LOCK 'join_algo'.",
           eng, theme,
         ),
       )
@@ -923,12 +1121,12 @@ pub fn evalloop_run_scenario_themed(
       )
       steps.push(
         capture_step(
-          6, "goal_reached", "⑥ 换轨破局 · 达标收官", "6. Pivot to Caching & Reach Goal",
-          "受封轨引导，AI 切换至 caching 轨道提交 h-05-lru（热点分区 LRU 计划缓存），主用例与守卫用例双双提速。",
-          "Guided by the track lock, agent pivots to 'caching' with h-05-lru (hot partition LRU cache) — improving both cases.",
-          "已达标停机 best-2 · 71.8 ms (+25.3%)", "Goal Reached best-2 · 71.8 ms (+25.3%)",
-          "加权耗时降至 71.8 ms，强势击穿 74.0 ms 目标线！状态机标记「已达标停机 (GoalReached)」，并自动回收 4 条胜招/反例入经验库。",
-          "Weighted latency hits 71.8 ms (≤ 74.0 ms target, +25.3% net speedup). Engine halts cleanly as GoalReached and harvests 4 KB entries.",
+          6, "goal_reached", "⑥ 切换至缓存轨道并达成目标", "6. Pivot to Caching Track & Goal Reached",
+          "受封轨策略约束，候选切换至 caching 轨道提交 h-05-lru（热点分区 LRU 计划缓存），主用例与守卫用例同步改善。",
+          "Guided by track locking, candidate pivots to 'caching' with h-05-lru (hot partition LRU cache), improving both primary and guard cases.",
+          "已达标停机 best-2 · 71.75 ms (+25.26%)", "Goal Reached best-2 · 71.75 ms (+25.26%)",
+          "加权耗时降至 71.75 ms，满足 ≤ 74.00 ms 目标阈值；状态机进入 GoalReached 终止态，并自动归档 4 条实测胜招与反例至经验库。",
+          "Weighted latency reaches 71.75 ms (<= 74.00 ms target, +25.26% net gain). Engine halts as GoalReached and archives 4 KB records.",
           eng, theme,
         ),
       )
@@ -941,15 +1139,7 @@ pub fn evalloop_run_scenario_themed(
     }
     web_kb.val = kb
     let st = eng.status()
-    let aba_svg = match eng.last_eval_result {
-      Some(last) if !last.cases.is_empty() =>
-        @report.render_aba_distribution_svg(
-          last.cases[0].case_id,
-          last.cases[0].aba,
-          theme~,
-        )
-      _ => ""
-    }
+    let (aba_svg, focus_case_index, aba_svgs) = render_all_aba_svgs(eng, theme)
     Json::object({
       "config": @json.to_json(cfg),
       "status": @json.to_json(st),
@@ -958,6 +1148,8 @@ pub fn evalloop_run_scenario_themed(
       "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
       "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
       "aba_svg": Json::string(aba_svg),
+      "focus_case_index": Json::number(focus_case_index.to_double()),
+      "aba_svgs": Json::array(aba_svgs),
       "markdown_report": Json::string(@report.render_markdown_report(eng)),
       "kb_markdown": Json::string(kb.export_markdown()),
       "kb_entries": @json.to_json(kb.entries),

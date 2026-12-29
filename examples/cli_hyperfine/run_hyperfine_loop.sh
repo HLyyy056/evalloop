@@ -5,14 +5,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 EX_DIR="$ROOT_DIR/examples/cli_hyperfine"
 BIN="$ROOT_DIR/_build/native/release/build/cmd/evalloop/evalloop.exe"
-RUN_DIR="$ROOT_DIR/tmp/example_hyperfine_run"
+RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/evalloop_hyperfine_run.XXXXXX")"
 
 if [[ ! -x "$BIN" ]]; then
   (cd "$ROOT_DIR" && moon build --deny-warn --target native --release cmd/evalloop)
 fi
-
-rm -rf "$RUN_DIR"
-mkdir -p "$RUN_DIR"
 
 echo "==> 1. Initialize EvalLoop run directory"
 "$BIN" init --run-dir "$RUN_DIR" --config "$EX_DIR/config.json" >/dev/null

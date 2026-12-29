@@ -31,6 +31,7 @@ pub(all) enum LedgerEventKind {
     hypothesis_id~ : String,
     track~ : String,
     result~ : @stat.MultiCaseResult,
+    new_bottlenecks~ : Array[String],
   )
   EvalFailed(
     job_id~ : String,
@@ -47,6 +48,7 @@ pub(all) enum LedgerEventKind {
     prev_metric~ : Double,
     new_metric~ : Double,
     rel_gain~ : Double,
+    env_shift_ratio~ : Double,
     new_bottlenecks~ : Array[String],
   )
   CandidateReverted(

@@ -1,6 +1,6 @@
 ///|
 test "root facade integrates stat, gate, ledger, engine, kb, report, and mcp" {
-  inspect(@evalloop.VERSION, content="0.2.0")
+  inspect(@evalloop.VERSION, content="0.3.0")
   let aba = @evalloop.evaluate_aba(
     [100.0, 100.2, 99.8, 100.1, 99.9],
     [85.0, 85.2, 84.8, 85.1, 84.9],

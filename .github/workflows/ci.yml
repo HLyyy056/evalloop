@@ -58,7 +58,7 @@ jobs:
           const s = JSON.parse(globalThis.evalloop_run_scenario("sql_planner"));
           if (s.error || !s.diagnostics.wal_integrity_ok) process.exit(1);
           const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
-          if (mcp.result.tools.length !== 13) process.exit(1);
+          if (mcp.result.tools.length !== 15) process.exit(1);
           console.log("JS Workbench exports OK");
           '
 

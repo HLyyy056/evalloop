@@ -26,6 +26,8 @@ pub fn ingest_hyperfine_json(String, command_index? : Int32, command_filter? : S
 
 pub fn ingest_llm_eval_jsonl(String, metric? : LlmMetricField, warmup_drop? : Int32, min_pass_rate? : Double) -> IngestResult raise IngestError
 
+pub fn ingest_llm_paired_jsonl(String, String, alpha? : Double, min_abs_gain? : Double, max_regression? : Double) -> @stat.PairedBinaryResult raise IngestError
+
 pub fn parse_csv(String) -> Array[Array[String]] raise IngestError
 
 pub fn preset_ascend_msprof(target_op_name? : String, warmup_drop? : Int32) -> CsvIngestOptions

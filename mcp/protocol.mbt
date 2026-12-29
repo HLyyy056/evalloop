@@ -24,35 +24,288 @@ fn schema_prop(typ : String, desc : String) -> Json {
 }
 
 ///|
-/// Return the static MCP `tools/list` catalog exposed by EvalLoop.
+fn schema_enum(values : Array[String], desc : String) -> Json {
+  Json::object({
+    "type": Json::string("string"),
+    "enum": Json::array(values.map(Json::string)),
+    "description": Json::string(desc),
+  })
+}
+
+///|
+fn schema_array(items : Json, desc : String) -> Json {
+  Json::object({
+    "type": Json::string("array"),
+    "items": items,
+    "description": Json::string(desc),
+  })
+}
+
+///|
+fn schema_object(
+  properties : Map[String, Json],
+  required : Array[String],
+  desc : String,
+) -> Json {
+  Json::object({
+    "type": Json::string("object"),
+    "properties": Json::object(properties),
+    "required": Json::array(required.map(Json::string)),
+    "description": Json::string(desc),
+  })
+}
+
+///|
+/// Return the static MCP `tools/list` catalog exposed by EvalLoop (15 tools)
+/// with structured nested JSON Schema definitions for strict client validation.
 pub fn mcp_tools_catalog() -> Json {
+  let num_arr = (desc : String) => {
+    schema_array(Json::object({ "type": Json::string("number") }), desc)
+  }
+  let str_arr = (desc : String) => {
+    schema_array(Json::object({ "type": Json::string("string") }), desc)
+  }
+  let bool_arr = (desc : String) => {
+    schema_array(Json::object({ "type": Json::string("boolean") }), desc)
+  }
+  let case_spec_schema = schema_object(
+    {
+      "case_id": schema_prop("string", "Unique benchmark case identifier."),
+      "weight": schema_prop(
+        "number", "Positive case weight (normalized by total_weight).",
+      ),
+      "role": schema_enum(
+        ["Primary", "Boundary", "Guard"],
+        "Role in promotion and guard-regression checks.",
+      ),
+      "max_regression_ratio": schema_prop(
+        "number", "Maximum tolerated relative regression ratio (e.g. 0.02).",
+      ),
+    },
+    ["case_id", "weight", "role", "max_regression_ratio"],
+    "Frozen benchmark case specification.",
+  )
+  let config_schema = schema_object(
+    {
+      "session_id": schema_prop("string", "Unique session identifier."),
+      "title": schema_prop("string", "Human-readable experiment title."),
+      "description": schema_prop("string", "Experiment goal description."),
+      "direction": schema_enum(
+        ["LowerIsBetter", "HigherIsBetter"],
+        "Optimization direction.",
+      ),
+      "goal_metric": schema_prop(
+        "number", "Optional target weighted metric that triggers GoalReached.",
+      ),
+      "max_evals": schema_prop(
+        "integer", "Total evaluation budget including calibration.",
+      ),
+      "max_fix_attempts": schema_prop(
+        "integer", "Maximum compile/runtime/accuracy repair retries per candidate.",
+      ),
+      "aba": schema_prop(
+        "object", "A-B-A statistical configuration (@stat.AbaConfig).",
+      ),
+      "gate": schema_prop(
+        "object", "Admission gate tracks, schema, and budgets (@gate.GateConfig).",
+      ),
+      "cases": schema_array(
+        case_spec_schema, "Frozen multi-case suite weights and guardrails.",
+      ),
+    },
+    [
+      "session_id", "title", "description", "direction", "max_evals", "max_fix_attempts",
+      "aba", "gate", "cases",
+    ],
+    "Full frozen ExperimentConfig JSON matching @engine.ExperimentConfig.",
+  )
+  let hypothesis_schema = schema_object(
+    {
+      "hypothesis_id": schema_prop("string", "Unique hypothesis identifier."),
+      "track": schema_prop("string", "Configured optimization track name."),
+      "title": schema_prop("string", "Concise hypothesis title."),
+      "mechanism": schema_prop(
+        "string", "Causal mechanism explaining expected improvement.",
+      ),
+      "target_metric": schema_prop(
+        "string", "Target bottleneck metric name from top_bottlenecks.",
+      ),
+      "cross_bottleneck_reason": schema_prop(
+        "string", "Required justification when targeting a non-top bottleneck.",
+      ),
+      "params": schema_prop(
+        "object", "Typed parameter map matching GateConfig.param_schemas.",
+      ),
+      "target_files": str_arr("Workspace-relative files modified by candidate."),
+      "patch_content": schema_prop(
+        "string", "Source patch or canonical diff hashed via SHA-256.",
+      ),
+      "falsification": schema_object(
+        {
+          "expected_direction": schema_enum(
+            ["LowerIsBetter", "HigherIsBetter"],
+            "Expected improvement direction.",
+          ),
+          "min_expected_rel_gain": schema_prop(
+            "number", "Minimum relative gain required; below this falsifies the hypothesis.",
+          ),
+          "falsify_if": schema_prop(
+            "string", "Explicit falsification criterion.",
+          ),
+          "guard_invariants": str_arr("Correctness invariants that must hold."),
+        },
+        [
+          "expected_direction", "min_expected_rel_gain", "falsify_if", "guard_invariants",
+        ],
+        "Enforced falsification contract.",
+      ),
+    },
+    [
+      "hypothesis_id", "track", "title", "mechanism", "target_metric", "params",
+      "target_files", "patch_content", "falsification",
+    ],
+    "Structured @gate.Hypothesis JSON.",
+  )
+  let measurement_schema = schema_object(
+    {
+      "case_id": schema_prop(
+        "string", "Must match a frozen case_id from ExperimentConfig.cases.",
+      ),
+      "weight": schema_prop(
+        "number", "Ignored on server (overwritten from frozen config.cases).",
+      ),
+      "role": schema_enum(
+        ["Primary", "Boundary", "Guard"],
+        "Ignored on server (overwritten from frozen config.cases).",
+      ),
+      "accuracy_passed": schema_prop(
+        "boolean", "Whether correctness invariants passed on this case.",
+      ),
+      "max_regression_ratio": schema_prop(
+        "number", "Ignored on server (overwritten from frozen config.cases).",
+      ),
+      "a1": num_arr("Pre-candidate control window samples."),
+      "b": num_arr("Candidate window samples."),
+      "a2": num_arr("Post-candidate control window samples."),
+    },
+    ["case_id", "accuracy_passed", "a1", "b", "a2"],
+    "One benchmark case A-B-A measurement payload.",
+  )
   let tools : Array[Json] = [
     tool_descriptor(
       "evalloop_analyze_samples",
-      "Run standalone A-B-A anti-noise statistical analysis (median, consistent MAD, IQR, Mann-Whitney U, deterministic Bootstrap CI, and drift circuit breaker).",
+      "Run standalone A-B-A anti-noise statistical analysis (median, consistent MAD, IQR, lag-1 autocorrelation, exact/asymptotic Mann-Whitney U, exact O((n+m)log(n+m)log R) Hodges-Lehmann, 3-window conservative Bootstrap CI, and drift circuit breaker).",
       {
-        "a1": schema_prop("array", "Pre-candidate baseline samples (numbers)."),
-        "b": schema_prop("array", "Candidate benchmark samples (numbers)."),
-        "a2": schema_prop("array", "Post-candidate control samples (numbers)."),
-        "direction": schema_prop(
-          "string", "Optional: LowerIsBetter (default) or HigherIsBetter.",
+        "a1": num_arr("Pre-candidate baseline samples."),
+        "b": num_arr("Candidate benchmark samples."),
+        "a2": num_arr("Post-candidate control samples."),
+        "direction": schema_enum(
+          ["LowerIsBetter", "HigherIsBetter"],
+          "Optional optimization direction (default LowerIsBetter).",
         ),
         "max_drift_ratio": schema_prop(
-          "number", "Optional: max relative drift between A1 and A2 (default 0.05).",
+          "number", "Optional max relative drift between A1 and A2 (default 0.05).",
         ),
         "min_rel_gain": schema_prop(
-          "number", "Optional: minimum relative improvement threshold (default 0.01).",
+          "number", "Optional minimum relative improvement threshold (default 0.01).",
+        ),
+        "alpha": schema_prop(
+          "number", "Optional significance level (default 0.05).",
+        ),
+        "require_significance": schema_prop(
+          "boolean", "Require exact/asymptotic MWU p < alpha and conservative Bootstrap CI > 0.",
+        ),
+        "warmup_drop": schema_prop(
+          "integer", "Leading warmup samples dropped per window (default 0).",
+        ),
+        "min_samples_per_window": schema_prop(
+          "integer", "Minimum post-warmup samples per window (default 3).",
         ),
       },
       ["a1", "b", "a2"],
     ),
     tool_descriptor(
+      "evalloop_evaluate_interleaved",
+      "Run counterbalanced multi-block interleaved AB/BA evaluation (e.g. ABBA) using exact/asymptotic Wilcoxon Signed-Rank test and block Bootstrap CI to cancel linear thermal drift and detect order bias.",
+      {
+        "blocks": schema_array(
+          schema_object(
+            {
+              "block_id": schema_prop("integer", "1-based block index."),
+              "order": schema_enum(
+                ["AB", "BA"],
+                "Execution order within block.",
+              ),
+              "baseline_value": schema_prop(
+                "number", "Baseline measurement in this block.",
+              ),
+              "candidate_value": schema_prop(
+                "number", "Candidate measurement in this block.",
+              ),
+            },
+            ["block_id", "order", "baseline_value", "candidate_value"],
+            "Counterbalanced paired block measurement.",
+          ),
+          "Array of AB/BA interleaved blocks.",
+        ),
+        "direction": schema_enum(
+          ["LowerIsBetter", "HigherIsBetter"],
+          "Optional optimization direction (default LowerIsBetter).",
+        ),
+        "min_rel_gain": schema_prop(
+          "number", "Minimum relative median gain (default 0.01).",
+        ),
+        "max_regression_ratio": schema_prop(
+          "number", "Maximum tolerated relative regression (default 0.02).",
+        ),
+        "alpha": schema_prop("number", "Significance level (default 0.05)."),
+        "min_blocks": schema_prop(
+          "integer", "Minimum required paired blocks (default 4).",
+        ),
+      },
+      ["blocks"],
+    ),
+    tool_descriptor(
+      "evalloop_evaluate_paired_binary",
+      "Run exact McNemar test and Newcombe-Wilson Method 10 paired difference CI for per-item binary pass/fail evaluations (ideal for LLM, RAG, and unit-test benchmarks). Provide either `counts`, (`baseline_pass` + `candidate_pass`), or (`baseline_jsonl` + `candidate_jsonl`).",
+      {
+        "counts": schema_object(
+          {
+            "both_pass": schema_prop("integer", "Items passing both (n11)."),
+            "base_only_pass": schema_prop(
+              "integer", "Regressions: baseline passed, candidate failed (n10).",
+            ),
+            "cand_only_pass": schema_prop(
+              "integer", "Fixes: baseline failed, candidate passed (n01).",
+            ),
+            "both_fail": schema_prop("integer", "Items failing both (n00)."),
+          },
+          ["both_pass", "base_only_pass", "cand_only_pass", "both_fail"],
+          "2x2 paired contingency counts.",
+        ),
+        "baseline_pass": bool_arr("Aligned per-item baseline pass flags."),
+        "candidate_pass": bool_arr("Aligned per-item candidate pass flags."),
+        "baseline_jsonl": schema_prop(
+          "string", "Baseline LLM eval JSONL payload (aligned by id or index).",
+        ),
+        "candidate_jsonl": schema_prop(
+          "string", "Candidate LLM eval JSONL payload (aligned by id or index).",
+        ),
+        "alpha": schema_prop("number", "Significance level (default 0.05)."),
+        "min_abs_gain": schema_prop(
+          "number", "Minimum absolute pass-rate improvement (default 0.0).",
+        ),
+        "max_regression": schema_prop(
+          "number", "Maximum tolerated pass-rate drop (default 0.02).",
+        ),
+      },
+      [],
+    ),
+    tool_descriptor(
       "evalloop_init_session",
       "Initialize a new EvalLoop deterministic experimentation session with hash-chained WAL.",
       {
-        "config": schema_prop(
-          "object", "Full ExperimentConfig JSON matching @engine.ExperimentConfig.",
-        ),
+        "config": config_schema,
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -72,9 +325,7 @@ pub fn mcp_tools_catalog() -> Json {
         "case_samples": schema_prop(
           "object", "Map from case_id to array of numeric baseline samples.",
         ),
-        "bottlenecks": schema_prop(
-          "array", "Initial Top-K bottleneck metric names (strings).",
-        ),
+        "bottlenecks": str_arr("Initial Top-K bottleneck metric names."),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -86,7 +337,7 @@ pub fn mcp_tools_catalog() -> Json {
       "Validate and admit or reject a structured Hypothesis through the AdmissionGate (schema, bucketing, SHA-256 source fingerprint, track locks).",
       {
         "session_id": schema_prop("string", "Optional session_id."),
-        "hypothesis": schema_prop("object", "Structured @gate.Hypothesis JSON."),
+        "hypothesis": hypothesis_schema,
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -126,18 +377,34 @@ pub fn mcp_tools_catalog() -> Json {
       "evalloop_ingest_benchmark",
       "Parse raw benchmark telemetry into normalized samples, summary stats, and Top-2 bottlenecks. Supports generic_csv, hyperfine_json, llm_eval_jsonl, generic_json, generic_jsonl, ascend_msprof, and nvidia_ncu.",
       {
-        "format": schema_prop(
-          "string", "One of: generic_csv, hyperfine_json, llm_eval_jsonl, generic_json, generic_jsonl, ascend_msprof, nvidia_ncu.",
+        "format": schema_enum(
+          [
+            "generic_csv", "hyperfine_json", "llm_eval_jsonl", "generic_json", "generic_jsonl",
+            "ascend_msprof", "nvidia_ncu",
+          ],
+          "Input telemetry format.",
         ),
         "content": schema_prop("string", "Raw CSV, JSON, or JSONL payload."),
         "metric_column": schema_prop(
           "string", "CSV metric column name (for generic_csv).",
         ),
-        "filters": schema_prop(
-          "array", "Optional array of {column, op, value} CSV filters.",
+        "filters": schema_array(
+          schema_object(
+            {
+              "column": schema_prop("string", "Column name."),
+              "op": schema_enum(
+                ["Equals", "Contains", "Prefix"],
+                "Filter operator.",
+              ),
+              "value": schema_prop("string", "Target match value."),
+            },
+            ["column", "op", "value"],
+            "Row filter predicate.",
+          ),
+          "Optional CSV row filters.",
         ),
-        "bottleneck_columns": schema_prop(
-          "array", "Optional numeric counter column names to rank Top-2 bottlenecks.",
+        "bottleneck_columns": str_arr(
+          "Optional numeric counter column names to rank Top-2 bottlenecks.",
         ),
         "path": schema_prop(
           "string", "Dot/bracket JSON path (for generic_json / generic_jsonl).",
@@ -148,8 +415,9 @@ pub fn mcp_tools_catalog() -> Json {
         "command_filter": schema_prop(
           "string", "Hyperfine command substring selector.",
         ),
-        "llm_metric": schema_prop(
-          "string", "For llm_eval_jsonl: Score (default), PassFlag, or LatencyMs.",
+        "llm_metric": schema_enum(
+          ["Score", "PassFlag", "LatencyMs"],
+          "For llm_eval_jsonl: Score (default), PassFlag, or LatencyMs.",
         ),
         "min_pass_rate": schema_prop(
           "number", "Optional accuracy pass-rate threshold for llm_eval_jsonl.",
@@ -171,19 +439,22 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_aba",
-      "Submit multi-case A-B-A benchmark measurements for the active candidate, settle promotion/revert/track-lock/drift-halt, and harvest lessons to KB.",
+      "Submit multi-case A-B-A benchmark measurements for the active candidate. Enforces frozen weights/guardrails, hypothesis falsification, session alpha-spending, chained env-shift normalization, and KB harvesting.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
-        "measurements": schema_prop(
-          "array", "Array of @stat.CaseMeasurement objects.",
+        "job_id": schema_prop(
+          "string", "Optional job_id (must match active job when already in Evaluating).",
         ),
-        "new_bottlenecks": schema_prop(
-          "array", "Optional refreshed Top-K bottlenecks if promoted.",
+        "measurements": schema_array(
+          measurement_schema, "Complete array of measurements covering every frozen case_id.",
+        ),
+        "new_bottlenecks": str_arr(
+          "Optional refreshed Top-K bottlenecks if promoted.",
         ),
         "domain": schema_prop(
           "string", "Optional KB domain label for automatic experience harvesting.",
         ),
-        "tags": schema_prop("array", "Optional KB context tags."),
+        "tags": str_arr("Optional KB context tags."),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -204,9 +475,9 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_recover_wal",
-      "Recover and replay an experiment session from a JSONL WAL string, handling torn tail writes and interrupted inflight evaluations safely.",
+      "Recover and replay an experiment session from a JSONL WAL string, verifying config fingerprint and SHA-256 hash chain while safely handling torn tail writes and interrupted inflight evaluations.",
       {
-        "config": schema_prop("object", "ExperimentConfig JSON."),
+        "config": config_schema,
         "wal_jsonl": schema_prop("string", "Raw JSONL WAL content."),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
@@ -216,7 +487,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_get_status",
-      "Return the active session's EngineStatus, forensic diagnostics, and WAL hash integrity.",
+      "Return the active session's EngineStatus (including alpha-spending and env-shift metrics), forensic diagnostics, and WAL hash integrity.",
       { "session_id": schema_prop("string", "Optional session_id.") },
       [],
     ),
@@ -224,7 +495,20 @@ pub fn mcp_tools_catalog() -> Json {
       "evalloop_query_kb",
       "Retrieve top-K verified wins and refuted anti-patterns using context feature-weighted similarity scoring.",
       {
-        "query": schema_prop("object", "Structured @kb.KbQuery JSON."),
+        "query": schema_object(
+          {
+            "domain": schema_prop("string", "Target workload domain."),
+            "track": schema_prop("string", "Optional preferred track."),
+            "bottleneck": schema_prop("string", "Optional target bottleneck."),
+            "tags": str_arr("Context tags for Jaccard similarity."),
+            "numeric_profile": schema_prop(
+              "object", "Numeric feature map for RBF similarity.",
+            ),
+            "top_k": schema_prop("integer", "Maximum matches to return."),
+          },
+          ["domain", "tags", "numeric_profile", "top_k"],
+          "Structured @kb.KbQuery JSON.",
+        ),
         "export_markdown": schema_prop(
           "boolean", "Optional: if true, also return full Markdown handbook.",
         ),
@@ -236,9 +520,13 @@ pub fn mcp_tools_catalog() -> Json {
       "Generate diagnostic artifacts: markdown, html, svg_trajectory, svg_tracks, svg_aba, or wal_jsonl.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
-        "format": schema_prop(
-          "string", "One of: markdown, html, svg_trajectory, svg_tracks, svg_aba, wal_jsonl.",
+        "format": schema_enum(
+          [
+            "markdown", "html", "svg_trajectory", "svg_tracks", "svg_aba", "wal_jsonl",
+          ],
+          "Artifact output format.",
         ),
+        "theme": schema_enum(["light", "dark"], "SVG/HTML visual theme."),
       },
       ["format"],
     ),

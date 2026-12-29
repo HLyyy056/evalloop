@@ -287,3 +287,257 @@ test "MAD=0 constant-sample boundary avoids division by zero and respects rel/ab
   inspect(zero_mad_eq.mann_whitney.p_value, content="1")
   debug_inspect(zero_mad_eq.verdict, content="NoGain")
 }
+
+///|
+test "P0-4: strict multi-case blocks tiny-weight significant + large-weight noisy false promotion" {
+  let cfg = @stat.AbaConfig::default(
+    max_drift_ratio=0.10,
+    noise_multiplier=0.5,
+    min_rel_gain=0.01,
+    alpha=0.05,
+    require_significance=true,
+    bootstrap_resamples=400,
+    seed=42UL,
+  )
+  // Case 1 (weight 1): tiny +0.2% rock-solid significant gain
+  // Case 2 (weight 99): huge noise, median looks 10% better but overlaps widely (non-significant!)
+  let res = @stat.evaluate_multi_case(
+    [
+      {
+        case_id: "tiny_sig",
+        weight: 1.0,
+        role: Primary,
+        accuracy_passed: true,
+        max_regression_ratio: 0.05,
+        a1: [100.0, 100.01, 99.99, 100.02, 99.98],
+        b: [99.8, 99.81, 99.79, 99.82, 99.78],
+        a2: [100.0, 100.01, 99.99, 100.02, 99.98],
+      },
+      {
+        case_id: "huge_noisy",
+        weight: 99.0,
+        role: Primary,
+        accuracy_passed: true,
+        max_regression_ratio: 0.15,
+        a1: [80.0, 95.0, 100.0, 115.0, 125.0],
+        b: [75.0, 82.0, 90.0, 118.0, 130.0],
+        a2: [78.0, 96.0, 100.0, 116.0, 128.0],
+      },
+    ],
+    config=cfg,
+  )
+  // Suite weighted bootstrap CI must cross zero -> MUST NOT Promote!
+  assert_true(res.weighted_bootstrap.abs_gain.low <= 0.0)
+  debug_inspect(res.verdict, content="NoGain")
+}
+
+///|
+test "stratified 3-window conservative bootstrap never contradicts conservative verdict" {
+  let cfg = @stat.AbaConfig::default(
+    max_drift_ratio=0.05,
+    min_rel_gain=0.005,
+    bootstrap_resamples=300,
+  )
+  // A1=100, B=99, A2=98 -> conservative baseline = min(100, 98) = 98 < B=99 -> abs_gain = -1.0
+  let res = @stat.evaluate_aba(
+    [100.0, 100.1, 99.9, 100.2, 99.8],
+    [99.0, 99.1, 98.9, 99.2, 98.8],
+    [98.0, 98.1, 97.9, 98.2, 97.8],
+    config=cfg,
+  )
+  assert_true(res.abs_gain.is_close(-1.0, absolute_tolerance=1.0e-9))
+  assert_true(
+    res.bootstrap_diff.abs_gain.point.is_close(
+      res.abs_gain,
+      absolute_tolerance=1.0e-9,
+    ),
+  )
+  assert_true(res.bootstrap_diff.abs_gain.low < 0.0)
+  debug_inspect(res.verdict, content="NoGain")
+}
+
+///|
+test "mann-whitney exact p-value takes precedence over asymptotic at n1=6, n2=3 boundary" {
+  // Pooled A = [100..105] (6), B = [95, 96, 100.5] (3) -> U2 = 1
+  // Exact 2-sided p = 2 * 2 / C(9,3) = 4/84 = 0.047619 < 0.05
+  // Asymptotic continuity-corrected p = 0.05281 > 0.05
+  let res = @stat.mann_whitney_u([100.0, 101.0, 102.0, 103.0, 104.0, 105.0], [
+    95.0, 96.0, 100.5,
+  ])
+  guard res.exact_p_value is Some(ex) else { fail("expected exact p-value") }
+  assert_true(ex.is_close(4.0 / 84.0, absolute_tolerance=1.0e-12))
+  assert_true(res.p_value > 0.05)
+  assert_true(res.effective_p_value < 0.05)
+  assert_true(res.effective_p_value.is_close(ex, absolute_tolerance=1.0e-12))
+}
+
+///|
+test "exact O((n+m)log(n+m)log R) Hodges-Lehmann matches brute force above 20,000 pairs" {
+  // 150 x 150 = 22,500 pairs (above legacy 20,000 heuristic threshold)
+  // Use strongly right-skewed distributions so median(x) - median(y) != exact HL
+  let x : Array[Double] = []
+  let y : Array[Double] = []
+  for i in 0..<150 {
+    let fi = i.to_double()
+    x.push(if i < 76 { 10.0 + fi * 0.02 } else { 80.0 + (fi - 76.0) * 1.5 })
+    y.push(if i < 120 { 8.0 + fi * 0.02 } else { 20.0 + (fi - 120.0) * 0.3 })
+  }
+  let fast_hl = @stat.hodges_lehmann_shift(x, y)
+  // Brute-force ground truth over all 22,500 pairs
+  let diffs : Array[Double] = Array(capacity=22500)
+  for xv in x {
+    for yv in y {
+      diffs.push(xv - yv)
+    }
+  }
+  diffs.sort()
+  let exact_hl = 0.5 * (diffs[11249] + diffs[11250])
+  assert_true(fast_hl.is_close(exact_hl, absolute_tolerance=1.0e-12))
+  // Prove median difference would have been wildly wrong compared to exact HL
+  let med_diff = @stat.median(x) - @stat.median(y)
+  assert_true((exact_hl - med_diff).abs() > 1.0)
+}
+
+///|
+test "min_samples_per_window blocks single-point and 2-point false promotions" {
+  let cfg = @stat.AbaConfig::default(
+    min_rel_gain=0.01,
+    require_significance=false,
+    bootstrap_resamples=100,
+  )
+  let one_pt = @stat.evaluate_aba([100.0], [80.0], [100.0], config=cfg)
+  debug_inspect(one_pt.verdict, content="InsufficientEvidence")
+  let two_pt = @stat.evaluate_aba(
+    [100.0, 100.1],
+    [80.0, 80.1],
+    [100.0, 100.1],
+    config=cfg,
+  )
+  debug_inspect(two_pt.verdict, content="InsufficientEvidence")
+}
+
+///|
+test "lag-1 autocorrelation flags strongly correlated series and inflates noise floor" {
+  // Smooth monotonically rising series has high positive lag-1 autocorrelation
+  let smooth = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0]
+  let r1 = @stat.autocorr_lag1(smooth)
+  assert_true(r1 > 0.65)
+  let neff = @stat.effective_sample_size(smooth.length(), r1)
+  assert_true(neff < 3.0)
+  // Same samples shuffled randomly have lower autocorrelation than smooth
+  let res = @stat.evaluate_aba(
+    smooth,
+    smooth.map(v => v - 1.5),
+    smooth,
+    config=@stat.AbaConfig::default(bootstrap_resamples=100),
+  )
+  assert_true(res.autocorr_warning)
+  assert_true(res.max_autocorr_lag1 > 0.65)
+  assert_true(res.effective_n < 3.0)
+}
+
+///|
+test "counterbalanced ABBA interleaved blocks cancel thermal drift and pass exact Wilcoxon" {
+  // Exact Wilcoxon n=6 all positive -> p = 2/64 = 0.03125
+  let (wp, wn, p6) = @stat.wilcoxon_signed_rank([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+  inspect(wp, content="21")
+  inspect(wn, content="0")
+  assert_true(p6.is_close(2.0 / 64.0, absolute_tolerance=1.0e-12))
+  // 8-block ABBAABBA under severe +5ms/block linear thermal drift (100 -> 135ms)
+  // True speedup is constant 8ms per block -> paired blocks cancel drift cleanly!
+  let blocks : Array[@stat.InterleavedBlock] = []
+  for i in 0..<8 {
+    let drift = i.to_double() * 5.0
+    let ord = if i % 4 == 0 || i % 4 == 3 { "AB" } else { "BA" }
+    let jitter = (i.to_double() - 3.5) * 0.09
+    blocks.push({
+      block_id: i + 1,
+      order: ord,
+      baseline_value: 100.0 + drift + jitter,
+      candidate_value: 92.0 + drift - jitter,
+    })
+  }
+  let res = @stat.evaluate_interleaved_blocks(
+    blocks,
+    min_rel_gain=0.02,
+    alpha=0.05,
+    bootstrap_resamples=300,
+  )
+  debug_inspect(res.verdict, content="Promote")
+  inspect(res.ab_count, content="4")
+  inspect(res.ba_count, content="4")
+  assert_true(res.wilcoxon_p_value < 0.01)
+  assert_true(res.bootstrap_gain.low > 7.0)
+}
+
+///|
+test "paired binary McNemar exact p-value and Newcombe-Wilson CI" {
+  // Exact binomial: base_only=1, cand_only=9 -> 2*(1+10)/1024 = 22/1024
+  assert_true(
+    @stat.mcnemar_exact_p(1, 9).is_close(
+      22.0 / 1024.0,
+      absolute_tolerance=1.0e-12,
+    ),
+  )
+  let win = @stat.evaluate_paired_binary_counts(
+    { both_pass: 70, base_only_pass: 1, cand_only_pass: 12, both_fail: 17, },
+    alpha=0.05,
+    min_abs_gain=0.05,
+  )
+  debug_inspect(win.verdict, content="Promote")
+  assert_true(win.mcnemar_exact_p < 0.005)
+  assert_true(win.ci_low > 0.03)
+  assert_true(win.pass_rate_diff.is_close(0.11, absolute_tolerance=1.0e-12))
+  // Noisy flip (4 fixes vs 3 regressions) -> NoGain
+  let noise = @stat.evaluate_paired_binary_counts({
+    both_pass: 70,
+    base_only_pass: 3,
+    cand_only_pass: 4,
+    both_fail: 23,
+  })
+  debug_inspect(noise.verdict, content="NoGain")
+  assert_true(noise.ci_low < 0.0)
+  // Array-based API matches counts API
+  let base_b = [
+    true, true, false, false, false, false, false, false, false, false,
+  ]
+  let cand_b = [true, true, true, true, true, true, true, true, true, false]
+  let arr_res = @stat.evaluate_paired_binary(base_b, cand_b, alpha=0.05)
+  debug_inspect(arr_res.verdict, content="Promote")
+  inspect(arr_res.counts.cand_only_pass, content="7")
+}
+
+///|
+test "multi-case evaluation is strictly invariant to case ordering" {
+  let cfg = @stat.AbaConfig::default(
+    require_significance=true,
+    bootstrap_resamples=250,
+    seed=999UL,
+  )
+  let c1 : @stat.CaseMeasurement = {
+    case_id: "alpha",
+    weight: 0.6,
+    role: Primary,
+    accuracy_passed: true,
+    max_regression_ratio: 0.02,
+    a1: [100.0, 100.2, 99.8, 100.1, 99.9],
+    b: [88.0, 88.2, 87.8, 88.1, 87.9],
+    a2: [100.1, 100.0, 99.9, 100.2, 99.8],
+  }
+  let c2 : @stat.CaseMeasurement = {
+    case_id: "beta",
+    weight: 0.4,
+    role: Primary,
+    accuracy_passed: true,
+    max_regression_ratio: 0.02,
+    a1: [50.0, 50.1, 49.9, 50.2, 49.8],
+    b: [46.0, 46.2, 45.8, 46.1, 45.9],
+    a2: [50.1, 49.9, 50.0, 50.2, 49.8],
+  }
+  let r1 = @stat.evaluate_multi_case([c1, c2], config=cfg)
+  let r2 = @stat.evaluate_multi_case([c2, c1], config=cfg)
+  assert_eq(r1.verdict, r2.verdict)
+  assert_eq(r1.weighted_bootstrap, r2.weighted_bootstrap)
+  assert_eq(r1.primary_holm_p_values, r2.primary_holm_p_values)
+  assert_true(r1.weighted_rel_gain.is_close(r2.weighted_rel_gain))
+}

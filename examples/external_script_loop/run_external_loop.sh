@@ -4,14 +4,22 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BIN="$ROOT_DIR/_build/native/release/build/cmd/evalloop/evalloop.exe"
-RUN_DIR="${1:-$ROOT_DIR/tmp/example_external_run}"
 
 if [[ ! -x "$BIN" ]]; then
   (cd "$ROOT_DIR" && moon build --deny-warn --target native --release cmd/evalloop)
 fi
 
-rm -rf "$RUN_DIR"
-mkdir -p "$RUN_DIR"
+if [[ -n "${1:-}" ]]; then
+  RUN_DIR="$1"
+  if [[ -e "$RUN_DIR" && -n "$(ls -A "$RUN_DIR" 2>/dev/null || true)" ]]; then
+    echo "Refusing to overwrite non-empty directory: $RUN_DIR" >&2
+    echo "Pass a new/empty directory path, or omit the argument to use a fresh temporary directory." >&2
+    exit 1
+  fi
+  mkdir -p "$RUN_DIR"
+else
+  RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/evalloop_external_run.XXXXXX")"
+fi
 
 # 1. Initialize from any ExperimentConfig JSON (uses arbitrary weights [7, 3] normalized automatically!)
 cat > "$RUN_DIR/seed_config.json" <<'JSON'

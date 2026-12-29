@@ -41,7 +41,7 @@ pub(all) struct ReplaySummary {
   active_bucket_key : String?
   active_fingerprint : String?
   inflight_job : InflightJob?
-  pending_completed_eval : (String, @stat.MultiCaseResult)?
+  pending_completed_eval : (String, @stat.MultiCaseResult, Array[String])?
   fix_attempts : Int32
   evals_used : Int32
   proposals_used : Int32
@@ -68,7 +68,11 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
   let mut active_bucket_key : String? = None
   let mut active_fingerprint : String? = None
   let mut inflight_job : InflightJob? = None
-  let mut pending_completed_eval : (String, @stat.MultiCaseResult)? = None
+  let mut pending_completed_eval : (
+    String,
+    @stat.MultiCaseResult,
+    Array[String],
+  )? = None
   let mut fix_attempts = 0
   let mut evals_used = 0
   let mut proposals_used = 0
@@ -129,10 +133,9 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         inflight_job = Some({ job_id, hypothesis_id, track, attempt, })
         pending_completed_eval = None
       }
-      EvalCompleted(job_id~, hypothesis_id~, track=_, result~) => {
+      EvalCompleted(job_id~, hypothesis_id~, track=_, result~, new_bottlenecks~) => {
         last_eval_by_hyp[hypothesis_id] = result
-        pending_completed_eval = Some((job_id, result))
-        // If this completes an inflight job, keep inflight_job until PromotionApplied / CandidateReverted / EvalFailed resolves it, or mark ready for settlement
+        pending_completed_eval = Some((job_id, result, new_bottlenecks.copy()))
         if inflight_job is Some(job) && job.job_id == job_id {
           inflight_job = None
         }
@@ -158,6 +161,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         prev_metric=_,
         new_metric~,
         rel_gain~,
+        env_shift_ratio=_,
         new_bottlenecks~,
       ) => {
         promotions_count += 1

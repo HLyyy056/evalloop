@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.2.0"
+pub const VERSION : String = "0.3.0"
 
 ///|
 pub using @stat {
@@ -12,22 +12,39 @@ pub using @stat {
   type CaseRole,
   type ConfidenceInterval,
   type DiffConfidenceInterval,
+  type InterleavedBlock,
+  type InterleavedResult,
   type MannWhitneyResult,
   type MetricDirection,
   type MultiCaseResult,
   type MultiCaseVerdict,
+  type PairedBinaryCounts,
+  type PairedBinaryResult,
   type SampleSummary,
   type StatError,
+  autocorr_lag1,
+  bootstrap_aba_conservative_ci,
   bootstrap_diff_ci,
   bootstrap_median_ci,
   consistent_mad,
+  derive_seed,
   drop_warmup,
+  effective_sample_size,
   evaluate_aba,
+  evaluate_interleaved_blocks,
   evaluate_multi_case,
+  evaluate_paired_binary,
+  evaluate_paired_binary_counts,
+  fmt_fixed,
+  fmt_pct,
+  hodges_lehmann_shift,
+  holm_bonferroni,
   iqr,
   mann_whitney_u,
+  mcnemar_exact_p,
   median,
   summarize,
+  wilcoxon_signed_rank,
 }
 
 ///|
@@ -55,6 +72,7 @@ pub using @ledger {
   type TrialRecord,
   type WalError,
   type WalLedger,
+  compute_json_hash,
   parse_jsonl,
   replay_entries,
   verify_integrity,
@@ -71,6 +89,7 @@ pub using @engine {
   type HaltKind,
   type RecoveryOutcome,
   type SessionDiagnostics,
+  alpha_for_test,
   classify_halt_kind,
   diagnose_session,
 }
@@ -112,8 +131,13 @@ pub using @ingest {
   ingest_hyperfine_aba,
   ingest_hyperfine_json,
   ingest_llm_eval_jsonl,
+  ingest_llm_paired_jsonl,
   parse_csv,
 }
 
 ///|
-pub using @mcp {type EvalLoopMcpServer}
+pub using @mcp {
+  type EvalLoopMcpServer,
+  type McpAccessKind,
+  classify_mcp_request,
+}

@@ -1,22 +1,28 @@
 ///|
-const CLI_VERSION : String = "0.2.0"
+const CLI_VERSION : String = "0.3.0"
 
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.2.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.3.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
-    #|USAGE (Universal --run-dir Lifecycle):
+    #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked):
     #|  evalloop init --run-dir <dir> --config <config.json>
     #|  evalloop calibrate --run-dir <dir> --snapshot <id> --samples <samples.json> [--bottlenecks a,b]
     #|  evalloop propose --run-dir <dir> --hypothesis <hypothesis.json>
     #|  evalloop start-eval --run-dir <dir> [--job-id <id>]
     #|  evalloop record-failure --run-dir <dir> --stage <compile|runtime|accuracy> --message <msg>
-    #|  evalloop evaluate --run-dir <dir> --measurements <meas.json> [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
+    #|  evalloop evaluate --run-dir <dir> --measurements <meas.json> [--job-id <id>] [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
     #|  evalloop status --run-dir <dir>
     #|  evalloop recover (--run-dir <dir> | --config <config.json> --wal <session.wal.jsonl>)
     #|  evalloop kb-query --run-dir <dir> --query <query.json> [--markdown]
     #|  evalloop report (--run-dir <dir> | --config <cfg> --wal <wal>) [--format md|html|svg] [--theme light|dark] [--out <file>]
+    #|
+    #|LIVE INTERLEAVED BENCHMARK RUNNER & PAIRED BINARY EVAL:
+    #|  evalloop exec-aba --cmd-a <cmd> --cmd-b <cmd> [--blocks 6] [--order abba|aba] [--warmup 1] \
+    #|                    [--source-files f1,f2] [--alpha 0.05] [--min-rel-gain 0.01] [--max-regression 0.02] \
+    #|                    [--run-dir <dir>] [--case-id <id>]
+    #|  evalloop paired-binary --base <base.jsonl> --cand <cand.jsonl> [--alpha 0.05] [--min-abs-gain 0.0] [--max-regression 0.02]
     #|
     #|BENCHMARK INGESTION (Zero-Dep Multi-Format Adapters):
     #|  evalloop ingest --format <csv|hyperfine|llm_jsonl|json|jsonl|ascend_msprof|nvidia_ncu> \
@@ -27,9 +33,9 @@ fn usage_text() -> String {
     #|
     #|MCP SERVER & STANDALONE TOOLS:
     #|  evalloop mcp [--run-dir <dir>] [--wal <path>] [--kb <path>]
-    #|      Start standard JSON-RPC 2.0 stdio MCP Server (13 tools + 4 resources).
-    #|      With --run-dir, auto-recovers existing WAL & KB on startup and writes atomically.
-    #|  evalloop stat --json <payload>
+    #|      Start standard JSON-RPC 2.0 stdio MCP Server (15 tools + 4 resources).
+    #|      With --run-dir, uses cross-process lock + strict R/W separation (read-only ops never clobber WAL).
+    #|  evalloop stat (--json <payload> | --file <payload.json>)
     #|  evalloop demo [--out-dir <dir>]
     #|  evalloop version | help
     #|
@@ -82,11 +88,62 @@ fn split_csv_arg(raw : String?) -> Array[String] {
 }
 
 ///|
-/// Crash-safe atomic text write: flush `.tmp` with `sync=Data`, then rename.
+/// Crash-safe atomic text write: flush unique `.tmp` with `sync=Data`, then
+/// atomically rename into place.
 async fn atomic_write_text(path : String, content : String) -> Unit {
-  let tmp = "\{path}.tmp"
-  @fs.write_text(tmp, content)
+  let tmp = "\{path}.tmp.\{@async.now()}"
+  @fs.write_text(tmp, content, sync=Data)
   @fs.rename(tmp, path, replace=true)
+}
+
+///|
+/// Acquire a cross-process atomic directory lock (`.evalloop.lock`) inside
+/// `run_dir` with bounded backoff retries and stale-lock reclamation (30s TTL).
+async fn acquire_run_dir_lock(run_dir : String) -> String {
+  @fs.mkdir(run_dir, recursive=true, allow_existing=true)
+  let lock_dir = "\{run_dir}/.evalloop.lock"
+  let ts_file = "\{lock_dir}/ts"
+  for attempt in 0..<200 {
+    let acquired = try {
+      @fs.mkdir(lock_dir, allow_existing=false)
+      true
+    } catch {
+      _ => false
+    }
+    if acquired {
+      try @fs.write_text(ts_file, @async.now().to_string()) catch {
+        _ => ()
+      } noraise {
+        _ => ()
+      }
+      return lock_dir
+    }
+    // Reclaim stale lock left behind by a SIGKILL'd process (> 30s old).
+    if attempt > 0 && attempt % 10 == 0 && @fs.exists(ts_file) {
+      let stale = try {
+        let raw_ts = @fs.read_text(ts_file).trim().to_owned()
+        let lock_ts = @string.parse_int64(raw_ts)
+        @async.now() - lock_ts > 30000L
+      } catch {
+        _ => false
+      }
+      if stale {
+        @fs.remove(lock_dir, recursive=true, allow_missing=true)
+      }
+    }
+    let delay = 15 + attempt % 5 * 7
+    @async.sleep(delay)
+  }
+  fail("timed out acquiring cross-process lock \{lock_dir}")
+}
+
+///|
+/// Execute `action` while holding the cross-process `.evalloop.lock`, always
+/// releasing the lock on both normal exit and raised error.
+async fn[T] with_run_dir_lock(run_dir : String, action : async () -> T) -> T {
+  let lock_dir = acquire_run_dir_lock(run_dir)
+  defer @fs.remove(lock_dir, recursive=true, allow_missing=true)
+  action()
 }
 
 ///|
@@ -451,51 +508,169 @@ async fn run_demo(out_dir : String?) -> Unit {
 ///|
 async fn run_stat_cmd(json_payload : String) -> Unit {
   let j = @json.parse(json_payload)
-  guard j is Object(obj) else {
-    fail("stat payload must be a JSON object with keys a1, b, a2")
+  guard j is Object(obj) else { fail("stat payload must be a JSON object") }
+  let mode = match obj.get("mode") {
+    Some(Json::String(m)) => m.trim().to_lower().to_owned()
+    _ => "aba"
   }
-  let a1 : Array[Double] = @json.from_json(
-    obj.get("a1").unwrap_or(Json::array([])),
-  )
-  let b : Array[Double] = @json.from_json(
-    obj.get("b").unwrap_or(Json::array([])),
-  )
-  let a2 : Array[Double] = @json.from_json(
-    obj.get("a2").unwrap_or(Json::array([])),
-  )
   let direction : @stat.MetricDirection = match obj.get("direction") {
     Some(Json::String("HigherIsBetter")) => HigherIsBetter
     _ => LowerIsBetter
   }
-  let max_drift = match obj.get("max_drift_ratio") {
-    Some(Json::Number(d, ..)) => d
-    _ => 0.05
-  }
-  let min_rel = match obj.get("min_rel_gain") {
-    Some(Json::Number(d, ..)) => d
-    _ => 0.01
-  }
-  let warmup_opt : Int32? = match obj.get("warmup_drop") {
-    Some(Json::Number(d, ..)) => Some(d.to_int())
-    _ => None
-  }
-  let cfg = match warmup_opt {
-    Some(w) =>
-      @stat.AbaConfig::default(
-        direction~,
-        max_drift_ratio=max_drift,
-        min_rel_gain=min_rel,
-        warmup_drop=w,
+  match mode {
+    "interleaved" => {
+      let blocks : Array[@stat.InterleavedBlock] = @json.from_json(
+        obj.get("blocks").unwrap_or(Json::array([])),
       )
-    None =>
-      @stat.AbaConfig::default(
+      let min_rel = match obj.get("min_rel_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.01
+      }
+      let max_reg = match obj.get("max_regression_ratio") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.02
+      }
+      let alpha = match obj.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let min_blocks = match obj.get("min_blocks") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 4
+      }
+      let resamples = match obj.get("bootstrap_resamples") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 1000
+      }
+      let res = @stat.evaluate_interleaved_blocks(
+        blocks,
         direction~,
-        max_drift_ratio=max_drift,
         min_rel_gain=min_rel,
+        max_regression_ratio=max_reg,
+        alpha~,
+        min_blocks~,
+        bootstrap_resamples=resamples,
       )
+      @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
+    }
+    "paired_binary" => {
+      let alpha = match obj.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let min_abs = match obj.get("min_abs_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      let max_reg = match obj.get("max_regression") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.02
+      }
+      let res = if obj.get("counts") is Some(cj) {
+        let counts : @stat.PairedBinaryCounts = @json.from_json(cj)
+        @stat.evaluate_paired_binary_counts(
+          counts,
+          alpha~,
+          min_abs_gain=min_abs,
+          max_regression=max_reg,
+        )
+      } else {
+        let bf : Array[Bool] = @json.from_json(
+          obj.get("baseline_pass").unwrap_or(Json::array([])),
+        )
+        let cf : Array[Bool] = @json.from_json(
+          obj.get("candidate_pass").unwrap_or(Json::array([])),
+        )
+        @stat.evaluate_paired_binary(
+          bf,
+          cf,
+          alpha~,
+          min_abs_gain=min_abs,
+          max_regression=max_reg,
+        )
+      }
+      @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
+    }
+    "multi_case" => {
+      let cases : Array[@stat.CaseMeasurement] = @json.from_json(
+        obj.get("cases").unwrap_or(Json::array([])),
+      )
+      let cfg : @stat.AbaConfig = match obj.get("config") {
+        Some(cj) => @json.from_json(cj)
+        None => @stat.AbaConfig::default(direction~)
+      }
+      let res = @stat.evaluate_multi_case(cases, config=cfg)
+      @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
+    }
+    _ => {
+      let a1 : Array[Double] = @json.from_json(
+        obj.get("a1").unwrap_or(Json::array([])),
+      )
+      let b : Array[Double] = @json.from_json(
+        obj.get("b").unwrap_or(Json::array([])),
+      )
+      let a2 : Array[Double] = @json.from_json(
+        obj.get("a2").unwrap_or(Json::array([])),
+      )
+      let max_drift = match obj.get("max_drift_ratio") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let noise_mult = match obj.get("noise_multiplier") {
+        Some(Json::Number(d, ..)) => d
+        _ => 2.0
+      }
+      let min_abs = match obj.get("min_abs_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      let min_rel = match obj.get("min_rel_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.01
+      }
+      let max_reg = match obj.get("max_regression_ratio") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.02
+      }
+      let alpha = match obj.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let req_sig = match obj.get("require_significance") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let resamples = match obj.get("bootstrap_resamples") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 1000
+      }
+      let warmup_opt : Int32? = match obj.get("warmup_drop") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let min_samp_opt : Int32? = match obj.get("min_samples_per_window") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let cfg : @stat.AbaConfig = {
+        ..@stat.AbaConfig::default(
+          direction~,
+          max_drift_ratio=max_drift,
+          noise_multiplier=noise_mult,
+          min_abs_gain=min_abs,
+          min_rel_gain=min_rel,
+          max_regression_ratio=max_reg,
+          alpha~,
+          require_significance=req_sig,
+          bootstrap_resamples=resamples,
+        ),
+        warmup_drop: warmup_opt,
+        min_samples_per_window: min_samp_opt,
+      }
+      let res = @stat.evaluate_aba(a1, b, a2, config=cfg)
+      @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
+    }
   }
-  let res = @stat.evaluate_aba(a1, b, a2, config=cfg)
-  @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
 }
 
 ///|
@@ -635,6 +810,63 @@ async fn run_ingest_cmd(args : Array[String]) -> Unit {
 }
 
 ///|
+/// Synchronize an `EvalLoopMcpServer`'s in-memory engine and KB from `run_dir`
+/// whenever the on-disk WAL or KB changed (e.g., due to a concurrent CLI write).
+async fn sync_server_from_disk(
+  dir : String,
+  server : @mcp.EvalLoopMcpServer,
+  last_wal_text : Ref[String],
+  last_kb_text : Ref[String],
+  recover~ : Bool = false,
+) -> @engine.RecoveryOutcome {
+  let mut outcome = @engine.RecoveryOutcome::Clean
+  let cfg_path = "\{dir}/config.json"
+  let wal_path = "\{dir}/session.wal.jsonl"
+  if @fs.exists(cfg_path) && @fs.exists(wal_path) {
+    let wal_raw = @fs.read_text(wal_path)
+    if wal_raw != last_wal_text.val || server.active_engine() is None {
+      let cfg : @engine.ExperimentConfig = @json.from_json(
+        @json.parse(@fs.read_text(cfg_path)),
+      )
+      let (eng, out) = if recover {
+        @engine.ExperimentEngine::recover_from_wal(cfg, wal_raw)
+      } else {
+        (
+          @engine.ExperimentEngine::load_from_wal(cfg, wal_raw),
+          @engine.RecoveryOutcome::Clean,
+        )
+      }
+      server.register_engine(eng)
+      last_wal_text.val = eng.export_wal_jsonl()
+      outcome = out
+    }
+  }
+  let kb_path = "\{dir}/kb.jsonl"
+  if @fs.exists(kb_path) {
+    let kb_raw = @fs.read_text(kb_path)
+    if kb_raw != last_kb_text.val {
+      let knowledge = @kb.KnowledgeBase::from_jsonl(kb_raw)
+      server.replace_kb(knowledge)
+      last_kb_text.val = kb_raw
+    }
+  }
+  outcome
+}
+
+///|
+/// Check whether a JSON-RPC MCP response indicates a tool or protocol error.
+fn is_mcp_error_response(resp : String) -> Bool {
+  resp.contains("\"isError\":true") || resp.contains("\"error\":")
+}
+
+///|
+/// Check whether an MCP request initializes or replaces the session from scratch.
+fn is_session_reset_request(line : String) -> Bool {
+  line.contains("\"evalloop_init_session\"") ||
+  line.contains("\"evalloop_recover_wal\"")
+}
+
+///|
 async fn run_mcp_stdio(
   run_dir : String?,
   wal_path : String?,
@@ -657,30 +889,89 @@ async fn run_mcp_stdio(
       }
   }
   let server = @mcp.EvalLoopMcpServer::new(kb=knowledge)
-  // Auto-resume active session from --run-dir on startup!
+  let last_wal_text : Ref[String] = { val: "", }
+  let last_kb_text : Ref[String] = { val: knowledge.to_jsonl(), }
+  // Auto-resume existing session from --run-dir under cross-process lock;
+  // only write back to disk if crash recovery actually modified the WAL.
   if run_dir is Some(dir) {
-    @fs.mkdir(dir, recursive=true, allow_existing=true)
-    if @fs.exists("\{dir}/config.json") {
-      let (eng, _, _) = load_run_dir(dir, recover=true)
-      server.register_engine(eng)
-    }
-  }
-  while @stdio.stdin.text.read_line() is Some(line) {
-    if server.handle_line(line) is Some(resp) {
-      if run_dir is Some(dir) {
-        if server.active_engine() is Some(eng) {
+    with_run_dir_lock(dir, () => {
+      if @fs.exists("\{dir}/config.json") {
+        let out = sync_server_from_disk(
+          dir,
+          server,
+          last_wal_text,
+          last_kb_text,
+          recover=true,
+        )
+        if !(out is Clean) && server.active_engine() is Some(eng) {
           persist_run_dir(dir, eng, Some(server.kb))
-        } else {
-          atomic_write_text("\{dir}/kb.jsonl", server.kb.to_jsonl())
-        }
-      } else {
-        if wal_path is Some(wp) && server.active_engine() is Some(eng) {
-          atomic_write_text(wp, eng.export_wal_jsonl())
-        }
-        if kb_path is Some(kp) {
-          atomic_write_text(kp, server.kb.to_jsonl())
+          last_wal_text.val = eng.export_wal_jsonl()
+          last_kb_text.val = server.kb.to_jsonl()
         }
       }
+    })
+  }
+  while @stdio.stdin.text.read_line() is Some(line) {
+    let access = @mcp.classify_mcp_request(line)
+    let resp_opt : String? = match run_dir {
+      Some(dir) =>
+        match access {
+          // P0-2 Strict R/W separation: stateless ops NEVER read or write disk!
+          StatelessRead => server.handle_line(line)
+          // P0-2 Session reads reload fresh disk state if updated, NEVER write!
+          SessionRead => {
+            let _ = sync_server_from_disk(
+              dir,
+              server,
+              last_wal_text,
+              last_kb_text,
+              recover=false,
+            )
+            server.handle_line(line)
+          }
+          // P0-2 Mutations hold cross-process lock, reload fresh state first,
+          // execute mutation, and persist atomically ONLY if succeeded!
+          SessionMutate =>
+            with_run_dir_lock(dir, () => {
+              if !is_session_reset_request(line) {
+                let _ = sync_server_from_disk(
+                  dir,
+                  server,
+                  last_wal_text,
+                  last_kb_text,
+                  recover=false,
+                )
+              }
+              let r = server.handle_line(line)
+              if r is Some(resp) && !is_mcp_error_response(resp) {
+                if server.active_engine() is Some(eng) {
+                  persist_run_dir(dir, eng, Some(server.kb))
+                  last_wal_text.val = eng.export_wal_jsonl()
+                  last_kb_text.val = server.kb.to_jsonl()
+                } else {
+                  atomic_write_text("\{dir}/kb.jsonl", server.kb.to_jsonl())
+                  last_kb_text.val = server.kb.to_jsonl()
+                }
+              }
+              r
+            })
+        }
+      None => {
+        let r = server.handle_line(line)
+        if access is SessionMutate &&
+          r is Some(resp) &&
+          !is_mcp_error_response(resp) {
+          if wal_path is Some(wp) && server.active_engine() is Some(eng) {
+            atomic_write_text(wp, eng.export_wal_jsonl())
+          }
+          if kb_path is Some(kp) {
+            atomic_write_text(kp, server.kb.to_jsonl())
+          }
+        }
+        r
+      }
+    }
+    if resp_opt is Some(resp) {
       @stdio.stdout.text.write("\{resp}\n")
     }
   }
@@ -690,11 +981,12 @@ async fn run_mcp_stdio(
 async fn run_init_cmd(run_dir : String, config_path : String) -> Unit {
   let cfg_raw = @fs.read_text(config_path)
   let cfg : @engine.ExperimentConfig = @json.from_json(@json.parse(cfg_raw))
-  let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1000L)
-  persist_run_dir(run_dir, eng, Some(@kb.KnowledgeBase::new()))
-  @stdio.stdout.text.write(
-    "\{@json.to_json(eng.status()).stringify(indent=2)}\n",
-  )
+  let st = with_run_dir_lock(run_dir, () => {
+    let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1000L)
+    persist_run_dir(run_dir, eng, Some(@kb.KnowledgeBase::new()))
+    eng.status()
+  })
+  @stdio.stdout.text.write("\{@json.to_json(st).stringify(indent=2)}\n")
 }
 
 ///|
@@ -704,49 +996,55 @@ async fn run_calibrate_cmd(
   samples_path : String,
   bottlenecks : Array[String],
 ) -> Unit {
-  let (eng, _, knowledge) = load_run_dir(run_dir)
   let raw = @fs.read_text(samples_path)
   let samples : Map[String, Array[Double]] = @json.from_json(@json.parse(raw))
-  let weighted = eng.calibrate_baseline(
-    snapshot_id,
-    samples,
-    bottlenecks,
-    timestamp_ms=next_logical_ts(eng),
-  )
-  persist_run_dir(run_dir, eng, Some(knowledge))
-  let out = Json::object({
-    "weighted_baseline": Json::number(weighted),
-    "status": @json.to_json(eng.status()),
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let weighted = eng.calibrate_baseline(
+      snapshot_id,
+      samples,
+      bottlenecks,
+      timestamp_ms=next_logical_ts(eng),
+    )
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    Json::object({
+      "weighted_baseline": Json::number(weighted),
+      "status": @json.to_json(eng.status()),
+    })
   })
   @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
 }
 
 ///|
 async fn run_propose_cmd(run_dir : String, hyp_path : String) -> Unit {
-  let (eng, _, knowledge) = load_run_dir(run_dir)
   let hyp : @gate.Hypothesis = @json.from_json(
     @json.parse(@fs.read_text(hyp_path)),
   )
-  let dec = eng.propose(hyp, timestamp_ms=next_logical_ts(eng))
-  persist_run_dir(run_dir, eng, Some(knowledge))
-  let out = Json::object({
-    "decision": @json.to_json(dec),
-    "status": @json.to_json(eng.status()),
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let dec = eng.propose(hyp, timestamp_ms=next_logical_ts(eng))
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    Json::object({
+      "decision": @json.to_json(dec),
+      "status": @json.to_json(eng.status()),
+    })
   })
   @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
 }
 
 ///|
 async fn run_start_eval_cmd(run_dir : String, job_id : String?) -> Unit {
-  let (eng, _, knowledge) = load_run_dir(run_dir)
-  let jid = match job_id {
-    Some(id) => eng.start_eval(job_id=id, timestamp_ms=next_logical_ts(eng))
-    None => eng.start_eval(timestamp_ms=next_logical_ts(eng))
-  }
-  persist_run_dir(run_dir, eng, Some(knowledge))
-  let out = Json::object({
-    "job_id": Json::string(jid),
-    "status": @json.to_json(eng.status()),
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let jid = match job_id {
+      Some(id) => eng.start_eval(job_id=id, timestamp_ms=next_logical_ts(eng))
+      None => eng.start_eval(timestamp_ms=next_logical_ts(eng))
+    }
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    Json::object({
+      "job_id": Json::string(jid),
+      "status": @json.to_json(eng.status()),
+    })
   })
   @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
 }
@@ -757,16 +1055,18 @@ async fn run_record_failure_cmd(
   stage : String,
   message : String,
 ) -> Unit {
-  let (eng, _, knowledge) = load_run_dir(run_dir)
-  let phase = eng.record_eval_failure(
-    stage,
-    message,
-    timestamp_ms=next_logical_ts(eng),
-  )
-  persist_run_dir(run_dir, eng, Some(knowledge))
-  let out = Json::object({
-    "phase": @json.to_json(phase),
-    "status": @json.to_json(eng.status()),
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let phase = eng.record_eval_failure(
+      stage,
+      message,
+      timestamp_ms=next_logical_ts(eng),
+    )
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    Json::object({
+      "phase": @json.to_json(phase),
+      "status": @json.to_json(eng.status()),
+    })
   })
   @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
 }
@@ -775,25 +1075,38 @@ async fn run_record_failure_cmd(
 async fn run_evaluate_cmd(
   run_dir : String,
   meas_path : String,
+  job_id : String?,
   domain : String,
   tags : Array[String],
   new_bottlenecks : Array[String],
 ) -> Unit {
-  let (eng, _, knowledge) = load_run_dir(run_dir)
   let measurements : Array[@stat.CaseMeasurement] = @json.from_json(
     @json.parse(@fs.read_text(meas_path)),
   )
-  let res = eng.evaluate_aba(
-    measurements,
-    new_bottlenecks~,
-    timestamp_ms=next_logical_ts(eng),
-  )
-  let harvested = knowledge.harvest_from_engine(eng, domain~, tags~)
-  persist_run_dir(run_dir, eng, Some(knowledge))
-  let out = Json::object({
-    "evaluation": @json.to_json(res),
-    "harvested_kb_entries": Json::number(harvested.length().to_double()),
-    "status": @json.to_json(eng.status()),
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let res = match job_id {
+      Some(jid) =>
+        eng.evaluate_aba(
+          measurements,
+          job_id=jid,
+          new_bottlenecks~,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      None =>
+        eng.evaluate_aba(
+          measurements,
+          new_bottlenecks~,
+          timestamp_ms=next_logical_ts(eng),
+        )
+    }
+    let harvested = knowledge.harvest_from_engine(eng, domain~, tags~)
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    Json::object({
+      "evaluation": @json.to_json(res),
+      "harvested_kb_entries": Json::number(harvested.length().to_double()),
+      "status": @json.to_json(eng.status()),
+    })
   })
   @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
 }
@@ -834,11 +1147,14 @@ async fn run_recover_cmd(
   wal_path : String,
 ) -> Unit {
   let (eng, outcome) = match run_dir {
-    Some(dir) => {
-      let (e, o, k) = load_run_dir(dir, recover=true)
-      persist_run_dir(dir, e, Some(k))
-      (e, o)
-    }
+    Some(dir) =>
+      with_run_dir_lock(dir, () => {
+        let (e, o, k) = load_run_dir(dir, recover=true)
+        if !(o is Clean) {
+          persist_run_dir(dir, e, Some(k))
+        }
+        (e, o)
+      })
     None => {
       let cfg : @engine.ExperimentConfig = @json.from_json(
         @json.parse(@fs.read_text(config_path)),
@@ -852,6 +1168,231 @@ async fn run_recover_cmd(
     "diagnostics": @json.to_json(@engine.diagnose_session(eng)),
   })
   @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
+}
+
+///|
+/// Execute a shell command once via `/bin/sh -c` and return wall-clock
+/// duration in milliseconds using MoonBit's monotonic clock.
+async fn time_shell_command(cmd : String) -> Double {
+  let start = @bench.monotonic_clock_start()
+  let res = @process.run(
+    "/bin/sh",
+    ["-c", cmd],
+    stdout=@process.ProcessOutput::Discard,
+    stderr=@process.ProcessOutput::Discard,
+  )
+  let elapsed_us = @bench.monotonic_clock_end(start)
+  if res.exit_code != 0 {
+    fail("command exited with code \{res.exit_code}: \{cmd}")
+  }
+  elapsed_us / 1000.0
+}
+
+///|
+/// Execute real baseline and candidate commands in counterbalanced `ABBA`
+/// blocks or sequential `A-B-A` windows, compute real SHA-256 fingerprints of
+/// `--source-files`, run non-parametric verification, and optionally record
+/// into `--run-dir`.
+async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
+  let cmd_a = find_flag_value(args, "--cmd-a").unwrap_or("")
+  let cmd_b = find_flag_value(args, "--cmd-b").unwrap_or("")
+  if cmd_a.is_empty() || cmd_b.is_empty() {
+    fail("evalloop exec-aba requires --cmd-a <cmd> --cmd-b <cmd>")
+  }
+  let blocks_n = match find_flag_value(args, "--blocks") {
+    Some(s) => @string.parse_int(s)
+    None => 6
+  }
+  let warmup_n = match find_flag_value(args, "--warmup") {
+    Some(s) => @string.parse_int(s)
+    None => 1
+  }
+  let order = find_flag_value(args, "--order")
+    .unwrap_or("abba")
+    .trim()
+    .to_lower()
+    .to_owned()
+  let alpha = match find_flag_value(args, "--alpha") {
+    Some(s) => @string.parse_double(s)
+    None => 0.05
+  }
+  let min_rel = match find_flag_value(args, "--min-rel-gain") {
+    Some(s) => @string.parse_double(s)
+    None => 0.01
+  }
+  let max_reg = match find_flag_value(args, "--max-regression") {
+    Some(s) => @string.parse_double(s)
+    None => 0.02
+  }
+  let source_files = split_csv_arg(find_flag_value(args, "--source-files"))
+  let source_fingerprint : String? = if source_files.is_empty() {
+    None
+  } else {
+    let contents = StringBuilder()
+    for path in source_files {
+      contents.write_string("FILE:\{path}\n")
+      contents.write_string(@fs.read_text(path))
+      contents.write_char('\n')
+    }
+    Some(@gate.compute_source_fingerprint(contents.to_string(), source_files))
+  }
+  // Unrecorded warmups for both commands
+  for _ in 0..<warmup_n {
+    let _ = time_shell_command(cmd_a)
+    let _ = time_shell_command(cmd_b)
+  }
+  let a1 : Array[Double] = []
+  let b_samples : Array[Double] = []
+  let a2 : Array[Double] = []
+  let blocks : Array[@stat.InterleavedBlock] = []
+  if order == "aba" {
+    for _ in 0..<blocks_n {
+      a1.push(time_shell_command(cmd_a))
+    }
+    for _ in 0..<blocks_n {
+      b_samples.push(time_shell_command(cmd_b))
+    }
+    for _ in 0..<blocks_n {
+      a2.push(time_shell_command(cmd_a))
+    }
+  } else {
+    // Counterbalanced ABBA order: AB, BA, BA, AB, ...
+    let half = (blocks_n + 1) / 2
+    for i in 0..<blocks_n {
+      let is_ba = i % 4 == 1 || i % 4 == 2
+      let (ta, tb, ord) = if is_ba {
+        let tb0 = time_shell_command(cmd_b)
+        let ta0 = time_shell_command(cmd_a)
+        (ta0, tb0, "BA")
+      } else {
+        let ta0 = time_shell_command(cmd_a)
+        let tb0 = time_shell_command(cmd_b)
+        (ta0, tb0, "AB")
+      }
+      blocks.push({
+        block_id: i + 1,
+        order: ord,
+        baseline_value: ta,
+        candidate_value: tb,
+      })
+      if i < half {
+        a1.push(ta)
+      } else {
+        a2.push(ta)
+      }
+      b_samples.push(tb)
+    }
+  }
+  let obj : Map[String, Json] = {
+    "order": Json::string(order),
+    "unit": Json::string("ms"),
+    "warmup_runs": Json::number(warmup_n.to_double()),
+    "a1_ms": @json.to_json(a1),
+    "b_ms": @json.to_json(b_samples),
+    "a2_ms": @json.to_json(a2),
+  }
+  if source_fingerprint is Some(fp) {
+    obj["source_fingerprint"] = Json::string(fp)
+    obj["source_files"] = @json.to_json(source_files)
+  }
+  if order == "aba" {
+    let aba_res = @stat.evaluate_aba(
+      a1,
+      b_samples,
+      a2,
+      config=@stat.AbaConfig::default(
+        alpha~,
+        min_rel_gain=min_rel,
+        max_regression_ratio=max_reg,
+        require_significance=true,
+      ),
+    )
+    obj["aba_result"] = @json.to_json(aba_res)
+  } else {
+    let inter_res = @stat.evaluate_interleaved_blocks(
+      blocks,
+      min_rel_gain=min_rel,
+      max_regression_ratio=max_reg,
+      alpha~,
+    )
+    obj["blocks"] = @json.to_json(blocks)
+    obj["interleaved_result"] = @json.to_json(inter_res)
+  }
+  // Optional: record single-case run directly into --run-dir ledger
+  if find_flag_value(args, "--run-dir") is Some(run_dir) {
+    let recorded = with_run_dir_lock(run_dir, () => {
+      let (eng, _, knowledge) = load_run_dir(run_dir)
+      let cid = find_flag_value(args, "--case-id").unwrap_or(
+        eng.config.cases[0].case_id,
+      )
+      if eng.config.cases.length() == 1 && !a1.is_empty() && !a2.is_empty() {
+        let spec = eng.config.cases[0]
+        let meas : Array[@stat.CaseMeasurement] = [
+          {
+            case_id: cid,
+            weight: spec.weight,
+            role: spec.role,
+            accuracy_passed: true,
+            max_regression_ratio: spec.max_regression_ratio,
+            a1,
+            b: b_samples,
+            a2,
+          },
+        ]
+        let ev = eng.evaluate_aba(meas, timestamp_ms=next_logical_ts(eng))
+        let _ = knowledge.harvest_from_engine(
+          eng,
+          domain=find_flag_value(args, "--domain").unwrap_or("exec-aba"),
+        )
+        persist_run_dir(run_dir, eng, Some(knowledge))
+        Json::object({
+          "recorded": Json::boolean(true),
+          "evaluation": @json.to_json(ev),
+          "status": @json.to_json(eng.status()),
+        })
+      } else {
+        Json::object({
+          "recorded": Json::boolean(false),
+          "note": Json::string(
+            "run-dir recording requires a single-case config and non-empty A1/A2 windows",
+          ),
+        })
+      }
+    })
+    obj["run_dir_sync"] = recorded
+  }
+  @stdio.stdout.text.write("\{Json::object(obj).stringify(indent=2)}\n")
+}
+
+///|
+async fn run_paired_binary_cmd(args : Array[String]) -> Unit {
+  let base_path = find_flag_value(args, "--base").unwrap_or("")
+  let cand_path = find_flag_value(args, "--cand").unwrap_or("")
+  if base_path.is_empty() || cand_path.is_empty() {
+    fail(
+      "evalloop paired-binary requires --base <base.jsonl> --cand <cand.jsonl>",
+    )
+  }
+  let alpha = match find_flag_value(args, "--alpha") {
+    Some(s) => @string.parse_double(s)
+    None => 0.05
+  }
+  let min_abs = match find_flag_value(args, "--min-abs-gain") {
+    Some(s) => @string.parse_double(s)
+    None => 0.0
+  }
+  let max_reg = match find_flag_value(args, "--max-regression") {
+    Some(s) => @string.parse_double(s)
+    None => 0.02
+  }
+  let res = @ingest.ingest_llm_paired_jsonl(
+    @fs.read_text(base_path),
+    @fs.read_text(cand_path),
+    alpha~,
+    min_abs_gain=min_abs,
+    max_regression=max_reg,
+  )
+  @stdio.stdout.text.write("\{@json.to_json(res).stringify(indent=2)}\n")
 }
 
 ///|
@@ -908,8 +1449,17 @@ fn main {
     "stat" =>
       match find_flag_value(args, "--json") {
         Some(payload) => run_stat_cmd(payload)
-        None => fail("evalloop stat requires --json <payload>")
+        None =>
+          match find_flag_value(args, "--file") {
+            Some(path) => run_stat_cmd(@fs.read_text(path))
+            None =>
+              fail(
+                "evalloop stat requires --json <payload> or --file <payload.json>",
+              )
+          }
       }
+    "exec-aba" => run_exec_aba_cmd(args)
+    "paired-binary" => run_paired_binary_cmd(args)
     "ingest" => run_ingest_cmd(args)
     "mcp" =>
       run_mcp_stdio(
@@ -980,6 +1530,7 @@ fn main {
       run_evaluate_cmd(
         run_dir,
         meas,
+        find_flag_value(args, "--job-id"),
         find_flag_value(args, "--domain").unwrap_or("general"),
         split_csv_arg(find_flag_value(args, "--tags")),
         split_csv_arg(find_flag_value(args, "--new-bottlenecks")),

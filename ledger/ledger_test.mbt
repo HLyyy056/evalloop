@@ -41,4 +41,16 @@ test "WAL hash chaining, JSONL round-trip, and torn-tail crash recovery" {
   } noraise {
     _ => fail("expected tamper detection failure")
   }
+  // Tampering with the FINAL complete JSON entry MUST raise HashChainBroken
+  // even when tolerate_torn_tail=true (must NEVER silently truncate tampering!).
+  let tampered_last = jsonl.replace(old="job-1", new="job-9")
+  try @ledger.parse_jsonl(tampered_last, tolerate_torn_tail=true) catch {
+    @ledger.WalError::HashChainBroken(line=3, ..) => ()
+    other =>
+      fail(
+        "expected HashChainBroken at final line 3 under tolerate_torn_tail=true, got \{Repr(other)}",
+      )
+  } noraise {
+    _ => fail("expected final-line tamper detection failure")
+  }
 }

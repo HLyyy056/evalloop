@@ -1,11 +1,67 @@
 ///|
+/// Side-effect classification of an incoming JSON-RPC MCP message so hosts
+/// backing `--run-dir` enforce strict read/write separation and never clobber
+/// concurrent WAL updates on read-only operations.
+#derive(Debug, Eq)
+pub(all) enum McpAccessKind {
+  StatelessRead
+  SessionRead
+  SessionMutate
+}
+
+///|
+/// Classify a raw JSON-RPC 2.0 MCP line into `StatelessRead`, `SessionRead`,
+/// or `SessionMutate`.
+pub fn classify_mcp_request(line : String) -> McpAccessKind {
+  let trimmed = line.trim().to_owned()
+  if trimmed.is_empty() {
+    return StatelessRead
+  }
+  let req = match parse_rpc_request(trimmed) {
+    Ok(r) => r
+    Err(_) => return StatelessRead
+  }
+  if req.id is None {
+    return StatelessRead
+  }
+  match req.method_name {
+    "initialize" | "ping" | "tools/list" | "resources/list" => StatelessRead
+    "resources/read" => SessionRead
+    "tools/call" =>
+      match req.params {
+        Some(Json::Object(p)) =>
+          match p.get("name") {
+            Some(Json::String(name)) =>
+              match name {
+                "evalloop_init_session"
+                | "evalloop_calibrate_baseline"
+                | "evalloop_propose_hypothesis"
+                | "evalloop_start_eval"
+                | "evalloop_record_eval_failure"
+                | "evalloop_evaluate_aba"
+                | "evalloop_cancel_candidate"
+                | "evalloop_recover_wal" => SessionMutate
+                "evalloop_get_status"
+                | "evalloop_query_kb"
+                | "evalloop_generate_report" => SessionRead
+                _ => StatelessRead
+              }
+            _ => StatelessRead
+          }
+        _ => StatelessRead
+      }
+    _ => StatelessRead
+  }
+}
+
+///|
 /// Pure, backend-agnostic Model Context Protocol (MCP) JSON-RPC 2.0 Server
 /// hosting EvalLoop sessions, crash-safe WAL state, experience KB, and visual
 /// diagnostic reporting.
 pub struct EvalLoopMcpServer {
   sessions : Map[String, @engine.ExperimentEngine]
   mut active_session_id : String?
-  kb : @kb.KnowledgeBase
+  mut kb : @kb.KnowledgeBase
   mut logical_clock : Int64
 }
 
@@ -32,6 +88,16 @@ pub fn EvalLoopMcpServer::active_engine(
     Some(sid) => self.sessions.get(sid)
     None => None
   }
+}
+
+///|
+/// Replace the server's in-memory `KnowledgeBase` (used when syncing fresh
+/// state from a shared `--run-dir` across concurrent processes).
+pub fn EvalLoopMcpServer::replace_kb(
+  self : EvalLoopMcpServer,
+  kb : @kb.KnowledgeBase,
+) -> Unit {
+  self.kb = kb
 }
 
 ///|
@@ -153,6 +219,10 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::Number(d, ..)) => d
         _ => 0.01
       }
+      let alpha = match args.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
       let req_sig = match args.get("require_significance") {
         Some(Json::True) => true
         _ => false
@@ -161,28 +231,147 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::Number(d, ..)) => Some(d.to_int())
         _ => None
       }
-      let cfg = match warmup_drop {
-        Some(w) =>
-          @stat.AbaConfig::default(
-            direction~,
-            max_drift_ratio=max_drift,
-            min_rel_gain=min_rel,
-            require_significance=req_sig,
-            warmup_drop=w,
-          )
-        None =>
-          @stat.AbaConfig::default(
-            direction~,
-            max_drift_ratio=max_drift,
-            min_rel_gain=min_rel,
-            require_significance=req_sig,
-          )
+      let min_samples : Int32? = match args.get("min_samples_per_window") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let cfg : @stat.AbaConfig = {
+        ..@stat.AbaConfig::default(
+          direction~,
+          max_drift_ratio=max_drift,
+          min_rel_gain=min_rel,
+          alpha~,
+          require_significance=req_sig,
+        ),
+        warmup_drop,
+        min_samples_per_window: min_samples,
       }
       try @stat.evaluate_aba(a1, b, a2, config=cfg) catch {
         err => tool_err("stat error: \{Repr(err)}")
       } noraise {
         res => {
           let j = @json.to_json(res)
+          tool_ok(j.stringify(indent=2), j)
+        }
+      }
+    }
+    "evalloop_evaluate_interleaved" => {
+      let blocks_json = match args.get("blocks") {
+        Some(j) => j
+        None => return tool_err("missing required array 'blocks'")
+      }
+      let blocks : Array[@stat.InterleavedBlock] = try
+        @json.from_json(blocks_json)
+      catch {
+        err => return tool_err("invalid 'blocks': \{err}")
+      } noraise {
+        b => b
+      }
+      let direction : @stat.MetricDirection = match args.get("direction") {
+        Some(Json::String("HigherIsBetter")) => HigherIsBetter
+        _ => LowerIsBetter
+      }
+      let min_rel = match args.get("min_rel_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.01
+      }
+      let max_reg = match args.get("max_regression_ratio") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.02
+      }
+      let alpha = match args.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let min_blocks = match args.get("min_blocks") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 4
+      }
+      try
+        @stat.evaluate_interleaved_blocks(
+          blocks,
+          direction~,
+          min_rel_gain=min_rel,
+          max_regression_ratio=max_reg,
+          alpha~,
+          min_blocks~,
+        )
+      catch {
+        err => tool_err("interleaved stat error: \{Repr(err)}")
+      } noraise {
+        res => {
+          let j = @json.to_json(res)
+          tool_ok(j.stringify(indent=2), j)
+        }
+      }
+    }
+    "evalloop_evaluate_paired_binary" => {
+      let alpha = match args.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let min_abs = match args.get("min_abs_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      let max_reg = match args.get("max_regression") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.02
+      }
+      let res : Result[@stat.PairedBinaryResult, String] = if args.get("counts")
+        is Some(cj) {
+        try {
+          let counts : @stat.PairedBinaryCounts = @json.from_json(cj)
+          Ok(
+            @stat.evaluate_paired_binary_counts(
+              counts,
+              alpha~,
+              min_abs_gain=min_abs,
+              max_regression=max_reg,
+            ),
+          )
+        } catch {
+          err => Err("paired binary counts error: \{err}")
+        }
+      } else if args.get("baseline_jsonl") is Some(Json::String(bj)) &&
+        args.get("candidate_jsonl") is Some(Json::String(cj)) {
+        Ok(
+          @ingest.ingest_llm_paired_jsonl(
+            bj,
+            cj,
+            alpha~,
+            min_abs_gain=min_abs,
+            max_regression=max_reg,
+          ),
+        ) catch {
+          err => Err("paired binary JSONL error: \{Repr(err)}")
+        }
+      } else if args.get("baseline_pass") is Some(bj) &&
+        args.get("candidate_pass") is Some(cj) {
+        try {
+          let bf : Array[Bool] = @json.from_json(bj)
+          let cf : Array[Bool] = @json.from_json(cj)
+          Ok(
+            @stat.evaluate_paired_binary(
+              bf,
+              cf,
+              alpha~,
+              min_abs_gain=min_abs,
+              max_regression=max_reg,
+            ),
+          )
+        } catch {
+          err => Err("paired binary array error: \{err}")
+        }
+      } else {
+        Err(
+          "provide 'counts', ('baseline_pass' + 'candidate_pass'), or ('baseline_jsonl' + 'candidate_jsonl')",
+        )
+      }
+      match res {
+        Err(m) => tool_err(m)
+        Ok(r) => {
+          let j = @json.to_json(r)
           tool_ok(j.stringify(indent=2), j)
         }
       }
@@ -546,12 +735,26 @@ fn EvalLoopMcpServer::call_tool(
         None => []
       }
       let ts = self.next_ts(args)
-      try
-        eng.evaluate_aba(measurements, new_bottlenecks~, timestamp_ms=ts)
-      catch {
-        err => tool_err("evaluation error: \{Repr(err)}")
-      } noraise {
-        res => {
+      let eval_res = match args.get("job_id") {
+        Some(Json::String(jid)) if !@gate.is_blank(jid) =>
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              job_id=jid,
+              new_bottlenecks~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+        _ =>
+          Ok(eng.evaluate_aba(measurements, new_bottlenecks~, timestamp_ms=ts)) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+      }
+      match eval_res {
+        Err(msg) => tool_err(msg)
+        Ok(res) => {
           let harvested = self.kb.harvest_from_engine(eng, domain~, tags~)
           let payload = Json::object({
             "evaluation": @json.to_json(res),
@@ -770,7 +973,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.2.0"),
+          "version": Json::string("0.3.0"),
         }),
       })
       Some(encode_result(id, result))

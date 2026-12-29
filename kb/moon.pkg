@@ -2,6 +2,7 @@ import {
   "HLyyy056/evalloop/engine",
   "HLyyy056/evalloop/gate",
   "HLyyy056/evalloop/ledger",
+  "HLyyy056/evalloop/stat",
   "moonbitlang/core/json",
   "moonbitlang/core/math",
 }

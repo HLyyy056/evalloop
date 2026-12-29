@@ -4,16 +4,16 @@
 /// annotated data markers, and selectable `"light"` / `"dark"` visual themes.
 pub fn render_trajectory_svg(
   status : @engine.EngineStatus,
-  width~ : Int32 = 760,
-  height~ : Int32 = 340,
+  width~ : Int32 = 640,
+  height~ : Int32 = 310,
   theme~ : String = "light",
 ) -> String {
   let pal = palette_for(theme)
-  let w = if width < 500 { 500 } else { width }
-  let h = if height < 260 { 260 } else { height }
-  let pad_l = 74.0
-  let pad_r = 56.0
-  let pad_t = 58.0
+  let w = if width < 480 { 480 } else { width }
+  let h = if height < 250 { 250 } else { height }
+  let pad_l = 66.0
+  let pad_r = 40.0
+  let pad_t = 54.0
   let pad_b = 62.0
   let plot_w = w.to_double() - pad_l - pad_r
   let plot_h = h.to_double() - pad_t - pad_b
@@ -36,21 +36,27 @@ pub fn render_trajectory_svg(
   sb.write_string(
     "  <rect x=\"0.75\" y=\"0.75\" width=\"\{fmt_fixed(w.to_double() - 1.5, 2)}\" height=\"\{fmt_fixed(h.to_double() - 1.5, 2)}\" rx=\"14\" fill=\"\{pal.bg}\" stroke=\"\{pal.border}\" stroke-width=\"1.5\"/>\n",
   )
-  let title_txt = escape_xml("Optimization Trajectory — \{status.title}")
+  let raw_title = "Trajectory — \{status.title}"
+  let clipped_title = if raw_title.length() > 44 {
+    raw_title[0:43].to_owned() + "…"
+  } else {
+    raw_title
+  }
+  let title_txt = escape_xml(clipped_title)
   sb.write_string(
-    "  <text x=\"22\" y=\"32\" fill=\"\{pal.title}\" font-family=\"system-ui,-apple-system,BlinkMacSystemFont,sans-serif\" font-size=\"14.5\" font-weight=\"700\">\{title_txt}</text>\n",
+    "  <text x=\"20\" y=\"32\" fill=\"\{pal.title}\" font-family=\"system-ui,-apple-system,BlinkMacSystemFont,sans-serif\" font-size=\"14.5\" font-weight=\"700\">\{title_txt}</text>\n",
   )
   let gain_badge = match status.cumulative_rel_gain {
-    Some(g) => "Net Gain \{fmt_signed_pct(g)}"
+    Some(g) => "Net \{fmt_signed_pct(g)}"
     None => "Uncalibrated"
   }
-  let badge_w = 136.0
-  let badge_x = w.to_double() - badge_w - 20.0
+  let badge_w = 128.0
+  let badge_x = w.to_double() - badge_w - 18.0
   sb.write_string(
-    "  <rect x=\"\{fmt_fixed(badge_x, 1)}\" y=\"14\" width=\"\{fmt_fixed(badge_w, 1)}\" height=\"24\" rx=\"12\" fill=\"\{pal.good_soft}\" fill-opacity=\"0.14\" stroke=\"\{pal.good}\" stroke-opacity=\"0.4\" stroke-width=\"1\"/>\n",
+    "  <rect x=\"\{fmt_fixed(badge_x, 1)}\" y=\"14\" width=\"\{fmt_fixed(badge_w, 1)}\" height=\"24\" rx=\"6\" fill=\"\{pal.good_soft}\" fill-opacity=\"0.14\" stroke=\"\{pal.good}\" stroke-opacity=\"0.42\" stroke-width=\"1\"/>\n",
   )
   sb.write_string(
-    "  <text x=\"\{fmt_fixed(badge_x + badge_w / 2.0, 1)}\" y=\"30\" text-anchor=\"middle\" fill=\"\{pal.good}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11.5\" font-weight=\"700\">\{escape_xml(gain_badge)}</text>\n",
+    "  <text x=\"\{fmt_fixed(badge_x + badge_w / 2.0, 1)}\" y=\"30\" text-anchor=\"middle\" fill=\"\{pal.good}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"12\" font-weight=\"700\">\{escape_xml(gain_badge)}</text>\n",
   )
   if pts.is_empty() {
     sb.write_string(
@@ -104,7 +110,7 @@ pub fn render_trajectory_svg(
       "  <line x1=\"\{fmt_fixed(pad_l, 1)}\" y1=\"\{fmt_fixed(py, 1)}\" x2=\"\{fmt_fixed(pad_l + plot_w, 1)}\" y2=\"\{fmt_fixed(py, 1)}\" stroke=\"\{pal.grid}\" stroke-width=\"1\" stroke-dasharray=\"\{if i == 4 { "" } else { "3,4" }}\"/>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(pad_l - 10.0, 1)}\" y=\"\{fmt_fixed(py + 4.0, 1)}\" text-anchor=\"end\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11\">\{fmt_fixed(val, 1)}</text>\n",
+      "  <text x=\"\{fmt_fixed(pad_l - 9.0, 1)}\" y=\"\{fmt_fixed(py + 4.5, 1)}\" text-anchor=\"end\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"12\">\{fmt_fixed(val, 1)}</text>\n",
     )
   }
   // Optional Goal line with collision-aware capsule badge
@@ -119,8 +125,9 @@ pub fn render_trajectory_svg(
     let last_py = sy(last_pt.1)
     let pill_w = 88.0
     let pill_h = 20.0
-    // Place Goal pill on the left side when rightmost data point sits near the Goal line
-    let near_right = (last_py - gy).abs() < 28.0
+    // Place Goal pill on the left side whenever the rightmost data point or its
+    // callout sits within 48px of the Goal line, preventing any label overlap.
+    let near_right = (last_py - gy).abs() < 48.0
     let pill_x = if near_right {
       pad_l + 10.0
     } else {
@@ -135,7 +142,7 @@ pub fn render_trajectory_svg(
       "  <rect x=\"\{fmt_fixed(pill_x, 1)}\" y=\"\{fmt_fixed(pill_y, 1)}\" width=\"\{fmt_fixed(pill_w, 1)}\" height=\"\{fmt_fixed(pill_h, 1)}\" rx=\"10\" fill=\"\{pal.pill_bg}\" fill-opacity=\"0.94\" stroke=\"\{pal.pill_stroke}\" stroke-width=\"1\"/>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(pill_x + pill_w / 2.0, 1)}\" y=\"\{fmt_fixed(pill_y + 13.5, 1)}\" text-anchor=\"middle\" fill=\"\{pal.pill_text}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\" font-weight=\"700\">Goal \{fmt_fixed(gm, 1)}</text>\n",
+      "  <text x=\"\{fmt_fixed(pill_x + pill_w / 2.0, 1)}\" y=\"\{fmt_fixed(pill_y + 14.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.pill_text}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11.5\" font-weight=\"700\">Goal \{fmt_fixed(gm, 1)}</text>\n",
     )
   }
   // Build running-best frontier polyline & subtle area polygon
@@ -221,20 +228,20 @@ pub fn render_trajectory_svg(
           place_above = !place_above
         }
       }
-      let lbl_y = if place_above { py - 11.0 } else { py + 17.0 }
+      let lbl_y = if place_above { py - 11.5 } else { py + 18.0 }
       sb.write_string(
-        "  <text x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(lbl_y, 1)}\" text-anchor=\"middle\" fill=\"\{color}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\" font-weight=\"700\">\{short_lbl}</text>\n",
+        "  <text x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(lbl_y, 1)}\" text-anchor=\"middle\" fill=\"\{color}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"12\" font-weight=\"700\">\{short_lbl}</text>\n",
       )
     }
     let x_lbl = if p.0 == 0 { "Base" } else { "#\{p.0}" }
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 18.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\">\{x_lbl}</text>\n",
+      "  <text x=\"\{fmt_fixed(px, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 20.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"12\">\{x_lbl}</text>\n",
     )
   }
   // Centered Legend footer
   let ly = h - 14
   sb.write_string(
-    "  <g font-family=\"system-ui,-apple-system,sans-serif\" font-size=\"11\" fill=\"\{pal.subtext}\">\n",
+    "  <g font-family=\"system-ui,-apple-system,sans-serif\" font-size=\"12\" fill=\"\{pal.subtext}\">\n",
   )
   let items : Array[(String, String)] = [
     (pal.primary, "Baseline"),
@@ -243,12 +250,12 @@ pub fn render_trajectory_svg(
     (pal.bad, "Regress"),
     (pal.purple, "Drift Halt"),
   ]
-  let start_x = 96
-  let spacing = 118
+  let spacing = (w - 84) / 5
+  let start_x = 56
   for i, it in items {
     let lx = start_x + i * spacing
     sb.write_string(
-      "    <circle cx=\"\{lx}\" cy=\"\{ly - 4}\" r=\"4\" fill=\"\{it.0}\"/><text x=\"\{lx + 10}\" y=\"\{ly}\">\{it.1}</text>\n",
+      "    <circle cx=\"\{lx}\" cy=\"\{ly - 4}\" r=\"4.5\" fill=\"\{it.0}\"/><text x=\"\{lx + 10}\" y=\"\{ly}\">\{it.1}</text>\n",
     )
   }
   sb.write_string("  </g>\n</svg>\n")

@@ -9,25 +9,47 @@ import {
 // Values
 pub const CONSISTENT_MAD_SCALE : Double = 1.4826022185056018
 
+pub fn autocorr_lag1(ArrayView[Double]) -> Double raise StatError
+
+pub fn bootstrap_aba_conservative_ci(ArrayView[Double], ArrayView[Double], ArrayView[Double], direction? : MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> DiffConfidenceInterval raise StatError
+
 pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> DiffConfidenceInterval raise StatError
 
 pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> ConfidenceInterval raise StatError
 
 pub fn consistent_mad(ArrayView[Double]) -> Double raise StatError
 
+pub fn derive_seed(UInt64, String) -> UInt64
+
 pub fn drop_warmup(ArrayView[Double], Int32) -> Array[Double] raise StatError
+
+pub fn effective_sample_size(Int32, Double) -> Double
 
 pub fn erfc(Double) -> Double
 
 pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : AbaConfig) -> AbaResult raise StatError
 
+pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : MetricDirection, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> InterleavedResult raise StatError
+
 pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig) -> MultiCaseResult raise StatError
 
+pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double) -> PairedBinaryResult raise StatError
+
+pub fn evaluate_paired_binary_counts(PairedBinaryCounts, alpha? : Double, min_abs_gain? : Double, max_regression? : Double) -> PairedBinaryResult raise StatError
+
+pub fn fmt_fixed(Double, Int32) -> String
+
+pub fn fmt_pct(Double, decimals? : Int32) -> String
+
 pub fn hodges_lehmann_shift(ArrayView[Double], ArrayView[Double]) -> Double raise StatError
+
+pub fn holm_bonferroni(ArrayView[(String, Double)]) -> Map[String, Double]
 
 pub fn iqr(ArrayView[Double]) -> Double raise StatError
 
 pub fn mann_whitney_u(ArrayView[Double], ArrayView[Double], alternative? : Alternative, continuity? : Bool) -> MannWhitneyResult raise StatError
+
+pub fn mcnemar_exact_p(Int32, Int32) -> Double
 
 pub fn mean(ArrayView[Double]) -> Double raise StatError
 
@@ -46,6 +68,8 @@ pub fn signed_gain(Double, Double, MetricDirection) -> Double
 pub fn summarize(ArrayView[Double]) -> SampleSummary raise StatError
 
 pub fn trimmed_mean(ArrayView[Double], proportion_to_cut? : Double) -> Double raise StatError
+
+pub fn wilcoxon_signed_rank(ArrayView[Double]) -> (Double, Double, Double) raise StatError
 
 // Errors
 #derive(Eq, @debug.Debug, @json.ToJson)
@@ -70,8 +94,10 @@ pub(all) struct AbaConfig {
   bootstrap_resamples : Int32
   seed : UInt64
   warmup_drop : Int32?
+  min_samples_per_window : Int32?
 }
-pub fn AbaConfig::default(direction? : MetricDirection, max_drift_ratio? : Double, noise_multiplier? : Double, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, require_significance? : Bool, bootstrap_resamples? : Int32, seed? : UInt64, warmup_drop? : Int32) -> Self
+pub fn AbaConfig::default(direction? : MetricDirection, max_drift_ratio? : Double, noise_multiplier? : Double, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, require_significance? : Bool, bootstrap_resamples? : Int32, seed? : UInt64, warmup_drop? : Int32, min_samples_per_window? : Int32) -> Self
+pub fn AbaConfig::effective_min_samples(Self) -> Int32
 pub fn AbaConfig::effective_warmup_drop(Self) -> Int32
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -89,6 +115,9 @@ pub(all) struct AbaResult {
   rel_gain : Double
   noise_floor : Double
   effective_threshold : Double
+  max_autocorr_lag1 : Double
+  effective_n : Double
+  autocorr_warning : Bool
   mann_whitney : MannWhitneyResult
   bootstrap_diff : DiffConfidenceInterval
   reason : String
@@ -100,6 +129,7 @@ pub(all) enum AbaVerdict {
   NoGain
   Regress
   DriftHalt
+  InsufficientEvidence
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -157,12 +187,39 @@ pub(all) struct DiffConfidenceInterval {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct InterleavedBlock {
+  block_id : Int32
+  order : String
+  baseline_value : Double
+  candidate_value : Double
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct InterleavedResult {
+  verdict : AbaVerdict
+  blocks_count : Int32
+  ab_count : Int32
+  ba_count : Int32
+  baseline_median : Double
+  candidate_median : Double
+  median_gain : Double
+  rel_gain : Double
+  order_bias_abs : Double
+  wilcoxon_w_pos : Double
+  wilcoxon_w_neg : Double
+  wilcoxon_p_value : Double
+  bootstrap_gain : ConfidenceInterval
+  reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct MannWhitneyResult {
   u1 : Double
   u2 : Double
   z_score : Double
   p_value : Double
   exact_p_value : Double?
+  effective_p_value : Double
   rank_biserial : Double
   hodges_lehmann_shift : Double
   has_ties : Bool
@@ -186,6 +243,8 @@ pub(all) struct MultiCaseResult {
   weighted_rel_gain : Double
   weighted_noise_floor : Double
   effective_threshold : Double
+  weighted_bootstrap : DiffConfidenceInterval
+  primary_holm_p_values : Map[String, Double]
   cases : Array[CaseEvaluation]
   reason : String
 }
@@ -197,6 +256,30 @@ pub(all) enum MultiCaseVerdict {
   Regress(Array[String])
   DriftHalt(Array[String])
   AccuracyFailed(Array[String])
+  InsufficientEvidence(Array[String])
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct PairedBinaryCounts {
+  both_pass : Int32
+  base_only_pass : Int32
+  cand_only_pass : Int32
+  both_fail : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct PairedBinaryResult {
+  verdict : AbaVerdict
+  counts : PairedBinaryCounts
+  total : Int32
+  baseline_pass_rate : Double
+  candidate_pass_rate : Double
+  pass_rate_diff : Double
+  ci_low : Double
+  ci_high : Double
+  mcnemar_exact_p : Double
+  mcnemar_chi2_p : Double
+  reason : String
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

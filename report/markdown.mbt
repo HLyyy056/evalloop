@@ -32,6 +32,14 @@ pub fn render_markdown_report(
   )
   sb.write_string("| Cumulative Improvement | **\{gain_s}** |\n")
   sb.write_string(
+    "| Session Alpha-Spending (FWER) | `\{fmt_fixed(st.alpha_spent, 4)}` spent / `\{fmt_fixed(st.alpha_budget, 4)}` budget (next `alpha=\{fmt_fixed(st.next_eval_alpha, 4)}`) |\n",
+  )
+  if st.last_env_shift_ratio is Some(shift) && shift.abs() > 0.01 {
+    sb.write_string(
+      "| Environment Shift Observed | `\{fmt_signed_pct(shift)}` (normalized via chained gain factor `\{fmt_fixed(st.compounded_gain_factor, 4)}`) |\n",
+    )
+  }
+  sb.write_string(
     "| Evaluation Budget | `\{st.evals_used}` used / `\{st.evals_remaining}` remaining |\n",
   )
   sb.write_string(
@@ -102,7 +110,7 @@ pub fn render_markdown_report(
       }
       let ci = a.bootstrap_diff.abs_gain
       sb.write_string(
-        "| `\{c.case_id}` | \{role_s} | \{fmt_fixed(c.weight, 2)} | \{fmt_fixed(a.a1.median, 3)} | \{fmt_fixed(a.b.median, 3)} | \{fmt_fixed(a.a2.median, 3)} | \{fmt_fixed(a.drift_ratio * 100.0, 2)}% | \{fmt_fixed(a.noise_floor, 3)} | \{fmt_signed_pct(a.rel_gain)} | \{fmt_fixed(a.mann_whitney.p_value, 4)} | [\{fmt_fixed(ci.low, 2)}, \{fmt_fixed(ci.high, 2)}] |\n",
+        "| `\{c.case_id}` | \{role_s} | \{fmt_fixed(c.weight, 2)} | \{fmt_fixed(a.a1.median, 3)} | \{fmt_fixed(a.b.median, 3)} | \{fmt_fixed(a.a2.median, 3)} | \{fmt_fixed(a.drift_ratio * 100.0, 2)}% | \{fmt_fixed(a.noise_floor, 3)} | \{fmt_signed_pct(a.rel_gain)} | \{fmt_fixed(a.mann_whitney.effective_p_value, 4)} | [\{fmt_fixed(ci.low, 2)}, \{fmt_fixed(ci.high, 2)}] |\n",
       )
     }
     sb.write_string("\n")

@@ -18,6 +18,14 @@ pub(all) struct WalParseReport {
 }
 
 ///|
+/// Compute a deterministic SHA-256 hex digest of any JSON value's canonical
+/// serialized form (used to bind `ExperimentConfig` identity to a WAL).
+pub fn compute_json_hash(j : Json) -> String {
+  let digest = @sha256.sum256(@utf8.encode(j.stringify()))
+  @hex.encode(digest)
+}
+
+///|
 /// Compute the deterministic SHA-256 chain hash for a WAL entry.
 pub fn compute_entry_hash(
   seq : Int64,
@@ -195,11 +203,9 @@ pub fn parse_jsonl(
       entry.prev_hash,
       entry.event,
     )
+    // A syntactically complete LedgerEntry whose SHA-256 hash does not match
+    // is tampering or bit-rot (never a torn partial tail write), so always fail.
     if entry.entry_hash != recomputed {
-      if is_last && tolerate_torn_tail {
-        truncated_tail = Some(text)
-        break
-      }
       raise WalError::HashChainBroken(
         line=lno,
         expected=recomputed,

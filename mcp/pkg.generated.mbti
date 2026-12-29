@@ -19,6 +19,8 @@ pub const ERR_METHOD_NOT_FOUND : Int32 = -32601
 
 pub const ERR_PARSE : Int32 = -32700
 
+pub fn classify_mcp_request(String) -> McpAccessKind
+
 pub fn encode_error(RpcId, Int32, String, data? : @json.Json) -> String
 
 pub fn encode_result(RpcId, @json.Json) -> String
@@ -35,13 +37,21 @@ pub fn parse_rpc_request(String) -> Result[RpcRequest, String]
 pub struct EvalLoopMcpServer {
   sessions : Map[String, @engine.ExperimentEngine]
   mut active_session_id : String?
-  kb : @kb.KnowledgeBase
+  mut kb : @kb.KnowledgeBase
   mut logical_clock : Int64
 }
 pub fn EvalLoopMcpServer::active_engine(Self) -> @engine.ExperimentEngine?
 pub fn EvalLoopMcpServer::handle_line(Self, String) -> String?
 pub fn EvalLoopMcpServer::new(kb? : @kb.KnowledgeBase) -> Self
 pub fn EvalLoopMcpServer::register_engine(Self, @engine.ExperimentEngine) -> Unit
+pub fn EvalLoopMcpServer::replace_kb(Self, @kb.KnowledgeBase) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum McpAccessKind {
+  StatelessRead
+  SessionRead
+  SessionMutate
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RpcId {

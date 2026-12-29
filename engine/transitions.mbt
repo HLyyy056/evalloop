@@ -26,7 +26,7 @@ fn ExperimentEngine::check_stop_conditions(
 ) -> Unit {
   if self.best_metric is Some(best) && self.config.goal_reached(best) {
     self.halt_with(
-      "goal reached: weighted metric \{best} satisfied target",
+      "goal reached: weighted metric \{@stat.fmt_fixed(best, 3)} satisfied target",
       timestamp_ms,
     )
     return
@@ -319,12 +319,45 @@ fn ExperimentEngine::settle_eval_result(
   self.pending_completed_eval = None
   match result.verdict {
     Promote => {
+      // P0-1: Enforce Hypothesis.falsification contract before promoting.
+      if self.active_hypothesis is Some(hyp) {
+        if hyp.falsification.expected_direction != self.config.direction {
+          self.revert_active_candidate(
+            hypothesis_id, track, "falsified", "hypothesis falsified: expected_direction conflicts with session direction",
+            timestamp_ms,
+          )
+          return
+        }
+        if result.weighted_rel_gain < hyp.falsification.min_expected_rel_gain {
+          self.revert_active_candidate(
+            hypothesis_id,
+            track,
+            "falsified",
+            "hypothesis falsified: measured weighted gain \{@stat.fmt_pct(result.weighted_rel_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}",
+            timestamp_ms,
+          )
+          return
+        }
+      }
+      // P0-3: Track chained relative gain factor so global cross-round host
+      // shifts never cause a valid promotion to degrade cumulative best_metric.
       self.promotions_count += 1
       let snap_id = "best-\{self.promotions_count}"
       let prev_metric = self.best_metric.unwrap_or(result.weighted_baseline)
-      let new_metric = result.weighted_candidate
+      let env_shift_ratio = (result.weighted_baseline - prev_metric) /
+        Double::max(prev_metric.abs(), 1.0e-12)
+      let step_factor = match self.config.direction {
+        LowerIsBetter => Double::max(0.0, 1.0 - result.weighted_rel_gain)
+        HigherIsBetter => 1.0 + result.weighted_rel_gain
+      }
+      self.compounded_gain_factor *= step_factor
+      let new_metric = match self.baseline_metric {
+        Some(base) if base.abs() > 1.0e-12 => base * self.compounded_gain_factor
+        _ => result.weighted_candidate
+      }
       self.best_snapshot_id = Some(snap_id)
       self.best_metric = Some(new_metric)
+      self.last_env_shift_ratio = Some(env_shift_ratio)
       for c in result.cases {
         self.best_case_medians[c.case_id] = c.aba.candidate_median
       }
@@ -341,6 +374,7 @@ fn ExperimentEngine::settle_eval_result(
           prev_metric~,
           new_metric~,
           rel_gain=result.weighted_rel_gain,
+          env_shift_ratio~,
           new_bottlenecks=self.gate.top_bottlenecks.copy(),
         ),
         timestamp_ms~,
@@ -409,13 +443,22 @@ fn ExperimentEngine::settle_eval_result(
         result.reason,
         timestamp_ms,
       )
+    InsufficientEvidence(_) =>
+      self.revert_active_candidate(
+        hypothesis_id,
+        track,
+        "insufficient_evidence",
+        result.reason,
+        timestamp_ms,
+      )
   }
 }
 
 ///|
 /// Submit raw A-B-A multi-case measurements for an active evaluation.
-/// If called in `PendingCandidate` or `Fixing`, automatically records
-/// `EvalStarted` first so single-step agent tool calls work ergonomically.
+/// Enforces Validate-Before-Mutate (P0-5), strict `job_id` binding, frozen
+/// protocol injection from `self.config.cases` (P0-1), and session-level
+/// alpha-spending when `require_significance` is enabled.
 pub fn ExperimentEngine::evaluate_aba(
   self : ExperimentEngine,
   measurements : Array[@stat.CaseMeasurement],
@@ -423,22 +466,71 @@ pub fn ExperimentEngine::evaluate_aba(
   new_bottlenecks~ : Array[String] = [],
   timestamp_ms~ : Int64 = 0L,
 ) -> @stat.MultiCaseResult raise EngineError {
-  if self.phase is (PendingCandidate(..) | Fixing(..)) {
-    let _ = match job_id {
-      Some(id) => self.start_eval(job_id=id, timestamp_ms~)
-      None => self.start_eval(timestamp_ms~)
+  // 1. Validate phase, strict job_id binding, and budget BEFORE any mutation!
+  let (needs_start_eval, active_job_opt, hyp_id, hyp_track) : (
+    Bool,
+    String?,
+    String,
+    String,
+  ) = match self.phase {
+    PendingCandidate(hypothesis_id~, track~)
+    | Fixing(hypothesis_id~, track~, ..) => {
+      guard self.active_hypothesis is Some(_) else {
+        raise EngineError::NoActiveCandidate
+      }
+      if self.evals_used >= self.config.max_evals {
+        raise EngineError::BudgetExhausted("evaluation budget exhausted")
+      }
+      (true, None, hypothesis_id, track)
     }
+    Evaluating(job_id=active_job, hypothesis_id~, track~) => {
+      match job_id {
+        Some(req_job) if !@gate.is_blank(req_job) && req_job != active_job =>
+          raise EngineError::ConfigMismatch(
+            "job_id mismatch: active evaluating job is '\{active_job}', got '\{req_job}'",
+          )
+        _ => ()
+      }
+      (false, Some(active_job), hypothesis_id, track)
+    }
+    _ =>
+      raise EngineError::InvalidPhase(
+        expected="PendingCandidate|Fixing|Evaluating",
+        actual=self.phase.label(),
+      )
   }
-  guard self.phase is Evaluating(job_id=active_job, hypothesis_id~, track~) else {
-    raise EngineError::InvalidPhase(
-      expected="PendingCandidate|Fixing|Evaluating",
-      actual=self.phase.label(),
-    )
+  // 2. P0-1: Strictly validate case IDs and inject frozen protocol fields
+  //    (weight, role, max_regression_ratio) from self.config.cases.
+  let spec_by_id : Map[String, CaseSpec] = Map([])
+  for spec in self.config.cases {
+    spec_by_id[spec.case_id] = spec
   }
-  // Verify every configured case is present in measurements.
   let seen : Map[String, Bool] = Map([])
+  let sanitized : Array[@stat.CaseMeasurement] = Array(
+    capacity=measurements.length(),
+  )
   for m in measurements {
+    guard spec_by_id.get(m.case_id) is Some(spec) else {
+      raise EngineError::ConfigMismatch(
+        "unknown case_id '\{m.case_id}' not in frozen experiment config",
+      )
+    }
+    if seen.contains(m.case_id) {
+      raise EngineError::ConfigMismatch(
+        "duplicate evaluation measurements for case_id '\{m.case_id}'",
+      )
+    }
     seen[m.case_id] = true
+    sanitized.push({
+      case_id: m.case_id,
+      weight: spec.weight,
+      role: spec.role,
+      accuracy_passed: m.accuracy_passed,
+      max_regression_ratio: spec.max_regression_ratio,
+      a1: m.a1,
+      b: m.b,
+      a2: m.a2,
+    })
   }
   for spec in self.config.cases {
     if !seen.contains(spec.case_id) {
@@ -447,20 +539,39 @@ pub fn ExperimentEngine::evaluate_aba(
       )
     }
   }
-  let result = @stat.evaluate_multi_case(measurements, config=self.config.aba) catch {
+  // 3. Pre-run multi-case statistical evaluation BEFORE mutating state or WAL.
+  let step_alpha = self.next_eval_alpha()
+  let effective_aba_cfg : @stat.AbaConfig = if self.config.aba.require_significance {
+    { ..self.config.aba, alpha: step_alpha, }
+  } else {
+    self.config.aba
+  }
+  let result = @stat.evaluate_multi_case(sanitized, config=effective_aba_cfg) catch {
     err => raise EngineError::StatFailure(err)
   }
+  // 4. All validation and statistical checks succeeded -> now commit mutations!
+  let active_job = if needs_start_eval {
+    match job_id {
+      Some(id) => self.start_eval(job_id=id, timestamp_ms~)
+      None => self.start_eval(timestamp_ms~)
+    }
+  } else {
+    active_job_opt.unwrap()
+  }
+  self.alpha_spent += step_alpha
+  self.stat_tests_conducted += 1
   let _ = self.wal.append(
     @ledger.LedgerEventKind::EvalCompleted(
       job_id=active_job,
-      hypothesis_id~,
-      track~,
+      hypothesis_id=hyp_id,
+      track=hyp_track,
       result~,
+      new_bottlenecks=new_bottlenecks.copy(),
     ),
     timestamp_ms~,
   )
   self.settle_eval_result(
-    hypothesis_id, track, result, new_bottlenecks, timestamp_ms,
+    hyp_id, hyp_track, result, new_bottlenecks, timestamp_ms,
   )
   result
 }
@@ -492,6 +603,31 @@ pub fn ExperimentEngine::cancel_candidate(
 }
 
 ///|
+/// Verify that the WAL's genesis `SessionInit` record matches the supplied
+/// `ExperimentConfig` identity and canonical JSON hash.
+fn verify_wal_config(
+  config : ExperimentConfig,
+  entries : Array[@ledger.LedgerEntry],
+) -> Unit raise EngineError {
+  if entries.is_empty() {
+    raise EngineError::ConfigMismatch("WAL is empty: missing SessionInit entry")
+  }
+  match entries[0].event {
+    SessionInit(session_id~, title=_, config_json~) => {
+      let expected_hash = @ledger.compute_json_hash(@json.to_json(config))
+      let actual_hash = @ledger.compute_json_hash(config_json)
+      if session_id != config.session_id || expected_hash != actual_hash {
+        raise EngineError::ConfigMismatch(
+          "WAL SessionInit config fingerprint mismatch (WAL session '\{session_id}' vs config '\{config.session_id}')",
+        )
+      }
+    }
+    _ =>
+      raise EngineError::ConfigMismatch("WAL genesis entry must be SessionInit")
+  }
+}
+
+///|
 /// Internal helper replaying parsed WAL entries into a fresh `ExperimentEngine`
 /// without triggering crash-recovery settlement or halting.
 fn replay_engine_from_entries(
@@ -508,6 +644,8 @@ fn replay_engine_from_entries(
     best_snapshot_id: None,
     baseline_metric: None,
     best_metric: None,
+    compounded_gain_factor: 1.0,
+    last_env_shift_ratio: None,
     best_case_medians: Map([]),
     active_hypothesis: None,
     active_bucket_key: None,
@@ -516,6 +654,8 @@ fn replay_engine_from_entries(
     pending_completed_eval: None,
     fix_attempts: 0,
     evals_used: 0,
+    stat_tests_conducted: 0,
+    alpha_spent: 0.0,
     promotions_count: 0,
     rejections_count: 0,
     reversions_count: 0,
@@ -570,10 +710,21 @@ fn replay_engine_from_entries(
         engine.pending_completed_eval = None
         engine.phase = Evaluating(job_id~, hypothesis_id~, track~)
       }
-      EvalCompleted(job_id~, hypothesis_id=_, track=_, result~) => {
+      EvalCompleted(
+        job_id~,
+        hypothesis_id=_,
+        track=_,
+        result~,
+        new_bottlenecks~,
+      ) => {
+        let step_alpha = engine.next_eval_alpha()
+        engine.alpha_spent += step_alpha
+        engine.stat_tests_conducted += 1
         engine.last_eval_result = Some(result)
         engine.inflight_job = None
-        engine.pending_completed_eval = Some((job_id, result))
+        engine.pending_completed_eval = Some(
+          (job_id, result, new_bottlenecks.copy()),
+        )
       }
       EvalFailed(
         job_id=_,
@@ -600,12 +751,19 @@ fn replay_engine_from_entries(
         snapshot_id~,
         prev_metric=_,
         new_metric~,
-        rel_gain=_,
+        rel_gain~,
+        env_shift_ratio~,
         new_bottlenecks~,
       ) => {
+        let step_factor = match engine.config.direction {
+          LowerIsBetter => Double::max(0.0, 1.0 - rel_gain)
+          HigherIsBetter => 1.0 + rel_gain
+        }
+        engine.compounded_gain_factor *= step_factor
         engine.promotions_count += 1
         engine.best_snapshot_id = Some(snapshot_id)
         engine.best_metric = Some(new_metric)
+        engine.last_env_shift_ratio = Some(env_shift_ratio)
         if engine.last_eval_result is Some(res) {
           for c in res.cases {
             engine.best_case_medians[c.case_id] = c.aba.candidate_median
@@ -674,6 +832,7 @@ pub fn ExperimentEngine::load_from_wal(
   let report = @ledger.parse_jsonl(raw_jsonl, tolerate_torn_tail=false) catch {
     err => raise EngineError::WalFailure(err)
   }
+  verify_wal_config(config, report.entries)
   replay_engine_from_entries(config, report.entries)
 }
 
@@ -689,11 +848,13 @@ pub fn ExperimentEngine::recover_from_wal(
   let report = @ledger.parse_jsonl(raw_jsonl, tolerate_torn_tail=true) catch {
     err => raise EngineError::WalFailure(err)
   }
+  verify_wal_config(config, report.entries)
   let engine = replay_engine_from_entries(config, report.entries)
   // Resolve crash boundary states cleanly:
   // Case 1: EvalCompleted was persisted, but process crashed before Promotion/Revert settled.
-  if engine.pending_completed_eval is Some((job_id, result)) &&
+  if engine.pending_completed_eval is Some((job_id, result, pending_bn)) &&
     engine.active_hypothesis is Some(hyp) {
+    let prev_promos = engine.promotions_count
     let _ = engine.wal.append(
       @ledger.LedgerEventKind::RecoveryApplied(
         recovered_job_id=Some(job_id),
@@ -705,15 +866,21 @@ pub fn ExperimentEngine::recover_from_wal(
       hyp.hypothesis_id,
       hyp.track,
       result,
-      [],
+      pending_bn,
       timestamp_ms,
     )
     let verdict_s = match result.verdict {
-      Promote => "promoted"
+      Promote =>
+        if engine.promotions_count > prev_promos {
+          "promoted"
+        } else {
+          "falsified"
+        }
       NoGain => "no_gain"
       Regress(_) => "regress"
       DriftHalt(_) => "drift_halt"
       AccuracyFailed(_) => "accuracy_failed"
+      InsufficientEvidence(_) => "insufficient_evidence"
     }
     return (
       engine,

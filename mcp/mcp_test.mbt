@@ -223,3 +223,103 @@ test "MCP v0.2.0 exposes 13 tools including start_eval, record_eval_failure, and
   let llm_resp = srv.handle_line(llm_call).unwrap()
   assert_true(llm_resp.contains("json_parse"))
 }
+
+///|
+test "MCP v0.3.0 exposes 15 tools, paired binary, interleaved ABBA, and R/W request classification" {
+  let srv = @mcp.EvalLoopMcpServer::new()
+  let list_raw = srv
+    .handle_line("{\"jsonrpc\":\"2.0\",\"id\":200,\"method\":\"tools/list\"}")
+    .unwrap()
+  assert_true(list_raw.contains("evalloop_evaluate_interleaved"))
+  assert_true(list_raw.contains("evalloop_evaluate_paired_binary"))
+  // R/W access classification (P0-2)
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}",
+    ),
+    content="StatelessRead",
+  )
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_get_status\",\"arguments\":{}}}",
+    ),
+    content="SessionRead",
+  )
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_propose_hypothesis\",\"arguments\":{}}}",
+    ),
+    content="SessionMutate",
+  )
+  // Interleaved ABBA MCP tool
+  let abba_call = Json::object({
+    "jsonrpc": Json::string("2.0"),
+    "id": Json::number(201.0),
+    "method": Json::string("tools/call"),
+    "params": Json::object({
+      "name": Json::string("evalloop_evaluate_interleaved"),
+      "arguments": Json::object({
+        "blocks": @json.to_json([
+          (
+            {
+              block_id: 1,
+              order: "AB",
+              baseline_value: 100.0,
+              candidate_value: 90.0,
+            } : @stat.InterleavedBlock),
+          {
+            block_id: 2,
+            order: "BA",
+            baseline_value: 105.1,
+            candidate_value: 95.0,
+          },
+          {
+            block_id: 3,
+            order: "BA",
+            baseline_value: 110.2,
+            candidate_value: 100.0,
+          },
+          {
+            block_id: 4,
+            order: "AB",
+            baseline_value: 115.3,
+            candidate_value: 105.0,
+          },
+          {
+            block_id: 5,
+            order: "AB",
+            baseline_value: 120.4,
+            candidate_value: 110.0,
+          },
+          {
+            block_id: 6,
+            order: "BA",
+            baseline_value: 125.5,
+            candidate_value: 115.0,
+          },
+        ]),
+      }),
+    }),
+  }).stringify()
+  let abba_resp = srv.handle_line(abba_call).unwrap()
+  assert_true(abba_resp.contains("\"Promote\""))
+  // Paired binary MCP tool with LLM JSONL alignment
+  let pb_call = Json::object({
+    "jsonrpc": Json::string("2.0"),
+    "id": Json::number(202.0),
+    "method": Json::string("tools/call"),
+    "params": Json::object({
+      "name": Json::string("evalloop_evaluate_paired_binary"),
+      "arguments": Json::object({
+        "counts": Json::object({
+          "both_pass": Json::number(60.0),
+          "base_only_pass": Json::number(1.0),
+          "cand_only_pass": Json::number(11.0),
+          "both_fail": Json::number(28.0),
+        }),
+      }),
+    }),
+  }).stringify()
+  let pb_resp = srv.handle_line(pb_call).unwrap()
+  assert_true(pb_resp.contains("\"Promote\""))
+}

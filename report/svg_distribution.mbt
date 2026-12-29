@@ -5,17 +5,17 @@
 pub fn render_aba_distribution_svg(
   case_id : String,
   aba : @stat.AbaResult,
-  width~ : Int32 = 680,
-  height~ : Int32 = 300,
+  width~ : Int32 = 580,
+  height~ : Int32 = 295,
   theme~ : String = "light",
 ) -> String {
   let pal = palette_for(theme)
-  let w = if width < 480 { 480 } else { width }
+  let w = if width < 460 { 460 } else { width }
   let h = if height < 240 { 240 } else { height }
-  let pad_l = 74.0
-  let pad_r = 28.0
-  let pad_t = 56.0
-  let pad_b = 64.0
+  let pad_l = 64.0
+  let pad_r = 22.0
+  let pad_t = 54.0
+  let pad_b = 68.0
   let plot_w = w.to_double() - pad_l - pad_r
   let plot_h = h.to_double() - pad_t - pad_b
   let groups : Array[(String, @stat.SampleSummary, String)] = [
@@ -39,12 +39,14 @@ pub fn render_aba_distribution_svg(
     NoGain => "NO GAIN"
     Regress => "REGRESS"
     DriftHalt => "DRIFT HALT"
+    InsufficientEvidence => "LOW SAMPLES"
   }
   let verdict_color = match aba.verdict {
     Promote => pal.good
     NoGain => pal.warn
     Regress => pal.bad
     DriftHalt => pal.purple
+    InsufficientEvidence => pal.axis
   }
   let sb = StringBuilder()
   sb.write_string(
@@ -54,16 +56,16 @@ pub fn render_aba_distribution_svg(
     "  <rect x=\"0.75\" y=\"0.75\" width=\"\{fmt_fixed(w.to_double() - 1.5, 2)}\" height=\"\{fmt_fixed(h.to_double() - 1.5, 2)}\" rx=\"14\" fill=\"\{pal.bg}\" stroke=\"\{pal.border}\" stroke-width=\"1.5\"/>\n",
   )
   sb.write_string(
-    "  <text x=\"22\" y=\"31\" fill=\"\{pal.title}\" font-family=\"system-ui,-apple-system,sans-serif\" font-size=\"14\" font-weight=\"700\">A-B-A Window Distribution: \{escape_xml(case_id)}</text>\n",
+    "  <text x=\"20\" y=\"31\" fill=\"\{pal.title}\" font-family=\"system-ui,-apple-system,sans-serif\" font-size=\"14.5\" font-weight=\"700\">A-B-A: \{escape_xml(case_id)}</text>\n",
   )
   let pill_lbl = "\{verdict_txt} (\{fmt_signed_pct(aba.rel_gain)})"
-  let pill_w = 154.0
-  let pill_x = w.to_double() - pill_w - 20.0
+  let pill_w = 158.0
+  let pill_x = w.to_double() - pill_w - 18.0
   sb.write_string(
-    "  <rect x=\"\{fmt_fixed(pill_x, 1)}\" y=\"14\" width=\"\{fmt_fixed(pill_w, 1)}\" height=\"24\" rx=\"12\" fill=\"\{verdict_color}\" fill-opacity=\"0.14\" stroke=\"\{verdict_color}\" stroke-opacity=\"0.45\" stroke-width=\"1\"/>\n",
+    "  <rect x=\"\{fmt_fixed(pill_x, 1)}\" y=\"14\" width=\"\{fmt_fixed(pill_w, 1)}\" height=\"24\" rx=\"6\" fill=\"\{verdict_color}\" fill-opacity=\"0.14\" stroke=\"\{verdict_color}\" stroke-opacity=\"0.45\" stroke-width=\"1\"/>\n",
   )
   sb.write_string(
-    "  <text x=\"\{fmt_fixed(pill_x + pill_w / 2.0, 1)}\" y=\"30\" text-anchor=\"middle\" fill=\"\{verdict_color}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11\" font-weight=\"700\">\{escape_xml(pill_lbl)}</text>\n",
+    "  <text x=\"\{fmt_fixed(pill_x + pill_w / 2.0, 1)}\" y=\"30\" text-anchor=\"middle\" fill=\"\{verdict_color}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11.5\" font-weight=\"700\">\{escape_xml(pill_lbl)}</text>\n",
   )
   sb.write_string(
     "  <rect x=\"\{fmt_fixed(pad_l, 1)}\" y=\"\{fmt_fixed(pad_t, 1)}\" width=\"\{fmt_fixed(plot_w, 1)}\" height=\"\{fmt_fixed(plot_h, 1)}\" rx=\"8\" fill=\"\{pal.surface}\" fill-opacity=\"0.6\"/>\n",
@@ -77,7 +79,7 @@ pub fn render_aba_distribution_svg(
       "  <line x1=\"\{fmt_fixed(pad_l, 1)}\" y1=\"\{fmt_fixed(py, 1)}\" x2=\"\{fmt_fixed(pad_l + plot_w, 1)}\" y2=\"\{fmt_fixed(py, 1)}\" stroke=\"\{pal.grid}\" stroke-width=\"1\" stroke-dasharray=\"\{if i == 4 { "" } else { "3,4" }}\"/>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(pad_l - 10.0, 1)}\" y=\"\{fmt_fixed(py + 4.0, 1)}\" text-anchor=\"end\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11\">\{fmt_fixed(val, 1)}</text>\n",
+      "  <text x=\"\{fmt_fixed(pad_l - 9.0, 1)}\" y=\"\{fmt_fixed(py + 4.5, 1)}\" text-anchor=\"end\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"12\">\{fmt_fixed(val, 1)}</text>\n",
     )
   }
   // Conservative baseline dashed reference line
@@ -124,16 +126,16 @@ pub fn render_aba_distribution_svg(
     )
     // Axis label & median readout
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 19.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.title}\" font-family=\"system-ui,sans-serif\" font-size=\"11.5\" font-weight=\"600\">\{escape_xml(label)}</text>\n",
+      "  <text x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 20.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.title}\" font-family=\"system-ui,sans-serif\" font-size=\"12.5\" font-weight=\"600\">\{escape_xml(label)}</text>\n",
     )
     sb.write_string(
-      "  <text x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 34.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\">med=\{fmt_fixed(s.median, 2)} · MAD=\{fmt_fixed(s.consistent_mad, 2)}</text>\n",
+      "  <text x=\"\{fmt_fixed(cx, 1)}\" y=\"\{fmt_fixed(pad_t + plot_h + 36.0, 1)}\" text-anchor=\"middle\" fill=\"\{pal.axis}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11.5\">med \{fmt_fixed(s.median, 2)} · MAD \{fmt_fixed(s.consistent_mad, 2)}</text>\n",
     )
   }
   // Statistical telemetry footer
-  let footer = "Drift \{fmt_fixed(aba.drift_ratio * 100.0, 2)}%  ·  Noise Floor \{fmt_fixed(aba.noise_floor, 3)}  ·  MWU p=\{fmt_fixed(aba.mann_whitney.p_value, 4)}  ·  95% Boot CI [\{fmt_fixed(aba.bootstrap_diff.abs_gain.low, 2)}, \{fmt_fixed(aba.bootstrap_diff.abs_gain.high, 2)}]"
+  let footer = "Drift \{fmt_fixed(aba.drift_ratio * 100.0, 2)}% · Noise \{fmt_fixed(aba.noise_floor, 2)} · p=\{fmt_fixed(aba.mann_whitney.effective_p_value, 4)} · CI [\{fmt_fixed(aba.bootstrap_diff.abs_gain.low, 2)}, \{fmt_fixed(aba.bootstrap_diff.abs_gain.high, 2)}]"
   sb.write_string(
-    "  <text x=\"\{w / 2}\" y=\"\{h - 11}\" text-anchor=\"middle\" fill=\"\{pal.subtext}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"10.5\">\{escape_xml(footer)}</text>\n",
+    "  <text x=\"\{w / 2}\" y=\"\{h - 11}\" text-anchor=\"middle\" fill=\"\{pal.subtext}\" font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"11.5\">\{escape_xml(footer)}</text>\n",
   )
   sb.write_string("</svg>\n")
   sb.to_string()

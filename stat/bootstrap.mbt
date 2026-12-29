@@ -56,6 +56,19 @@ fn SplitMix64::next_index(self : SplitMix64, bound : Int32) -> Int32 {
 }
 
 ///|
+/// Deterministically derive a case-specific 64-bit seed from `(base_seed, label)`
+/// using FNV-1a mixing so results are invariant to input array ordering.
+pub fn derive_seed(base_seed : UInt64, label : String) -> UInt64 {
+  let mut h = 0xcbf29ce484222325UL ^ base_seed
+  for ch in label {
+    h = h ^ ch.to_int().to_uint64()
+    h = h * 0x100000001b3UL
+  }
+  let rng = SplitMix64::new(h)
+  rng.next_u64()
+}
+
+///|
 /// Validate bootstrap hyperparameters.
 fn validate_bootstrap_params(
   resamples : Int32,
@@ -102,8 +115,6 @@ pub fn bootstrap_median_ci(
 ///|
 /// Compute deterministic percentile bootstrap confidence intervals for the
 /// absolute and relative median improvement of `candidate` over `baseline`.
-///
-/// Positive values indicate improvement in the configured `direction`.
 pub fn bootstrap_diff_ci(
   baseline : ArrayView[Double],
   candidate : ArrayView[Double],
@@ -143,9 +154,104 @@ pub fn bootstrap_diff_ci(
     }
     draw_b.sort()
     draw_c.sort()
-    let bm = quantile_sorted(draw_b, 0.5)
-    let cm = quantile_sorted(draw_c, 0.5)
-    let (ag, rg) = compute_gains(bm, cm)
+    let (ag, rg) = compute_gains(
+      quantile_sorted(draw_b, 0.5),
+      quantile_sorted(draw_c, 0.5),
+    )
+    boot_abs.push(ag)
+    boot_rel.push(rg)
+  }
+  boot_abs.sort()
+  boot_rel.sort()
+  let alpha = 1.0 - confidence
+  let abs_low = quantile_sorted(boot_abs, alpha / 2.0)
+  let abs_high = quantile_sorted(boot_abs, 1.0 - alpha / 2.0)
+  let rel_low = quantile_sorted(boot_rel, alpha / 2.0)
+  let rel_high = quantile_sorted(boot_rel, 1.0 - alpha / 2.0)
+  let abs_ci : ConfidenceInterval = {
+    point: point_abs,
+    low: abs_low,
+    high: abs_high,
+    confidence,
+    resamples,
+    seed,
+  }
+  let rel_ci : ConfidenceInterval = {
+    point: point_rel,
+    low: rel_low,
+    high: rel_high,
+    confidence,
+    resamples,
+    seed,
+  }
+  let excludes_zero = abs_low > 0.0 || abs_high < 0.0
+  { direction, abs_gain: abs_ci, rel_gain: rel_ci, excludes_zero, }
+}
+
+///|
+/// Compute a **stratified 3-window conservative Bootstrap CI** over `(a1, b, a2)`.
+///
+/// Every resample independently draws `(A1*, B*, A2*)` and evaluates the EXACT
+/// conservative estimator `signed_gain(conservative(med(A1*), med(A2*)), med(B*))`
+/// used in A-B-A gating, eliminating any sign mismatch between point verdict
+/// and bootstrap CI.
+pub fn bootstrap_aba_conservative_ci(
+  a1 : ArrayView[Double],
+  b : ArrayView[Double],
+  a2 : ArrayView[Double],
+  direction~ : MetricDirection = LowerIsBetter,
+  resamples~ : Int32 = 2000,
+  confidence~ : Double = 0.95,
+  seed~ : UInt64 = 202612UL,
+) -> DiffConfidenceInterval raise StatError {
+  validate_bootstrap_params(resamples, confidence)
+  let s_a1 = validated_sorted(a1)
+  let s_b = validated_sorted(b)
+  let s_a2 = validated_sorted(a2)
+  let n1 = s_a1.length()
+  let nb = s_b.length()
+  let n2 = s_a2.length()
+  let eval_cons = (m1 : Double, mb : Double, m2 : Double) => {
+    let cons_a = match direction {
+      LowerIsBetter => Double::min(m1, m2)
+      HigherIsBetter => Double::max(m1, m2)
+    }
+    let abs_g = match direction {
+      LowerIsBetter => cons_a - mb
+      HigherIsBetter => mb - cons_a
+    }
+    let denom = Double::max(cons_a.abs(), 1.0e-12)
+    (abs_g, abs_g / denom)
+  }
+  let (point_abs, point_rel) = eval_cons(
+    quantile_sorted(s_a1, 0.5),
+    quantile_sorted(s_b, 0.5),
+    quantile_sorted(s_a2, 0.5),
+  )
+  let rng = SplitMix64::new(seed)
+  let boot_abs : Array[Double] = Array(capacity=resamples)
+  let boot_rel : Array[Double] = Array(capacity=resamples)
+  let d1 : Array[Double] = Array::make(n1, 0.0)
+  let db : Array[Double] = Array::make(nb, 0.0)
+  let d2 : Array[Double] = Array::make(n2, 0.0)
+  for _ in 0..<resamples {
+    for j in 0..<n1 {
+      d1[j] = s_a1[rng.next_index(n1)]
+    }
+    for j in 0..<nb {
+      db[j] = s_b[rng.next_index(nb)]
+    }
+    for j in 0..<n2 {
+      d2[j] = s_a2[rng.next_index(n2)]
+    }
+    d1.sort()
+    db.sort()
+    d2.sort()
+    let (ag, rg) = eval_cons(
+      quantile_sorted(d1, 0.5),
+      quantile_sorted(db, 0.5),
+      quantile_sorted(d2, 0.5),
+    )
     boot_abs.push(ag)
     boot_rel.push(rg)
   }
