@@ -420,6 +420,7 @@
       cursor: pointer;
     }
     .case-tab.active { border-color: var(--action); background: var(--action); color: var(--action-text); }
+    .case-tab.active.veto { border-color: #ef4444; background: #b91c1c; color: #ffffff; }
     .case-tab.veto:not(.active) { border-color: var(--bad-bd); color: var(--bad); background: var(--bad-bg); }
 
     /* Dedicated Gate-Skip Evidence Card (Step 4) & Baseline Calibration Panel (Step 1) */
@@ -1624,8 +1625,9 @@
       const tone = r.verdict === "Promote" ? "good" : (r.verdict === "Regress" ? "bad" : (r.verdict === "DriftHalt" ? "purple" : "warn"));
       document.getElementById("abaStatMeta").textContent =
         `p=${fmtNum(r.mann_whitney.effective_p_value, 4)} · HL=${fmtNum(r.mann_whitney.hodges_lehmann_shift, 2)}`;
+      const verdictPretty = String(r.verdict).replace(/([a-z])([A-Z])/g, "$1 $2").toUpperCase();
       document.getElementById("abaVerdictCard").innerHTML = `
-        <div class="verdict-callout ${tone}">${esc(r.verdict.toUpperCase())} · ${fmtPct(r.rel_gain, 2)} (${fmtNum(r.abs_gain, 2)})</div>
+        <div class="verdict-callout ${tone}">${esc(verdictPretty)} · ${fmtPct(r.rel_gain, 2)} (${fmtNum(r.abs_gain, 2)})</div>
         <p class="detail-block-txt" style="margin-top:8px">${esc(sanitizeText(r.reason))}</p>
         <div class="kv-grid" style="margin-top:8px">
           <div class="kv-item"><div class="kv-k">3-Window Conservative Boot CI</div><div class="kv-v">[${fmtNum(r.bootstrap_diff.abs_gain.low, 2)}, ${fmtNum(r.bootstrap_diff.abs_gain.high, 2)}]</div></div>
@@ -1772,15 +1774,14 @@
 
     /* -------------------- TAB 4: Experience Knowledge Base -------------------- */
     function renderKbQuery() {
+      const bn = document.getElementById("kbBottleneck").value.trim();
       const q = {
         domain: document.getElementById("kbDomain").value.trim(),
-        track: null,
-        bottleneck: document.getElementById("kbBottleneck").value.trim() || null,
         tags: document.getElementById("kbTags").value.split(",").map((s) => s.trim()).filter(Boolean),
         numeric_profile: {},
-        outcome_filter: null,
         top_k: 6
       };
+      if (bn) q.bottleneck = bn;
       const out = JSON.parse(globalThis.evalloop_query_kb(JSON.stringify(q)));
       document.getElementById("kbCountLabel").textContent = `${(out.matches || []).length} / ${out.total || 0} entries`;
       const container = document.getElementById("kbCards");
