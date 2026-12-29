@@ -140,3 +140,63 @@ test "quickcheck: A-B-A conservative baseline is always min(A1, A2) for LowerIsB
   })
   @qc.quick_check(prop, max_success=50, seed=505UL)
 }
+
+///|
+test "quickcheck: multi-case evaluation is invariant to positive scaling of weights" {
+  let gen_scale = @qc_gen.int_range(1, 50, inclusive=true).flat_map(w1 => {
+    @qc_gen.int_range(1, 50, inclusive=true).flat_map(w2 => {
+      @qc_gen.int_range(2, 100, inclusive=true).map(k => {
+        (w1.to_double(), w2.to_double(), k.to_double())
+      })
+    })
+  })
+  let prop = @qc.forall(gen_scale, triple => {
+    let (w1, w2, k) = triple
+    let cfg = @stat.AbaConfig::default(bootstrap_resamples=40)
+    let build = (a : Double, b : Double) => {
+      [
+        (
+          {
+            case_id: "p",
+            weight: a,
+            role: Primary,
+            accuracy_passed: true,
+            max_regression_ratio: 0.02,
+            a1: [100.0, 100.2, 99.8, 100.1, 99.9],
+            b: [88.0, 88.2, 87.8, 88.1, 87.9],
+            a2: [100.1, 100.0, 99.9, 100.2, 99.8],
+          } : @stat.CaseMeasurement),
+        {
+          case_id: "g",
+          weight: b,
+          role: Guard,
+          accuracy_passed: true,
+          max_regression_ratio: 0.02,
+          a1: [50.0, 50.1, 49.9, 50.0, 50.0],
+          b: [50.0, 50.1, 49.9, 50.0, 50.0],
+          a2: [50.0, 50.1, 49.9, 50.0, 50.0],
+        },
+      ]
+    }
+    try {
+      let r1 = @stat.evaluate_multi_case(build(w1, w2), config=cfg)
+      let r2 = @stat.evaluate_multi_case(build(w1 * k, w2 * k), config=cfg)
+      r1.verdict == r2.verdict &&
+      r1.weighted_baseline.is_close(
+        r2.weighted_baseline,
+        relative_tolerance=1.0e-12,
+      ) &&
+      r1.weighted_candidate.is_close(
+        r2.weighted_candidate,
+        relative_tolerance=1.0e-12,
+      ) &&
+      r1.weighted_noise_floor.is_close(
+        r2.weighted_noise_floor,
+        relative_tolerance=1.0e-12,
+      )
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=60, seed=506UL)
+}

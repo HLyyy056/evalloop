@@ -25,6 +25,8 @@ pub fn consistent_mad(ArrayView[Double]) -> Double raise @stat.StatError
 
 pub fn diagnose_session(@engine.ExperimentEngine) -> @engine.SessionDiagnostics
 
+pub fn drop_warmup(ArrayView[Double], Int32) -> Array[Double] raise @stat.StatError
+
 pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : @stat.AbaConfig) -> @stat.AbaResult raise @stat.StatError
 
 pub fn evaluate_multi_case(ArrayView[@stat.CaseMeasurement], config? : @stat.AbaConfig) -> @stat.MultiCaseResult raise @stat.StatError

@@ -22,6 +22,7 @@ pub(all) struct AbaConfig {
   require_significance : Bool
   bootstrap_resamples : Int32
   seed : UInt64
+  warmup_drop : Int32?
 }
 
 ///|
@@ -37,6 +38,7 @@ pub fn AbaConfig::default(
   require_significance~ : Bool = false,
   bootstrap_resamples~ : Int32 = 1000,
   seed~ : UInt64 = 202612UL,
+  warmup_drop? : Int32,
 ) -> AbaConfig {
   {
     direction,
@@ -49,7 +51,15 @@ pub fn AbaConfig::default(
     require_significance,
     bootstrap_resamples,
     seed,
+    warmup_drop,
   }
+}
+
+///|
+/// Return the effective non-negative number of leading warmup observations to
+/// drop before summarizing or comparing samples.
+pub fn AbaConfig::effective_warmup_drop(self : AbaConfig) -> Int32 {
+  self.warmup_drop.unwrap_or(0)
 }
 
 ///|
@@ -114,9 +124,13 @@ pub fn evaluate_aba(
       "AbaConfig thresholds must be non-negative",
     )
   }
-  let a1 = summarize(a1_samples)
-  let b = summarize(b_samples)
-  let a2 = summarize(a2_samples)
+  let warmup = config.effective_warmup_drop()
+  let a1_clean = drop_warmup(a1_samples, warmup)
+  let b_clean = drop_warmup(b_samples, warmup)
+  let a2_clean = drop_warmup(a2_samples, warmup)
+  let a1 = summarize(a1_clean)
+  let b = summarize(b_clean)
+  let a2 = summarize(a2_clean)
   let drift_abs = (a1.median - a2.median).abs()
   let drift_scale = Double::max(
     Double::max(a1.median.abs(), a2.median.abs()),
@@ -148,18 +162,18 @@ pub fn evaluate_aba(
   )
   // Pool A1 and A2 as control group for Mann-Whitney U and Bootstrap CI.
   let pooled_a : Array[Double] = Array(
-    capacity=a1_samples.length() + a2_samples.length(),
+    capacity=a1_clean.length() + a2_clean.length(),
   )
-  for v in a1_samples {
+  for v in a1_clean {
     pooled_a.push(v)
   }
-  for v in a2_samples {
+  for v in a2_clean {
     pooled_a.push(v)
   }
-  let mann_whitney = mann_whitney_u(pooled_a, b_samples, alternative=TwoSided)
+  let mann_whitney = mann_whitney_u(pooled_a, b_clean, alternative=TwoSided)
   let bootstrap_diff = bootstrap_diff_ci(
     pooled_a,
-    b_samples,
+    b_clean,
     direction=config.direction,
     resamples=config.bootstrap_resamples,
     confidence=1.0 - config.alpha,

@@ -192,3 +192,98 @@ test "multi-case evaluation enforces accuracy, drift, and guard regression" {
   )
   debug_inspect(acc_fail.verdict, content="AccuracyFailed([\"primary_hot\"])")
 }
+
+///|
+test "warmup_drop strips cold-start spikes and multi-case normalizes arbitrary weights" {
+  let cfg_warm = @stat.AbaConfig::default(
+    max_drift_ratio=0.05,
+    min_rel_gain=0.05,
+    bootstrap_resamples=200,
+    warmup_drop=2,
+  )
+  // Leading cold-start spikes (999.0, 888.0) are dropped before summary/drift/MWU
+  let res = @stat.evaluate_aba(
+    [999.0, 888.0, 100.0, 100.1, 99.9, 100.0, 100.2],
+    [950.0, 777.0, 85.0, 85.2, 84.8, 85.1, 84.9],
+    [910.0, 820.0, 100.1, 99.9, 100.0, 100.2, 99.8],
+    config=cfg_warm,
+  )
+  debug_inspect(res.verdict, content="Promote")
+  inspect(res.a1.count, content="5")
+  assert_true(res.a1.median.is_close(100.0))
+  // Weights [70.0, 30.0] must normalize identically to [0.7, 0.3]
+  let mk = (w1 : Double, w2 : Double) => {
+    [
+      (
+        {
+          case_id: "c1",
+          weight: w1,
+          role: @stat.CaseRole::Primary,
+          accuracy_passed: true,
+          max_regression_ratio: 0.02,
+          a1: [100.0, 100.1, 99.9, 100.0, 100.2],
+          b: [85.0, 85.1, 84.9, 85.0, 85.2],
+          a2: [100.0, 100.2, 99.8, 100.1, 99.9],
+        } : @stat.CaseMeasurement),
+      {
+        case_id: "c2",
+        weight: w2,
+        role: Guard,
+        accuracy_passed: true,
+        max_regression_ratio: 0.02,
+        a1: [40.0, 40.0, 40.0, 40.0, 40.0],
+        b: [40.0, 40.0, 40.0, 40.0, 40.0],
+        a2: [40.0, 40.0, 40.0, 40.0, 40.0],
+      },
+    ]
+  }
+  let cfg = @stat.AbaConfig::default(bootstrap_resamples=150)
+  let r_unit = @stat.evaluate_multi_case(mk(0.7, 0.3), config=cfg)
+  let r_scaled = @stat.evaluate_multi_case(mk(70.0, 30.0), config=cfg)
+  assert_true(r_unit.weighted_baseline.is_close(82.0))
+  assert_true(r_scaled.weighted_baseline.is_close(82.0))
+  assert_true(r_unit.weighted_candidate.is_close(r_scaled.weighted_candidate))
+  assert_true(
+    r_unit.weighted_noise_floor.is_close(r_scaled.weighted_noise_floor),
+  )
+  assert_eq(r_unit.verdict, r_scaled.verdict)
+}
+
+///|
+test "MAD=0 constant-sample boundary avoids division by zero and respects rel/abs thresholds" {
+  let cfg = @stat.AbaConfig::default(
+    max_drift_ratio=0.05,
+    noise_multiplier=2.0,
+    min_abs_gain=0.5,
+    min_rel_gain=0.02,
+    bootstrap_resamples=150,
+  )
+  // Constant samples: MAD = 0.0 -> noise_floor = 0.0, effective_threshold falls back to max(min_abs, rel)
+  let zero_mad_win = @stat.evaluate_aba(
+    [100.0, 100.0, 100.0, 100.0, 100.0],
+    [95.0, 95.0, 95.0, 95.0, 95.0],
+    [100.0, 100.0, 100.0, 100.0, 100.0],
+    config=cfg,
+  )
+  inspect(zero_mad_win.a1.consistent_mad, content="0")
+  inspect(zero_mad_win.noise_floor, content="0")
+  assert_true(zero_mad_win.effective_threshold.is_close(2.0))
+  debug_inspect(zero_mad_win.verdict, content="Promote")
+  // Constant samples with tiny 1% drop (< min_rel_gain 2%) -> NoGain (never divides by 0)
+  let zero_mad_small = @stat.evaluate_aba(
+    [100.0, 100.0, 100.0, 100.0],
+    [99.0, 99.0, 99.0, 99.0],
+    [100.0, 100.0, 100.0, 100.0],
+    config=cfg,
+  )
+  debug_inspect(zero_mad_small.verdict, content="NoGain")
+  // Identical constant samples A1 == B == A2 -> p_value == 1.0, NoGain
+  let zero_mad_eq = @stat.evaluate_aba(
+    [50.0, 50.0, 50.0, 50.0],
+    [50.0, 50.0, 50.0, 50.0],
+    [50.0, 50.0, 50.0, 50.0],
+    config=cfg,
+  )
+  inspect(zero_mad_eq.mann_whitney.p_value, content="1")
+  debug_inspect(zero_mad_eq.verdict, content="NoGain")
+}

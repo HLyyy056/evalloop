@@ -67,7 +67,9 @@ pub fn ExperimentEngine::calibrate_baseline(
     )
   }
   let medians : Map[String, Double] = Map([])
-  let mut weighted = 0.0
+  let mut weighted_sum = 0.0
+  let mut total_weight = 0.0
+  let warmup = self.config.aba.effective_warmup_drop()
   for c in self.config.cases {
     match case_samples.get(c.case_id) {
       None =>
@@ -75,14 +77,19 @@ pub fn ExperimentEngine::calibrate_baseline(
           "missing baseline samples for case \{c.case_id}",
         )
       Some(samples) => {
-        let summary = @stat.summarize(samples) catch {
+        let trimmed = @stat.drop_warmup(samples, warmup) catch {
+          err => raise EngineError::StatFailure(err)
+        }
+        let summary = @stat.summarize(trimmed) catch {
           err => raise EngineError::StatFailure(err)
         }
         medians[c.case_id] = summary.median
-        weighted += c.weight * summary.median
+        weighted_sum += c.weight * summary.median
+        total_weight += c.weight
       }
     }
   }
+  let weighted = weighted_sum / Double::max(total_weight, 1.0e-12)
   self.best_snapshot_id = Some(snapshot_id)
   self.baseline_metric = Some(weighted)
   self.best_metric = Some(weighted)

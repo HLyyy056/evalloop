@@ -116,6 +116,10 @@ pub fn evaluate_multi_case(
       aba,
     })
   }
+  let norm = Double::max(total_weight, 1.0e-12)
+  let weighted_baseline = weighted_baseline / norm
+  let weighted_candidate = weighted_candidate / norm
+  let weighted_noise_floor = weighted_noise_floor / norm
   let weighted_abs_gain = signed_gain(
     weighted_baseline,
     weighted_candidate,

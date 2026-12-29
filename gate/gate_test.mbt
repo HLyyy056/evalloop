@@ -163,3 +163,30 @@ test "gate locks track after consecutive failures and unlocks on promotion on an
   inspect(alg.consecutive_failures, content="0")
   inspect(alg.used_proposals, content="2")
 }
+
+///|
+test "record_promotion clears seen_buckets for new baseline while retaining source fingerprint dedup" {
+  let g = @gate.AdmissionGate::new(sample_gate_config())
+  assert_true(
+    g.submit(sample_hypothesis(id="h-p1", batch_size=32.0, patch="impl v1"))
+    is Admitted(..),
+  )
+  g.record_promotion("algorithm")
+  // Same bucket (32.0 -> b2) with a genuinely NEW patch MUST be admitted on top of the new best!
+  assert_true(
+    g.submit(sample_hypothesis(id="h-p2", batch_size=32.0, patch="impl v2"))
+    is Admitted(..),
+  )
+  // Exact same patch ("impl v1") MUST STILL be rejected by permanent SHA-256 fingerprint dedup!
+  let dup_src = g.submit(
+    sample_hypothesis(id="h-p3", batch_size=64.0, patch="impl v1"),
+  )
+  guard dup_src is Rejected(violations~, ..) else {
+    fail("expected DuplicateSourceFingerprint")
+  }
+  assert_true(
+    violations
+    .iter()
+    .any(v => v is DuplicateSourceFingerprint(prior_hypothesis_id="h-p1", ..)),
+  )
+}

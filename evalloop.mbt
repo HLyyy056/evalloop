@@ -21,6 +21,7 @@ pub using @stat {
   bootstrap_diff_ci,
   bootstrap_median_ci,
   consistent_mad,
+  drop_warmup,
   evaluate_aba,
   evaluate_multi_case,
   iqr,
