@@ -49,6 +49,18 @@ Run end-to-end with `bash benchmarks/real_case_study/run_case_study.sh` using co
 | **2** | `h-02-noisy-noop` (`quick_hacks`) | 105.70 → 102.86 ms | +2.51% (`< 3%` gate) | Exact Match | `NoGain` / `NotApplicable` / **`Revert`** → **Track Locked** |
 | **3** | `h-03-zero-alloc-scan` (`zero_alloc_scanner`) | 107.13 → 14.08 ms | **+86.86%** (`0.0020`) | **Exact Match** | `Promote` / `Satisfied` / **`Promote`** → **`GoalReached`** |
 
+### External Third-Party Case Study: Official `moonbitlang/x/json5` (`1.70×` Speedup · Upstream PR [#438](https://github.com/moonbitlang/x/pull/438))
+
+Driven end-to-end by released **`evalloop 0.4.1`** (live stdio MCP server + Native `evalloop exec-aba --check-stdout-match`) against official [`moonbitlang/x`](https://github.com/moonbitlang/x) (`860c41a`) with a frozen 2-case protocol (`Primary 70%` large indented JSON5 config + `Guard 30%` heavy escape/Unicode/surrogate-pair payload). Reproducible via `bash benchmarks/external_moonbitlang_x/run_external_study.sh` with archived WAL ([session.wal.jsonl](benchmarks/external_moonbitlang_x/artifacts/session.wal.jsonl)), reports ([report.md](benchmarks/external_moonbitlang_x/artifacts/report.md)), and [CASE_STUDY.md](benchmarks/external_moonbitlang_x/CASE_STUDY.md); final patch submitted upstream in [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438) (**80/80 tests** passing across `wasm`/`wasm-gc`/`js`/`native`, 0 warnings, unchanged `.mbti`):
+
+| Round / Comparison | Primary (`json5_config_large`, 70%) | Guard (`json5_escaped_unicode`, 30%) | Exact `p` / Raw-Byte SHA-256 | EvalLoop Verdict |
+|---|---|---|---|---|
+| **#1 Speculative `StringBuilder(64)`** | 69.05 → 66.36 ms (+3.89%) | 47.58 → 46.11 ms (+3.08%) | Bit-exact, below 2×MAD noise floor | `NoGain` → **`Revert`** |
+| **#2 Duplicate bucket `sb_capacity=68`** | — (0 runs) | — (0 runs) | Collides with failed `[64, 80)` bucket | **`GateRejected`** (0 compute) |
+| **#3 Surrogate guard + lazy `StringBuilder` scan** | 66.90 → 48.07 ms (+28.14%) | 47.00 → 36.59 ms (+22.13%) | `p=0.000108` · Bit-exact | **`Promote`** (`best-1`) |
+| **#4 ASCII `lex_value` + Clinger exact float + Map pre-size** | 45.35 → 38.09 ms (+15.99%) | 35.42 → 32.86 ms (+7.21%) | `p=0.000108` · Bit-exact | **`Promote`** (`best-2` · `GoalReached`) |
+| **Head-to-Head (`860c41a` → Final Winner)** | **64.64 → 38.05 ms (+41.13% / 1.70×)** | **45.23 → 33.45 ms (+26.04% / 1.35×)** | `p=0.000108` · Full `Json.stringify()` SHA-256 match | Upstream PR [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438) |
+
 ---
 
 ## What Makes v0.4.1 Production-Grade
