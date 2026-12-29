@@ -1,0 +1,7 @@
+# Exclude web showcase bundles and dev/benchmark scripts from mooncakes.io package archives.
+# Git continues tracking these files for GitHub Pages and CI.
+docs/evalloop_web.js
+docs/index.html
+benchmarks/
+scripts/
+tmp/

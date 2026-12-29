@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.2.0"
+  "0.3.0"
 }
 
 ///|
@@ -349,6 +349,37 @@ fn mk_case(
 }
 
 ///|
+fn render_all_aba_svgs(
+  eng : @engine.ExperimentEngine,
+  theme : String,
+) -> (String, Array[Json]) {
+  let svgs : Array[Json] = []
+  let mut primary_svg = ""
+  if eng.last_eval_result is Some(last) {
+    for idx, c in last.cases {
+      let s = @report.render_aba_distribution_svg(c.case_id, c.aba, theme~)
+      if idx == 0 {
+        primary_svg = s
+      }
+      let role_str = match c.role {
+        Primary => "Primary"
+        Boundary => "Boundary"
+        Guard => "Guard"
+      }
+      svgs.push(
+        Json::object({
+          "case_id": Json::string(c.case_id),
+          "role": Json::string(role_str),
+          "weight": Json::number(c.weight),
+          "svg": Json::string(s),
+        }),
+      )
+    }
+  }
+  (primary_svg, svgs)
+}
+
+///|
 fn capture_step(
   step_num : Int32,
   tag : String,
@@ -364,18 +395,18 @@ fn capture_step(
   theme : String,
 ) -> Json {
   let st = eng.status()
-  let aba_svg = match eng.last_eval_result {
-    Some(last) if !last.cases.is_empty() =>
-      @report.render_aba_distribution_svg(
-        last.cases[0].case_id,
-        last.cases[0].aba,
-        theme~,
-      )
-    _ => ""
+  // Steps that did not execute an A-B-A evaluation (baseline calibration or
+  // zero-cost gate rejection) must NOT recycle a prior step's A-B-A chart!
+  let evaluated = tag != "baseline" && tag != "gate_rejected"
+  let (aba_svg, aba_svgs) = if evaluated {
+    render_all_aba_svgs(eng, theme)
+  } else {
+    ("", [])
   }
   Json::object({
     "step_num": Json::number(step_num.to_double()),
     "tag": Json::string(tag),
+    "evaluated": Json::boolean(evaluated),
     "title_zh": Json::string(title_zh),
     "title_en": Json::string(title_en),
     "hypothesis_zh": Json::string(hypothesis_zh),
@@ -388,6 +419,7 @@ fn capture_step(
     "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
     "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
     "aba_svg": Json::string(aba_svg),
+    "aba_svgs": Json::array(aba_svgs),
   })
 }
 
@@ -941,15 +973,7 @@ pub fn evalloop_run_scenario_themed(
     }
     web_kb.val = kb
     let st = eng.status()
-    let aba_svg = match eng.last_eval_result {
-      Some(last) if !last.cases.is_empty() =>
-        @report.render_aba_distribution_svg(
-          last.cases[0].case_id,
-          last.cases[0].aba,
-          theme~,
-        )
-      _ => ""
-    }
+    let (aba_svg, aba_svgs) = render_all_aba_svgs(eng, theme)
     Json::object({
       "config": @json.to_json(cfg),
       "status": @json.to_json(st),
@@ -958,6 +982,7 @@ pub fn evalloop_run_scenario_themed(
       "trajectory_svg": Json::string(@report.render_trajectory_svg(st, theme~)),
       "tracks_svg": Json::string(@report.render_tracks_svg(st.tracks, theme~)),
       "aba_svg": Json::string(aba_svg),
+      "aba_svgs": Json::array(aba_svgs),
       "markdown_report": Json::string(@report.render_markdown_report(eng)),
       "kb_markdown": Json::string(kb.export_markdown()),
       "kb_entries": @json.to_json(kb.entries),

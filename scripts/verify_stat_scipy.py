@@ -181,7 +181,94 @@ def verify_cli(cli_path: str) -> None:
         assert_close(f"{case['name']}.mwu.u1", mw["u1"], float(mw_truth.statistic))
         assert_close(f"{case['name']}.mwu.p", mw["p_value"], float(mw_truth.pvalue), tol=1e-9)
 
-    print(f"SciPy CLI cross-validation PASSED across all {len(cases)} datasets (max tolerance 1e-9).")
+    # Verify exact O((n+m)log(n+m)log R) Hodges-Lehmann above 20,000 pairs (150 x 150 = 22,500)
+    rng_hl = np.random.default_rng(999)
+    hx = [round(float(v), 4) for v in rng_hl.lognormal(2.5, 0.7, size=150)]
+    hy = [round(float(v), 4) for v in rng_hl.lognormal(2.2, 0.6, size=150)]
+    # Pooled A = hx[:75] + hx[75:] == hx -> exact pairwise diffs against hy
+    hl_expected = float(np.median(np.subtract.outer(np.asarray(hx), np.asarray(hy))))
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+        json.dump({"a1": hx[:75], "a2": hx[75:], "b": hy, "bootstrap_resamples": 50}, tf)
+        tf_path = tf.name
+    try:
+        proc_hl = subprocess.run(
+            [cli_path, "stat", "--file", tf_path],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        hl_actual = json.loads(proc_hl.stdout)["mann_whitney"]["hodges_lehmann_shift"]
+        assert_close("hodges_lehmann_22500_pairs", hl_actual, hl_expected, tol=1e-11)
+    finally:
+        Path(tf_path).unlink(missing_ok=True)
+
+    # Verify Exact McNemar p-values against scipy.stats.binomtest across 10 tables
+    mcnemar_tables = [
+        (50, 0, 0, 50),
+        (60, 1, 9, 30),
+        (40, 2, 14, 44),
+        (70, 5, 5, 20),
+        (30, 12, 3, 55),
+        (10, 0, 6, 10),
+        (100, 15, 32, 53),
+        (80, 4, 11, 25),
+        (25, 1, 1, 25),
+        (120, 18, 45, 17),
+    ]
+    for n11, n10, n01, n00 in mcnemar_tables:
+        disc = n10 + n01
+        expected_p = 1.0 if disc == 0 else float(stats.binomtest(min(n10, n01), disc, 0.5).pvalue)
+        payload = json.dumps({
+            "mode": "paired_binary",
+            "counts": {
+                "both_pass": n11,
+                "base_only_pass": n10,
+                "cand_only_pass": n01,
+                "both_fail": n00,
+            },
+        })
+        proc_mc = subprocess.run(
+            [cli_path, "stat", "--json", payload],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        actual_p = json.loads(proc_mc.stdout)["mcnemar_exact_p"]
+        assert_close(f"mcnemar({n10},{n01})", actual_p, expected_p, tol=1e-9)
+
+    # Verify Exact Wilcoxon Signed-Rank (interleaved ABBA) against scipy.stats.wilcoxon
+    diffs_sets = [
+        [2.1, 3.4, 1.8, 4.2, 2.9, 3.7],
+        [5.2, -1.1, 3.8, 4.5, 2.7, 6.1, 3.3, 4.9],
+        [1.5, -2.3, 0.8, -1.9, 2.4, -0.5, 1.1, -0.7, 3.0, -1.4],
+    ]
+    for idx, gs in enumerate(diffs_sets):
+        expected_wp = float(stats.wilcoxon(gs, alternative="two-sided", method="exact").pvalue)
+        blocks = [
+            {
+                "block_id": i + 1,
+                "order": "AB" if (i % 4 == 0 or i % 4 == 3) else "BA",
+                "baseline_value": 100.0 + i * 3.0,
+                "candidate_value": 100.0 + i * 3.0 - g,
+            }
+            for i, g in enumerate(gs)
+        ]
+        payload = json.dumps({"mode": "interleaved", "blocks": blocks, "bootstrap_resamples": 100})
+        proc_wx = subprocess.run(
+            [cli_path, "stat", "--json", payload],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        actual_wp = json.loads(proc_wx.stdout)["wilcoxon_p_value"]
+        assert_close(f"wilcoxon_exact_{idx}", actual_wp, expected_wp, tol=1e-11)
+
+    print(
+        f"SciPy CLI cross-validation PASSED across {len(cases)} A-B-A datasets, "
+        f"22,500-pair exact Hodges-Lehmann, {len(mcnemar_tables)} exact McNemar tables, "
+        f"and {len(diffs_sets)} exact Wilcoxon signed-rank ABBA suites (max tolerance 1e-9)."
+    )
 
 
 def main() -> int:
