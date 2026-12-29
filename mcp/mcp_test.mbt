@@ -176,3 +176,50 @@ test "MCP JSON-RPC 2.0 server handles full experiment lifecycle and resources" {
   }
   assert_true(err_resp.contains("-32601"))
 }
+
+///|
+test "MCP v0.2.0 exposes 13 tools including start_eval, record_eval_failure, and ingest_benchmark" {
+  let srv = @mcp.EvalLoopMcpServer::new()
+  let list_raw = srv
+    .handle_line("{\"jsonrpc\":\"2.0\",\"id\":100,\"method\":\"tools/list\"}")
+    .unwrap()
+  assert_true(list_raw.contains("evalloop_start_eval"))
+  assert_true(list_raw.contains("evalloop_record_eval_failure"))
+  assert_true(list_raw.contains("evalloop_ingest_benchmark"))
+  // Test evalloop_ingest_benchmark with hyperfine JSON
+  let hf_call = Json::object({
+    "jsonrpc": Json::string("2.0"),
+    "id": Json::number(101.0),
+    "method": Json::string("tools/call"),
+    "params": Json::object({
+      "name": Json::string("evalloop_ingest_benchmark"),
+      "arguments": Json::object({
+        "format": Json::string("hyperfine_json"),
+        "content": Json::string(
+          "{\"results\":[{\"command\":\"./app\",\"times\":[0.050,0.048,0.049,0.051]}]}",
+        ),
+        "warmup_drop": Json::number(1.0),
+      }),
+    }),
+  }).stringify()
+  let hf_resp = srv.handle_line(hf_call).unwrap()
+  assert_true(hf_resp.contains("\"isError\":false"))
+  assert_true(hf_resp.contains("\"median\":49"))
+  // Test evalloop_ingest_benchmark with llm_eval_jsonl
+  let llm_call = Json::object({
+    "jsonrpc": Json::string("2.0"),
+    "id": Json::number(102.0),
+    "method": Json::string("tools/call"),
+    "params": Json::object({
+      "name": Json::string("evalloop_ingest_benchmark"),
+      "arguments": Json::object({
+        "format": Json::string("llm_eval_jsonl"),
+        "content": Json::string(
+          "{\"pass\":true,\"score\":1.0}\n{\"pass\":false,\"score\":0.0,\"error_type\":\"json_parse\"}\n{\"pass\":false,\"score\":0.0,\"error_type\":\"json_parse\"}",
+        ),
+      }),
+    }),
+  }).stringify()
+  let llm_resp = srv.handle_line(llm_call).unwrap()
+  assert_true(llm_resp.contains("json_parse"))
+}

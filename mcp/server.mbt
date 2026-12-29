@@ -153,11 +153,31 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::Number(d, ..)) => d
         _ => 0.01
       }
-      let cfg = @stat.AbaConfig::default(
-        direction~,
-        max_drift_ratio=max_drift,
-        min_rel_gain=min_rel,
-      )
+      let req_sig = match args.get("require_significance") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let warmup_drop : Int32? = match args.get("warmup_drop") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let cfg = match warmup_drop {
+        Some(w) =>
+          @stat.AbaConfig::default(
+            direction~,
+            max_drift_ratio=max_drift,
+            min_rel_gain=min_rel,
+            require_significance=req_sig,
+            warmup_drop=w,
+          )
+        None =>
+          @stat.AbaConfig::default(
+            direction~,
+            max_drift_ratio=max_drift,
+            min_rel_gain=min_rel,
+            require_significance=req_sig,
+          )
+      }
       try @stat.evaluate_aba(a1, b, a2, config=cfg) catch {
         err => tool_err("stat error: \{Repr(err)}")
       } noraise {
@@ -263,6 +283,227 @@ fn EvalLoopMcpServer::call_tool(
             "status": @json.to_json(eng.status()),
           })
           tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
+    "evalloop_start_eval" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let ts = self.next_ts(args)
+      let res = match args.get("job_id") {
+        Some(Json::String(jid)) if !@gate.is_blank(jid) =>
+          try Ok(eng.start_eval(job_id=jid, timestamp_ms=ts)) catch {
+            err => Err("start_eval error: \{Repr(err)}")
+          } noraise {
+            x => x
+          }
+        _ =>
+          try Ok(eng.start_eval(timestamp_ms=ts)) catch {
+            err => Err("start_eval error: \{Repr(err)}")
+          } noraise {
+            x => x
+          }
+      }
+      match res {
+        Err(msg) => tool_err(msg)
+        Ok(job_id) => {
+          let payload = Json::object({
+            "job_id": Json::string(job_id),
+            "status": @json.to_json(eng.status()),
+          })
+          tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
+    "evalloop_record_eval_failure" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let stage = match args.get("stage") {
+        Some(Json::String(s)) => s
+        _ => return tool_err("missing required string 'stage'")
+      }
+      let message = match args.get("message") {
+        Some(Json::String(s)) => s
+        _ => return tool_err("missing required string 'message'")
+      }
+      let ts = self.next_ts(args)
+      try eng.record_eval_failure(stage, message, timestamp_ms=ts) catch {
+        err => tool_err("record_eval_failure error: \{Repr(err)}")
+      } noraise {
+        phase => {
+          let payload = Json::object({
+            "phase": @json.to_json(phase),
+            "status": @json.to_json(eng.status()),
+          })
+          tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
+    "evalloop_ingest_benchmark" => {
+      let fmt = match args.get("format") {
+        Some(Json::String(s)) => s.trim().to_lower().to_owned()
+        _ => return tool_err("missing required string 'format'")
+      }
+      let content = match args.get("content") {
+        Some(Json::String(s)) => s
+        _ => return tool_err("missing required string 'content'")
+      }
+      let warmup_drop = match args.get("warmup_drop") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 0
+      }
+      let scale = match args.get("scale") {
+        Some(Json::Number(d, ..)) => d
+        _ => 1.0
+      }
+      let unit = match args.get("unit") {
+        Some(Json::String(s)) if !s.trim().is_empty() => s
+        _ => "ms"
+      }
+      let res : Result[@ingest.IngestResult, String] = try {
+        match fmt {
+          "generic_csv" | "csv" => {
+            let metric_col = match args.get("metric_column") {
+              Some(Json::String(s)) => s
+              _ => return tool_err("generic_csv requires 'metric_column'")
+            }
+            let filters : Array[@ingest.CsvFilter] = match args.get("filters") {
+              Some(j) => @json.from_json(j) catch { _ => [] }
+              None => []
+            }
+            let bn_cols : Array[String] = match args.get("bottleneck_columns") {
+              Some(j) => @json.from_json(j) catch { _ => [] }
+              None => []
+            }
+            Ok(
+              @ingest.ingest_generic_csv(
+                content,
+                options=@ingest.CsvIngestOptions::default(
+                  metric_column=metric_col,
+                  filters~,
+                  warmup_drop~,
+                  unit~,
+                  scale~,
+                  bottleneck_columns=bn_cols,
+                ),
+              ),
+            )
+          }
+          "hyperfine_json" | "hyperfine" => {
+            let cmd_idx = match args.get("command_index") {
+              Some(Json::Number(d, ..)) => d.to_int()
+              _ => 0
+            }
+            let scale_ms = match args.get("unit") {
+              Some(Json::String("s")) => false
+              _ => true
+            }
+            match args.get("command_filter") {
+              Some(Json::String(cf)) if !cf.trim().is_empty() =>
+                Ok(
+                  @ingest.ingest_hyperfine_json(
+                    content,
+                    command_index=cmd_idx,
+                    command_filter=cf,
+                    scale_to_ms=scale_ms,
+                    warmup_drop~,
+                  ),
+                )
+              _ =>
+                Ok(
+                  @ingest.ingest_hyperfine_json(
+                    content,
+                    command_index=cmd_idx,
+                    scale_to_ms=scale_ms,
+                    warmup_drop~,
+                  ),
+                )
+            }
+          }
+          "llm_eval_jsonl" | "llm_jsonl" => {
+            let llm_m : @ingest.LlmMetricField = match args.get("llm_metric") {
+              Some(Json::String("PassFlag")) | Some(Json::String("pass")) =>
+                PassFlag
+              Some(Json::String("LatencyMs"))
+              | Some(Json::String("latency_ms")) => LatencyMs
+              _ => Score
+            }
+            let min_pass = match args.get("min_pass_rate") {
+              Some(Json::Number(d, ..)) => d
+              _ => 0.0
+            }
+            Ok(
+              @ingest.ingest_llm_eval_jsonl(
+                content,
+                metric=llm_m,
+                warmup_drop~,
+                min_pass_rate=min_pass,
+              ),
+            )
+          }
+          "generic_json" | "json" => {
+            let path = match args.get("path") {
+              Some(Json::String(s)) => s
+              _ => ""
+            }
+            let mname = match args.get("metric_column") {
+              Some(Json::String(s)) if !s.trim().is_empty() => s
+              _ => if path.is_empty() { "metric" } else { path }
+            }
+            Ok(
+              @ingest.ingest_generic_json(
+                content,
+                path~,
+                metric_name=mname,
+                unit~,
+                scale~,
+                warmup_drop~,
+              ),
+            )
+          }
+          "generic_jsonl" | "jsonl" => {
+            let path = match args.get("path") {
+              Some(Json::String(s)) => s
+              _ => return tool_err("generic_jsonl requires 'path'")
+            }
+            Ok(
+              @ingest.ingest_generic_jsonl(
+                content,
+                field_path=path,
+                unit~,
+                scale~,
+                warmup_drop~,
+              ),
+            )
+          }
+          "ascend_msprof" | "nvidia_ncu" => {
+            let target = match args.get("target_name") {
+              Some(Json::String(s)) => s
+              _ => ""
+            }
+            Ok(
+              @ingest.ingest_csv_preset(
+                content,
+                fmt,
+                target_name=target,
+                warmup_drop~,
+              ),
+            )
+          }
+          other => Err("unsupported ingest format '\{other}'")
+        }
+      } catch {
+        err => Err("ingest error: \{Repr(err)}")
+      }
+      match res {
+        Err(msg) => tool_err(msg)
+        Ok(ing) => {
+          let j = @json.to_json(ing)
+          tool_ok(j.stringify(indent=2), j)
         }
       }
     }
@@ -419,17 +660,22 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => s
         _ => "markdown"
       }
+      let theme = match args.get("theme") {
+        Some(Json::String("dark")) => "dark"
+        _ => "light"
+      }
       let output : String = match fmt {
         "markdown" => @report.render_markdown_report(eng)
-        "html" => @report.render_html_report(eng)
-        "svg_trajectory" => @report.render_trajectory_svg(eng.status())
-        "svg_tracks" => @report.render_tracks_svg(eng.status().tracks)
+        "html" => @report.render_html_report(eng, theme~)
+        "svg_trajectory" => @report.render_trajectory_svg(eng.status(), theme~)
+        "svg_tracks" => @report.render_tracks_svg(eng.status().tracks, theme~)
         "svg_aba" =>
           match eng.last_eval_result {
             Some(last) if !last.cases.is_empty() =>
               @report.render_aba_distribution_svg(
                 last.cases[0].case_id,
                 last.cases[0].aba,
+                theme~,
               )
             _ => return tool_err("no completed A-B-A evaluation available yet")
           }

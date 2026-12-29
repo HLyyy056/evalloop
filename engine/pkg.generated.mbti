@@ -115,6 +115,7 @@ pub fn ExperimentEngine::calibrate_baseline(Self, String, Map[String, Array[Doub
 pub fn ExperimentEngine::cancel_candidate(Self, String, timestamp_ms? : Int64) -> Unit raise EngineError
 pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, new_bottlenecks? : Array[String], timestamp_ms? : Int64) -> @stat.MultiCaseResult raise EngineError
 pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
+pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
 pub fn ExperimentEngine::new(ExperimentConfig, timestamp_ms? : Int64) -> Self raise EngineError
 pub fn ExperimentEngine::propose(Self, @gate.Hypothesis, timestamp_ms? : Int64) -> @gate.AdmissionDecision raise EngineError
 pub fn ExperimentEngine::record_eval_failure(Self, String, String, timestamp_ms? : Int64) -> EnginePhase raise EngineError

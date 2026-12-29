@@ -6,11 +6,13 @@ import {
   "HLyyy056/evalloop/engine",
   "HLyyy056/evalloop/kb",
   "HLyyy056/evalloop/report",
+  "HLyyy056/evalloop/ingest",
   "HLyyy056/evalloop/mcp",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
+  "moonbitlang/core/string",
 }
 
 pkgtype(kind: "executable")

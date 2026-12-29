@@ -492,19 +492,14 @@ pub fn ExperimentEngine::cancel_candidate(
 }
 
 ///|
-/// Reconstruct an `ExperimentEngine` from a JSONL WAL string (tolerating a torn
-/// final line from an abrupt crash) and automatically apply crash recovery.
-pub fn ExperimentEngine::recover_from_wal(
+/// Internal helper replaying parsed WAL entries into a fresh `ExperimentEngine`
+/// without triggering crash-recovery settlement or halting.
+fn replay_engine_from_entries(
   config : ExperimentConfig,
-  raw_jsonl : String,
-  timestamp_ms~ : Int64 = 0L,
-) -> (ExperimentEngine, RecoveryOutcome) raise EngineError {
-  config.validate()
-  let report = @ledger.parse_jsonl(raw_jsonl, tolerate_torn_tail=true) catch {
-    err => raise EngineError::WalFailure(err)
-  }
+  entries : Array[@ledger.LedgerEntry],
+) -> ExperimentEngine {
   let gate = @gate.AdmissionGate::new(config.gate)
-  let wal = @ledger.WalLedger::from_entries(report.entries)
+  let wal = @ledger.WalLedger::from_entries(entries)
   let engine : ExperimentEngine = {
     config,
     gate,
@@ -527,8 +522,7 @@ pub fn ExperimentEngine::recover_from_wal(
     last_eval_result: None,
     eval_counter: 0,
   }
-  // Replay every committed WAL entry deterministically into gate + engine state.
-  for e in report.entries {
+  for e in entries {
     match e.event {
       SessionInit(..) => ()
       BaselineCalibrated(
@@ -665,6 +659,37 @@ pub fn ExperimentEngine::recover_from_wal(
       }
     }
   }
+  engine
+}
+
+///|
+/// Load an `ExperimentEngine` from a clean JSONL WAL across CLI process
+/// boundaries without treating an intentionally active `Evaluating` phase as
+/// an interrupted crash.
+pub fn ExperimentEngine::load_from_wal(
+  config : ExperimentConfig,
+  raw_jsonl : String,
+) -> ExperimentEngine raise EngineError {
+  config.validate()
+  let report = @ledger.parse_jsonl(raw_jsonl, tolerate_torn_tail=false) catch {
+    err => raise EngineError::WalFailure(err)
+  }
+  replay_engine_from_entries(config, report.entries)
+}
+
+///|
+/// Reconstruct an `ExperimentEngine` from a JSONL WAL string (tolerating a torn
+/// final line from an abrupt crash) and automatically apply crash recovery.
+pub fn ExperimentEngine::recover_from_wal(
+  config : ExperimentConfig,
+  raw_jsonl : String,
+  timestamp_ms~ : Int64 = 0L,
+) -> (ExperimentEngine, RecoveryOutcome) raise EngineError {
+  config.validate()
+  let report = @ledger.parse_jsonl(raw_jsonl, tolerate_torn_tail=true) catch {
+    err => raise EngineError::WalFailure(err)
+  }
+  let engine = replay_engine_from_entries(config, report.entries)
   // Resolve crash boundary states cleanly:
   // Case 1: EvalCompleted was persisted, but process crashed before Promotion/Revert settled.
   if engine.pending_completed_eval is Some((job_id, result)) &&

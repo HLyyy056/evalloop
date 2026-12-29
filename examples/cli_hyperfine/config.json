@@ -1,0 +1,48 @@
+{
+  "session_id": "cli-hyperfine-demo",
+  "title": "CLI JSON Parser Throughput Optimization (Hyperfine)",
+  "description": "Generic CLI / algorithm optimization using hyperfine --export-json and EvalLoop A-B-A verification",
+  "direction": "LowerIsBetter",
+  "goal_metric": 45.0,
+  "max_evals": 10,
+  "max_fix_attempts": 2,
+  "aba": {
+    "direction": "LowerIsBetter",
+    "max_drift_ratio": 0.05,
+    "noise_multiplier": 2.0,
+    "min_abs_gain": 0.0,
+    "min_rel_gain": 0.03,
+    "max_regression_ratio": 0.02,
+    "alpha": 0.05,
+    "require_significance": false,
+    "bootstrap_resamples": 400,
+    "seed": "202612",
+    "warmup_drop": 1
+  },
+  "gate": {
+    "tracks": [
+      { "name": "lexer", "max_proposals": 5, "max_consecutive_failures": 2 },
+      { "name": "alloc", "max_proposals": 5, "max_consecutive_failures": 2 }
+    ],
+    "global_proposal_budget": 10,
+    "top_bottlenecks": ["execution_time"],
+    "allowed_files": ["src/lexer.mbt", "src/arena.mbt"],
+    "param_schemas": [
+      {
+        "name": "chunk_bytes",
+        "required": true,
+        "spec": ["NumericStep", { "step": 16.0, "origin": 0.0 }]
+      }
+    ],
+    "strict_params": true,
+    "permanent_blacklist": []
+  },
+  "cases": [
+    {
+      "case_id": "large_payload",
+      "weight": 1.0,
+      "role": "Primary",
+      "max_regression_ratio": 0.02
+    }
+  ]
+}

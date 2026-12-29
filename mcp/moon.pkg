@@ -4,5 +4,6 @@ import {
   "HLyyy056/evalloop/engine",
   "HLyyy056/evalloop/kb",
   "HLyyy056/evalloop/report",
+  "HLyyy056/evalloop/ingest",
   "moonbitlang/core/json",
 }

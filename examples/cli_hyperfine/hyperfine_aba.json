@@ -1,0 +1,22 @@
+{
+  "results": [
+    {
+      "command": "./parser_baseline large.json",
+      "mean": 0.0528,
+      "median": 0.0521,
+      "times": [0.0680, 0.0521, 0.0524, 0.0519, 0.0520, 0.0522, 0.0518]
+    },
+    {
+      "command": "./parser_candidate large.json",
+      "mean": 0.0431,
+      "median": 0.0424,
+      "times": [0.0550, 0.0424, 0.0426, 0.0421, 0.0425, 0.0423, 0.0422]
+    },
+    {
+      "command": "./parser_baseline_post large.json",
+      "mean": 0.0526,
+      "median": 0.0520,
+      "times": [0.0660, 0.0520, 0.0523, 0.0519, 0.0521, 0.0522, 0.0519]
+    }
+  ]
+}
