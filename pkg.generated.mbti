@@ -1,13 +1,155 @@
 // Generated file, DON'T EDIT IT
 package "HLyyy056/evalloop"
 
+import {
+  "HLyyy056/evalloop/engine",
+  "HLyyy056/evalloop/gate",
+  "HLyyy056/evalloop/kb",
+  "HLyyy056/evalloop/ledger",
+  "HLyyy056/evalloop/mcp",
+  "HLyyy056/evalloop/stat",
+}
+
 // Values
 pub const VERSION : String = "0.1.0"
+
+pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : @stat.MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.DiffConfidenceInterval raise @stat.StatError
+
+pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.ConfidenceInterval raise @stat.StatError
+
+pub fn compute_source_fingerprint(String, ArrayView[String]) -> String
+
+pub fn consistent_mad(ArrayView[Double]) -> Double raise @stat.StatError
+
+pub fn diagnose_session(@engine.ExperimentEngine) -> @engine.SessionDiagnostics
+
+pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : @stat.AbaConfig) -> @stat.AbaResult raise @stat.StatError
+
+pub fn evaluate_multi_case(ArrayView[@stat.CaseMeasurement], config? : @stat.AbaConfig) -> @stat.MultiCaseResult raise @stat.StatError
+
+pub fn iqr(ArrayView[Double]) -> Double raise @stat.StatError
+
+pub fn mann_whitney_u(ArrayView[Double], ArrayView[Double], alternative? : @stat.Alternative, continuity? : Bool) -> @stat.MannWhitneyResult raise @stat.StatError
+
+pub fn median(ArrayView[Double]) -> Double raise @stat.StatError
+
+pub fn parse_jsonl(String, tolerate_torn_tail? : Bool) -> @ledger.WalParseReport raise @ledger.WalError
+
+pub fn render_aba_distribution_svg(String, @stat.AbaResult, width? : Int32, height? : Int32) -> String
+
+pub fn render_html_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
+
+pub fn render_markdown_report(@engine.ExperimentEngine, kb_matches? : Array[@kb.ScoredKbMatch]) -> String
+
+pub fn render_tracks_svg(Array[@gate.TrackStatus], width? : Int32) -> String
+
+pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int32) -> String
+
+pub fn replay_entries(ArrayView[@ledger.LedgerEntry]) -> @ledger.ReplaySummary
+
+pub fn summarize(ArrayView[Double]) -> @stat.SampleSummary raise @stat.StatError
+
+pub fn verify_integrity(ArrayView[@ledger.LedgerEntry]) -> Bool
 
 // Errors
 
 // Types and methods
 
 // Type aliases
+pub using @stat {type AbaConfig}
+
+pub using @stat {type AbaResult}
+
+pub using @stat {type AbaVerdict}
+
+pub using @gate {type AdmissionDecision}
+
+pub using @gate {type AdmissionGate}
+
+pub using @stat {type Alternative}
+
+pub using @stat {type CaseMeasurement}
+
+pub using @stat {type CaseRole}
+
+pub using @engine {type CaseSpec}
+
+pub using @stat {type ConfidenceInterval}
+
+pub using @kb {type ContextFeatures}
+
+pub using @stat {type DiffConfidenceInterval}
+
+pub using @engine {type EngineError}
+
+pub using @engine {type EnginePhase}
+
+pub using @engine {type EngineStatus}
+
+pub using @mcp {type EvalLoopMcpServer}
+
+pub using @engine {type ExperimentConfig}
+
+pub using @engine {type ExperimentEngine}
+
+pub using @gate {type FalsificationSpec}
+
+pub using @kb {type FeatureWeights}
+
+pub using @gate {type GateConfig}
+
+pub using @gate {type GateViolation}
+
+pub using @gate {type Hypothesis}
+
+pub using @ledger {type InflightJob}
+
+pub using @kb {type KbEntry}
+
+pub using @kb {type KbOutcome}
+
+pub using @kb {type KbQuery}
+
+pub using @kb {type KnowledgeBase}
+
+pub using @ledger {type LedgerEntry}
+
+pub using @ledger {type LedgerEventKind}
+
+pub using @stat {type MannWhitneyResult}
+
+pub using @stat {type MetricDirection}
+
+pub using @stat {type MultiCaseResult}
+
+pub using @stat {type MultiCaseVerdict}
+
+pub using @gate {type ParamBucketSpec}
+
+pub using @gate {type ParamSchema}
+
+pub using @gate {type ParamValue}
+
+pub using @engine {type RecoveryOutcome}
+
+pub using @ledger {type ReplaySummary}
+
+pub using @stat {type SampleSummary}
+
+pub using @kb {type ScoredKbMatch}
+
+pub using @engine {type SessionDiagnostics}
+
+pub using @stat {type StatError}
+
+pub using @gate {type TrackPolicy}
+
+pub using @gate {type TrackStatus}
+
+pub using @ledger {type TrialRecord}
+
+pub using @ledger {type WalError}
+
+pub using @ledger {type WalLedger}
 
 // Traits

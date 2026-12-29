@@ -1,0 +1,63 @@
+// Generated file, DON'T EDIT IT
+package "HLyyy056/evalloop/mcp"
+
+import {
+  "HLyyy056/evalloop/engine",
+  "HLyyy056/evalloop/kb",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const ERR_INTERNAL : Int32 = -32603
+
+pub const ERR_INVALID_PARAMS : Int32 = -32602
+
+pub const ERR_INVALID_REQUEST : Int32 = -32600
+
+pub const ERR_METHOD_NOT_FOUND : Int32 = -32601
+
+pub const ERR_PARSE : Int32 = -32700
+
+pub fn encode_error(RpcId, Int32, String, data? : @json.Json) -> String
+
+pub fn encode_result(RpcId, @json.Json) -> String
+
+pub fn mcp_resources_catalog() -> @json.Json
+
+pub fn mcp_tools_catalog() -> @json.Json
+
+pub fn parse_rpc_request(String) -> Result[RpcRequest, String]
+
+// Errors
+
+// Types and methods
+pub struct EvalLoopMcpServer {
+  sessions : Map[String, @engine.ExperimentEngine]
+  mut active_session_id : String?
+  kb : @kb.KnowledgeBase
+  mut logical_clock : Int64
+}
+pub fn EvalLoopMcpServer::active_engine(Self) -> @engine.ExperimentEngine?
+pub fn EvalLoopMcpServer::handle_line(Self, String) -> String?
+pub fn EvalLoopMcpServer::new(kb? : @kb.KnowledgeBase) -> Self
+pub fn EvalLoopMcpServer::register_engine(Self, @engine.ExperimentEngine) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RpcId {
+  NumId(Int64)
+  StrId(String)
+  NullId
+}
+pub fn RpcId::to_json_value(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RpcRequest {
+  id : RpcId?
+  method_name : String
+  params : @json.Json?
+}
+
+// Type aliases
+
+// Traits

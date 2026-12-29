@@ -1,0 +1,62 @@
+{
+  "session_id": "demo-query-opt-2026",
+  "title": "SQL Query Planner P95 Latency Optimization",
+  "description": "Generic multi-case latency optimization protecting guard queries with A-B-A verification",
+  "direction": "LowerIsBetter",
+  "goal_metric": 74.0,
+  "max_evals": 16,
+  "max_fix_attempts": 2,
+  "aba": {
+    "direction": "LowerIsBetter",
+    "max_drift_ratio": 0.05,
+    "noise_multiplier": 2.0,
+    "min_abs_gain": 0.0,
+    "min_rel_gain": 0.02,
+    "max_regression_ratio": 0.02,
+    "alpha": 0.05,
+    "require_significance": false,
+    "bootstrap_resamples": 500,
+    "seed": "202612"
+  },
+  "gate": {
+    "tracks": [
+      { "name": "join_algo", "max_proposals": 5, "max_consecutive_failures": 2 },
+      { "name": "caching", "max_proposals": 5, "max_consecutive_failures": 2 },
+      { "name": "memory_pool", "max_proposals": 4, "max_consecutive_failures": 2 }
+    ],
+    "global_proposal_budget": 14,
+    "top_bottlenecks": ["hash_probe_ms", "alloc_stall_ms"],
+    "allowed_files": ["src/planner.mbt", "src/cache.mbt", "src/arena.mbt"],
+    "param_schemas": [
+      {
+        "name": "bucket_width",
+        "required": true,
+        "spec": ["NumericStep", { "step": 16.0, "origin": 0.0 }]
+      },
+      {
+        "name": "policy",
+        "required": true,
+        "spec": [
+          "EnumSet",
+          { "allowed": ["bloom", "robin_hood", "lru", "arena"] }
+        ]
+      }
+    ],
+    "strict_params": true,
+    "permanent_blacklist": []
+  },
+  "cases": [
+    {
+      "case_id": "olap_skew_join",
+      "weight": 0.7,
+      "role": "Primary",
+      "max_regression_ratio": 0.02
+    },
+    {
+      "case_id": "oltp_point_lookup",
+      "weight": 0.3,
+      "role": "Guard",
+      "max_regression_ratio": 0.02
+    }
+  ]
+}
