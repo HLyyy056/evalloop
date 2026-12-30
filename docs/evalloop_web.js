@@ -1,3 +1,13 @@
+/*!
+ * EvalLoop Web Runtime Bundle (docs/evalloop_web.js)
+ * Copyright (c) 2026 HLyyy056 (EvalLoop) — MIT License (../LICENSE)
+ *
+ * Includes compiled code from the MoonBit core library (moonbitlang/core),
+ * Copyright International Digital Economy Academy (https://www.idea.edu.cn/),
+ * licensed under the Apache License, Version 2.0.
+ * Full Apache License 2.0 text: ./LICENSE-APACHE-2.0
+ * Complete upstream NOTICE & third-party attributions: ./NOTICE
+ */
 (() => {
   var $reinterpret_view = new DataView(new ArrayBuffer(8));
   function $i64_reinterpret_f64(a) {

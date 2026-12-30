@@ -79,7 +79,16 @@ jobs:
             console.error("Expected 18 MCP tools, got", mcp.result.tools.length);
             process.exit(1);
           }
-          console.log("JS Workbench & version parity OK (" + modVer + ", 18 MCP tools + all 5 scenarios)");
+          const apacheLic = fs.readFileSync("docs/LICENSE-APACHE-2.0", "utf8");
+          const noticeTxt = fs.readFileSync("docs/NOTICE", "utf8");
+          const webBundle = fs.readFileSync("docs/evalloop_web.js", "utf8");
+          if (!apacheLic.includes("Apache License") || !apacheLic.includes("Version 2.0")) {
+            throw new Error("docs/LICENSE-APACHE-2.0 missing Apache 2.0 text");
+          }
+          if (!noticeTxt.includes("International Digital Economy Academy") || !webBundle.includes("LICENSE-APACHE-2.0")) {
+            throw new Error("Missing MoonBit core NOTICE / Apache 2.0 attribution in docs/");
+          }
+          console.log("JS Workbench, license/NOTICE & version parity OK (" + modVer + ", 18 MCP tools + all 5 scenarios)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E

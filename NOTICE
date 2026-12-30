@@ -1,0 +1,13 @@
+EvalLoop
+Copyright (c) 2026 HLyyy056 — MIT License (see LICENSE).
+
+Third-Party Bundled Demo Notice (`docs/evalloop_web.js`)
+-------------------------------------------------------
+The pre-built browser demonstration bundle `docs/evalloop_web.js` includes
+compiled runtime code from the MoonBit core library (`moonbitlang/core`,
+Copyright International Digital Economy Academy, https://www.idea.edu.cn/),
+licensed under the Apache License, Version 2.0.
+
+- Full Apache License 2.0 text: `docs/LICENSE-APACHE-2.0`
+- Complete upstream `moonbitlang/core` NOTICE and third-party attributions:
+  `docs/NOTICE`
