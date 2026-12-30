@@ -265,7 +265,7 @@ $BIN evaluate --run-dir ./run --job-id job-1 --measurements ./meas.json --domain
 $BIN report --run-dir ./run --format html --theme light --out ./run/report.html
 ```
 
-### Option C — Auto-Resuming Stdio MCP Server (17 Tools + 4 Resources)
+### Option C — Auto-Resuming Stdio MCP Server (18 Tools + 4 Resources)
 
 ```json
 {
@@ -296,7 +296,15 @@ python3 scripts/verify_stat_scipy.py --cli _build/native/release/build/cmd/evall
 python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/benchmark_eval_impact.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 bash benchmarks/real_case_study/run_case_study.sh
+bash benchmarks/external_moonbitlang_x/run_external_study.sh
 ```
+
+---
+
+## License & Third-Party Notices
+
+- **EvalLoop source code**: [MIT License](LICENSE) © 2026 [HLyyy056](https://github.com/HLyyy056).
+- **Pre-built browser demo bundle (`docs/evalloop_web.js`)**: Compiled from MoonBit to JS and includes the MoonBit core library (`moonbitlang/core`, Copyright International Digital Economy Academy) under the **Apache License, Version 2.0**. The full Apache 2.0 license text is bundled alongside the demo in [`docs/LICENSE-APACHE-2.0`](docs/LICENSE-APACHE-2.0), and the complete upstream attribution notice is provided in [`docs/NOTICE`](docs/NOTICE) (referenced from root [`NOTICE`](NOTICE)).
 
 ---
 

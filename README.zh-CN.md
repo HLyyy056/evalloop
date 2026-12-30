@@ -144,6 +144,7 @@ bash benchmarks/real_case_study/run_case_study.sh
 
 ---
 
-## 开源协议
+## 开源协议与第三方许可声明
 
-MIT License © 2026 [HLyyy056](https://github.com/HLyyy056)。
+- **EvalLoop 源码**：[MIT License](LICENSE) © 2026 [HLyyy056](https://github.com/HLyyy056)。
+- **随仓分发的网页演示包（`docs/evalloop_web.js`）**：包含经 MoonBit 编译打入的 **MoonBit core 标准库（`moonbitlang/core`，Copyright International Digital Economy Academy）**，遵循 **Apache License 2.0**；完整 Apache 2.0 许可正文已随演示包附于 [`docs/LICENSE-APACHE-2.0`](docs/LICENSE-APACHE-2.0)，完整上游 `NOTICE` 与第三方署名附于 [`docs/NOTICE`](docs/NOTICE)（仓库根目录 [`NOTICE`](NOTICE) 亦同步说明）。
