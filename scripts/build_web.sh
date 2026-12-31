@@ -15,7 +15,7 @@ fi
   cat <<'EOF'
 /*!
  * EvalLoop Web Runtime Bundle (docs/evalloop_web.js)
- * Copyright (c) 2026 HLyyy056 (EvalLoop) — MIT License (../LICENSE)
+ * Copyright (c) 2026 HLyyy056 (EvalLoop) — MIT License (https://github.com/HLyyy056/evalloop/blob/main/LICENSE)
  *
  * Includes compiled code from the MoonBit core library (moonbitlang/core),
  * Copyright International Digital Economy Academy (https://www.idea.edu.cn/),

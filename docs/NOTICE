@@ -9,7 +9,8 @@ the Apache License, Version 2.0.
 The full text of the Apache License, Version 2.0 is provided alongside this
 file in `docs/LICENSE-APACHE-2.0`.
 
-EvalLoop's own source code is licensed under the MIT License (`../LICENSE`).
+EvalLoop's own source code is licensed under the MIT License
+(https://github.com/HLyyy056/evalloop/blob/main/LICENSE).
 
 -------------------------------------------------------------------
 Upstream `moonbitlang/core` NOTICE (verbatim):
