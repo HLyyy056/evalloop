@@ -192,14 +192,15 @@ pub fn plan_statistical_evaluation(
       )
     }
     if min_p >= alpha {
-      let method_note = if eff_units > WILCOXON_EXACT_MAX_N {
-        " (note: n>\{WILCOXON_EXACT_MAX_N} uses continuity-corrected asymptotic Wilcoxon)"
+      if eff_units > WILCOXON_EXACT_MAX_N {
+        warnings.push(
+          "estimated insufficient ABBA blocks under non-zero, untied differences (\{planned_units} blocks at alpha=\{fmt_fixed(alpha, 6)}): asymptotic p_min=\{fmt_fixed(min_p, 6)} >= alpha (n>\{WILCOXON_EXACT_MAX_N} uses continuity-corrected asymptotic Wilcoxon; zero diffs or ties may shift the branch/variance; min reachable: \{min_reach}; balanced recommendation: \{rec_units} blocks / \{rec_runs} runs)",
+        )
       } else {
-        ""
+        warnings.push(
+          "significance is UNREACHABLE with \{planned_units} ABBA blocks at alpha=\{fmt_fixed(alpha, 6)}: exact p_min=\{fmt_fixed(min_p, 6)} >= alpha (min reachable: \{min_reach}; balanced recommendation: \{rec_units} blocks / \{rec_runs} runs)",
+        )
       }
-      warnings.push(
-        "significance is UNREACHABLE with \{planned_units} ABBA blocks at alpha=\{fmt_fixed(alpha, 6)}: p_min=\{fmt_fixed(min_p, 6)} >= alpha\{method_note} (min reachable: \{min_reach}; balanced recommendation: \{rec_units} blocks / \{rec_runs} runs)",
-      )
     }
     let recommendation = if !sig_ok {
       "Use --blocks \{rec_units} for a fully balanced run (mathematical minimum reachable: \{min_reach}) so Wilcoxon p_min=\{fmt_fixed(wilcoxon_min_two_sided_p(rec_units), 6)} < alpha=\{fmt_fixed(alpha, 6)} (estimated \{rec_runs} command runs incl. warmup; reachability is a necessary bound and does not guarantee promotion)."
@@ -308,13 +309,19 @@ pub fn plan_statistical_evaluation(
       )
     }
     if enforce_mwu && eff_units >= min_required_units && holm_min_p >= alpha {
+      let is_asymp = 2 * eff_units * eff_units > MWU_EXACT_MAX_PRODUCT
+      let prefix = if is_asymp {
+        "estimated insufficient samples under untied windows"
+      } else {
+        "significance is UNREACHABLE"
+      }
       if primary_cases > 1 && min_p < alpha {
         warnings.push(
-          "significance is UNREACHABLE after Holm-Bonferroni across \{primary_cases} Primary cases with \{eff_units} effective samples/window (raw=\{planned_units}, warmup_drop=\{warmup_drop}) at alpha=\{fmt_fixed(alpha, 6)}: single-case p_min=\{fmt_fixed(min_p, 6)} but Holm-adjusted min p=\{fmt_fixed(holm_min_p, 6)} >= alpha (need >= \{min_reach_raw} raw/window; recommend \{rec_raw}/window / \{rec_runs} runs per case)",
+          "\{prefix} after Holm-Bonferroni across \{primary_cases} Primary cases with \{eff_units} effective samples/window (raw=\{planned_units}, warmup_drop=\{warmup_drop}) at alpha=\{fmt_fixed(alpha, 6)}: single-case p_min=\{fmt_fixed(min_p, 6)} but Holm-adjusted min p=\{fmt_fixed(holm_min_p, 6)} >= alpha (need >= \{min_reach_raw} raw/window; recommend \{rec_raw}/window / \{rec_runs} runs per case)",
         )
       } else {
         warnings.push(
-          "significance is UNREACHABLE with \{eff_units} effective samples/window (raw=\{planned_units}, warmup_drop=\{warmup_drop}) at alpha=\{fmt_fixed(alpha, 6)}: Mann-Whitney Holm p_min=\{fmt_fixed(holm_min_p, 6)} >= alpha (need >= \{min_reach_raw} raw/window; recommend \{rec_raw}/window / \{rec_runs} runs per case)",
+          "\{prefix} with \{eff_units} effective samples/window (raw=\{planned_units}, warmup_drop=\{warmup_drop}) at alpha=\{fmt_fixed(alpha, 6)}: Mann-Whitney Holm p_min=\{fmt_fixed(holm_min_p, 6)} >= alpha (need >= \{min_reach_raw} raw/window; recommend \{rec_raw}/window / \{rec_runs} runs per case)",
         )
       }
     }

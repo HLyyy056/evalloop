@@ -591,6 +591,16 @@
       font-weight: 700;
       color: var(--text);
     }
+    .lightbox-hint {
+      display: none;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border-soft);
+      letter-spacing: 0.01em;
+    }
     .lightbox-body {
       padding: 14px;
       overflow: auto;
@@ -857,6 +867,7 @@
     }
     @media (max-width: 768px) {
       .zoom-hint { display: inline-flex; }
+      .lightbox-hint { display: block; }
     }
     @media (max-width: 640px) {
       .verdict-card { padding: 11px 13px; gap: 6px; }
@@ -883,7 +894,7 @@
           <circle cx="10.5" cy="18.5" r="2.0" fill="#FB7185"/>
         </svg>
         <span class="sb-name">EvalLoop</span>
-        <span class="sb-ver" id="brandVer">v0.4.1</span>
+        <span class="sb-ver" id="brandVer">v0.4.2</span>
       </div>
 
       <!-- Primary Workspace Navigation (4 Crisp Items) -->
@@ -1237,7 +1248,7 @@
                     <th data-i18n="mc_c2">指标</th>
                     <th data-i18n="mc_c3">均值贪心</th>
                     <th data-i18n="mc_c4">简单中位数</th>
-                    <th>EvalLoop v0.4.1</th>
+                    <th>EvalLoop v0.4.2</th>
                   </tr>
                 </thead>
                 <tbody id="mcTableBody"></tbody>
@@ -1376,6 +1387,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         <span id="lightboxTitle">Chart</span>
         <button class="btn btn-sm" id="btnCloseLightbox" aria-label="Close">✕</button>
       </div>
+      <div class="lightbox-hint" id="lightboxHint">← 左右滑动查看全部数据点 →</div>
       <div class="lightbox-body" id="lightboxBody"></div>
     </div>
   </div>
@@ -2414,7 +2426,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     }, null, 2);
 
     const MCP_PRESETS = {
-      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.4.1" } } },
+      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.4.2" } } },
       list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
       plan: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "evalloop_plan_evaluation", arguments: { protocol: "abba", planned_units: 6, alpha: 0.007392, warmup_runs: 1 } } },
       aba: { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evalloop_analyze_samples", arguments: { a1: [100.2, 100.4, 99.8, 100.1, 99.9, 100.0], b: [88.8, 89.1, 88.5, 89.0, 88.7, 88.9], a2: [100.1, 100.3, 99.9, 100.0, 100.2, 100.1], require_significance: true } } },
@@ -2443,6 +2455,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       const proto = String(sp.protocol || "").toLowerCase();
       const abbaBlocked = isSession && proto === "abba" && sc.abba_compatible === false;
       const sigDisabled = sp.require_significance === false;
+      const isAsymptotic = String(sp.test_method || "").includes("asymptotic");
       const pVal = typeof sp.min_possible_holm_p === "number" ? sp.min_possible_holm_p : sp.min_possible_p;
       let tone = "warn";
       let badge = isZh ? "不可达" : "Unreachable";
@@ -2450,7 +2463,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       let warnNote = "";
       if (abbaBlocked) {
         tone = "bad";
-        badge = isZh ? "协议不兼容 · 请切换 ABA" : "ABBA Incompatible · Use ABA";
+        badge = isZh ? "ABBA 不兼容，请改用 ABA" : "ABBA Incompatible · Use ABA";
         metaNote = isZh ? `${sc.cases_count} 用例会话仅支持 ABA` : `${sc.cases_count}-case suite requires ABA`;
         warnNote = isZh
           ? "ABBA 仅支持单 Primary 用例会话；请改用 protocol='aba' 执行多用例规划与评测。"
@@ -2470,7 +2483,14 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       } else if (isSession) {
         if (!sc.statistically_feasible || !sp.significance_reachable) {
           tone = "warn";
-          badge = isZh ? "不可达" : "Unreachable";
+          badge = isAsymptotic
+            ? (isZh ? "渐近估算样本不足" : "Est. Insufficient (Asymptotic)")
+            : (isZh ? "不可达" : "Unreachable");
+          if (isAsymptotic) {
+            warnNote = isZh
+              ? "按无并列、非零差值渐近估算，当前采样量不足；存在零差值或并列时实际检验分支/方差可能不同。"
+              : "Estimated insufficient assuming non-zero, untied differences (continuity-corrected asymptotic branch).";
+          }
         } else if (sc.ready_to_run === false) {
           tone = "warn";
           const ph = sc.phase || "NotReady";
@@ -2483,7 +2503,16 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       } else {
         const ok = Boolean(sp.significance_reachable);
         tone = ok ? "good" : "warn";
-        badge = ok ? (isZh ? "可达" : "Feasible") : (isZh ? "不可达" : "Unreachable");
+        badge = ok
+          ? (isZh ? "可达" : "Feasible")
+          : (isAsymptotic
+              ? (isZh ? "渐近估算样本不足" : "Est. Insufficient (Asymptotic)")
+              : (isZh ? "不可达" : "Unreachable"));
+        if (!ok && isAsymptotic) {
+          warnNote = isZh
+            ? "按无并列、非零差值渐近估算，当前采样量不足；存在零差值或并列时实际检验分支/方差可能不同。"
+            : "Estimated insufficient assuming non-zero, untied differences (continuity-corrected asymptotic branch).";
+        }
       }
       const multiCase = isSession && typeof sc.cases_count === "number" && sc.cases_count > 1 && typeof sc.recommended_suite_command_runs === "number";
       const recSub = multiCase
@@ -2493,11 +2522,12 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         : `${sp.recommended_command_runs} ${isZh ? "次调用" : "runs"}`;
       const minLbl = sigDisabled ? (isZh ? "最小下限" : "Min Floor") : (isZh ? "最低可达" : "Min Reachable");
       const recLbl = proto === "abba" ? (isZh ? "平衡建议" : "Recommended") : (isZh ? "建议样本" : "Recommended");
+      const pillLabel = abbaBlocked ? badge : `${badge} · ${proto.toUpperCase()}`;
       box.style.display = "block";
       box.innerHTML = `
         <div class="verdict-card t-${tone}" style="padding:10px 12px;gap:6px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <span class="pill pill-${tone === "info" ? "brand" : tone}">${esc(badge)} · ${esc(proto.toUpperCase())}</span>
+            <span class="pill pill-${tone === "info" ? "brand" : tone}">${esc(pillLabel)}</span>
             <span class="mono" style="font-size:11.5px;color:var(--muted)">${esc(metaNote)}</span>
           </div>
           <div class="metrics-strip" style="padding-top:6px;gap:8px 18px">
@@ -2641,6 +2671,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       const lb = document.getElementById("chartLightbox");
       const lbBody = document.getElementById("lightboxBody");
       const lbTitle = document.getElementById("lightboxTitle");
+      const lbHint = document.getElementById("lightboxHint");
       const closeLightbox = () => { lb.classList.remove("open"); lbBody.innerHTML = ""; };
       const openLightboxFromBox = (box) => {
         if (!box) return;
@@ -2648,6 +2679,11 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         if (!svg) return;
         stopAutoPlay();
         lbTitle.textContent = box.dataset.zoomTitle || (state.lang === "zh" ? "图表放大预览" : "Chart Preview");
+        if (lbHint) {
+          lbHint.textContent = state.lang === "zh"
+            ? "← 左右滑动查看全部数据点 →"
+            : "← Swipe horizontally to view all points →";
+        }
         lbBody.innerHTML = svg.outerHTML;
         lb.classList.add("open");
       };

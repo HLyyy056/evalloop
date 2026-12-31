@@ -603,9 +603,9 @@ def detect_binary_version(binary: str) -> str:
     try:
         out = subprocess.run([binary, "version"], check=True, capture_output=True, text=True).stdout.strip()
         parts = out.split()
-        return parts[-1] if parts else "0.4.1"
+        return parts[-1] if parts else "0.4.2"
     except Exception:
-        return "0.4.1"
+        return "0.4.2"
 
 
 def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int, version: str) -> str:

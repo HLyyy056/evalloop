@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end test for EvalLoop v0.4.1 native JSON-RPC 2.0 stdio MCP server
+"""End-to-end test for EvalLoop v0.4.2 native JSON-RPC 2.0 stdio MCP server
 (18 tools), dual-MCP live task leases + heartbeat renewal, preflight exec-aba,
 raw-byte stdout SHA-256 verification, sample-size feasibility planner,
 native ABBA verification, P0-1 three-layer falsification, P0-4 coverage checks,
@@ -312,9 +312,9 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.4.1"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.4.2"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.4.1"
+        assert init["result"]["serverInfo"]["version"] == "0.4.2"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]

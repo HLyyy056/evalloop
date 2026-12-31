@@ -5,6 +5,17 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-12-31
+
+### Added
+- **External Third-Party Open-Source Case Study (`benchmarks/external_moonbitlang_x/`, upstream PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438))**: Demonstrated end-to-end production adoption by driving multi-case (`Primary 70%` + escaped-Unicode `Guard 30%`) iterative optimization of official `moonbitlang/x/json5` (`860c41a`) with released `evalloop 0.4.1` (live stdio MCP server + `exec-aba --check-stdout-match`). Achieved **`+41.13%` (`1.70×`, `64.64 → 38.05 ms`, `p = 0.000108`)** on Primary and **`+26.04%` (`1.35×`, `45.23 → 33.45 ms`)** on Guard with bit-exact raw-byte `Json.stringify()` SHA-256 verification and `80/80` tests across all 4 MoonBit backends, archived alongside reproducible runner scripts, patches, WAL, and reports.
+- **Apache 2.0 & `moonbitlang/core` NOTICE Compliance for Bundled JS Demo (`docs/`, `NOTICE`, `scripts/build_web.sh`, `.github/workflows/ci.yml`)**: Shipped full verbatim Apache License 2.0 (`docs/LICENSE-APACHE-2.0`) and `moonbitlang/core` `NOTICE` attribution (`docs/NOTICE` and root `NOTICE`), auto-prepended an attribution header in `scripts/build_web.sh` for `docs/evalloop_web.js`, linked `NOTICE` from the Workbench footer, documented third-party notice compliance in both READMEs, and added an automated CI guard verifying all attribution files remain intact while keeping EvalLoop's own source under MIT.
+
+### Polished
+- **Asymptotic Sample-Size Planner Clarity (`stat/planner.mbt`, `docs/index.html`)**: Clarified `n > 18` Wilcoxon and `2*k^2 > 400` Mann-Whitney asymptotic branch warnings and Workbench MCP summary cards to explicitly state *"estimated insufficient assuming non-zero, untied differences (continuity-corrected asymptotic branch)"* rather than implying absolute impossibility at the exact/asymptotic boundary.
+- **Workbench MCP Badge & Mobile Lightbox Discoverability (`docs/index.html`)**: Simplified the multi-case ABBA incompatibility pill to `ABBA 不兼容，请改用 ABA` / `ABBA Incompatible · Use ABA` (removing redundant trailing `· ABBA`) and added a subtle mobile-only horizontal swipe hint (`← 左右滑动查看全部数据点 →` / `← Swipe horizontally to view all points →`) inside the chart zoom lightbox (`#chartLightbox`).
+- **One-Command Global CLI Install Quickstart (`README.mbt.md`, `README.zh-CN.md`, `docs/JUDGE_GUIDE.md`)**: Highlighted `moon install HLyyy056/evalloop/cmd/evalloop` at the top of CLI installation instructions and synced 4-way version parity (`moon.mod`, CLI, Web JS, MCP `initialize`) to `0.4.2`.
+
 ## [0.4.1] - 2026-12-29
 
 ### Fixed (Audit Hardening: Correctness Parity, ABBA Thresholds, Dynamic CI & UI Polish)
