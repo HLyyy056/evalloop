@@ -9,3 +9,6 @@ __pycache__/
 *.wal.jsonl
 !benchmarks/real_case_study/artifacts/*.wal.jsonl
 tmp/
+# Live benchmark reruns (archived evidence lives in artifacts/ and CASE_STUDY.md)
+benchmarks/real_case_study/rerun/
+benchmarks/external_moonbitlang_x/rerun/

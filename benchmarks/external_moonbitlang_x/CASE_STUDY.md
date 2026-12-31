@@ -4,7 +4,7 @@
 > **Upstream Pull Request**: [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)  
 > **Pinned Upstream Commit**: `860c41ad21f173c0411b0dfe978e157e19d3b508` (`v0.5.10`)  
 > **Archived Session Engine**: `evalloop 0.4.1` (Live Stdio JSON-RPC 2.0 MCP Server + Native `evalloop exec-aba --check-stdout-match`)  
-> **Reproduce Live Run**: `bash benchmarks/external_moonbitlang_x/run_external_study.sh --out-dir /tmp/evalloop_ext_rerun`
+> **Reproduce Live Run**: `bash benchmarks/external_moonbitlang_x/run_external_study.sh` (writes to git-ignored `rerun/`; this archive is never overwritten)
 
 > **Historical Archive vs. Final Upstream PR `#438` Revision Note**:
 > - The archived [`artifacts/session.wal.jsonl`](artifacts/session.wal.jsonl) and measurements in Sections 2–4 below were recorded verbatim during the initial live `evalloop 0.4.1` optimization session (`78/78` upstream tests passing on `wasm-gc` / `js` / `native`).

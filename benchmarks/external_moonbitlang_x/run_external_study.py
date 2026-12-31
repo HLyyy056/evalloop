@@ -576,8 +576,12 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=STUDY_DIR,
-        help="Directory where artifacts/ and CASE_STUDY.md are written (default: study directory)",
+        default=STUDY_DIR / "rerun",
+        help=(
+            "Directory where artifacts/ and CASE_STUDY.md are written "
+            "(default: git-ignored rerun/ so the archived evidence is never overwritten; "
+            "pass the study directory explicitly to regenerate the archive)"
+        ),
     )
     parser.add_argument("--samples", type=int, default=6)
     parser.add_argument("--warmup", type=int, default=3)
@@ -827,6 +831,7 @@ def main() -> int:
         # 5. Generate CASE_STUDY.md faithfully from observed run outcomes
         write_case_study_md(trace, out_dir / "CASE_STUDY.md")
         print(f"\nExternal case study COMPLETE! Artifacts written to {art_dir}")
+        print(f"Report: {out_dir / 'CASE_STUDY.md'} (archived evidence in {STUDY_DIR} left untouched)" if out_dir != STUDY_DIR else f"Report: {out_dir / 'CASE_STUDY.md'}")
         return 0
     finally:
         shutil.rmtree(temp_root, ignore_errors=True)
@@ -889,6 +894,7 @@ def write_case_study_md(trace: dict[str, Any], out_path: Path) -> None:
     samples_w = trace.get("samples_per_window", plan_aba["stat_plan"].get("planned_units", 6))
     phase_str = decision_tag(st["phase"])
     halt_str = decision_tag(st.get("halt_kind"))
+    patch_rel = Path(os.path.relpath(PATCH_DIR, out_path.parent)).as_posix()
 
     h2h = trace.get("head_to_head_vs_upstream")
     if winner.get("promoted") and h2h:
@@ -990,9 +996,9 @@ Before running a single benchmark command, the agent queried EvalLoop's pre-exec
 
 ## 5. Archived Reproducible Artifacts
 
-- [`patches/01_speculative_sb_prealloc.patch`](patches/01_speculative_sb_prealloc.patch) — Speculative `StringBuilder(capacity=64)`
-- [`patches/02_lazy_sb_and_fast_scan.patch`](patches/02_lazy_sb_and_fast_scan.patch) — Lazy `StringBuilder` + `read_char` surrogate guard + raw `code_unit_at` scan
-- [`patches/03_full_ascii_lexer_clinger_map.patch`](patches/03_full_ascii_lexer_clinger_map.patch) — Full upstream PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438) patch (0 warnings, `{cand3_ratio}` across `wasm-gc` / `js` / `native`)
+- [`patches/01_speculative_sb_prealloc.patch`]({patch_rel}/01_speculative_sb_prealloc.patch) — Speculative `StringBuilder(capacity=64)`
+- [`patches/02_lazy_sb_and_fast_scan.patch`]({patch_rel}/02_lazy_sb_and_fast_scan.patch) — Lazy `StringBuilder` + `read_char` surrogate guard + raw `code_unit_at` scan
+- [`patches/03_full_ascii_lexer_clinger_map.patch`]({patch_rel}/03_full_ascii_lexer_clinger_map.patch) — Full upstream PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438) patch (0 warnings, `{cand3_ratio}` across `wasm-gc` / `js` / `native`)
 - [`artifacts/session.wal.jsonl`](artifacts/session.wal.jsonl) — Authentic SHA-256 chained Write-Ahead Log from the live MCP session
 - [`artifacts/kb.jsonl`](artifacts/kb.jsonl) — Harvested structured experience entries
 - [`artifacts/report.md`](artifacts/report.md) & [`artifacts/report.html`](artifacts/report.html) — Auto-generated EvalLoop reports

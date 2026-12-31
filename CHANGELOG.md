@@ -5,6 +5,16 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Benchmark-runner and documentation hardening only; the MoonBit library, CLI, MCP server, and the published `mooncakes.io@0.4.2` package are unchanged.
+
+### Fixed
+- **External case-study runner (`benchmarks/external_moonbitlang_x/run_external_study.py`)**: checks the live session phase before every round and exits cleanly after `DriftHalt` / `GoalReached` instead of raising `InvalidPhase`; lazily builds the Round 2 (`capacity=68`) candidate when Round 1 promotes and the gate legitimately admits it; tracks the engine-promoted best and runs the final head-to-head only against that winner (or reports that no candidate was promoted), so a reverted candidate can no longer be labelled the winner.
+- **Pinned and non-destructive reruns**: the external runner now fetches the pinned upstream commit `860c41a` (override with `--upstream-ref`), copies any `--upstream-dir` into a temporary workspace instead of mutating it, and renders the actual commit, EvalLoop version, and upstream test counts. Both live runners (`run_external_study.sh`, `run_case_study.sh`) now write to git-ignored `benchmarks/*/rerun/` by default so the archived `artifacts/` and `CASE_STUDY.md` evidence is never overwritten.
+- **Evidence provenance**: the external `CASE_STUDY.md` now states that the archived WAL was recorded with the initial patch (`78/78` tests) and that `03_full_ascii_lexer_clinger_map.patch` was later updated to match PR `moonbitlang/x#438` (`0xDFFF` surrogate bound and 2 regression tests, `80/80`). `docs/JUDGE_GUIDE.md` separates deterministic verification from live hardware reruns.
+- **License links**: replaced the relative `../LICENSE` reference (404 on GitHub Pages) in `docs/NOTICE`, `scripts/build_web.sh`, and `docs/evalloop_web.js` with the absolute MIT license URL, and added `moonbitlang/x` (Apache-2.0) attribution for the benchmark patches to the root `NOTICE`.
+
 ## [0.4.2] - 2026-12-31
 
 ### Added

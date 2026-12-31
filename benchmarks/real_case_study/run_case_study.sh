@@ -9,7 +9,14 @@ export PATH="$HOME/.moon/bin:$PATH"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CS_DIR="$ROOT_DIR/benchmarks/real_case_study"
 WL_DIR="$CS_DIR/workload"
-ART_DIR="$CS_DIR/artifacts"
+# Live reruns write to a git-ignored directory by default so the archived
+# artifacts/ and CASE_STUDY.md in the repository are never overwritten.
+# Override with: OUT_DIR=<dir> bash run_case_study.sh   (or pass <dir> as $1)
+# To deliberately regenerate the archive: OUT_DIR="$CS_DIR" bash run_case_study.sh
+OUT_DIR="${1:-${OUT_DIR:-$CS_DIR/rerun}}"
+mkdir -p "$OUT_DIR"
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
+ART_DIR="$OUT_DIR/artifacts"
 EV_BIN="$ROOT_DIR/_build/native/release/build/cmd/evalloop/evalloop.exe"
 WL_BIN="$WL_DIR/_build/native/release/build/case_study_workload.exe"
 
@@ -220,7 +227,7 @@ echo "==> 6. Exporting real Markdown/HTML/SVG diagnostic reports & CASE_STUDY.md
 "$EV_BIN" report --run-dir "$ART_DIR" --format svg --theme light --out "$ART_DIR/trajectory.svg" >/dev/null
 "$EV_BIN" status --run-dir "$ART_DIR" > "$ART_DIR/final_status.json"
 
-python3 - "$ART_DIR" "$CS_DIR/CASE_STUDY.md" <<'PY'
+python3 - "$ART_DIR" "$OUT_DIR/CASE_STUDY.md" <<'PY'
 import json, platform, sys
 from pathlib import Path
 
@@ -302,7 +309,7 @@ md = f"""# Real-World MoonBit Optimization Case Study (End-to-End `exec-aba --or
 - Real EvalLoop Markdown diagnostic report: [`artifacts/report.md`](artifacts/report.md)
 - Real EvalLoop self-contained HTML report: [`artifacts/report.html`](artifacts/report.html)
 - Real pure-MoonBit SVG trajectory chart: [`artifacts/trajectory.svg`](artifacts/trajectory.svg)
-- Reproduce end-to-end on your own machine:
+- Reproduce end-to-end on your own machine (live timings are non-deterministic; output goes to git-ignored `benchmarks/real_case_study/rerun/`, leaving this archive untouched):
 
 ```bash
 bash benchmarks/real_case_study/run_case_study.sh
