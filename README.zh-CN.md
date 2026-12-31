@@ -7,17 +7,17 @@
 
 [English](README.mbt.md) | **简体中文** | [**在线交互工作台（GitHub Pages）**](https://hlyyy056.github.io/evalloop/) | [**1,000 场量化收益报告**](benchmarks/IMPACT_REPORT.md) | [**真实 MoonBit 案例**](benchmarks/real_case_study/CASE_STUDY.md) | [**评委 2 分钟导览**](docs/JUDGE_GUIDE.md) | [**mooncakes.io 文档页**](https://mooncakes.io/docs/HLyyy056/evalloop)
 
-**EvalLoop**（模块名：`HLyyy056/evalloop`，`v0.4.1`，MIT 协议）是一个基于 **纯 MoonBit 1.0** 从零打造的**完全领域无关**通用 AI Agent 科学实验闭环引擎。平等适用于 **Web/微服务性能优化、SQL/数据库调优、CLI/编译器/算法优化、大模型 Prompt/Agent 逐题评测、超参搜索以及异构 GPU/NPU 算子调优** 等一切可量化迭代场景。
+**EvalLoop**（模块名：`HLyyy056/evalloop`，`v0.4.2`，MIT 协议）是一个基于 **纯 MoonBit 1.0** 从零打造的**完全领域无关**通用 AI Agent 科学实验闭环引擎。平等适用于 **Web/微服务性能优化、SQL/数据库调优、CLI/编译器/算法优化、大模型 Prompt/Agent 逐题评测、超参搜索以及异构 GPU/NPU 算子调优** 等一切可量化迭代场景。
 
 > **工程起源**：EvalLoop 提炼自高强度异构 NPU/GPU 算子自动调优实战——我们在真机闭环中反复踩过“机器热降频制造假提速、单点加速却拖垮边界 Shape、Agent 在死胡同轨道上盲目微调耗尽编译预算”等真实痛点，最终将整套防作弊统计与实验治理体系抽象为纯 MoonBit 1.0 零依赖通用基础设施。开箱即用的 Claude Code / Cursor / Antigravity Agent 指令模板见 [examples/agent_mcp_prompt.md](examples/agent_mcp_prompt.md)。
 
 同一套零外部运行时依赖的纯 MoonBit 源码支持 **双形态运行**：
-1. **Native CLI & Stdio MCP Server**：原生可执行文件，内置跨进程锁 + 活租约（`.evalloop.lease.json` 含执行器 `runner_owner` 互斥锁 + 无 WAL 改写主动续租 `evalloop heartbeat`）保护的 `--run-dir` 原子化生命周期、支持原子任务预留与 CAS 防错晋升结算且带 `--check-stdout-match`/`--verify-cmd` 三态正确性校验的 **`evalloop exec-aba`**、带完整度/重复 ID 门禁的 **`evalloop paired-binary`**，以及 **17 工具标准 JSON-RPC 2.0 MCP Server**；
+1. **Native CLI & Stdio MCP Server**：原生可执行文件，内置跨进程锁 + 活租约（`.evalloop.lease.json` 含执行器 `runner_owner` 互斥锁 + 无 WAL 改写主动续租 `evalloop heartbeat`）保护的 `--run-dir` 原子化生命周期、支持原子任务预留与 CAS 防错晋升结算且带原始字节 `--check-stdout-match`/`--verify-cmd` 三态正确性校验的 **`evalloop exec-aba`**、实验前样本量规划器 **`evalloop plan`**、带完整度/重复 ID 门禁的 **`evalloop paired-binary`**，以及 **18 工具标准 JSON-RPC 2.0 MCP Server**；
 2. **中英双语离线交互工作台（GitHub Pages）**：访问 **[https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)** 或双击 [docs/index.html](docs/index.html)，即可零后端体验 **5 大场景交互剧场（含[真实 CPU 实测数据回放：纯 MoonBit CSV 解析器](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)）**、A-B-A / ABBA / McNemar 统计裁判台、WAL 离线哈希链断电/篡改恢复、经验知识库检索与现场基准数据解析。
 
 ### 整体性能提升 4.10%，为什么 EvalLoop 仍然回滚？
 
-![EvalLoop v0.4.1 护栏红线回滚工作台](https://raw.githubusercontent.com/HLyyy056/evalloop/main/docs/assets/workbench-guard-veto.png)
+![EvalLoop v0.4.2 护栏红线回滚工作台](https://raw.githubusercontent.com/HLyyy056/evalloop/main/docs/assets/workbench-guard-veto.png)
 
 > *如[在线工作台 SQL 场景第 5 步](https://hlyyy056.github.io/evalloop/?step=5)所示：主用例 `olap_skew_join` 提速 +5.88%（带动整体加权延迟改善 +4.10%），但护栏用例 `oltp_point_lookup` 退化 -6.50%，直接越过冻结的 `40.80 ms`（2.0%）红线。EvalLoop 当场回滚该候选、保留 `best-1`，并自动封锁连败的 `join_algo` 轨道以引导下一轮换轨。*
 
@@ -27,7 +27,7 @@
 
 由 `scripts/benchmark_eval_impact.py` 直接驱动编译后的 Native `evalloop` 二进制运行 **1,000 场完整实验会话**（5 大压力场景 × 200 场，A-B-A 与 ABBA 在**完全同一条 AR(1)+漂移噪声序列**上同台实测，固定种子 `202612`，详见 [benchmarks/IMPACT_REPORT.md](benchmarks/IMPACT_REPORT.md)）：
 
-| 压力场景（每场景 200 场） | 核心评估指标 | 朴素均值贪心 Agent | 简单中位数脚本 | **EvalLoop v0.4.1** |
+| 压力场景（每场景 200 场） | 核心评估指标 | 朴素均值贪心 Agent | 简单中位数脚本 | **EvalLoop v0.4.2** |
 |---|---|---:|---:|---:|
 | **1. 纯噪声零收益**（每场 8 轮） | 会话级假阳性误晋升率 (FPR ↓) | 89.5% | 91.0% | **0.5%**（1/200） |
 | **2. 机器热漂移 + AR(1) ($\rho=0.75$)**（同一噪声序列） | 漂移诱发误晋升率 (FPR ↓) | 99.5% | 98.5% | **0.0%**（A-B-A 与 ABBA 本次 200 场均未观察到误晋升） |
@@ -65,7 +65,7 @@
 
 ---
 
-## 8 大高内聚纯 MoonBit 包（v0.4.1 裁决一致性、样本量规划与工业级加固）
+## 8 大高内聚纯 MoonBit 包（v0.4.2 裁决一致性、样本量规划与工业级加固）
 
 | 包名 | 核心职责 | 关键算法与工程不变量 |
 |---|---|---|
@@ -90,13 +90,18 @@
 moon add HLyyy056/evalloop
 ```
 
-### 方式二：编译并运行 Native CLI 与真实压测闭环
+### 方式二：一键安装或源码编译 Native CLI 与真实压测闭环
 
 ```bash
-git clone https://github.com/HLyyy056/evalloop.git
-cd evalloop
-moon build --deny-warn --target native --release cmd/evalloop
-BIN=_build/native/release/build/cmd/evalloop/evalloop.exe
+# 推荐：从 mooncakes.io 一键安装全局 Native CLI（自动安装至 ~/.moon/bin/evalloop）
+moon install HLyyy056/evalloop/cmd/evalloop
+evalloop version
+
+# 或从源码编译：
+# git clone https://github.com/HLyyy056/evalloop.git && cd evalloop
+# moon build --deny-warn --target native --release cmd/evalloop
+# BIN=_build/native/release/build/cmd/evalloop/evalloop.exe
+BIN=evalloop
 
 # 1. 真实交错命令行 ABBA 压测 + SHA-256 Stdout 一致性校验 + 源码指纹
 $BIN exec-aba --cmd-a "./bench_base" --cmd-b "./bench_cand" --blocks 10 --order abba --check-stdout-match --source-files src/core.mbt

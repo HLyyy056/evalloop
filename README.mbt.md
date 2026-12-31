@@ -7,7 +7,7 @@
 
 **English** | [简体中文](README.zh-CN.md) | [**Live Interactive Workbench (GitHub Pages)**](https://hlyyy056.github.io/evalloop/) | [1,000-Session Impact Benchmark](benchmarks/IMPACT_REPORT.md) | [Real MoonBit Case Study](benchmarks/real_case_study/CASE_STUDY.md) | [Judge Guide (2-Min Tour)](docs/JUDGE_GUIDE.md) | [mooncakes.io](https://mooncakes.io/docs/HLyyy056/evalloop)
 
-**EvalLoop** (`HLyyy056/evalloop`, v0.4.1) is a **pure MoonBit 1.0**, domain-agnostic scientific experimentation, anti-noise statistical verification, crash-safe WAL ledger, multi-format benchmark ingest, live command runner (`exec-aba`), sample-size feasibility planner (`plan`), experience knowledge base, and **18-tool JSON-RPC 2.0 MCP Server** engine built for autonomous AI coding and optimization agents.
+**EvalLoop** (`HLyyy056/evalloop`, v0.4.2) is a **pure MoonBit 1.0**, domain-agnostic scientific experimentation, anti-noise statistical verification, crash-safe WAL ledger, multi-format benchmark ingest, live command runner (`exec-aba`), sample-size feasibility planner (`plan`), experience knowledge base, and **18-tool JSON-RPC 2.0 MCP Server** engine built for autonomous AI coding and optimization agents.
 
 > **Engineering Origin**: EvalLoop was distilled from real-world heterogeneous NPU/GPU kernel tuning loops where autonomous coding agents repeatedly shipped illusory speedups caused by host thermal drift, regressed boundary tensor shapes while improving aggregate averages, or wasted build budgets endlessly tweaking dead optimization tracks. We abstracted those hard-won safeguards into a zero-runtime-dependency pure MoonBit 1.0 engine that works across any quantitative optimization domain. Ready-to-use `CLAUDE.md` / Agent MCP workflow instructions live in [examples/agent_mcp_prompt.md](examples/agent_mcp_prompt.md).
 
@@ -15,7 +15,7 @@ Whether an AI agent is tuning **Web/microservice latency, SQL query plans, CLI/c
 
 ### Weighted performance improved by +4.10% — why did EvalLoop still revert?
 
-![EvalLoop v0.4.1 Guardrail Red-Line Revert Workbench](https://raw.githubusercontent.com/HLyyy056/evalloop/main/docs/assets/workbench-guard-veto.png)
+![EvalLoop v0.4.2 Guardrail Red-Line Revert Workbench](https://raw.githubusercontent.com/HLyyy056/evalloop/main/docs/assets/workbench-guard-veto.png)
 
 > *In [Step 5 of the live SQL Planner Workbench](https://hlyyy056.github.io/evalloop/?step=5), primary workload `olap_skew_join` improved +5.88% (lifting aggregate weighted latency by +4.10%), yet guard case `oltp_point_lookup` crossed its frozen `40.80 ms` (2.0%) red line (-6.50%). EvalLoop immediately reverted the candidate, preserved `best-1`, and auto-locked the `join_algo` track to guide the next pivot.*
 
@@ -25,7 +25,7 @@ Whether an AI agent is tuning **Web/microservice latency, SQL query plans, CLI/c
 
 Reproduced directly by `scripts/benchmark_eval_impact.py` invoking the compiled native `evalloop` binary across **1,000 sessions** (200 sessions × 5 stress regimes, identical relative measurement noise and **shared AR(1)+drift realizations** across A-B-A and ABBA, seed `202612`; full methodology in [benchmarks/IMPACT_REPORT.md](benchmarks/IMPACT_REPORT.md)):
 
-| Stress Regime (200 Sessions Each) | Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.4.1** |
+| Stress Regime (200 Sessions Each) | Metric | Naive Mean Greedy | Simple Median Script | **EvalLoop v0.4.2** |
 |---|---|---:|---:|---:|
 | **1. Pure Null Noise** (0% gain, 8 rounds/session) | Session False Positive Rate (FPR ↓) | 89.5% | 91.0% | **0.5%** (1/200) |
 | **2. Thermal / Temporal Drift + AR(1) ($\rho=0.75$)** (identical sequence) | Drift False Positive Rate (FPR ↓) | 99.5% | 98.5% | **0.0%** (`0/200` observed, A-B-A & ABBA) |
@@ -63,7 +63,7 @@ Driven end-to-end by released **`evalloop 0.4.1`** (live stdio MCP server + Nati
 
 ---
 
-## What Makes v0.4.1 Production-Grade
+## What Makes v0.4.2 Production-Grade
 
 - **Single Authoritative Three-Layer Decision (`EvaluationDecision`)**: Both `evaluate_aba` and native `evaluate_abba` return `statistical_verdict`, `contract_outcome` (`Satisfied` / `Falsified` / `NotApplicable`), and `final_decision` (`Promote` / `PendingConfirmation` / `Revert` / `RetryFix` / `DriftHalt`), uniformly default to `AccuracyStatus::Unverified` across MoonBit library calls, CLI, and MCP, and enforce both `min_abs_gain` and `min_rel_gain` consistently across protocols.
 - **Native ABBA Settlement, Raw-Byte `stdout` Verification & Pre-Execution Sample-Size Planner**: `ExperimentEngine::evaluate_abba` enforces single-Primary-case sessions and settles paired ABBA blocks directly into the WAL (`AbbaEvalCompleted`) while `evaluate_interleaved_blocks` enforces unique `block_id`s, counterbalanced `|AB - BA| <= 1` ordering, `min_abs_gain`, and order-bias protection. `evalloop exec-aba --run-dir` performs **atomic task reservation** + CAS settlement, hashes **exact raw `stdout` bytes** via SHA-256 (`--check-stdout-match`, catching leading spaces, trailing TSV tabs, CRLF/LF, and binary diffs; opt-in `--stdout-ignore-whitespace`), and `evalloop plan` / `evalloop_plan_evaluation` (18th MCP tool) checks whether planned blocks/samples can mathematically reach the active `next_eval_alpha` (`2/2^n` Wilcoxon / `2/C(3k,k)` Mann-Whitney) before spending compute.
@@ -241,13 +241,18 @@ Add EvalLoop as a dependency in any MoonBit project (`docs/evalloop_web.js`, `be
 moon add HLyyy056/evalloop
 ```
 
-### Option B — Build & Run the Native CLI & Stdio MCP Server
+### Option B — One-Command Install or Source Build of the Native CLI & Stdio MCP Server
 
 ```bash
-git clone https://github.com/HLyyy056/evalloop.git
-cd evalloop
-moon build --deny-warn --target native --release cmd/evalloop
-BIN=_build/native/release/build/cmd/evalloop/evalloop.exe
+# Recommended: install global native CLI directly from mooncakes.io (~/.moon/bin/evalloop)
+moon install HLyyy056/evalloop/cmd/evalloop
+evalloop version
+
+# Or build from source:
+# git clone https://github.com/HLyyy056/evalloop.git && cd evalloop
+# moon build --deny-warn --target native --release cmd/evalloop
+# BIN=_build/native/release/build/cmd/evalloop/evalloop.exe
+BIN=evalloop
 
 # 1. Live counterbalanced ABBA command benchmarking with SHA-256 stdout match & source fingerprint
 $BIN exec-aba --cmd-a "./bench_base" --cmd-b "./bench_cand" --blocks 10 --order abba --check-stdout-match --source-files src/core.mbt
