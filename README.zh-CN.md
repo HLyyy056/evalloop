@@ -53,7 +53,7 @@
 
 ### 外部第三方开源实战：优化官方标准库 `moonbitlang/x/json5`（1.70× 加速 · 上游 PR [#438](https://github.com/moonbitlang/x/pull/438)）
 
-直接用已发布的 **`evalloop 0.4.1`**（实时 stdio MCP Server + Native `evalloop exec-aba --check-stdout-match`）驱动多用例（`Primary 70%` + 重度转义/Unicode `Guard 30%`）迭代优化官方 [`moonbitlang/x`](https://github.com/moonbitlang/x)（commit `860c41a`）的 `json5` 解析器，保留完整可复现脚本 `bash benchmarks/external_moonbitlang_x/run_external_study.sh`、原始 WAL [session.wal.jsonl](benchmarks/external_moonbitlang_x/artifacts/session.wal.jsonl)、报告 [report.md](benchmarks/external_moonbitlang_x/artifacts/report.md) 与 [CASE_STUDY.md](benchmarks/external_moonbitlang_x/CASE_STUDY.md)，并将最终补丁提交至上游 PR [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438)（`wasm`/`wasm-gc`/`js`/`native` 四后端 debug+release 全过 **80/80**，`--deny-warn` 零警告，`pkg.generated.mbti` 零破坏）：
+直接用已发布的 **`evalloop 0.4.1`**（实时 stdio MCP Server + Native `evalloop exec-aba --check-stdout-match`）驱动多用例（`Primary 70%` + 重度转义/Unicode `Guard 30%`）迭代优化官方 [`moonbitlang/x`](https://github.com/moonbitlang/x)（commit `860c41a`）的 `json5` 解析器，保留完整可复现脚本 `bash benchmarks/external_moonbitlang_x/run_external_study.sh`（固定上游 `860c41a` 现场复跑，结果写入已忽略的 `rerun/`，不覆盖归档）、原始 WAL [session.wal.jsonl](benchmarks/external_moonbitlang_x/artifacts/session.wal.jsonl)、报告 [report.md](benchmarks/external_moonbitlang_x/artifacts/report.md) 与 [CASE_STUDY.md](benchmarks/external_moonbitlang_x/CASE_STUDY.md)，并将最终补丁提交至上游 PR [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438)（`wasm`/`wasm-gc`/`js`/`native` 四后端 debug+release 全过 **80/80**，`--deny-warn` 零警告，`pkg.generated.mbti` 零破坏）：
 
 | 阶段 / 对比 | 主用例 (`json5_config_large`, 70%) | 护栏用例 (`json5_escaped_unicode`, 30%) | 精确 `p` / 原始字节 SHA-256 | EvalLoop 裁决 |
 |---|---|---|---|---|
@@ -144,7 +144,9 @@ moon build --deny-warn --target native --release cmd/evalloop
 python3 scripts/verify_stat_scipy.py --cli _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/benchmark_eval_impact.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+# 本机硬件现场复跑（耗时非确定性）输出到已 git 忽略的 benchmarks/*/rerun/，不会覆盖仓库内归档的 artifacts/ 与 CASE_STUDY.md
 bash benchmarks/real_case_study/run_case_study.sh
+bash benchmarks/external_moonbitlang_x/run_external_study.sh
 ```
 
 ---

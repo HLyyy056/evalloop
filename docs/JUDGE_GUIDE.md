@@ -32,9 +32,9 @@
 - Round 2 `noisy_noop`（105.70 → 102.86 ms，+2.51% < 3%）→ `NoGain / Revert` + `TrackLocked`；
 - Round 3 `optimized`（本轮实测中位 107.13 → 14.08 ms，**+86.86%**，按初始基线 103.69 ms 链式归一化最佳 **13.62 ms**，`p = 0.0020`，stdout SHA-256 完全一致，抗 Block `#7 234.4ms` 基准异常值）→ 原生 `AbbaEvalCompleted` 入账 `Promote` → `GoalReached`。
 
-**外部第三方开源项目实证（官方 `moonbitlang/x/json5` · 上游 PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)）**（归档记录由 `evalloop 0.4.1` 实时 stdio MCP Server + `exec-aba --check-stdout-match` 实跑生成；现场复跑可用 `bash benchmarks/external_moonbitlang_x/run_external_study.sh --out-dir /tmp/evalloop_ext_rerun`）：
+**外部第三方开源项目实证（官方 `moonbitlang/x/json5` · 上游 PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)）**（归档记录由 `evalloop 0.4.1` 实时 stdio MCP Server + `exec-aba --check-stdout-match` 实跑生成；现场复跑可用 `bash benchmarks/external_moonbitlang_x/run_external_study.sh`，结果写入已忽略的 `rerun/`）：
 - `evalloop_plan_evaluation` 自动拦截 2 用例会话误用 `abba`，引导至 `aba`（`p_min = 0.000108 < α = 0.011550`）；
-- Round 1 投机性 `StringBuilder(capacity=64)`（+3.71%）未超 2×MAD 噪声门槛被拒（`NoGain / Revert`），Round 2 同桶重试被零算力门禁拦截（`DuplicateParamBucket`）；
+- Round 1 投机性 `StringBuilder(capacity=64)`（加权 +3.71%；Primary +3.89% / Guard +3.08%）未超 2×MAD 噪声门槛被拒（`NoGain / Revert`），Round 2 同桶重试被零算力门禁拦截（`DuplicateParamBucket`）；
 - Round 3（`read_char` 代理对守卫 + 懒 `StringBuilder` + `code_unit_at` 直扫）与 Round 4（直接 ASCII `lex_value` + Clinger IEEE-754 精确快浮点 + `Map` 预扩容）两轮链式晋升达标，端到端头对头实测 **Primary `64.64 → 38.05 ms`（`+41.13% / 1.70×`，`p = 0.000108`）、重度转义/Unicode Guard `45.23 → 33.45 ms`（`+26.04% / 1.35×`）**，完整 `Json.stringify()` stdout 原始字节 SHA-256 比特级一致；归档 WAL 对应初版 78/78 补丁，随后在 PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)（`16cedbc`）补充扩大 UTF-16 代理项上限至 `0xDFFF` 与 2 条回归测试（`03` 补丁已同步至上游四后端 **80/80**）。
 
 ---
@@ -75,9 +75,9 @@ python3 scripts/benchmark_eval_impact.py --binary _build/native/release/build/cm
 
 ### B. 本机真实 CPU 现场性能实验（非确定性硬件实测）
 
-> 说明：以下两条脚本在本机 CPU 上实时运行压测，受宿主机负载与热波动影响，各轮实测耗时与边缘轮次裁决（如触发 `DriftHalt` 停机保护或单轮 `Revert`）属于真实实验现象；其中 `run_external_study.sh` 固定拉取上游 `860c41a`（传入 `--upstream-dir` 时仅复制到临时目录，不修改本地工作区），并严格按 EvalLoop 真实晋升的 `Best` 输出最终头对头报告。建议加 `--out-dir` 避免覆盖仓库内历史归档：
+> 说明：以下两条脚本在本机 CPU 上实时运行压测，受宿主机负载与热波动影响，各轮实测耗时与边缘轮次裁决（如触发 `DriftHalt` 停机保护或单轮 `Revert`）属于真实实验现象；其中 `run_external_study.sh` 固定拉取上游 `860c41a`（传入 `--upstream-dir` 时仅复制到临时目录，不修改本地工作区），并严格按 EvalLoop 真实晋升的 `Best` 输出最终头对头报告。两条脚本默认都把结果写入已 git 忽略的 `benchmarks/*/rerun/`，不会覆盖仓库内的历史归档：
 
 ```bash
 bash benchmarks/real_case_study/run_case_study.sh
-bash benchmarks/external_moonbitlang_x/run_external_study.sh --out-dir /tmp/evalloop_ext_rerun
+bash benchmarks/external_moonbitlang_x/run_external_study.sh
 ```

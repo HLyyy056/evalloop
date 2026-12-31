@@ -51,7 +51,7 @@ Run end-to-end with `bash benchmarks/real_case_study/run_case_study.sh` using co
 
 ### External Third-Party Case Study: Official `moonbitlang/x/json5` (`1.70×` Speedup · Upstream PR [#438](https://github.com/moonbitlang/x/pull/438))
 
-Driven end-to-end by released **`evalloop 0.4.1`** (live stdio MCP server + Native `evalloop exec-aba --check-stdout-match`) against official [`moonbitlang/x`](https://github.com/moonbitlang/x) (`860c41a`) with a frozen 2-case protocol (`Primary 70%` large indented JSON5 config + `Guard 30%` heavy escape/Unicode/surrogate-pair payload). Reproducible via `bash benchmarks/external_moonbitlang_x/run_external_study.sh` with archived WAL ([session.wal.jsonl](benchmarks/external_moonbitlang_x/artifacts/session.wal.jsonl)), reports ([report.md](benchmarks/external_moonbitlang_x/artifacts/report.md)), and [CASE_STUDY.md](benchmarks/external_moonbitlang_x/CASE_STUDY.md); final patch submitted upstream in [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438) (**80/80 tests** passing across `wasm`/`wasm-gc`/`js`/`native`, 0 warnings, unchanged `.mbti`):
+Driven end-to-end by released **`evalloop 0.4.1`** (live stdio MCP server + Native `evalloop exec-aba --check-stdout-match`) against official [`moonbitlang/x`](https://github.com/moonbitlang/x) (`860c41a`) with a frozen 2-case protocol (`Primary 70%` large indented JSON5 config + `Guard 30%` heavy escape/Unicode/surrogate-pair payload). Reproducible via `bash benchmarks/external_moonbitlang_x/run_external_study.sh` (live rerun pinned to `860c41a`, written to git-ignored `rerun/` without touching the archive) with archived WAL ([session.wal.jsonl](benchmarks/external_moonbitlang_x/artifacts/session.wal.jsonl)), reports ([report.md](benchmarks/external_moonbitlang_x/artifacts/report.md)), and [CASE_STUDY.md](benchmarks/external_moonbitlang_x/CASE_STUDY.md); final patch submitted upstream in [**`moonbitlang/x#438`**](https://github.com/moonbitlang/x/pull/438) (**80/80 tests** passing across `wasm`/`wasm-gc`/`js`/`native`, 0 warnings, unchanged `.mbti`):
 
 | Round / Comparison | Primary (`json5_config_large`, 70%) | Guard (`json5_escaped_unicode`, 30%) | Exact `p` / Raw-Byte SHA-256 | EvalLoop Verdict |
 |---|---|---|---|---|
@@ -300,6 +300,8 @@ moon build --deny-warn --target native --release cmd/evalloop
 python3 scripts/verify_stat_scipy.py --cli _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 python3 scripts/benchmark_eval_impact.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+# Live hardware reruns (non-deterministic timings) write to git-ignored benchmarks/*/rerun/;
+# the archived artifacts/ and CASE_STUDY.md evidence in the repository is never overwritten.
 bash benchmarks/real_case_study/run_case_study.sh
 bash benchmarks/external_moonbitlang_x/run_external_study.sh
 ```

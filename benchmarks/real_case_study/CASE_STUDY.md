@@ -33,7 +33,7 @@
 - Real EvalLoop Markdown diagnostic report: [`artifacts/report.md`](artifacts/report.md)
 - Real EvalLoop self-contained HTML report: [`artifacts/report.html`](artifacts/report.html)
 - Real pure-MoonBit SVG trajectory chart: [`artifacts/trajectory.svg`](artifacts/trajectory.svg)
-- Reproduce end-to-end on your own machine:
+- Reproduce end-to-end on your own machine (live timings are non-deterministic; output goes to git-ignored `benchmarks/real_case_study/rerun/`, leaving this archive untouched):
 
 ```bash
 bash benchmarks/real_case_study/run_case_study.sh
