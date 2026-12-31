@@ -11,3 +11,13 @@ licensed under the Apache License, Version 2.0.
 - Full Apache License 2.0 text: `docs/LICENSE-APACHE-2.0`
 - Complete upstream `moonbitlang/core` NOTICE and third-party attributions:
   `docs/NOTICE`
+
+Third-Party External Benchmark Patches (`benchmarks/external_moonbitlang_x/`)
+-----------------------------------------------------------------------------
+The archived reproducibility patches and WAL records under
+`benchmarks/external_moonbitlang_x/` contain unified diff context derived from
+`moonbitlang/x` (`https://github.com/moonbitlang/x`, `json5` package,
+commit `860c41ad21f173c0411b0dfe978e157e19d3b508`), Copyright International
+Digital Economy Academy, licensed under the Apache License, Version 2.0
+(full text in `docs/LICENSE-APACHE-2.0`). These benchmark files are excluded
+from the `mooncakes.io` package archive via `.moonignore`.

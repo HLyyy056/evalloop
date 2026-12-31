@@ -3,8 +3,13 @@
 > **Target Upstream Repository**: [`moonbitlang/x`](https://github.com/moonbitlang/x) (Official MoonBit experimental standard library, Apache-2.0)  
 > **Upstream Pull Request**: [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)  
 > **Pinned Upstream Commit**: `860c41ad21f173c0411b0dfe978e157e19d3b508` (`v0.5.10`)  
-> **EvalLoop Engine**: `evalloop 0.4.1` (Live Stdio JSON-RPC 2.0 MCP Server + Native `evalloop exec-aba --check-stdout-match`)  
-> **Reproduce End-to-End**: `bash benchmarks/external_moonbitlang_x/run_external_study.sh`
+> **Archived Session Engine**: `evalloop 0.4.1` (Live Stdio JSON-RPC 2.0 MCP Server + Native `evalloop exec-aba --check-stdout-match`)  
+> **Reproduce Live Run**: `bash benchmarks/external_moonbitlang_x/run_external_study.sh --out-dir /tmp/evalloop_ext_rerun`
+
+> **Historical Archive vs. Final Upstream PR `#438` Revision Note**:
+> - The archived [`artifacts/session.wal.jsonl`](artifacts/session.wal.jsonl) and measurements in Sections 2–4 below were recorded verbatim during the initial live `evalloop 0.4.1` optimization session (`78/78` upstream tests passing on `wasm-gc` / `js` / `native`).
+> - Following PR review hardening in [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438) (commit `16cedbc`), [`patches/03_full_ascii_lexer_clinger_map.patch`](patches/03_full_ascii_lexer_clinger_map.patch) was updated to widen the UTF-16 surrogate guard upper bound (`0xDBFF -> 0xDFFF` in `json5/lex_main.mbt` and `json5/lex_misc.mbt`) and add 2 regression tests in `json5/parse_test.mbt` (**`80/80` tests** passing across `wasm`/`wasm-gc`/`js`/`native`, byte-identical to PR `#438`'s `json5/` tree).
+> - Re-running `run_external_study.sh` performs a **live, non-deterministic Native CPU benchmark** pinned to `860c41a` inside a temporary workspace; depending on host CPU load or thermal jitter, EvalLoop may legitimately trigger `DriftHalt` or alter marginal Round 1 / Round 4 verdicts, and the runner faithfully reports whichever candidate EvalLoop actually promotes (never mislabeling a reverted patch as a winner).
 
 ---
 
@@ -73,7 +78,7 @@ Measured directly via `evalloop exec-aba --order aba --blocks 6 --warmup 3 --che
 
 - [`patches/01_speculative_sb_prealloc.patch`](patches/01_speculative_sb_prealloc.patch) — Speculative `StringBuilder(capacity=64)` (rejected by EvalLoop)
 - [`patches/02_lazy_sb_and_fast_scan.patch`](patches/02_lazy_sb_and_fast_scan.patch) — Lazy `StringBuilder` + `read_char` surrogate guard + raw `code_unit_at` scan (`best-1`)
-- [`patches/03_full_ascii_lexer_clinger_map.patch`](patches/03_full_ascii_lexer_clinger_map.patch) — Full upstream-ready patch (`best-2`, 0 warnings, 78/78 on all 3 targets)
+- [`patches/03_full_ascii_lexer_clinger_map.patch`](patches/03_full_ascii_lexer_clinger_map.patch) — Full upstream PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438) patch (updated post-WAL with `0xDFFF` surrogate bound + 2 regression tests: 0 warnings, `80/80` across `wasm`/`wasm-gc`/`js`/`native`)
 - [`artifacts/session.wal.jsonl`](artifacts/session.wal.jsonl) — Authentic SHA-256 chained Write-Ahead Log from the live MCP session
 - [`artifacts/kb.jsonl`](artifacts/kb.jsonl) — Harvested structured experience entries
 - [`artifacts/report.md`](artifacts/report.md) & [`artifacts/report.html`](artifacts/report.html) — Auto-generated EvalLoop reports
