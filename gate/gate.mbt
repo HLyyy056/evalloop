@@ -257,6 +257,49 @@ pub fn AdmissionGate::submit(
       ),
     )
   }
+  // 3b. Optional causal mechanism / route contract validation
+  if h.expected_mechanism is Some(mc) {
+    if is_blank(mc.mechanism_tag) {
+      violations.push(
+        GateViolation::InvalidFalsification(
+          "expected_mechanism.mechanism_tag must be non-empty",
+        ),
+      )
+    }
+    if mc.hit_cases.is_empty() {
+      violations.push(
+        GateViolation::InvalidFalsification(
+          "expected_mechanism.hit_cases must be non-empty",
+        ),
+      )
+    }
+    let hit_set : Map[String, Bool] = Map([])
+    for cid in mc.hit_cases {
+      if is_blank(cid) {
+        violations.push(
+          GateViolation::InvalidFalsification(
+            "expected_mechanism.hit_cases cannot contain blank case IDs",
+          ),
+        )
+      }
+      hit_set[cid] = true
+    }
+    for cid in mc.forbid_cases {
+      if is_blank(cid) {
+        violations.push(
+          GateViolation::InvalidFalsification(
+            "expected_mechanism.forbid_cases cannot contain blank case IDs",
+          ),
+        )
+      } else if hit_set.contains(cid) {
+        violations.push(
+          GateViolation::InvalidFalsification(
+            "expected_mechanism case '\{cid}' cannot appear in both hit_cases and forbid_cases",
+          ),
+        )
+      }
+    }
+  }
   // 4. Track validity, lock state, and track budget
   match self.track_states.get(h.track) {
     None => violations.push(GateViolation::UnknownTrack(track=h.track))

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Reproducible 1,000-session Monte Carlo impact benchmark calling the real
-compiled native EvalLoop v0.4.0 binary (`evalloop mcp` stdio engine).
+compiled native EvalLoop v0.5.0 binary (`evalloop mcp` stdio engine).
 
 Compares three experimentation strategies across 5 realistic failure regimes
 (200 sessions each = 1,000 sessions total):
   1. Naive Mean Greedy Agent      (promote if mean(B) < mean(A) * 0.99)
   2. Simple Median Script         (promote if median(B) < median(A) * 0.99)
-  3. EvalLoop v0.4.0 Engine       (real compiled MoonBit ExperimentEngine:
+  3. EvalLoop v0.5.0 Engine       (real compiled MoonBit ExperimentEngine:
                                    A-B-A / ABBA + MAD noise floor + Drift Breaker
                                    + Alpha-Spending FWER + Frozen Guardrails
                                    + AdmissionGate bucketing & Track Lock)
@@ -41,7 +41,7 @@ class PersistentMcpWorker:
             bufsize=1,
         )
         self._id = 1
-        self.send("initialize", {"clientInfo": {"name": "bench-mc", "version": "0.4.0"}})
+        self.send("initialize", {"clientInfo": {"name": "bench-mc", "version": "0.5.0"}})
 
     def send(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         assert self.proc.stdin is not None and self.proc.stdout is not None
@@ -603,9 +603,9 @@ def detect_binary_version(binary: str) -> str:
     try:
         out = subprocess.run([binary, "version"], check=True, capture_output=True, text=True).stdout.strip()
         parts = out.split()
-        return parts[-1] if parts else "0.4.2"
+        return parts[-1] if parts else "0.5.0"
     except Exception:
-        return "0.4.2"
+        return "0.5.0"
 
 
 def render_report(results: dict[str, Any], elapsed_s: float, n_per_scenario: int, version: str) -> str:

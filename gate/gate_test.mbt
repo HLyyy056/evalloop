@@ -52,6 +52,7 @@ fn sample_hypothesis(
       falsify_if: "p95 latency fails to drop by >= 3% or guard cases regress",
       guard_invariants: ["exact_output_match", "memory_under_512mb"],
     },
+    expected_mechanism: None,
   }
 }
 

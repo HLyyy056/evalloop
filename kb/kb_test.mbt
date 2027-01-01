@@ -122,6 +122,10 @@ test "KB harvest preserves reverted rel_gain, picks Primary p_value, and fills b
       },
     ],
     require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
   }
   let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=10L)
   let _ = eng.calibrate_baseline(
@@ -150,6 +154,7 @@ test "KB harvest preserves reverted rel_gain, picks Primary p_value, and fills b
         falsify_if: "guard regresses > 2%",
         guard_invariants: ["guard <= +2%"],
       },
+      expected_mechanism: None,
     },
     timestamp_ms=30L,
   )

@@ -56,7 +56,7 @@ fn schema_object(
 }
 
 ///|
-/// Return the static MCP `tools/list` catalog exposed by EvalLoop (18 tools)
+/// Return the static MCP `tools/list` catalog exposed by EvalLoop (19 tools)
 /// with structured nested JSON Schema definitions for strict client validation.
 pub fn mcp_tools_catalog() -> Json {
   let num_arr = (desc : String) => {
@@ -115,6 +115,50 @@ pub fn mcp_tools_catalog() -> Json {
       "require_confirmation_run": schema_prop(
         "boolean", "Optional: require an independent confirmation evaluation before promoting a passing candidate.",
       ),
+      "scoring_mode": schema_enum(
+        ["Arithmetic", "GeometricMean"],
+        "Optional suite aggregation mode (default Arithmetic; GeometricMean gives small and large cases equal relative weight).",
+      ),
+      "min_guard_weight_fraction": schema_prop(
+        "number", "Optional minimum Guard case weight fraction in (0, 1] enforced at config validation (e.g. 0.25).",
+      ),
+      "holdout": schema_object(
+        {
+          "enabled": schema_prop(
+            "boolean", "Enable leak-free private Holdout acceptance gate before promotions.",
+          ),
+          "suite_hash": schema_prop(
+            "string", "Optional pinned canonical SHA-256 hash over (case_id, weight) pairs.",
+          ),
+          "min_cases": schema_prop(
+            "integer", "Minimum number of private holdout cases required.",
+          ),
+          "max_case_regression_ratio": schema_prop(
+            "number", "Maximum tolerated relative regression per holdout case.",
+          ),
+          "max_aggregate_regression_ratio": schema_prop(
+            "number", "Maximum tolerated aggregate regression across holdout suite.",
+          ),
+          "max_tail_regression_ratio": schema_prop(
+            "number", "Maximum tolerated upper-tail mean regression per holdout case.",
+          ),
+          "scoring_mode": schema_enum(
+            ["Arithmetic", "GeometricMean"],
+            "Holdout aggregation mode (default GeometricMean).",
+          ),
+          "max_retests": schema_prop(
+            "integer", "Maximum bounded Retest retries before escalating to Reject.",
+          ),
+        },
+        [
+          "enabled", "min_cases", "max_case_regression_ratio", "max_aggregate_regression_ratio",
+          "max_tail_regression_ratio", "max_retests",
+        ],
+        "Optional isolated Holdout acceptance gate policy.",
+      ),
+      "enforce_environment_match": schema_prop(
+        "boolean", "Optional: require runtime EnvironmentFingerprint to match calibration binding (default true).",
+      ),
     },
     [
       "session_id", "title", "description", "direction", "max_evals", "max_fix_attempts",
@@ -161,6 +205,21 @@ pub fn mcp_tools_catalog() -> Json {
           "expected_direction", "min_expected_rel_gain", "falsify_if", "guard_invariants",
         ],
         "Enforced falsification contract.",
+      ),
+      "expected_mechanism": schema_object(
+        {
+          "mechanism_tag": schema_prop(
+            "string", "Expected execution path or optimization mechanism tag.",
+          ),
+          "hit_cases": str_arr(
+            "Cases that MUST observe mechanism_tag during evaluation.",
+          ),
+          "forbid_cases": str_arr(
+            "Cases that MUST NOT trigger mechanism_tag (leak guard).",
+          ),
+        },
+        ["mechanism_tag", "hit_cases", "forbid_cases"],
+        "Optional causal mechanism / execution-path verification contract.",
       ),
     },
     [
@@ -327,7 +386,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_calibrate_baseline",
-      "Calibrate baseline weighted metric across configured benchmark cases.",
+      "Calibrate baseline weighted metric across configured benchmark cases, optionally binding an immutable runtime EnvironmentFingerprint.",
       {
         "session_id": schema_prop(
           "string", "Optional session_id (defaults to active session).",
@@ -339,6 +398,23 @@ pub fn mcp_tools_catalog() -> Json {
           "object", "Map from case_id to array of numeric baseline samples.",
         ),
         "bottlenecks": str_arr("Initial Top-K bottleneck metric names."),
+        "environment": schema_object(
+          {
+            "hardware": schema_prop("string", "Hardware/SoC/CPU identifier."),
+            "toolchain": schema_prop(
+              "string", "Compiler/runtime/driver version string.",
+            ),
+            "os_kernel": schema_prop("string", "Optional OS/kernel version."),
+            "runner_sha256": schema_prop(
+              "string", "Optional benchmark harness SHA-256.",
+            ),
+            "extra": schema_prop(
+              "object", "Optional key-value metadata strings.",
+            ),
+          },
+          ["hardware", "toolchain", "extra"],
+          "Optional runtime EnvironmentFingerprint bound at calibration.",
+        ),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -484,6 +560,12 @@ pub fn mcp_tools_catalog() -> Json {
         "new_bottlenecks": str_arr(
           "Optional refreshed Top-K bottlenecks if promoted.",
         ),
+        "environment": schema_prop(
+          "object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).",
+        ),
+        "observed_mechanisms": schema_prop(
+          "object", "Optional map of case_id -> array of observed mechanism tags for expected_mechanism verification.",
+        ),
         "domain": schema_prop(
           "string", "Optional KB domain label for automatic experience harvesting.",
         ),
@@ -538,6 +620,12 @@ pub fn mcp_tools_catalog() -> Json {
         "new_bottlenecks": str_arr(
           "Optional refreshed Top-K bottlenecks if promoted.",
         ),
+        "environment": schema_prop(
+          "object", "Optional current runtime EnvironmentFingerprint.",
+        ),
+        "observed_mechanisms": schema_prop(
+          "object", "Optional map of case_id -> array of observed mechanism tags.",
+        ),
         "domain": schema_prop(
           "string", "Optional KB domain label for automatic experience harvesting.",
         ),
@@ -547,6 +635,33 @@ pub fn mcp_tools_catalog() -> Json {
         ),
       },
       ["blocks"],
+    ),
+    tool_descriptor(
+      "evalloop_evaluate_holdout",
+      "Run the isolated, leak-free private Holdout acceptance gate while the session is in AwaitingHoldout. Returns ONLY sanitized verdict/category/case_count (never leaks holdout case IDs, timings, or per-case numbers into MCP output or the WAL).",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "job_id": schema_prop(
+          "string", "Required fresh unique job_id for this holdout evaluation.",
+        ),
+        "measurements": schema_array(
+          measurement_schema, "Private holdout suite CaseMeasurement[] (must not overlap dev cases).",
+        ),
+        "allow_unverified": schema_prop(
+          "boolean", "Optional: allow Unverified accuracy status on holdout cases (default false).",
+        ),
+        "environment": schema_prop(
+          "object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).",
+        ),
+        "domain": schema_prop(
+          "string", "Optional KB domain label for automatic experience harvesting.",
+        ),
+        "tags": str_arr("Optional KB context tags."),
+        "timestamp_ms": schema_prop(
+          "integer", "Optional logical timestamp in ms.",
+        ),
+      },
+      ["job_id", "measurements"],
     ),
     tool_descriptor(
       "evalloop_cancel_candidate",

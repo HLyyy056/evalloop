@@ -9,6 +9,21 @@ pub(all) struct CaseSpec {
 }
 
 ///|
+/// Policy governing the isolated, leak-free Holdout acceptance gate executed
+/// between a passing dev evaluation and final promotion.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct HoldoutPolicy {
+  enabled : Bool
+  suite_hash : String?
+  min_cases : Int32
+  max_case_regression_ratio : Double
+  max_aggregate_regression_ratio : Double
+  max_tail_regression_ratio : Double
+  scoring_mode : @stat.ScoringMode?
+  max_retests : Int32
+}
+
+///|
 /// Top-level configuration for a deterministic EvalLoop experiment session.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct ExperimentConfig {
@@ -23,6 +38,10 @@ pub(all) struct ExperimentConfig {
   gate : @gate.GateConfig
   cases : Array[CaseSpec]
   require_confirmation_run : Bool?
+  scoring_mode : @stat.ScoringMode?
+  min_guard_weight_fraction : Double?
+  holdout : HoldoutPolicy?
+  enforce_environment_match : Bool?
 }
 
 ///|
@@ -30,6 +49,33 @@ pub(all) struct ExperimentConfig {
 /// promoting a winning candidate.
 pub fn ExperimentConfig::requires_confirmation(self : ExperimentConfig) -> Bool {
   self.require_confirmation_run.unwrap_or(false)
+}
+
+///|
+/// Return the effective suite aggregation mode (default `Arithmetic` for
+/// full backwards compatibility with v0.4.x sessions).
+pub fn ExperimentConfig::effective_scoring_mode(
+  self : ExperimentConfig,
+) -> @stat.ScoringMode {
+  self.scoring_mode.unwrap_or(Arithmetic)
+}
+
+///|
+/// Return whether promotions require passing the isolated private Holdout gate.
+pub fn ExperimentConfig::requires_holdout(self : ExperimentConfig) -> Bool {
+  match self.holdout {
+    Some(hp) => hp.enabled
+    None => false
+  }
+}
+
+///|
+/// Return whether bound runtime environment fingerprints must match on every
+/// subsequent evaluation (default `true` when an environment is bound).
+pub fn ExperimentConfig::enforces_environment_match(
+  self : ExperimentConfig,
+) -> Bool {
+  self.enforce_environment_match.unwrap_or(true)
 }
 
 ///|
@@ -60,6 +106,7 @@ pub fn ExperimentConfig::validate(
     )
   }
   let mut total_w = 0.0
+  let mut guard_w = 0.0
   for c in self.cases {
     if !c.weight.is_finite() || c.weight < @stat.MIN_CASE_WEIGHT {
       raise EngineError::ConfigMismatch(
@@ -67,11 +114,53 @@ pub fn ExperimentConfig::validate(
       )
     }
     total_w += c.weight
+    if c.role is Guard {
+      guard_w += c.weight
+    }
   }
   if total_w < @stat.MIN_CASE_WEIGHT {
     raise EngineError::ConfigMismatch(
       "total case weight must be >= \{@stat.MIN_CASE_WEIGHT}",
     )
+  }
+  if self.min_guard_weight_fraction is Some(frac) {
+    if !frac.is_finite() || frac <= 0.0 || frac > 1.0 {
+      raise EngineError::ConfigMismatch(
+        "min_guard_weight_fraction must be finite and in (0, 1]",
+      )
+    }
+    let share = guard_w / total_w
+    if share + 1.0e-9 < frac {
+      raise EngineError::ConfigMismatch(
+        "Guard case weight share (\{@stat.fmt_fixed(share, 4)}) is below required min_guard_weight_fraction (\{@stat.fmt_fixed(frac, 4)})",
+      )
+    }
+  }
+  if self.holdout is Some(hp) && hp.enabled {
+    if hp.min_cases < 1 {
+      raise EngineError::ConfigMismatch("holdout.min_cases must be >= 1")
+    }
+    if !hp.max_case_regression_ratio.is_finite() ||
+      hp.max_case_regression_ratio < 0.0 {
+      raise EngineError::ConfigMismatch(
+        "holdout.max_case_regression_ratio must be finite and >= 0",
+      )
+    }
+    if !hp.max_aggregate_regression_ratio.is_finite() ||
+      hp.max_aggregate_regression_ratio < 0.0 {
+      raise EngineError::ConfigMismatch(
+        "holdout.max_aggregate_regression_ratio must be finite and >= 0",
+      )
+    }
+    if !hp.max_tail_regression_ratio.is_finite() ||
+      hp.max_tail_regression_ratio < 0.0 {
+      raise EngineError::ConfigMismatch(
+        "holdout.max_tail_regression_ratio must be finite and >= 0",
+      )
+    }
+    if hp.max_retests < 0 {
+      raise EngineError::ConfigMismatch("holdout.max_retests must be >= 0")
+    }
   }
 }
 

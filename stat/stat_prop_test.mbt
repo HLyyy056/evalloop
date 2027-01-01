@@ -405,3 +405,74 @@ test "quickcheck: exact tie-aware Mann-Whitney and Wilcoxon never undercut plann
   })
   @qc.quick_check(prop_wx, max_success=100, seed=1111UL)
 }
+
+///|
+test "quickcheck: geometric-mean multi-case relative gain is scale-invariant per case" {
+  let gen_scale = @qc_gen.int_range(1, 5000, inclusive=true).flat_map(s1 => {
+    @qc_gen.int_range(1, 5000, inclusive=true).map(s2 => {
+      (s1.to_double() / 10.0, s2.to_double() / 10.0)
+    })
+  })
+  let prop = @qc.forall(gen_scale, scales => {
+    let (s1, s2) = scales
+    let cfg = @stat.AbaConfig::default(
+      min_rel_gain=0.02,
+      require_significance=false,
+      bootstrap_resamples=60,
+      seed=1212UL,
+    )
+    let build = (k1 : Double, k2 : Double) => {
+      [
+        (
+          {
+            case_id: "c1",
+            weight: 1.0,
+            role: Primary,
+            accuracy_passed: true,
+            accuracy_status: Some(Passed),
+            max_regression_ratio: 0.05,
+            a1: [10.0 * k1, 10.1 * k1, 9.9 * k1, 10.0 * k1, 10.0 * k1],
+            b: [8.5 * k1, 8.6 * k1, 8.4 * k1, 8.5 * k1, 8.5 * k1],
+            a2: [10.0 * k1, 10.1 * k1, 9.9 * k1, 10.0 * k1, 10.0 * k1],
+          } : @stat.CaseMeasurement),
+        {
+          case_id: "c2",
+          weight: 2.0,
+          role: Guard,
+          accuracy_passed: true,
+          accuracy_status: Some(Passed),
+          max_regression_ratio: 0.05,
+          a1: [20.0 * k2, 20.1 * k2, 19.9 * k2, 20.0 * k2, 20.0 * k2],
+          b: [19.0 * k2, 19.1 * k2, 18.9 * k2, 19.0 * k2, 19.0 * k2],
+          a2: [20.0 * k2, 20.1 * k2, 19.9 * k2, 20.0 * k2, 20.0 * k2],
+        },
+      ]
+    }
+    try {
+      let r1 = @stat.evaluate_multi_case(
+        build(1.0, 1.0),
+        config=cfg,
+        scoring_mode=GeometricMean,
+      )
+      let r2 = @stat.evaluate_multi_case(
+        build(s1, s2),
+        config=cfg,
+        scoring_mode=GeometricMean,
+      )
+      r1.weighted_rel_gain.is_close(
+        r2.weighted_rel_gain,
+        relative_tolerance=1.0e-12,
+        absolute_tolerance=1.0e-12,
+      ) &&
+      r1.weighted_bootstrap.rel_gain.low.is_close(
+        r2.weighted_bootstrap.rel_gain.low,
+        relative_tolerance=1.0e-12,
+        absolute_tolerance=1.0e-12,
+      ) &&
+      r1.verdict == r2.verdict
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=80, seed=1212UL)
+}

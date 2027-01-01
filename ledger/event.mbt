@@ -79,6 +79,39 @@ pub(all) enum LedgerEventKind {
   TrackLocked(track~ : String, consecutive_failures~ : Int32, reason~ : String)
   SessionHalted(reason~ : String)
   RecoveryApplied(recovered_job_id~ : String?, action~ : String)
+  EnvironmentBound(fingerprint~ : EnvironmentFingerprint, digest~ : String)
+  EnvironmentDriftDetected(
+    expected_digest~ : String,
+    actual_digest~ : String,
+    changed_fields~ : Array[String],
+  )
+  MechanismVerified(
+    job_id~ : String,
+    hypothesis_id~ : String,
+    mechanism_tag~ : String,
+    passed~ : Bool,
+    misses~ : Array[String],
+    leaks~ : Array[String],
+  )
+  HoldoutRequested(
+    hypothesis_id~ : String,
+    track~ : String,
+    initial_rel_gain~ : Double,
+    pending_baseline~ : Double,
+    pending_candidate~ : Double,
+    case_medians~ : Array[(String, Double)],
+    new_bottlenecks~ : Array[String],
+    reason~ : String,
+  )
+  HoldoutEvaluated(
+    job_id~ : String,
+    hypothesis_id~ : String,
+    track~ : String,
+    verdict~ : HoldoutVerdict,
+    category~ : HoldoutCategory,
+    case_count~ : Int32,
+    suite_hash~ : String,
+  )
 }
 
 ///|

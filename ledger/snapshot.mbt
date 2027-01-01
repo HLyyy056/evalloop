@@ -305,6 +305,11 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         inflight_job = None
         pending_completed_eval = None
       }
+      EnvironmentBound(..)
+      | EnvironmentDriftDetected(..)
+      | MechanismVerified(..)
+      | HoldoutRequested(..)
+      | HoldoutEvaluated(..) => ()
     }
   }
   {

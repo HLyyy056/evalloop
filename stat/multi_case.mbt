@@ -72,6 +72,111 @@ pub(all) enum MultiCaseVerdict {
 }
 
 ///|
+/// Aggregation scoring mode across weighted multi-case suites.
+/// - `Arithmetic`: classical weighted mean (sensitive to large-latency cases).
+/// - `GeometricMean`: baseline-normalized weighted geometric mean (gives small
+///   and large latency cases equal relative weight; requires strictly positive values).
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum ScoringMode {
+  Arithmetic
+  GeometricMean
+}
+
+///|
+/// Compute the weighted aggregate latency/score over `(weight, value)` pairs.
+pub fn aggregate_weighted(
+  values : ArrayView[(Double, Double)],
+  mode : ScoringMode,
+) -> Double raise StatError {
+  if values.is_empty() {
+    raise StatError::EmptySamples
+  }
+  let mut total_w = 0.0
+  match mode {
+    Arithmetic => {
+      let mut acc = 0.0
+      for item in values {
+        let (w, v) = item
+        if !w.is_finite() || w < MIN_CASE_WEIGHT {
+          raise StatError::InvalidParameter(
+            "case weight must be finite and >= \{MIN_CASE_WEIGHT}",
+          )
+        }
+        if !v.is_finite() {
+          raise StatError::InvalidParameter(
+            "metric values must be finite for weighted aggregation",
+          )
+        }
+        total_w += w
+        acc += w * v
+      }
+      if total_w < MIN_CASE_WEIGHT {
+        raise StatError::InvalidParameter(
+          "total_weight must be >= \{MIN_CASE_WEIGHT}",
+        )
+      }
+      acc / total_w
+    }
+    GeometricMean => {
+      let mut log_acc = 0.0
+      for item in values {
+        let (w, v) = item
+        if !w.is_finite() || w < MIN_CASE_WEIGHT {
+          raise StatError::InvalidParameter(
+            "case weight must be finite and >= \{MIN_CASE_WEIGHT}",
+          )
+        }
+        if !v.is_finite() || v <= 0.0 {
+          raise StatError::InvalidParameter(
+            "geometric mean scoring requires strictly positive values",
+          )
+        }
+        total_w += w
+        log_acc += w * @math.ln(v)
+      }
+      if total_w < MIN_CASE_WEIGHT {
+        raise StatError::InvalidParameter(
+          "total_weight must be >= \{MIN_CASE_WEIGHT}",
+        )
+      }
+      @math.exp(log_acc / total_w)
+    }
+  }
+}
+
+///|
+/// Aggregate per-case noise floors consistently with the selected scoring mode.
+/// Each tuple is `(weight, case_noise, case_base_median)`.
+fn aggregate_noise_floor(
+  items : ArrayView[(Double, Double, Double)],
+  baseline_agg : Double,
+  mode : ScoringMode,
+) -> Double {
+  let mut total_w = 0.0
+  for it in items {
+    total_w += it.0
+  }
+  let denom = Double::max(total_w, MIN_CASE_WEIGHT)
+  match mode {
+    Arithmetic => {
+      let mut acc = 0.0
+      for it in items {
+        acc += it.0 * it.1
+      }
+      acc / denom
+    }
+    GeometricMean => {
+      let mut rel_acc = 0.0
+      for it in items {
+        let base_abs = Double::max(it.2.abs(), 1.0e-12)
+        rel_acc += it.0 * (it.1 / base_abs)
+      }
+      baseline_agg * (rel_acc / denom)
+    }
+  }
+}
+
+///|
 /// Complete weighted multi-case evaluation outcome including stratified
 /// suite-level weighted Bootstrap CI and Holm-Bonferroni adjusted p-values.
 #derive(Debug, Eq, ToJson, FromJson)
@@ -88,6 +193,15 @@ pub(all) struct MultiCaseResult {
   primary_holm_p_values : Map[String, Double]
   cases : Array[CaseEvaluation]
   reason : String
+  scoring_mode : ScoringMode?
+}
+
+///|
+/// Resolve the effective scoring mode recorded on a `MultiCaseResult`.
+pub fn MultiCaseResult::effective_scoring_mode(
+  self : MultiCaseResult,
+) -> ScoringMode {
+  self.scoring_mode.unwrap_or(Arithmetic)
 }
 
 ///|
@@ -128,6 +242,7 @@ fn stratified_weighted_bootstrap(
   cases : ArrayView[CaseMeasurement],
   total_weight : Double,
   config : AbaConfig,
+  scoring_mode : ScoringMode,
 ) -> DiffConfidenceInterval raise StatError {
   let warmup = config.effective_warmup_drop()
   let resamples = config.bootstrap_resamples
@@ -139,12 +254,19 @@ fn stratified_weighted_bootstrap(
   let prepared : Array[
     (Double, Array[Double], Array[Double], Array[Double], SplitMix64),
   ] = Array(capacity=ordered.length())
-  let mut point_base = 0.0
-  let mut point_cand = 0.0
+  let mut point_base_acc = 0.0
+  let mut point_cand_acc = 0.0
   for c in ordered {
     let s1 = validated_sorted(drop_warmup(c.a1, warmup))
     let sb = validated_sorted(drop_warmup(c.b, warmup))
     let s2 = validated_sorted(drop_warmup(c.a2, warmup))
+    if scoring_mode is GeometricMean {
+      if s1[0] <= 0.0 || sb[0] <= 0.0 || s2[0] <= 0.0 {
+        raise StatError::InvalidParameter(
+          "geometric mean scoring requires strictly positive values",
+        )
+      }
+    }
     let norm_w = c.weight / total_weight
     let m1 = quantile_sorted(s1, 0.5)
     let mb = quantile_sorted(sb, 0.5)
@@ -153,18 +275,34 @@ fn stratified_weighted_bootstrap(
       LowerIsBetter => Double::min(m1, m2)
       HigherIsBetter => Double::max(m1, m2)
     }
-    point_base += norm_w * cons_a
-    point_cand += norm_w * mb
+    match scoring_mode {
+      Arithmetic => {
+        point_base_acc += norm_w * cons_a
+        point_cand_acc += norm_w * mb
+      }
+      GeometricMean => {
+        point_base_acc += norm_w * @math.ln(cons_a)
+        point_cand_acc += norm_w * @math.ln(mb)
+      }
+    }
     let rng = SplitMix64::new(derive_seed(config.seed, "suite:" + c.case_id))
     prepared.push((norm_w, s1, sb, s2, rng))
+  }
+  let point_base = match scoring_mode {
+    Arithmetic => point_base_acc
+    GeometricMean => @math.exp(point_base_acc)
+  }
+  let point_cand = match scoring_mode {
+    Arithmetic => point_cand_acc
+    GeometricMean => @math.exp(point_cand_acc)
   }
   let point_abs = signed_gain(point_base, point_cand, config.direction)
   let point_rel = point_abs / Double::max(point_base.abs(), 1.0e-12)
   let boot_abs : Array[Double] = Array(capacity=resamples)
   let boot_rel : Array[Double] = Array(capacity=resamples)
   for _ in 0..<resamples {
-    let mut wb = 0.0
-    let mut wc = 0.0
+    let mut wb_acc = 0.0
+    let mut wc_acc = 0.0
     for item in prepared {
       let (norm_w, s1, sb, s2, rng) = item
       let n1 = s1.length()
@@ -192,8 +330,24 @@ fn stratified_weighted_bootstrap(
         LowerIsBetter => Double::min(m1, m2)
         HigherIsBetter => Double::max(m1, m2)
       }
-      wb += norm_w * cons_a
-      wc += norm_w * mb
+      match scoring_mode {
+        Arithmetic => {
+          wb_acc += norm_w * cons_a
+          wc_acc += norm_w * mb
+        }
+        GeometricMean => {
+          wb_acc += norm_w * @math.ln(cons_a)
+          wc_acc += norm_w * @math.ln(mb)
+        }
+      }
+    }
+    let wb = match scoring_mode {
+      Arithmetic => wb_acc
+      GeometricMean => @math.exp(wb_acc)
+    }
+    let wc = match scoring_mode {
+      Arithmetic => wc_acc
+      GeometricMean => @math.exp(wc_acc)
     }
     let ag = signed_gain(wb, wc, config.direction)
     let rg = ag / Double::max(wb.abs(), 1.0e-12)
@@ -251,6 +405,7 @@ pub fn evaluate_multi_case(
   cases : ArrayView[CaseMeasurement],
   config~ : AbaConfig = AbaConfig::default(),
   allow_unverified~ : Bool = false,
+  scoring_mode~ : ScoringMode = Arithmetic,
 ) -> MultiCaseResult raise StatError {
   if cases.is_empty() {
     raise StatError::EmptySamples
@@ -262,11 +417,13 @@ pub fn evaluate_multi_case(
   let drifted : Array[String] = []
   let regressed : Array[String] = []
   let primary_p_pairs : Array[(String, Double)] = []
+  let base_pairs : Array[(Double, Double)] = Array(capacity=cases.length())
+  let cand_pairs : Array[(Double, Double)] = Array(capacity=cases.length())
+  let noise_triples : Array[(Double, Double, Double)] = Array(
+    capacity=cases.length(),
+  )
   let mut has_primary = false
   let mut total_weight = 0.0
-  let mut weighted_baseline = 0.0
-  let mut weighted_candidate = 0.0
-  let mut weighted_noise_floor = 0.0
   for c in cases {
     if !c.weight.is_finite() || c.weight < MIN_CASE_WEIGHT {
       raise StatError::InvalidParameter(
@@ -302,9 +459,9 @@ pub fn evaluate_multi_case(
       primary_p_pairs.push((c.case_id, aba.mann_whitney.effective_p_value))
     }
     total_weight += c.weight
-    weighted_baseline += c.weight * aba.conservative_baseline
-    weighted_candidate += c.weight * aba.candidate_median
-    weighted_noise_floor += c.weight * aba.noise_floor
+    base_pairs.push((c.weight, aba.conservative_baseline))
+    cand_pairs.push((c.weight, aba.candidate_median))
+    noise_triples.push((c.weight, aba.noise_floor, aba.conservative_baseline))
     evals.push({
       case_id: c.case_id,
       weight: c.weight,
@@ -321,9 +478,11 @@ pub fn evaluate_multi_case(
     )
   }
   let norm = total_weight
-  let weighted_baseline = weighted_baseline / norm
-  let weighted_candidate = weighted_candidate / norm
-  let weighted_noise_floor = weighted_noise_floor / norm
+  let weighted_baseline = aggregate_weighted(base_pairs, scoring_mode)
+  let weighted_candidate = aggregate_weighted(cand_pairs, scoring_mode)
+  let weighted_noise_floor = aggregate_noise_floor(
+    noise_triples, weighted_baseline, scoring_mode,
+  )
   let weighted_abs_gain = signed_gain(
     weighted_baseline,
     weighted_candidate,
@@ -337,7 +496,9 @@ pub fn evaluate_multi_case(
     weighted_noise_floor,
   )
   let primary_holm_p_values = holm_bonferroni(primary_p_pairs)
-  let weighted_bootstrap = stratified_weighted_bootstrap(cases, norm, config)
+  let weighted_bootstrap = stratified_weighted_bootstrap(
+    cases, norm, config, scoring_mode,
+  )
   let (verdict, reason) = if !accuracy_failed.is_empty() {
     (
       MultiCaseVerdict::AccuracyFailed(accuracy_failed),
@@ -418,5 +579,9 @@ pub fn evaluate_multi_case(
     primary_holm_p_values,
     cases: evals,
     reason,
+    scoring_mode: match scoring_mode {
+      Arithmetic => None
+      GeometricMean => Some(GeometricMean)
+    },
   }
 }

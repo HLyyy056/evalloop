@@ -69,6 +69,10 @@ test "MCP JSON-RPC 2.0 server handles full experiment lifecycle and resources" {
       },
     ],
     require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
   }
   let init_call = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -114,6 +118,7 @@ test "MCP JSON-RPC 2.0 server handles full experiment lifecycle and resources" {
       falsify_if: "latency_ms does not drop >= 5%",
       guard_invariants: ["exact_output"],
     },
+    expected_mechanism: None,
   }
   let prop_call = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -342,7 +347,7 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
     ) else {
     fail("expected tools/list array")
   }
-  inspect(tools.length(), content="18")
+  inspect(tools.length(), content="19")
   debug_inspect(
     @mcp.classify_mcp_request(
       "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_plan_evaluation\",\"arguments\":{}}}",
@@ -401,6 +406,10 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
       },
     ],
     require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
   }
   let init_req = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -444,6 +453,7 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
       falsify_if: "gain < 5%",
       guard_invariants: ["exact"],
     },
+    expected_mechanism: None,
   }
   let prop_req = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -501,6 +511,7 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
       falsify_if: "gain < 5%",
       guard_invariants: ["exact"],
     },
+    expected_mechanism: None,
   }
   let prop2_req = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -599,6 +610,7 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
       falsify_if: "gain < 5%",
       guard_invariants: ["exact"],
     },
+    expected_mechanism: None,
   }
   let prop_hb = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -675,5 +687,212 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
   assert_true(plan_strict.contains("\"isError\":false"))
   assert_true(plan_strict.contains("\"min_possible_p\":0.03125"))
   assert_true(plan_strict.contains("\"significance_reachable\":false"))
-  assert_true(plan_strict.contains("\"recommended_units\":10"))
+  inspect(plan_strict.contains("\"recommended_units\":10"), content="true")
+}
+
+///|
+test "MCP v0.5.0 exposes evalloop_evaluate_holdout, environment drift, and mechanism verification with zero leakage" {
+  let srv = @mcp.EvalLoopMcpServer::new()
+  let list_raw = srv
+    .handle_line("{\"jsonrpc\":\"2.0\",\"id\":500,\"method\":\"tools/list\"}")
+    .unwrap()
+  assert_true(list_raw.contains("evalloop_evaluate_holdout"))
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":501,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_evaluate_holdout\",\"arguments\":{\"job_id\":\"j1\"}}}",
+    ),
+    content="SessionMutate",
+  )
+  let secret_cases : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "PRIV_HOLDOUT_ALPHA",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: [50.0, 50.1, 49.9, 50.0, 50.0],
+      b: [44.0, 44.1, 43.9, 44.0, 44.0],
+      a2: [50.0, 50.1, 49.9, 50.0, 50.0],
+    },
+  ]
+  let cfg : @engine.ExperimentConfig = {
+    session_id: "mcp-v05",
+    title: "MCP v0.5.0 Governance",
+    description: "Holdout + Environment + Mechanism over MCP",
+    direction: LowerIsBetter,
+    goal_metric: None,
+    max_evals: 8,
+    max_fix_attempts: 0,
+    aba: @stat.AbaConfig::default(min_rel_gain=0.02, bootstrap_resamples=80),
+    gate: {
+      tracks: [{ name: "algo", max_proposals: 5, max_consecutive_failures: 3, }],
+      global_proposal_budget: 5,
+      top_bottlenecks: ["latency_ms"],
+      allowed_files: ["src/core.mbt"],
+      param_schemas: [
+        {
+          name: "chunk",
+          required: true,
+          spec: NumericStep(step=8.0, origin=0.0),
+        },
+      ],
+      strict_params: true,
+      permanent_blacklist: [],
+    },
+    cases: [
+      {
+        case_id: "dev_main",
+        weight: 0.7,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+      {
+        case_id: "dev_guard",
+        weight: 0.3,
+        role: Guard,
+        max_regression_ratio: 0.02,
+      },
+    ],
+    require_confirmation_run: None,
+    scoring_mode: Some(GeometricMean),
+    min_guard_weight_fraction: Some(0.25),
+    holdout: Some({
+      enabled: true,
+      suite_hash: Some(@engine.compute_holdout_suite_hash(secret_cases)),
+      min_cases: 1,
+      max_case_regression_ratio: 0.02,
+      max_aggregate_regression_ratio: 0.01,
+      max_tail_regression_ratio: 0.08,
+      scoring_mode: Some(GeometricMean),
+      max_retests: 1,
+    }),
+    enforce_environment_match: Some(true),
+  }
+  let env_a : @ledger.EnvironmentFingerprint = {
+    hardware: "hw-1",
+    toolchain: "tc-1",
+    os_kernel: Some("k1"),
+    runner_sha256: None,
+    extra: {},
+  }
+  let env_b : @ledger.EnvironmentFingerprint = { ..env_a, toolchain: "tc-2", }
+  let call = (id : Double, name : String, args : Map[String, Json]) => {
+    srv
+    .handle_line(
+      Json::object({
+        "jsonrpc": Json::string("2.0"),
+        "id": Json::number(id),
+        "method": Json::string("tools/call"),
+        "params": Json::object({
+          "name": Json::string(name),
+          "arguments": Json::object(args),
+        }),
+      }).stringify(),
+    )
+    .unwrap()
+  }
+  assert_true(
+    call(502.0, "evalloop_init_session", { "config": @json.to_json(cfg) }).contains(
+      "\"isError\":false",
+    ),
+  )
+  assert_true(
+    call(503.0, "evalloop_calibrate_baseline", {
+      "snapshot_id": Json::string("base-0"),
+      "case_samples": Json::object({
+        "dev_main": @json.to_json([100.0, 100.1, 99.9, 100.0, 100.0]),
+        "dev_guard": @json.to_json([40.0, 40.0, 40.0, 40.0, 40.0]),
+      }),
+      "bottlenecks": @json.to_json(["latency_ms"]),
+      "environment": @json.to_json(env_a),
+    }).contains("\"isError\":false"),
+  )
+  let hyp : @gate.Hypothesis = {
+    hypothesis_id: "h-v05-1",
+    track: "algo",
+    title: "Fast path",
+    mechanism: "Hits dev_main only",
+    target_metric: "latency_ms",
+    cross_bottleneck_reason: None,
+    params: { "chunk": Number(16.0) },
+    target_files: ["src/core.mbt"],
+    patch_content: "chunk=16",
+    falsification: {
+      expected_direction: LowerIsBetter,
+      min_expected_rel_gain: 0.05,
+      falsify_if: "gain < 5%",
+      guard_invariants: ["exact"],
+    },
+    expected_mechanism: Some({
+      mechanism_tag: "fast_lane",
+      hit_cases: ["dev_main"],
+      forbid_cases: ["dev_guard"],
+    }),
+  }
+  assert_true(
+    call(504.0, "evalloop_propose_hypothesis", {
+      "hypothesis": @json.to_json(hyp),
+    }).contains("Admitted"),
+  )
+  let dev_meas : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "dev_main",
+      weight: 0.7,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: [100.0, 100.1, 99.9, 100.0, 100.0],
+      b: [80.0, 80.1, 79.9, 80.0, 80.0],
+      a2: [100.0, 100.1, 99.9, 100.0, 100.0],
+    },
+    {
+      case_id: "dev_guard",
+      weight: 0.3,
+      role: Guard,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: [40.0, 40.0, 40.0, 40.0, 40.0],
+      b: [40.0, 40.0, 40.0, 40.0, 40.0],
+      a2: [40.0, 40.0, 40.0, 40.0, 40.0],
+    },
+  ]
+  // Mechanism pass + matching env -> PendingHoldout
+  let ev_resp = call(505.0, "evalloop_evaluate_aba", {
+    "measurements": @json.to_json(dev_meas),
+    "environment": @json.to_json(env_a),
+    "observed_mechanisms": Json::object({
+      "dev_main": @json.to_json(["fast_lane"]),
+      "dev_guard": @json.to_json(([] : Array[String])),
+    }),
+  })
+  assert_true(ev_resp.contains("\"PendingHoldout\""))
+  // Holdout evaluate with matching env -> Pass + Promote + ZERO leakage!
+  let ho_resp = call(506.0, "evalloop_evaluate_holdout", {
+    "job_id": Json::string("ho-mcp-1"),
+    "measurements": @json.to_json(secret_cases),
+    "environment": @json.to_json(env_a),
+  })
+  assert_true(ho_resp.contains("\"Promote\""))
+  assert_true(!ho_resp.contains("PRIV_HOLDOUT_ALPHA"))
+  assert_true(!ho_resp.contains("44.0"))
+  // Second hypothesis hits mismatched env -> EnvironmentDrift halt!
+  let hyp2 : @gate.Hypothesis = {
+    ..hyp,
+    hypothesis_id: "h-v05-2",
+    params: { "chunk": Number(32.0) },
+    patch_content: "chunk=32",
+  }
+  assert_true(
+    call(507.0, "evalloop_propose_hypothesis", {
+      "hypothesis": @json.to_json(hyp2),
+    }).contains("Admitted"),
+  )
+  let drift_resp = call(508.0, "evalloop_evaluate_aba", {
+    "measurements": @json.to_json(dev_meas),
+    "environment": @json.to_json(env_b),
+  })
+  assert_true(drift_resp.contains("\"EnvironmentDrift\""))
 }

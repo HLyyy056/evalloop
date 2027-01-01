@@ -48,6 +48,10 @@ fn make_demo_config(goal? : Double) -> @engine.ExperimentConfig {
       },
     ],
     require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
   }
 }
 
@@ -74,6 +78,7 @@ fn make_hyp(
       falsify_if: "weighted latency fails to drop > 3% or point_lookup regresses > 2%",
       guard_invariants: ["exact_rows_match"],
     },
+    expected_mechanism: None,
   }
 }
 
@@ -1326,4 +1331,534 @@ test "v0.4.1 P0-2, P1-1 & P1-2: evaluate_abba defaults to Unverified, enforces m
     timestamp_ms=4L,
   )
   assert_true(d_ppp5.final_decision is Promote)
+}
+
+///|
+test "v0.5.0: min_guard_weight_fraction rejects starved Guard suites" {
+  let bad_cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v05-guard-starved",
+    min_guard_weight_fraction: Some(0.4),
+  }
+  // Demo config has Guard share 0.3 / 1.0 = 0.3 < 0.4
+  try @engine.ExperimentEngine::new(bad_cfg) catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("min_guard_weight_fraction"))
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected starved Guard rejection")
+  }
+  let ok_cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v05-guard-ok",
+    min_guard_weight_fraction: Some(0.3),
+  }
+  let eng = @engine.ExperimentEngine::new(ok_cfg)
+  inspect(eng.status().promotions_count, content="0")
+}
+
+///|
+test "v0.5.0: leak-free Holdout Gate lifecycle, zero leakage, bounded retests, and WAL parity" {
+  let mk_holdout_case = (
+    cid : String,
+    a : Double,
+    b : Double,
+    drift_a2 : Double,
+    acc : @stat.AccuracyStatus,
+  ) => {
+    (
+      {
+        case_id: cid,
+        weight: 1.0,
+        role: Primary,
+        accuracy_passed: acc is @stat.AccuracyStatus::Passed,
+        accuracy_status: Some(acc),
+        max_regression_ratio: 0.02,
+        a1: [a, a + 0.05, a - 0.05, a, a + 0.02],
+        b: [b, b + 0.05, b - 0.05, b, b + 0.02],
+        a2: [
+          a + drift_a2,
+          a + drift_a2 + 0.05,
+          a + drift_a2 - 0.05,
+          a + drift_a2,
+          a + drift_a2 + 0.02,
+        ],
+      } : @stat.CaseMeasurement)
+  }
+  let secret_suite = [
+    mk_holdout_case(
+      "TOP_SECRET_SHAPE_9991",
+      40.0,
+      36.0,
+      0.0,
+      @stat.AccuracyStatus::Passed,
+    ),
+    mk_holdout_case(
+      "TOP_SECRET_SHAPE_9992",
+      55.0,
+      50.0,
+      0.0,
+      @stat.AccuracyStatus::Passed,
+    ),
+  ]
+  let expected_hash = @engine.compute_holdout_suite_hash(secret_suite)
+  let base_cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v05-holdout-pass",
+    scoring_mode: Some(GeometricMean),
+    holdout: Some({
+      enabled: true,
+      suite_hash: Some(expected_hash),
+      min_cases: 2,
+      max_case_regression_ratio: 0.02,
+      max_aggregate_regression_ratio: 0.01,
+      max_tail_regression_ratio: 0.08,
+      scoring_mode: Some(GeometricMean),
+      max_retests: 1,
+    }),
+  }
+  // 1. Happy path: Dev passes -> AwaitingHoldout -> Holdout Pass -> Promote + zero leakage + WAL parity
+  let eng = @engine.ExperimentEngine::new(base_cfg, timestamp_ms=1L)
+  let _ = eng.calibrate_baseline(
+    "base-0",
+    {
+      "hot_join": [100.0, 100.1, 99.9, 100.0, 100.0],
+      "point_lookup": [40.0, 40.05, 39.95, 40.0, 40.0],
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng.propose(make_hyp("h-ho-1", "indexing", 16.0, "ho1"), timestamp_ms=3L)
+    is Admitted(..),
+  )
+  let dev_res = eng.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    timestamp_ms=4L,
+  )
+  debug_inspect(dev_res.final_decision, content="PendingHoldout")
+  assert_eq(eng.status().awaiting_holdout, Some(true))
+  inspect(eng.status().promotions_count, content="0")
+  let ho_pass = eng.evaluate_holdout(
+    secret_suite,
+    job_id="ho-job-1",
+    timestamp_ms=5L,
+  )
+  debug_inspect(ho_pass.verdict, content="Pass")
+  debug_inspect(ho_pass.final_decision, content="Promote")
+  inspect(eng.status().promotions_count, content="1")
+  assert_eq(eng.status().awaiting_holdout, None)
+  // Replayed job_id rejected cleanly
+  assert_true(
+    @json.to_json(ho_pass).stringify().contains("TOP_SECRET_SHAPE_9991") ==
+    false,
+  )
+  let wal = eng.export_wal_jsonl()
+  assert_true(!wal.contains("TOP_SECRET_SHAPE_9991"))
+  assert_true(!wal.contains("TOP_SECRET_SHAPE_9992"))
+  assert_true(!wal.contains("55.0"))
+  let (replayed, outcome) = @engine.ExperimentEngine::recover_from_wal(
+    base_cfg, wal,
+  )
+  debug_inspect(outcome, content="Clean")
+  assert_eq(replayed.status(), eng.status())
+  // 2. Retest escalation -> Reject after max_retests=1, plus zero leakage on rejection
+  let eng_rt = @engine.ExperimentEngine::new(
+    { ..base_cfg, session_id: "v05-holdout-retest", },
+    timestamp_ms=1L,
+  )
+  let _ = eng_rt.calibrate_baseline(
+    "base-0",
+    {
+      "hot_join": [100.0, 100.1, 99.9, 100.0, 100.0],
+      "point_lookup": [40.0, 40.05, 39.95, 40.0, 40.0],
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng_rt.propose(
+      make_hyp("h-ho-rt", "indexing", 32.0, "hort"),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  let _ = eng_rt.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    timestamp_ms=4L,
+  )
+  let drifted_secret = [
+    mk_holdout_case(
+      "TOP_SECRET_SHAPE_9991",
+      40.0,
+      36.0,
+      10.0,
+      @stat.AccuracyStatus::Passed,
+    ),
+    mk_holdout_case(
+      "TOP_SECRET_SHAPE_9992",
+      55.0,
+      50.0,
+      0.0,
+      @stat.AccuracyStatus::Passed,
+    ),
+  ]
+  let rt1 = eng_rt.evaluate_holdout(
+    drifted_secret,
+    job_id="ho-rt-1",
+    timestamp_ms=5L,
+  )
+  debug_inspect(rt1.verdict, content="Retest")
+  debug_inspect(rt1.category, content="ControlDrift")
+  inspect(rt1.retests_used, content="1")
+  // Re-using settled ho-rt-1 must raise ConfigMismatch
+  try
+    eng_rt.evaluate_holdout(drifted_secret, job_id="ho-rt-1", timestamp_ms=6L)
+  catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("already been settled"))
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected duplicate holdout job_id rejection")
+  }
+  let rt2 = eng_rt.evaluate_holdout(
+    drifted_secret,
+    job_id="ho-rt-2",
+    timestamp_ms=7L,
+  )
+  debug_inspect(rt2.verdict, content="Reject")
+  debug_inspect(
+    rt2.final_decision,
+    content="Revert(reason=\"Holdout rejected (ControlDrift, 2 private cases, retests=1).\")",
+  )
+  assert_true(!eng_rt.export_wal_jsonl().contains("TOP_SECRET_SHAPE_9991"))
+  let (rep_rt, _) = @engine.ExperimentEngine::recover_from_wal(
+    { ..base_cfg, session_id: "v05-holdout-retest", },
+    eng_rt.export_wal_jsonl(),
+  )
+  assert_eq(rep_rt.status(), eng_rt.status())
+  // 3. Dev/Holdout overlap, SuiteHashMismatch, CaseRegression, TailRegression, AggregateRegression
+  let check_reject_cat = (
+    sid : String,
+    hp : @engine.HoldoutPolicy,
+    hcases : Array[@stat.CaseMeasurement],
+    want : @ledger.HoldoutCategory,
+  ) => {
+    let c : @engine.ExperimentConfig = {
+      ..base_cfg,
+      session_id: sid,
+      holdout: Some(hp),
+    }
+    let e = @engine.ExperimentEngine::new(c, timestamp_ms=1L)
+    let _ = e.calibrate_baseline(
+      "base-0",
+      {
+        "hot_join": [100.0, 100.1, 99.9, 100.0, 100.0],
+        "point_lookup": [40.0, 40.05, 39.95, 40.0, 40.0],
+      },
+      ["scan_ms"],
+      timestamp_ms=2L,
+    )
+    assert_true(
+      e.propose(make_hyp("h-\{sid}", "indexing", 48.0, sid), timestamp_ms=3L)
+      is Admitted(..),
+    )
+    let _ = e.evaluate_aba(
+      make_aba_cases(100.0, 88.0, 40.0, 40.0),
+      timestamp_ms=4L,
+    )
+    let r = e.evaluate_holdout(hcases, job_id="j-\{sid}", timestamp_ms=5L)
+    debug_inspect(r.verdict, content="Reject")
+    assert_eq(r.category, want)
+    assert_true(!e.export_wal_jsonl().contains("SECRET_BAD"))
+  }
+  let base_hp = base_cfg.holdout.unwrap()
+  check_reject_cat(
+    "ov",
+    { ..base_hp, suite_hash: None, },
+    [
+      mk_holdout_case("hot_join", 40.0, 36.0, 0.0, @stat.AccuracyStatus::Passed),
+      mk_holdout_case(
+        "SECRET_BAD",
+        50.0,
+        45.0,
+        0.0,
+        @stat.AccuracyStatus::Passed,
+      ),
+    ],
+    DevHoldoutOverlap,
+  )
+  check_reject_cat(
+    "sh",
+    { ..base_hp, suite_hash: Some("0000deadbeef"), },
+    [
+      mk_holdout_case(
+        "SECRET_BAD",
+        40.0,
+        36.0,
+        0.0,
+        @stat.AccuracyStatus::Passed,
+      ),
+      mk_holdout_case(
+        "SECRET_BAD_2",
+        50.0,
+        45.0,
+        0.0,
+        @stat.AccuracyStatus::Passed,
+      ),
+    ],
+    SuiteHashMismatch,
+  )
+  check_reject_cat(
+    "cr",
+    { ..base_hp, suite_hash: None, },
+    [
+      mk_holdout_case(
+        "SECRET_BAD",
+        40.0,
+        45.0,
+        0.0,
+        @stat.AccuracyStatus::Passed,
+      ),
+      mk_holdout_case(
+        "SECRET_BAD_2",
+        50.0,
+        40.0,
+        0.0,
+        @stat.AccuracyStatus::Passed,
+      ),
+    ],
+    CaseRegression,
+  )
+  check_reject_cat(
+    "ag",
+    {
+      ..base_hp,
+      suite_hash: None,
+      max_case_regression_ratio: 0.05,
+      max_aggregate_regression_ratio: 0.01,
+    },
+    [
+      mk_holdout_case(
+        "SECRET_BAD",
+        100.0,
+        103.0,
+        0.0,
+        @stat.AccuracyStatus::Passed,
+      ),
+      mk_holdout_case(
+        "SECRET_BAD_2",
+        100.0,
+        103.0,
+        0.0,
+        @stat.AccuracyStatus::Passed,
+      ),
+    ],
+    AggregateRegression,
+  )
+  // TailRegression: median passes (40.0 -> 39.8), but one huge element raises mean above +8%
+  let tail_bad : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "SECRET_BAD",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: [40.0, 40.0, 40.0, 40.0, 40.0],
+      b: [39.8, 39.8, 39.8, 39.8, 90.0],
+      a2: [40.0, 40.0, 40.0, 40.0, 40.0],
+    },
+    mk_holdout_case(
+      "SECRET_BAD_2",
+      50.0,
+      45.0,
+      0.0,
+      @stat.AccuracyStatus::Passed,
+    ),
+  ]
+  check_reject_cat(
+    "tr",
+    { ..base_hp, suite_hash: None, },
+    tail_bad,
+    TailRegression,
+  )
+}
+
+///|
+test "v0.5.0: EnvironmentFingerprint binding, missing rejection, drift halt without track lock, and WAL parity" {
+  let env_a : @ledger.EnvironmentFingerprint = {
+    hardware: "Ascend910B3-mock-A",
+    toolchain: "cann-8.0.0",
+    os_kernel: Some("5.15.0"),
+    runner_sha256: Some("abc123"),
+    extra: { "freq": "1800MHz" },
+  }
+  let env_b : @ledger.EnvironmentFingerprint = {
+    ..env_a,
+    toolchain: "cann-8.1.0",
+    extra: { "freq": "1650MHz" },
+  }
+  let cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v05-env-drift",
+    enforce_environment_match: Some(true),
+  }
+  let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+  let _ = eng.calibrate_baseline(
+    "base-0",
+    {
+      "hot_join": [100.0, 100.1, 99.9, 100.0, 100.0],
+      "point_lookup": [40.0, 40.05, 39.95, 40.0, 40.0],
+    },
+    ["scan_ms"],
+    environment=env_a,
+    timestamp_ms=2L,
+  )
+  assert_eq(eng.status().baseline_environment_digest, Some(env_a.digest()))
+  assert_true(
+    eng.propose(make_hyp("h-env-1", "indexing", 16.0, "env1"), timestamp_ms=3L)
+    is Admitted(..),
+  )
+  // Missing environment on bound session MUST raise ConfigMismatch with ZERO mutation!
+  let evals_before = eng.status().evals_used
+  try
+    eng.evaluate_aba(make_aba_cases(100.0, 88.0, 40.0, 40.0), timestamp_ms=4L)
+  catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("environment fingerprint is required"))
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected missing environment rejection")
+  }
+  assert_eq(eng.status().evals_used, evals_before)
+  // Mismatched environment halts with HaltKind::EnvironmentDrift WITHOUT locking track!
+  let res = eng.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    environment=env_b,
+    timestamp_ms=5L,
+  )
+  assert_true(res.final_decision is EnvironmentDrift(..))
+  debug_inspect(eng.status().halt_kind, content="Some(EnvironmentDrift)")
+  assert_true(!eng.status().tracks.iter().any(t => t.locked))
+  let (rep, outcome) = @engine.ExperimentEngine::recover_from_wal(
+    cfg,
+    eng.export_wal_jsonl(),
+  )
+  debug_inspect(outcome, content="Clean")
+  assert_eq(rep.status(), eng.status())
+}
+
+///|
+test "v0.5.0: MechanismContract validates case IDs, falsifies miss/leak/omission, and promotes on exact match" {
+  let cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v05-mechanism",
+  }
+  let make_mech_hyp = (
+    id : String,
+    block : Double,
+    patch : String,
+    hit : Array[String],
+    forbid : Array[String],
+  ) => {
+    ..make_hyp(id, "indexing", block, patch),
+    expected_mechanism: Some({
+      mechanism_tag: "fast_path",
+      hit_cases: hit,
+      forbid_cases: forbid,
+    }),
+  }
+  let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+  let _ = eng.calibrate_baseline(
+    "base-0",
+    {
+      "hot_join": [100.0, 100.1, 99.9, 100.0, 100.0],
+      "point_lookup": [40.0, 40.05, 39.95, 40.0, 40.0],
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  // 1. Unknown case_id rejected before mutating gate budgets
+  try
+    eng.propose(
+      make_mech_hyp("h-m-bad", 16.0, "mbad", ["nonexistent_case"], []),
+      timestamp_ms=3L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("unknown case_id"))
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected unknown case_id rejection")
+  }
+  assert_eq(eng.status().proposals_used, 0)
+  // 2. Omitted observed_mechanisms falsifies statistically promoting candidate
+  assert_true(
+    eng.propose(
+      make_mech_hyp("h-m-omit", 16.0, "momit", ["hot_join"], ["point_lookup"]),
+      timestamp_ms=4L,
+    )
+    is Admitted(..),
+  )
+  let r_omit = eng.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    timestamp_ms=5L,
+  )
+  debug_inspect(r_omit.statistical_verdict, content="Promote")
+  assert_true(r_omit.contract_outcome is Falsified(..))
+  assert_true(r_omit.final_decision is Revert(..))
+  assert_true(eng.export_wal_jsonl().contains("mechanism_mismatch"))
+  // 3. Leak onto forbidden case falsifies promotion
+  assert_true(
+    eng.propose(
+      make_mech_hyp("h-m-leak", 32.0, "mleak", ["hot_join"], ["point_lookup"]),
+      timestamp_ms=6L,
+    )
+    is Admitted(..),
+  )
+  let r_leak = eng.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    observed_mechanisms={
+      "hot_join": ["fast_path"],
+      "point_lookup": ["fast_path"],
+    },
+    timestamp_ms=7L,
+  )
+  assert_true(r_leak.final_decision is Revert(..))
+  inspect(eng.status().promotions_count, content="0")
+  // 4. Exact match promotes cleanly and matches WAL replay
+  let eng2 = @engine.ExperimentEngine::new(
+    { ..cfg, session_id: "v05-mechanism-ok", },
+    timestamp_ms=1L,
+  )
+  let _ = eng2.calibrate_baseline(
+    "base-0",
+    {
+      "hot_join": [100.0, 100.1, 99.9, 100.0, 100.0],
+      "point_lookup": [40.0, 40.05, 39.95, 40.0, 40.0],
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng2.propose(
+      make_mech_hyp("h-m-ok", 48.0, "mok", ["hot_join"], ["point_lookup"]),
+      timestamp_ms=3L,
+    )
+    is Admitted(..),
+  )
+  let r_ok = eng2.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    observed_mechanisms={ "hot_join": ["fast_path"], "point_lookup": [] },
+    timestamp_ms=4L,
+  )
+  debug_inspect(r_ok.final_decision, content="Promote")
+  inspect(eng2.status().promotions_count, content="1")
+  let (rep2, out2) = @engine.ExperimentEngine::recover_from_wal(
+    { ..cfg, session_id: "v05-mechanism-ok", },
+    eng2.export_wal_jsonl(),
+  )
+  debug_inspect(out2, content="Clean")
+  assert_eq(rep2.status(), eng2.status())
 }

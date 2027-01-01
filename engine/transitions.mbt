@@ -17,6 +17,9 @@ fn ExperimentEngine::halt_with(
   self.pending_completed_eval = None
   self.pending_completed_abba = None
   self.awaiting_confirmation = false
+  self.pending_holdout_promotion = None
+  self.holdout_retests_used = 0
+  self.last_mechanism_failure = None
 }
 
 ///|
@@ -81,6 +84,7 @@ pub fn ExperimentEngine::calibrate_baseline(
   snapshot_id : String,
   case_samples : Map[String, Array[Double]],
   bottlenecks : Array[String],
+  environment? : @ledger.EnvironmentFingerprint,
   timestamp_ms~ : Int64 = 0L,
 ) -> Double raise EngineError {
   guard self.phase is Uninitialized else {
@@ -90,8 +94,7 @@ pub fn ExperimentEngine::calibrate_baseline(
     )
   }
   let medians : Map[String, Double] = Map([])
-  let mut weighted_sum = 0.0
-  let mut total_weight = 0.0
+  let weight_value_pairs : Array[(Double, Double)] = []
   let warmup = self.config.aba.effective_warmup_drop()
   for c in self.config.cases {
     match case_samples.get(c.case_id) {
@@ -107,12 +110,27 @@ pub fn ExperimentEngine::calibrate_baseline(
           err => raise EngineError::StatFailure(err)
         }
         medians[c.case_id] = summary.median
-        weighted_sum += c.weight * summary.median
-        total_weight += c.weight
+        weight_value_pairs.push((c.weight, summary.median))
       }
     }
   }
-  let weighted = weighted_sum / Double::max(total_weight, @stat.MIN_CASE_WEIGHT)
+  let weighted = @stat.aggregate_weighted(
+    weight_value_pairs,
+    self.config.effective_scoring_mode(),
+  ) catch {
+    err => raise EngineError::StatFailure(err)
+  }
+  if environment is Some(env) {
+    let env_digest = env.digest()
+    self.baseline_environment = Some(env)
+    let _ = self.wal.append(
+      @ledger.LedgerEventKind::EnvironmentBound(
+        fingerprint=env,
+        digest=env_digest,
+      ),
+      timestamp_ms~,
+    )
+  }
   self.best_snapshot_id = Some(snapshot_id)
   self.baseline_metric = Some(weighted)
   self.best_metric = Some(weighted)
@@ -147,6 +165,27 @@ pub fn ExperimentEngine::propose(
 ) -> @gate.AdmissionDecision raise EngineError {
   guard self.phase is Ready else {
     raise EngineError::InvalidPhase(expected="Ready", actual=self.phase.label())
+  }
+  // Validate optional expected_mechanism case IDs against frozen suite before mutating gate budgets.
+  if hypothesis.expected_mechanism is Some(mc) {
+    let known : Map[String, Bool] = Map([])
+    for spec in self.config.cases {
+      known[spec.case_id] = true
+    }
+    for cid in mc.hit_cases {
+      if !known.contains(cid) {
+        raise EngineError::ConfigMismatch(
+          "expected_mechanism.hit_cases references unknown case_id '\{cid}'",
+        )
+      }
+    }
+    for cid in mc.forbid_cases {
+      if !known.contains(cid) {
+        raise EngineError::ConfigMismatch(
+          "expected_mechanism.forbid_cases references unknown case_id '\{cid}'",
+        )
+      }
+    }
   }
   let decision = self.gate.submit(hypothesis)
   match decision {
@@ -358,7 +397,215 @@ fn ExperimentEngine::revert_active_candidate(
   self.pending_completed_abba = None
   self.fix_attempts = 0
   self.awaiting_confirmation = false
+  self.pending_holdout_promotion = None
+  self.holdout_retests_used = 0
+  self.last_mechanism_failure = None
   self.check_stop_conditions(timestamp_ms)
+}
+
+///|
+/// Apply a verified promotion (called immediately from `settle_unified` when
+/// Holdout is disabled, or from `evaluate_holdout` upon `HoldoutVerdict::Pass`).
+fn ExperimentEngine::apply_promotion(
+  self : ExperimentEngine,
+  hypothesis_id : String,
+  track : String,
+  weighted_baseline : Double,
+  weighted_candidate : Double,
+  weighted_rel_gain : Double,
+  case_medians : Array[(String, Double)],
+  new_bottlenecks : Array[String],
+  timestamp_ms : Int64,
+) -> String {
+  self.promotions_count += 1
+  let snap_id = "best-\{self.promotions_count}"
+  let prev_metric = self.best_metric.unwrap_or(weighted_baseline)
+  let env_shift_ratio = (weighted_baseline - prev_metric) /
+    Double::max(prev_metric.abs(), 1.0e-12)
+  let step_factor = match self.config.direction {
+    LowerIsBetter => Double::max(0.0, 1.0 - weighted_rel_gain)
+    HigherIsBetter => 1.0 + weighted_rel_gain
+  }
+  self.compounded_gain_factor *= step_factor
+  let new_metric = match self.baseline_metric {
+    Some(base) if base.abs() > 1.0e-12 => base * self.compounded_gain_factor
+    _ => weighted_candidate
+  }
+  self.best_snapshot_id = Some(snap_id)
+  self.best_metric = Some(new_metric)
+  self.last_raw_best_metric = Some(weighted_candidate)
+  self.last_env_shift_ratio = Some(env_shift_ratio)
+  for pair in case_medians {
+    self.best_case_medians[pair.0] = pair.1
+  }
+  if new_bottlenecks.is_empty() {
+    self.gate.record_promotion(track)
+  } else {
+    self.gate.record_promotion(track, new_bottlenecks~)
+  }
+  let _ = self.wal.append(
+    @ledger.LedgerEventKind::PromotionApplied(
+      hypothesis_id~,
+      track~,
+      snapshot_id=snap_id,
+      prev_metric~,
+      new_metric~,
+      raw_metric=weighted_candidate,
+      rel_gain=weighted_rel_gain,
+      env_shift_ratio~,
+      new_bottlenecks=self.gate.top_bottlenecks.copy(),
+    ),
+    timestamp_ms~,
+  )
+  self.active_hypothesis = None
+  self.active_bucket_key = None
+  self.active_fingerprint = None
+  self.inflight_job = None
+  self.pending_completed_eval = None
+  self.pending_completed_abba = None
+  self.fix_attempts = 0
+  self.awaiting_confirmation = false
+  self.pending_holdout_promotion = None
+  self.holdout_retests_used = 0
+  self.last_mechanism_failure = None
+  self.check_stop_conditions(timestamp_ms)
+  snap_id
+}
+
+///|
+/// Verify runtime environment fingerprint against the bound calibration
+/// environment. Returns `Some(drift_decision)` and halts the session on mismatch.
+fn ExperimentEngine::check_eval_environment(
+  self : ExperimentEngine,
+  hypothesis_id : String,
+  track : String,
+  environment : @ledger.EnvironmentFingerprint?,
+  active_job_opt : String?,
+  timestamp_ms : Int64,
+) -> EvaluationDecision? raise EngineError {
+  guard self.baseline_environment is Some(base_env) &&
+    self.config.enforces_environment_match() else {
+    return None
+  }
+  match environment {
+    None =>
+      raise EngineError::ConfigMismatch(
+        "environment fingerprint is required because baseline environment is bound (digest=\{base_env.digest()})",
+      )
+    Some(cur_env) => {
+      let base_digest = base_env.digest()
+      let cur_digest = cur_env.digest()
+      if cur_digest == base_digest {
+        return None
+      }
+      let diffs = @ledger.EnvironmentFingerprint::diff_fields(base_env, cur_env)
+      let drift_reason = "environment fingerprint drift: \{diffs.join(", ")}"
+      if active_job_opt is Some(jid) {
+        self.completed_job_ids[jid] = true
+      }
+      let _ = self.wal.append(
+        @ledger.LedgerEventKind::EnvironmentDriftDetected(
+          expected_digest=base_digest,
+          actual_digest=cur_digest,
+          changed_fields=diffs,
+        ),
+        timestamp_ms~,
+      )
+      self.reversions_count += 1
+      let _ = self.wal.append(
+        @ledger.LedgerEventKind::CandidateReverted(
+          hypothesis_id~,
+          track~,
+          verdict_label="environment_drift",
+          reason=drift_reason,
+        ),
+        timestamp_ms~,
+      )
+      self.halt_with(drift_reason, timestamp_ms)
+      Some({
+        statistical_verdict: StatisticalVerdict::DriftHalt(diffs),
+        contract_outcome: ContractOutcome::NotApplicable,
+        final_decision: FinalDecision::EnvironmentDrift(reason=drift_reason),
+        weighted_baseline: self.best_metric.unwrap_or(0.0),
+        weighted_candidate: self.best_metric.unwrap_or(0.0),
+        weighted_rel_gain: 0.0,
+        accuracy_status: Unverified,
+        aba_detail: None,
+        abba_detail: None,
+        reason: drift_reason,
+      })
+    }
+  }
+}
+
+///|
+/// Verify an optional `expected_mechanism` contract against observed execution
+/// path tags and emit `MechanismVerified` to the WAL. Returns `Some(reason)`
+/// when verification failed.
+fn ExperimentEngine::verify_mechanism_contract(
+  self : ExperimentEngine,
+  job_id : String,
+  hypothesis_id : String,
+  observed_mechanisms : Map[String, Array[String]]?,
+  timestamp_ms : Int64,
+) -> String? {
+  guard self.active_hypothesis is Some(hyp) &&
+    hyp.expected_mechanism is Some(mc) else {
+    self.last_mechanism_failure = None
+    return None
+  }
+  let misses : Array[String] = []
+  let leaks : Array[String] = []
+  match observed_mechanisms {
+    None =>
+      for cid in mc.hit_cases {
+        misses.push(cid)
+      }
+    Some(obs_map) => {
+      for cid in mc.hit_cases {
+        let matched = match obs_map.get(cid) {
+          Some(tags) => tags.iter().any(t => t == mc.mechanism_tag)
+          None => false
+        }
+        if !matched {
+          misses.push(cid)
+        }
+      }
+      for cid in mc.forbid_cases {
+        let hit = match obs_map.get(cid) {
+          Some(tags) => tags.iter().any(t => t == mc.mechanism_tag)
+          None => false
+        }
+        if hit {
+          leaks.push(cid)
+        }
+      }
+    }
+  }
+  let passed = misses.is_empty() && leaks.is_empty()
+  let _ = self.wal.append(
+    @ledger.LedgerEventKind::MechanismVerified(
+      job_id~,
+      hypothesis_id~,
+      mechanism_tag=mc.mechanism_tag,
+      passed~,
+      misses~,
+      leaks~,
+    ),
+    timestamp_ms~,
+  )
+  if passed {
+    self.last_mechanism_failure = None
+    None
+  } else {
+    let reason = if observed_mechanisms is None {
+      "mechanism verification failed: missing observed_mechanisms for expected path '\{mc.mechanism_tag}'"
+    } else {
+      "mechanism verification failed for '\{mc.mechanism_tag}' (misses: [\{misses.join(", ")}], leaks: [\{leaks.join(", ")}])"
+    }
+    self.last_mechanism_failure = Some(reason)
+    Some(reason)
+  }
 }
 
 ///|
@@ -471,6 +718,24 @@ fn ExperimentEngine::settle_unified(
           }
         }
       }
+      // Check causal mechanism verification contract before promotion.
+      if self.last_mechanism_failure is Some(m_reason) {
+        self.revert_active_candidate(
+          hypothesis_id, track, "mechanism_mismatch", m_reason, timestamp_ms,
+        )
+        return {
+          statistical_verdict,
+          contract_outcome: ContractOutcome::Falsified(reason=m_reason),
+          final_decision: FinalDecision::Revert(reason=m_reason),
+          weighted_baseline,
+          weighted_candidate,
+          weighted_rel_gain,
+          accuracy_status,
+          aba_detail,
+          abba_detail,
+          reason: m_reason,
+        }
+      }
       // Two-stage independent confirmation gate (when enabled on ExperimentConfig)
       if self.config.requires_confirmation() && !self.awaiting_confirmation {
         if self.evals_used >= self.config.max_evals {
@@ -520,54 +785,59 @@ fn ExperimentEngine::settle_unified(
           reason: c_reason,
         }
       }
-      // P0-3: Track chained relative gain factor so global cross-round host
-      // shifts never cause a valid promotion to degrade cumulative best_metric.
-      self.promotions_count += 1
-      let snap_id = "best-\{self.promotions_count}"
-      let prev_metric = self.best_metric.unwrap_or(weighted_baseline)
-      let env_shift_ratio = (weighted_baseline - prev_metric) /
-        Double::max(prev_metric.abs(), 1.0e-12)
-      let step_factor = match self.config.direction {
-        LowerIsBetter => Double::max(0.0, 1.0 - weighted_rel_gain)
-        HigherIsBetter => 1.0 + weighted_rel_gain
-      }
-      self.compounded_gain_factor *= step_factor
-      let new_metric = match self.baseline_metric {
-        Some(base) if base.abs() > 1.0e-12 => base * self.compounded_gain_factor
-        _ => weighted_candidate
-      }
-      self.best_snapshot_id = Some(snap_id)
-      self.best_metric = Some(new_metric)
-      self.last_raw_best_metric = Some(weighted_candidate)
-      self.last_env_shift_ratio = Some(env_shift_ratio)
-      for pair in case_medians {
-        self.best_case_medians[pair.0] = pair.1
-      }
-      if new_bottlenecks.is_empty() {
-        self.gate.record_promotion(track)
-      } else {
-        self.gate.record_promotion(track, new_bottlenecks~)
-      }
-      let _ = self.wal.append(
-        @ledger.LedgerEventKind::PromotionApplied(
+      // Isolated private Holdout acceptance gate (when enabled on ExperimentConfig)
+      if self.config.requires_holdout() {
+        let h_reason = "dev evaluation passed (\{@stat.fmt_pct(weighted_rel_gain)}); awaiting isolated Holdout acceptance gate"
+        let _ = self.wal.append(
+          @ledger.LedgerEventKind::HoldoutRequested(
+            hypothesis_id~,
+            track~,
+            initial_rel_gain=weighted_rel_gain,
+            pending_baseline=weighted_baseline,
+            pending_candidate=weighted_candidate,
+            case_medians~,
+            new_bottlenecks=new_bottlenecks.copy(),
+            reason=h_reason,
+          ),
+          timestamp_ms~,
+        )
+        self.pending_holdout_promotion = Some(
+          (
+            hypothesis_id,
+            track,
+            weighted_baseline,
+            weighted_candidate,
+            weighted_rel_gain,
+            case_medians.copy(),
+            new_bottlenecks.copy(),
+          ),
+        )
+        self.holdout_retests_used = 0
+        self.phase = EnginePhase::AwaitingHoldout(
           hypothesis_id~,
           track~,
-          snapshot_id=snap_id,
-          prev_metric~,
-          new_metric~,
-          raw_metric=weighted_candidate,
-          rel_gain=weighted_rel_gain,
-          env_shift_ratio~,
-          new_bottlenecks=self.gate.top_bottlenecks.copy(),
-        ),
-        timestamp_ms~,
+          pending_rel_gain=weighted_rel_gain,
+          retests_used=0,
+        )
+        return {
+          statistical_verdict,
+          contract_outcome: ContractOutcome::Satisfied,
+          final_decision: FinalDecision::PendingHoldout,
+          weighted_baseline,
+          weighted_candidate,
+          weighted_rel_gain,
+          accuracy_status,
+          aba_detail,
+          abba_detail,
+          reason: h_reason,
+        }
+      }
+      // P0-3: Track chained relative gain factor so global cross-round host
+      // shifts never cause a valid promotion to degrade cumulative best_metric.
+      let _ = self.apply_promotion(
+        hypothesis_id, track, weighted_baseline, weighted_candidate, weighted_rel_gain,
+        case_medians, new_bottlenecks, timestamp_ms,
       )
-      self.active_hypothesis = None
-      self.active_bucket_key = None
-      self.active_fingerprint = None
-      self.fix_attempts = 0
-      self.awaiting_confirmation = false
-      self.check_stop_conditions(timestamp_ms)
       {
         statistical_verdict,
         contract_outcome: ContractOutcome::Satisfied,
@@ -822,12 +1092,21 @@ pub fn ExperimentEngine::evaluate_aba(
   job_id? : String,
   allow_unverified~ : Bool = false,
   new_bottlenecks~ : Array[String] = [],
+  environment? : @ledger.EnvironmentFingerprint,
+  observed_mechanisms? : Map[String, Array[String]],
   timestamp_ms~ : Int64 = 0L,
 ) -> EvaluationDecision raise EngineError {
   // 1. Validate phase, strict job_id binding, and budget BEFORE any mutation!
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
+  // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
+  if self.check_eval_environment(
+      hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
+    )
+    is Some(env_dec) {
+    return env_dec
+  }
   // 2. P0-1: Strictly validate case IDs and inject frozen protocol fields
   //    (weight, role, max_regression_ratio) from self.config.cases.
   let spec_by_id : Map[String, CaseSpec] = Map([])
@@ -880,6 +1159,7 @@ pub fn ExperimentEngine::evaluate_aba(
     sanitized,
     config=effective_aba_cfg,
     allow_unverified~,
+    scoring_mode=self.config.effective_scoring_mode(),
   ) catch {
     err => raise EngineError::StatFailure(err)
   }
@@ -906,6 +1186,9 @@ pub fn ExperimentEngine::evaluate_aba(
       new_bottlenecks=new_bottlenecks.copy(),
     ),
     timestamp_ms~,
+  )
+  let _ = self.verify_mechanism_contract(
+    active_job, hyp_id, observed_mechanisms, timestamp_ms,
   )
   let medians : Array[(String, Double)] = []
   for c in result.cases {
@@ -942,12 +1225,21 @@ pub fn ExperimentEngine::evaluate_abba(
   allow_unverified~ : Bool = false,
   min_blocks~ : Int32 = 4,
   new_bottlenecks~ : Array[String] = [],
+  environment? : @ledger.EnvironmentFingerprint,
+  observed_mechanisms? : Map[String, Array[String]],
   timestamp_ms~ : Int64 = 0L,
 ) -> EvaluationDecision raise EngineError {
   // 1. Validate phase, strict job_id binding, and budget BEFORE any mutation!
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
+  // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
+  if self.check_eval_environment(
+      hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
+    )
+    is Some(env_dec) {
+    return env_dec
+  }
   // 2. P0-1: Strictly enforce single Primary case (never allow single-case ABBA
   //    to bypass multi-case Guard/Boundary frozen suites).
   if self.config.cases.length() != 1 {
@@ -1012,6 +1304,9 @@ pub fn ExperimentEngine::evaluate_abba(
     ),
     timestamp_ms~,
   )
+  let _ = self.verify_mechanism_contract(
+    active_job, hyp_id, observed_mechanisms, timestamp_ms,
+  )
   let (sv, stat_reason) = abba_to_stat_verdict(
     spec.case_id,
     res,
@@ -1046,9 +1341,10 @@ pub fn ExperimentEngine::cancel_candidate(
   guard self.phase
     is (PendingCandidate(hypothesis_id~, track~)
     | Fixing(hypothesis_id~, track~, ..)
-    | AwaitingConfirmation(hypothesis_id~, track~, ..)) else {
+    | AwaitingConfirmation(hypothesis_id~, track~, ..)
+    | AwaitingHoldout(hypothesis_id~, track~, ..)) else {
     raise EngineError::InvalidPhase(
-      expected="PendingCandidate|Fixing|AwaitingConfirmation",
+      expected="PendingCandidate|Fixing|AwaitingConfirmation|AwaitingHoldout",
       actual=self.phase.label(),
     )
   }
@@ -1061,6 +1357,9 @@ pub fn ExperimentEngine::cancel_candidate(
   self.active_fingerprint = None
   self.fix_attempts = 0
   self.awaiting_confirmation = false
+  self.pending_holdout_promotion = None
+  self.holdout_retests_used = 0
+  self.last_mechanism_failure = None
   self.check_stop_conditions(timestamp_ms)
 }
 
@@ -1128,6 +1427,10 @@ fn replay_engine_from_entries(
     last_abba_result: None,
     completed_job_ids: Map([]),
     eval_counter: 0,
+    baseline_environment: None,
+    pending_holdout_promotion: None,
+    holdout_retests_used: 0,
+    last_mechanism_failure: None,
   }
   let mut last_case_medians : Array[(String, Double)] = []
   for e in entries {
@@ -1302,11 +1605,14 @@ fn replay_engine_from_entries(
         engine.pending_completed_abba = None
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
+        engine.pending_holdout_promotion = None
+        engine.holdout_retests_used = 0
+        engine.last_mechanism_failure = None
         engine.phase = Ready
       }
       CandidateReverted(hypothesis_id=_, track~, verdict_label~, reason=_) => {
         engine.reversions_count += 1
-        if verdict_label != "drift_halt" {
+        if verdict_label != "drift_halt" && verdict_label != "environment_drift" {
           let _ = engine.gate.record_track_failure(track, verdict_label)
         }
         engine.active_hypothesis = None
@@ -1317,6 +1623,9 @@ fn replay_engine_from_entries(
         engine.pending_completed_abba = None
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
+        engine.pending_holdout_promotion = None
+        engine.holdout_retests_used = 0
+        engine.last_mechanism_failure = None
         engine.phase = Ready
       }
       CandidateCancelled(..) => {
@@ -1325,6 +1634,9 @@ fn replay_engine_from_entries(
         engine.active_fingerprint = None
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
+        engine.pending_holdout_promotion = None
+        engine.holdout_retests_used = 0
+        engine.last_mechanism_failure = None
         engine.phase = Ready
       }
       TrackLocked(..) => ()
@@ -1337,11 +1649,88 @@ fn replay_engine_from_entries(
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
         engine.awaiting_confirmation = false
+        engine.pending_holdout_promotion = None
+        engine.holdout_retests_used = 0
+        engine.last_mechanism_failure = None
       }
       RecoveryApplied(..) => {
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+      }
+      EnvironmentBound(fingerprint~, digest=_) =>
+        engine.baseline_environment = Some(fingerprint)
+      EnvironmentDriftDetected(..) => ()
+      MechanismVerified(
+        job_id=_,
+        hypothesis_id=_,
+        mechanism_tag~,
+        passed~,
+        misses~,
+        leaks~,
+      ) =>
+        if passed {
+          engine.last_mechanism_failure = None
+        } else {
+          engine.last_mechanism_failure = Some(
+            "mechanism verification failed for '\{mechanism_tag}' (misses: [\{misses.join(", ")}], leaks: [\{leaks.join(", ")}])",
+          )
+        }
+      HoldoutRequested(
+        hypothesis_id~,
+        track~,
+        initial_rel_gain~,
+        pending_baseline~,
+        pending_candidate~,
+        case_medians~,
+        new_bottlenecks~,
+        reason=_,
+      ) => {
+        engine.inflight_job = None
+        engine.pending_completed_eval = None
+        engine.pending_completed_abba = None
+        engine.pending_holdout_promotion = Some(
+          (
+            hypothesis_id,
+            track,
+            pending_baseline,
+            pending_candidate,
+            initial_rel_gain,
+            case_medians.copy(),
+            new_bottlenecks.copy(),
+          ),
+        )
+        engine.holdout_retests_used = 0
+        engine.phase = AwaitingHoldout(
+          hypothesis_id~,
+          track~,
+          pending_rel_gain=initial_rel_gain,
+          retests_used=0,
+        )
+      }
+      HoldoutEvaluated(
+        job_id~,
+        hypothesis_id~,
+        track~,
+        verdict~,
+        category=_,
+        case_count=_,
+        suite_hash=_,
+      ) => {
+        engine.completed_job_ids[job_id] = true
+        if verdict is Retest {
+          engine.holdout_retests_used += 1
+          let pending_rel = match engine.pending_holdout_promotion {
+            Some(p) => p.4
+            None => 0.0
+          }
+          engine.phase = AwaitingHoldout(
+            hypothesis_id~,
+            track~,
+            pending_rel_gain=pending_rel,
+            retests_used=engine.holdout_retests_used,
+          )
+        }
       }
     }
   }
@@ -1369,9 +1758,11 @@ fn final_decision_label(d : FinalDecision) -> String {
   match d {
     Promote => "promoted"
     PendingConfirmation => "pending_confirmation"
+    PendingHoldout => "pending_holdout"
     Revert(..) => "reverted"
     RetryFix(..) => "retry_fix"
     DriftHalt(..) => "drift_halt"
+    EnvironmentDrift(..) => "environment_drift"
   }
 }
 

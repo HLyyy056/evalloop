@@ -36,6 +36,10 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
       },
     ],
     require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
   }
   let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=10L)
   let _ = eng.calibrate_baseline(
@@ -61,6 +65,7 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
         falsify_if: "p95 does not drop >= 5%",
         guard_invariants: ["zero_5xx"],
       },
+      expected_mechanism: None,
     },
     timestamp_ms=30L,
   )
@@ -228,6 +233,7 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
         falsify_if: "accuracy fails",
         guard_invariants: ["exact_stdout"],
       },
+      expected_mechanism: None,
     },
     timestamp_ms=30L,
   )

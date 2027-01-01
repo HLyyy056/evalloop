@@ -1,6 +1,6 @@
 name = "HLyyy056/evalloop"
 
-version = "0.4.2"
+version = "0.5.0"
 
 readme = "README.mbt.md"
 

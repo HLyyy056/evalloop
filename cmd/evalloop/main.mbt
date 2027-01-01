@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.4.2"
+const CLI_VERSION : String = "0.5.0"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,17 +41,20 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.4.2 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.5.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop init --run-dir <dir> --config <config.json>
-    #|  evalloop calibrate --run-dir <dir> --snapshot <id> --samples <samples.json> [--bottlenecks a,b]
+    #|  evalloop calibrate --run-dir <dir> --snapshot <id> --samples <samples.json> [--bottlenecks a,b] [--env-file <env.json>]
     #|  evalloop propose --run-dir <dir> --hypothesis <hypothesis.json>
     #|  evalloop start-eval --run-dir <dir> [--job-id <id>] [--lease-ttl-ms N]
     #|  evalloop heartbeat --run-dir <dir> --job-id <id> [--lease-ttl-ms N]
     #|  evalloop record-failure --run-dir <dir> --job-id <id> --stage <compile|runtime|accuracy> --message <msg>
     #|  evalloop evaluate --run-dir <dir> --measurements <meas.json> [--job-id <id>] [--allow-unverified] \
+    #|                    [--env-file <env.json>] [--mechanisms <mech.json>] \
     #|                    [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
+    #|  evalloop holdout --run-dir <dir> --job-id <id> --measurements <holdout_meas.json> [--env-file <env.json>] \
+    #|                   [--allow-unverified] [--private-out <private_audit.json>] [--domain <d>] [--tags a,b]
     #|  evalloop status --run-dir <dir>
     #|  evalloop plan [--run-dir <dir>] [--protocol abba|aba] [--blocks N | --samples N] [--min-blocks N] \
     #|                [--warmup 1] [--warmup-drop 0] [--primary-cases 1] [--alpha 0.05] \
@@ -78,7 +81,7 @@ fn usage_text() -> String {
     #|
     #|MCP SERVER & STANDALONE TOOLS:
     #|  evalloop mcp [--run-dir <dir>] [--force-recover] [--lease-ttl-ms N] [--wal <path>] [--kb <path>]
-    #|      Start standard JSON-RPC 2.0 stdio MCP Server (18 tools + 4 resources).
+    #|      Start standard JSON-RPC 2.0 stdio MCP Server (19 tools + 4 resources).
     #|      With --run-dir, uses cross-process lock, live task leases, and strict R/W separation.
     #|  evalloop stat (--json <payload> | --file <payload.json>)
     #|  evalloop demo [--out-dir <dir>]
@@ -452,6 +455,10 @@ fn demo_config() -> @engine.ExperimentConfig {
       },
     ],
     require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
   }
 }
 
@@ -482,6 +489,7 @@ fn demo_hyp(
       falsify_if: "weighted latency fails to drop >= 3% or guard case regresses > 2%",
       guard_invariants: ["exact_row_checksum", "rss_under_1gb"],
     },
+    expected_mechanism: None,
   }
 }
 
@@ -1270,17 +1278,33 @@ async fn run_calibrate_cmd(
   snapshot_id : String,
   samples_path : String,
   bottlenecks : Array[String],
+  env_path : String?,
 ) -> Unit {
   let raw = @fs.read_text(samples_path)
   let samples : Map[String, Array[Double]] = @json.from_json(@json.parse(raw))
+  let env_opt : @ledger.EnvironmentFingerprint? = match env_path {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
-    let weighted = eng.calibrate_baseline(
-      snapshot_id,
-      samples,
-      bottlenecks,
-      timestamp_ms=next_logical_ts(eng),
-    )
+    let weighted = match env_opt {
+      Some(env) =>
+        eng.calibrate_baseline(
+          snapshot_id,
+          samples,
+          bottlenecks,
+          environment=env,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      None =>
+        eng.calibrate_baseline(
+          snapshot_id,
+          samples,
+          bottlenecks,
+          timestamp_ms=next_logical_ts(eng),
+        )
+    }
     persist_run_dir(run_dir, eng, Some(knowledge))
     Json::object({
       "weighted_baseline": Json::number(weighted),
@@ -1433,6 +1457,8 @@ async fn run_evaluate_cmd(
   meas_path : String,
   job_id : String?,
   allow_unverified : Bool,
+  env_path : String?,
+  mech_path : String?,
   domain : String,
   tags : Array[String],
   new_bottlenecks : Array[String],
@@ -1441,10 +1467,46 @@ async fn run_evaluate_cmd(
   let measurements : Array[@stat.CaseMeasurement] = @json.from_json(
     @json.parse(@fs.read_text(meas_path)),
   )
+  let env_opt : @ledger.EnvironmentFingerprint? = match env_path {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
+  let mech_opt : Map[String, Array[String]]? = match mech_path {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
-    let res = match job_id {
-      Some(jid) =>
+    let res = match (job_id, env_opt, mech_opt) {
+      (Some(jid), Some(env), Some(mech)) =>
+        eng.evaluate_aba(
+          measurements,
+          job_id=jid,
+          allow_unverified~,
+          new_bottlenecks~,
+          environment=env,
+          observed_mechanisms=mech,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      (Some(jid), Some(env), None) =>
+        eng.evaluate_aba(
+          measurements,
+          job_id=jid,
+          allow_unverified~,
+          new_bottlenecks~,
+          environment=env,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      (Some(jid), None, Some(mech)) =>
+        eng.evaluate_aba(
+          measurements,
+          job_id=jid,
+          allow_unverified~,
+          new_bottlenecks~,
+          observed_mechanisms=mech,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      (Some(jid), None, None) =>
         eng.evaluate_aba(
           measurements,
           job_id=jid,
@@ -1452,7 +1514,32 @@ async fn run_evaluate_cmd(
           new_bottlenecks~,
           timestamp_ms=next_logical_ts(eng),
         )
-      None =>
+      (None, Some(env), Some(mech)) =>
+        eng.evaluate_aba(
+          measurements,
+          allow_unverified~,
+          new_bottlenecks~,
+          environment=env,
+          observed_mechanisms=mech,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      (None, Some(env), None) =>
+        eng.evaluate_aba(
+          measurements,
+          allow_unverified~,
+          new_bottlenecks~,
+          environment=env,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      (None, None, Some(mech)) =>
+        eng.evaluate_aba(
+          measurements,
+          allow_unverified~,
+          new_bottlenecks~,
+          observed_mechanisms=mech,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      (None, None, None) =>
         eng.evaluate_aba(
           measurements,
           allow_unverified~,
@@ -1468,6 +1555,70 @@ async fn run_evaluate_cmd(
       "contract_outcome": @json.to_json(res.contract_outcome),
       "final_decision": @json.to_json(res.final_decision),
       "decision": @json.to_json(res),
+      "harvested_kb_entries": Json::number(harvested.length().to_double()),
+      "status": @json.to_json(eng.status()),
+    })
+  })
+  @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
+}
+
+///|
+async fn run_holdout_cmd(
+  run_dir : String,
+  meas_path : String,
+  job_id : String,
+  allow_unverified : Bool,
+  env_path : String?,
+  private_out : String?,
+  domain : String,
+  tags : Array[String],
+) -> Unit {
+  if @gate.is_blank(job_id) {
+    fail("evalloop holdout requires non-empty --job-id <id>")
+  }
+  let owner_id = "cli-\{@async.now()}"
+  let measurements : Array[@stat.CaseMeasurement] = @json.from_json(
+    @json.parse(@fs.read_text(meas_path)),
+  )
+  let env_opt : @ledger.EnvironmentFingerprint? = match env_path {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let res = match env_opt {
+      Some(env) =>
+        eng.evaluate_holdout(
+          measurements,
+          job_id~,
+          allow_unverified~,
+          environment=env,
+          timestamp_ms=next_logical_ts(eng),
+        )
+      None =>
+        eng.evaluate_holdout(
+          measurements,
+          job_id~,
+          allow_unverified~,
+          timestamp_ms=next_logical_ts(eng),
+        )
+    }
+    let harvested = knowledge.harvest_from_engine(eng, domain~, tags~)
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    sync_lease_after_mutation(run_dir, owner_id, eng, DEFAULT_LEASE_TTL_MS)
+    if private_out is Some(pout) {
+      let priv_doc = Json::object({
+        "sanitized": @json.to_json(res),
+        "raw_holdout_case_count": Json::number(
+          measurements.length().to_double(),
+        ),
+        "raw_holdout_measurements": @json.to_json(measurements),
+      })
+      atomic_write_text(pout, priv_doc.stringify(indent=2) + "\n")
+    }
+    Json::object({
+      "holdout": @json.to_json(res),
+      "final_decision": @json.to_json(res.final_decision),
       "harvested_kb_entries": Json::number(harvested.length().to_double()),
       "status": @json.to_json(eng.status()),
     })
@@ -2640,6 +2791,7 @@ fn main {
         snap,
         samples,
         split_csv_arg(find_flag_value(args, "--bottlenecks")),
+        find_flag_value(args, "--env-file"),
       )
     }
     "propose" => {
@@ -2705,9 +2857,31 @@ fn main {
         meas,
         find_flag_value(args, "--job-id"),
         has_flag(args, "--allow-unverified"),
+        find_flag_value(args, "--env-file"),
+        find_flag_value(args, "--mechanisms"),
         find_flag_value(args, "--domain").unwrap_or("general"),
         split_csv_arg(find_flag_value(args, "--tags")),
         split_csv_arg(find_flag_value(args, "--new-bottlenecks")),
+      )
+    }
+    "holdout" => {
+      let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
+      let job_id = find_flag_value(args, "--job-id").unwrap_or("")
+      let meas = find_flag_value(args, "--measurements").unwrap_or("")
+      if run_dir.is_empty() || job_id.is_empty() || meas.is_empty() {
+        fail(
+          "evalloop holdout requires --run-dir <dir> --job-id <id> --measurements <holdout_meas.json>",
+        )
+      }
+      run_holdout_cmd(
+        run_dir,
+        meas,
+        job_id,
+        has_flag(args, "--allow-unverified"),
+        find_flag_value(args, "--env-file"),
+        find_flag_value(args, "--private-out"),
+        find_flag_value(args, "--domain").unwrap_or("general"),
+        split_csv_arg(find_flag_value(args, "--tags")),
       )
     }
     "status" => {

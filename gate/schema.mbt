@@ -42,6 +42,16 @@ pub(all) struct FalsificationSpec {
 }
 
 ///|
+/// Optional causal mechanism / execution-path contract declaring which cases
+/// must trigger the claimed optimization path and which must stay off it.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct MechanismContract {
+  mechanism_tag : String
+  hit_cases : Array[String]
+  forbid_cases : Array[String]
+}
+
+///|
 /// Structured hypothesis submitted by an AI agent before mutating code or config.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct Hypothesis {
@@ -55,6 +65,7 @@ pub(all) struct Hypothesis {
   target_files : Array[String]
   patch_content : String
   falsification : FalsificationSpec
+  expected_mechanism : MechanismContract?
 }
 
 ///|
