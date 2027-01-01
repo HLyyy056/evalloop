@@ -17,7 +17,7 @@ pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
 pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
-pub const VERSION : String = "0.6.2"
+pub const VERSION : String = "0.6.3"
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
@@ -31,9 +31,13 @@ pub fn bootstrap_aba_conservative_ci(ArrayView[Double], ArrayView[Double], Array
 
 pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : @stat.MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.DiffConfidenceInterval raise @stat.StatError
 
+pub fn bootstrap_mean_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.ConfidenceInterval raise @stat.StatError
+
 pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.ConfidenceInterval raise @stat.StatError
 
 pub fn bootstrap_pooled_multi_case_ci(ArrayView[@stat.CaseMeasurement], direction? : @stat.MetricDirection, scoring_mode? : @stat.ScoringMode, warmup_drop? : Int32, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.DiffConfidenceInterval raise @stat.StatError
+
+pub fn bootstrap_quantile_ci(ArrayView[Double], Double, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.ConfidenceInterval raise @stat.StatError
 
 pub fn classify_halt_kind(String) -> @engine.HaltKind
 
@@ -62,6 +66,8 @@ pub fn effective_sample_size(Int32, Double) -> Double
 pub fn encode_csv(ArrayView[Array[String]]) -> String
 
 pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], config? : @stat.AbaConfig) -> @stat.AbaResult raise @stat.StatError
+
+pub fn evaluate_hard_constraint(ArrayView[Double], @stat.MetricDirection, Double, stat? : @stat.ConstraintStat, autocorr_inflation? : Double, resamples? : Int32, confidence? : Double, seed? : UInt64) -> (@stat.ConstraintStatus, @stat.ConfidenceInterval) raise @stat.StatError
 
 pub fn evaluate_interleaved_blocks(ArrayView[@stat.InterleavedBlock], direction? : @stat.MetricDirection, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> @stat.InterleavedResult raise @stat.StatError
 
@@ -169,6 +175,8 @@ pub using @stat {type CaseRole}
 pub using @engine {type CaseSpec}
 
 pub using @stat {type ConfidenceInterval}
+
+pub using @stat {type ConstraintStat}
 
 pub using @stat {type ConstraintStatus}
 

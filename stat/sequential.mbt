@@ -61,7 +61,33 @@ pub(all) struct SequentialResult {
   point_gain : Double
   point_rel_gain : Double
   e_trajectory : Array[Double]
+  diff_autocorr_lag1 : Double?
+  dependence_warning : Bool?
+  assumption_note : String?
   reason : String
+}
+
+///|
+/// Compute lag-1 serial autocorrelation diagnostic and explicit applicability
+/// note for sequential betting martingale streams.
+fn seq_dependence_diagnostics(
+  diffs : ArrayView[Double],
+) -> (Double, Bool, String) {
+  let n = diffs.length()
+  let r1 = autocorr_lag1(diffs) catch { _ => 0.0 }
+  let thr = if n > 0 {
+    Double::max(0.25, 1.96 / n.to_double().sqrt())
+  } else {
+    1.0
+  }
+  let warn = n >= 10 && r1 > thr
+  let base_note = "Requires conditional zero-median increments (P(D_t > 0 | F_{t-1}) <= 1/2 for superiority, P(D_t < 0 | F_{t-1}) <= 1/2 for regression) — IID independent sampling units suffice; under serial correlation (e.g., shared cache/load), pair early stops with an independent confirmation run."
+  let note = if warn {
+    "WARNING: positive lag-1 autocorrelation detected (r1=\{fmt_fixed(r1, 3)} > \{fmt_fixed(thr, 3)}, n=\{n}); conditional independence may be violated and anytime-valid Type-I bounds can inflate — verify with independent samples. \{base_note}"
+  } else {
+    base_note
+  }
+  (r1, warn, note)
 }
 
 ///|
@@ -451,6 +477,7 @@ pub fn evaluate_sequential_paired(
     ZeroMedianSign => "zero_median_sign"
     SymmetricDifference => "symmetric_difference"
   }
+  let (diff_r1, dep_warn, dep_note) = seq_dependence_diagnostics(gains)
   {
     verdict,
     null_model: null_model_label,
@@ -468,6 +495,9 @@ pub fn evaluate_sequential_paired(
     point_gain: median_gain,
     point_rel_gain: rel_gain,
     e_trajectory,
+    diff_autocorr_lag1: Some(diff_r1),
+    dependence_warning: Some(dep_warn),
+    assumption_note: Some(dep_note),
     reason,
   }
 }
@@ -501,6 +531,7 @@ pub fn evaluate_sequential_paired_binary(
   let log_fut : Array[Double] = Array::make(f_len, 0.0)
   let seen_ids : Map[String, Bool] = Map([])
   let e_trajectory : Array[Double] = Array(capacity=items.length())
+  let ys : Array[Double] = Array(capacity=items.length())
   let mut base_pass = 0
   let mut cand_pass = 0
   let mut informative = 0
@@ -526,6 +557,7 @@ pub fn evaluate_sequential_paired_binary(
       cand_pass += 1
     }
     let y_i = cv - bv
+    ys.push(y_i)
     if y_i != 0.0 {
       informative += 1
       for k in 0..<k_len {
@@ -591,6 +623,7 @@ pub fn evaluate_sequential_paired_binary(
       "evidence still accumulating (E_sup=\{fmt_fixed(e_sup, 2)}, E_reg=\{fmt_fixed(e_reg, 2)}, E_fut=\{fmt_fixed(e_fut, 2)}, diff=\{fmt_pct(diff)})",
     )
   }
+  let (diff_r1, dep_warn, dep_note) = seq_dependence_diagnostics(ys)
   {
     verdict,
     null_model: "paired_binary_zero_diff",
@@ -608,6 +641,9 @@ pub fn evaluate_sequential_paired_binary(
     point_gain: diff,
     point_rel_gain: rel_gain,
     e_trajectory,
+    diff_autocorr_lag1: Some(diff_r1),
+    dependence_warning: Some(dep_warn),
+    assumption_note: Some(dep_note),
     reason,
   }
 }

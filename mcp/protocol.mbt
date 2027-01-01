@@ -128,7 +128,10 @@ pub fn mcp_tools_catalog() -> Json {
             "boolean", "Enable leak-free private Holdout acceptance gate before promotions.",
           ),
           "suite_hash": schema_prop(
-            "string", "Optional pinned canonical SHA-256 hash over (case_id, weight) pairs.",
+            "string", "Optional pinned canonical SHA-256 hash over (case_id, weight) pairs. When omitted, EvalLoop automatically pins the first non-overlapping valid holdout submission's suite_hash (TOFU) for subsequent retests.",
+          ),
+          "manifest_sha256": schema_prop(
+            "string", "Optional content/version manifest SHA-256 required on holdout submissions to guard against unchanged IDs with modified underlying data.",
           ),
           "min_cases": schema_prop(
             "integer", "Minimum number of private holdout cases required.",
@@ -638,7 +641,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_holdout",
-      "Run the isolated, leak-free private Holdout acceptance gate while the session is in AwaitingHoldout. Returns ONLY sanitized verdict/category/case_count (never leaks holdout case IDs, timings, or per-case numbers into MCP output or the WAL).",
+      "Run the isolated, leak-free private Holdout acceptance gate while the session is in AwaitingHoldout. Returns ONLY sanitized verdict/category/case_count (never leaks holdout case IDs, timings, or per-case numbers into MCP output or the WAL). Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
         "job_id": schema_prop(
@@ -653,6 +656,9 @@ pub fn mcp_tools_catalog() -> Json {
         "environment": schema_prop(
           "object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).",
         ),
+        "manifest_sha256": schema_prop(
+          "string", "Optional holdout dataset content/version manifest SHA-256 (required when holdout.manifest_sha256 is configured).",
+        ),
         "domain": schema_prop(
           "string", "Optional KB domain label for automatic experience harvesting.",
         ),
@@ -665,7 +671,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_multi_objective_holdout",
-      "Run the isolated, leak-free heterogeneous multi-objective private Holdout acceptance gate while the session is in AwaitingHoldout. Enforces each frozen MetricSpec's direction, HardConstraint limit, GuardConstraint margin, and per-objective aggregate non-inferiority across private cases without leaking private case IDs, metric values, or timings.",
+      "Run the isolated, leak-free heterogeneous multi-objective private Holdout acceptance gate while the session is in AwaitingHoldout. Enforces each frozen MetricSpec's direction, HardConstraint limit & constraint_stat (Median|Mean|P95|P99|Max|Min|Sum; defaults to Median), GuardConstraint margin, and per-objective aggregate non-inferiority across 1..N private cases without leaking private case IDs, metric values, or timings. Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
         "job_id": schema_prop(
@@ -680,6 +686,9 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "environment": schema_prop(
           "object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).",
+        ),
+        "manifest_sha256": schema_prop(
+          "string", "Optional holdout dataset content/version manifest SHA-256 (required when holdout.manifest_sha256 is configured).",
         ),
         "domain": schema_prop(
           "string", "Optional KB domain label for automatic experience harvesting.",
@@ -827,7 +836,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_multi_objective",
-      "Submit heterogeneous multi-objective A-B-A measurements (Objective, HardConstraint, GuardConstraint) with Holm-Bonferroni FWER control, autocorrelation-inflated non-inferiority Bootstrap CIs, fail-closed default Unverified accuracy, and strict Pareto frontier antichain tracking.",
+      "Submit heterogeneous multi-objective A-B-A measurements (Objective, HardConstraint with optional constraint_stat Median|Mean|P95|P99|Max|Min|Sum defaulting to Median, GuardConstraint) with Holm-Bonferroni FWER control, autocorrelation-inflated non-inferiority Bootstrap CIs, fail-closed default Unverified accuracy, and strict Pareto frontier antichain tracking.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
         "measurements": schema_array(
@@ -861,7 +870,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_sequential",
-      "Stateless always-valid sequential betting martingale e-process check (Ville's inequality Type-I error <= alpha under continuous peeking) supporting paired AB/BA blocks or paired binary pass/fail streams.",
+      "Stateless always-valid sequential betting martingale e-process check (Ville's inequality Type-I error <= alpha under continuous peeking) supporting paired AB/BA blocks or paired binary pass/fail streams. Requires conditional zero-median increments (independent sampling units suffice); emits diff_autocorr_lag1, dependence_warning, and assumption_note — pair early stops with independent confirmation when serial dependence is present.",
       {
         "mode": schema_enum(
           ["paired_abba", "paired_binary"],

@@ -94,6 +94,7 @@ pub(all) struct EngineStatus {
   trials : Array[@ledger.TrialRecord]
   scoring_mode : @stat.ScoringMode?
   awaiting_holdout : Bool?
+  pinned_holdout_suite_hash : String?
   baseline_environment_digest : String?
   pareto_frontier : Array[@stat.ParetoEntry]?
 }
@@ -183,15 +184,16 @@ pub struct ExperimentEngine {
   mut pending_holdout_promotion : (String, String, Double, Double, Double, Array[(String, Double)], Array[String])?
   mut pending_holdout_settlement : (String, String, String, @ledger.HoldoutVerdict, @ledger.HoldoutCategory, Int32)?
   mut holdout_retests_used : Int32
+  mut pinned_holdout_suite_hash : String?
   mut last_mechanism_failure : String?
 }
 pub fn ExperimentEngine::calibrate_baseline(Self, String, Map[String, Array[Double]], Array[String], environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> Double raise EngineError
 pub fn ExperimentEngine::cancel_candidate(Self, String, timestamp_ms? : Int64) -> Unit raise EngineError
 pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, allow_unverified? : Bool, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::evaluate_abba(Self, Array[@stat.InterleavedBlock], case_id? : String, job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, min_blocks? : Int32, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
-pub fn ExperimentEngine::evaluate_holdout(Self, Array[@stat.CaseMeasurement], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
+pub fn ExperimentEngine::evaluate_holdout(Self, Array[@stat.CaseMeasurement], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, manifest_sha256? : String, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
 pub fn ExperimentEngine::evaluate_multi_objective(Self, Array[@stat.MetricMeasurement], job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
-pub fn ExperimentEngine::evaluate_multi_objective_holdout(Self, Array[MultiObjectiveHoldoutCase], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
+pub fn ExperimentEngine::evaluate_multi_objective_holdout(Self, Array[MultiObjectiveHoldoutCase], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, manifest_sha256? : String, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
 pub fn ExperimentEngine::evaluate_paired_binary(Self, @stat.PairedBinaryCounts, case_id? : String, job_id? : String, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
 pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
@@ -247,6 +249,7 @@ pub(all) enum HaltKind {
 pub(all) struct HoldoutPolicy {
   enabled : Bool
   suite_hash : String?
+  manifest_sha256 : String?
   min_cases : Int32
   max_case_regression_ratio : Double
   max_aggregate_regression_ratio : Double

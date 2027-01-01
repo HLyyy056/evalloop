@@ -1,4 +1,4 @@
-# EvalLoop v0.6.2 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
+# EvalLoop v0.6.3 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
 
 > **在线零后端交互工作台**：[https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)（含[真实 CPU CSV 解析器实测回放剧场](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)）  
 > **1,000 场量化收益报告**：[benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)  
@@ -18,7 +18,7 @@
 
 直接调用编译后的 Native `evalloop` 二进制实跑 **1,000 场会话**（Regime 2 中 A-B-A 与 ABBA 使用完全同一条 AR(1)+漂移噪声序列；Regime 5 同步公开轮次减少与总采样执行次数，详见 [benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)）：
 
-| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.6.2** |
+| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.6.3** |
 |---|---|---:|---:|---:|
 | **纯噪声零收益（8 轮）** | 会话假阳性率 FPR (↓) | 89.5% | 91.0% | **0.5%**（1/200） |
 | **热漂移 + AR(1)（同一序列）** | 漂移假阳性率 FPR (↓) | 99.5% | 98.5% | **0.0%**（A-B-A 与 ABBA 本次 200 场均未观察到误晋升） |

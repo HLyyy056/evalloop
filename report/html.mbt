@@ -63,6 +63,62 @@ pub fn render_html_report(
     )
     dist_sb.write_string("</tbody></table></section>\n")
   }
+  if engine.last_multi_objective_result is Some(mo) {
+    dist_sb.write_string(
+      "<section class=\"panel\"><h2>Latest Multi-Objective Breakdown</h2><table><thead><tr><th>Metric</th><th>Role</th><th>Stat</th><th>Baseline</th><th>Observed</th><th>Rel Gain</th><th>CI</th><th>Status</th></tr></thead><tbody>",
+    )
+    for m in mo.metrics {
+      let (role_s, stat_s, obs_val, ci_s, status_s) = match m.role {
+        Objective => {
+          let ci_txt = match m.pooled_diff_ci {
+            Some(p) =>
+              "[\{fmt_fixed(p.rel_gain.low * 100.0, 2)}%, \{fmt_fixed(p.rel_gain.high * 100.0, 2)}%]"
+            None => "—"
+          }
+          (
+            "Objective",
+            "Median",
+            m.candidate_median,
+            ci_txt,
+            "\{Repr(m.objective_status)}",
+          )
+        }
+        HardConstraint(limit~) => {
+          let st_lbl = m.constraint_stat.unwrap_or(Median).label()
+          let obs = m.constraint_observed.unwrap_or(m.candidate_median)
+          let ci_txt = match m.candidate_ci {
+            Some(c) => "[\{fmt_fixed(c.low, 4)}, \{fmt_fixed(c.high, 4)}]"
+            None => "—"
+          }
+          (
+            "HardConstraint (\{fmt_fixed(limit, 4)})",
+            st_lbl,
+            obs,
+            ci_txt,
+            "\{Repr(m.constraint_status)}",
+          )
+        }
+        GuardConstraint(max_regression_ratio~) => {
+          let ci_txt = match m.pooled_diff_ci {
+            Some(p) =>
+              "[\{fmt_fixed(p.rel_gain.low * 100.0, 2)}%, \{fmt_fixed(p.rel_gain.high * 100.0, 2)}%]"
+            None => "—"
+          }
+          (
+            "Guard (\{fmt_fixed(max_regression_ratio * 100.0, 2)}%)",
+            "Median",
+            m.candidate_median,
+            ci_txt,
+            "\{Repr(m.constraint_status)}",
+          )
+        }
+      }
+      dist_sb.write_string(
+        "<tr><td><code>\{escape_xml(m.metric_id)}</code></td><td>\{escape_xml(role_s)}</td><td><code>\{escape_xml(stat_s)}</code></td><td>\{fmt_fixed(m.baseline_median, 4)}</td><td>\{fmt_fixed(obs_val, 4)}</td><td>\{fmt_signed_pct(m.rel_gain)}</td><td>\{escape_xml(ci_s)}</td><td><strong>\{escape_xml(status_s)}</strong></td></tr>",
+      )
+    }
+    dist_sb.write_string("</tbody></table></section>\n")
+  }
   let base_s = match st.baseline_metric {
     Some(v) => fmt_fixed(v, 3)
     None => "N/A"

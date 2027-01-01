@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.6.2"
+pub const VERSION : String = "0.6.3"
 
 ///|
 pub using @stat {
@@ -12,6 +12,7 @@ pub using @stat {
   type CaseMeasurement,
   type CaseRole,
   type ConfidenceInterval,
+  type ConstraintStat,
   type DiffConfidenceInterval,
   type EvaluationPlan,
   type InterleavedBlock,
@@ -47,13 +48,16 @@ pub using @stat {
   autocorr_lag1,
   bootstrap_aba_conservative_ci,
   bootstrap_diff_ci,
+  bootstrap_mean_ci,
   bootstrap_median_ci,
   bootstrap_pooled_multi_case_ci,
+  bootstrap_quantile_ci,
   consistent_mad,
   derive_seed,
   drop_warmup,
   effective_sample_size,
   evaluate_aba,
+  evaluate_hard_constraint,
   evaluate_interleaved_blocks,
   evaluate_multi_case,
   evaluate_multi_objective,

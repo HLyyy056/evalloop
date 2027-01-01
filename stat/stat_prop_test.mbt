@@ -753,6 +753,7 @@ test "quickcheck: update_pareto_frontier always maintains a strict antichain" {
       role: Objective,
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
+      constraint_stat: None,
     },
     {
       metric_id: "lat",
@@ -761,6 +762,7 @@ test "quickcheck: update_pareto_frontier always maintains a strict antichain" {
       role: Objective,
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
+      constraint_stat: None,
     },
   ]
   let gen_pts = @qc_gen.int_range(1, 20, inclusive=true).flat_map(a => {
@@ -829,6 +831,7 @@ test "quickcheck: tightening HardConstraint limit never turns Violated or Uncert
             role: Objective,
             min_abs_gain: 0.01,
             min_rel_gain: 0.01,
+            constraint_stat: None,
           } : @stat.MetricSpec),
         {
           metric_id: "lat",
@@ -837,6 +840,7 @@ test "quickcheck: tightening HardConstraint limit never turns Violated or Uncert
           role: HardConstraint(limit=lim),
           min_abs_gain: 0.0,
           min_rel_gain: 0.0,
+          constraint_stat: None,
         },
       ]
     }
@@ -882,4 +886,59 @@ test "quickcheck: tightening HardConstraint limit never turns Violated or Uncert
     }
   })
   @qc.quick_check(prop, max_success=60, seed=1717UL)
+}
+
+///|
+test "quickcheck: tightening limit across all 7 ConstraintStat modes never turns Violated or Uncertain into Satisfied" {
+  let stats : Array[@stat.ConstraintStat] = [
+    Median,
+    Mean,
+    P95,
+    P99,
+    Max,
+    Min,
+    Sum,
+  ]
+  let gen = @qc_gen.int_range(0, 6, inclusive=true).flat_map(si => {
+    @qc_gen.int_range(10, 80, inclusive=true).flat_map(lim_i => {
+      @qc_gen.int_range(1, 5, inclusive=true).map(step => (si, lim_i, step))
+    })
+  })
+  let prop = @qc.forall(gen, triple => {
+    let (si, lim_i, step) = triple
+    let st_kind = stats[si]
+    let loose = if st_kind is Sum {
+      lim_i.to_double() * 20.0
+    } else {
+      lim_i.to_double()
+    }
+    let tight = loose - step.to_double()
+    let samples : Array[Double] = []
+    for j in 0..<22 {
+      samples.push(if j == 21 { 90.0 } else { 30.0 + (j % 5).to_double() })
+    }
+    try {
+      let (s_loose, _) = @stat.evaluate_hard_constraint(
+        samples,
+        LowerIsBetter,
+        loose,
+        stat=st_kind,
+        resamples=40,
+        seed=1818UL,
+      )
+      let (s_tight, _) = @stat.evaluate_hard_constraint(
+        samples,
+        LowerIsBetter,
+        tight,
+        stat=st_kind,
+        resamples=40,
+        seed=1818UL,
+      )
+      let loose_blocked = s_loose is Violated || s_loose is Uncertain
+      !(loose_blocked && s_tight is Satisfied)
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=80, seed=1818UL)
 }

@@ -96,7 +96,7 @@ jobs:
           if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
             throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
           }
-          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.6.2 exports)");
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.6.3 exports)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E

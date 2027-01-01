@@ -432,12 +432,55 @@ def verify_cli(cli_path: str) -> None:
     assert_close("mo.holm_accuracy", mo_out["objective_holm_p_values"]["accuracy"], exp_holm["accuracy"], tol=1e-9)
     assert_close("mo.holm_latency", mo_out["objective_holm_p_values"]["latency_ms"], exp_holm["latency_ms"], tol=1e-9)
 
+    # Verify v0.6.3 ConstraintStat (Mean/P95/P99/Max/Sum) & sequential diff_autocorr_lag1 against NumPy
+    spike_vals = [0.020] * 20 + [0.750]
+    mo_spike_specs = [
+        {"metric_id": "accuracy", "unit": "ratio", "direction": "HigherIsBetter", "role": "Objective", "min_abs_gain": 0.01, "min_rel_gain": 0.01},
+        {"metric_id": "cost_mean", "unit": "usd", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 0.025}], "min_abs_gain": 0.0, "min_rel_gain": 0.0, "constraint_stat": "Mean"},
+        {"metric_id": "cost_p95", "unit": "usd", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 0.025}], "min_abs_gain": 0.0, "min_rel_gain": 0.0, "constraint_stat": "P95"},
+        {"metric_id": "cost_max", "unit": "usd", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 0.025}], "min_abs_gain": 0.0, "min_rel_gain": 0.0, "constraint_stat": "Max"},
+        {"metric_id": "cost_sum", "unit": "usd", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 0.525}], "min_abs_gain": 0.0, "min_rel_gain": 0.0, "constraint_stat": "Sum"},
+    ]
+    mo_spike_meas = [
+        {"metric_id": "accuracy", "a1": [0.80] * 21, "b": [0.90] * 21, "a2": [0.80] * 21},
+        {"metric_id": "cost_mean", "a1": [0.020] * 21, "b": spike_vals, "a2": [0.020] * 21},
+        {"metric_id": "cost_p95", "a1": [0.020] * 21, "b": spike_vals, "a2": [0.020] * 21},
+        {"metric_id": "cost_max", "a1": [0.020] * 21, "b": spike_vals, "a2": [0.020] * 21},
+        {"metric_id": "cost_sum", "a1": [0.020] * 21, "b": spike_vals, "a2": [0.020] * 21},
+    ]
+    proc_cs = subprocess.run(
+        [cli_path, "stat", "--json", json.dumps({"mode": "multi_objective", "specs": mo_spike_specs, "measurements": mo_spike_meas, "accuracy_status": "Passed", "bootstrap_resamples": 400})],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    cs_out = json.loads(proc_cs.stdout)
+    cs_by_id = {m["metric_id"]: m for m in cs_out["metrics"]}
+    assert_close("cs.mean_obs", cs_by_id["cost_mean"]["constraint_observed"], float(np.mean(spike_vals)), tol=1e-9)
+    assert_close("cs.p95_obs", cs_by_id["cost_p95"]["constraint_observed"], float(np.quantile(spike_vals, 0.95, method="linear")), tol=1e-9)
+    assert_close("cs.max_obs", cs_by_id["cost_max"]["constraint_observed"], float(np.max(spike_vals)), tol=1e-9)
+    assert_close("cs.sum_obs", cs_by_id["cost_sum"]["constraint_observed"], float(np.sum(spike_vals)), tol=1e-9)
+    assert cs_by_id["cost_max"]["constraint_status"] == "Violated", cs_by_id["cost_max"]
+    assert cs_by_id["cost_sum"]["constraint_status"] == "Violated", cs_by_id["cost_sum"]
+    assert cs_by_id["cost_p95"]["constraint_status"] == "Uncertain", cs_by_id["cost_p95"]
+
+    ar_diffs = [2.0 if i < 12 else -2.0 for i in range(24)]
+    ar_blocks = [{"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 100.0, "candidate_value": 100.0 - d} for i, d in enumerate(ar_diffs)]
+    proc_r1 = subprocess.run([cli_path, "stat", "--json", json.dumps({"mode": "sequential_paired", "blocks": ar_blocks})], check=True, capture_output=True, text=True)
+    r1_out = json.loads(proc_r1.stdout)
+    arr = np.asarray(ar_diffs, dtype=float)
+    mu = float(np.mean(arr))
+    exp_r1 = float(np.sum((arr[:-1] - mu) * (arr[1:] - mu)) / np.sum((arr - mu) ** 2))
+    assert_close("seq.diff_autocorr_lag1", r1_out["diff_autocorr_lag1"], exp_r1, tol=1e-9)
+    assert r1_out["dependence_warning"] is True, r1_out
+
     print(
         f"SciPy CLI cross-validation PASSED across {len(cases)} A-B-A datasets, "
         f"{len(tied_mwu_cases)} exact tie-aware Mann-Whitney permutation suites, "
         f"22,500-pair exact Hodges-Lehmann, {len(mcnemar_tables)} exact McNemar tables, "
         f"{len(diffs_sets)} exact Wilcoxon signed-rank ABBA suites, "
-        f"sequential betting martingale e-values (paired + binary), and multi-objective Holm-Bonferroni (max tolerance 1e-9)."
+        f"sequential betting martingale e-values (paired + binary + lag-1 autocorrelation), "
+        f"multi-objective Holm-Bonferroni, and ConstraintStat (Mean/P95/Max/Sum) (max tolerance 1e-9)."
     )
 
 

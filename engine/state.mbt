@@ -191,6 +191,7 @@ pub(all) struct EngineStatus {
   trials : Array[@ledger.TrialRecord]
   scoring_mode : @stat.ScoringMode?
   awaiting_holdout : Bool?
+  pinned_holdout_suite_hash : String?
   baseline_environment_digest : String?
   pareto_frontier : Array[@stat.ParetoEntry]?
 }
@@ -278,6 +279,7 @@ pub struct ExperimentEngine {
     Int32,
   )?
   mut holdout_retests_used : Int32
+  mut pinned_holdout_suite_hash : String?
   mut last_mechanism_failure : String?
 }
 
@@ -423,6 +425,14 @@ pub fn ExperimentEngine::new(
     pending_holdout_promotion: None,
     pending_holdout_settlement: None,
     holdout_retests_used: 0,
+    pinned_holdout_suite_hash: match config.holdout {
+      Some(hp) =>
+        match hp.suite_hash {
+          Some(s) if !@gate.is_blank(s) => Some(s)
+          _ => None
+        }
+      None => None
+    },
     last_mechanism_failure: None,
   }
 }
@@ -498,6 +508,7 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     } else {
       None
     },
+    pinned_holdout_suite_hash: self.pinned_holdout_suite_hash,
     baseline_environment_digest: match self.baseline_environment {
       Some(env) => Some(env.digest())
       None => None

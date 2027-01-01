@@ -314,9 +314,9 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.2"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.3"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.6.2"
+        assert init["result"]["serverInfo"]["version"] == "0.6.3"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
@@ -2387,7 +2387,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         assert r_seq.returncode == 0 and json.loads(r_seq.stdout)["verdict"] == "EarlyStopPromote"
         # Multi-objective MCP round-trip
         mc_mo = McpClient(binary, ["--run-dir", str(run_mo)])
-        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.2"}})
+        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.3"}})
         mc_mo.notify("notifications/initialized")
         mk = lambda v, s: [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v]
         call_tool(mc_mo, "evalloop_calibrate_baseline", {
@@ -2418,7 +2418,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb = d2 / "pb_run"
         assert ev2("init", "--run-dir", str(run_pb), "--preset", "llm-eval", "--session-id", "e2e-v060-pb").returncode == 0
         mc_pb = McpClient(binary, ["--run-dir", str(run_pb)])
-        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.2"}})
+        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.3"}})
         mc_pb.notify("notifications/initialized")
         call_tool(mc_pb, "evalloop_calibrate_baseline", {
             "snapshot_id": "b0", "case_samples": {"eval_suite": [0.70, 0.70, 0.70]}, "bottlenecks": ["accuracy"],
@@ -2492,7 +2492,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb2 = d2 / "pb2_run"
         assert ev2("init", "--run-dir", str(run_pb2), "--preset", "llm-eval", "--session-id", "e2e-v061-pb2", "--goal", "0.725").returncode == 0
         mc_pb2 = McpClient(binary, ["--run-dir", str(run_pb2)])
-        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.6.2"}})
+        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.6.3"}})
         mc_pb2.notify("notifications/initialized")
         call_tool(mc_pb2, "evalloop_calibrate_baseline", {"snapshot_id": "b0", "case_samples": {"eval_suite": [0.70] * 6}, "bottlenecks": ["accuracy"]})
         call_tool(mc_pb2, "evalloop_propose_hypothesis", {
@@ -2573,6 +2573,110 @@ def run_v050_governance_e2e(binary: str) -> None:
         }]), encoding="utf-8")
         ho_bad = ev2("holdout", "--run-dir", str(run_moho), "--job-id", "mo-ho-bad", "--measurements", str(d2 / "moho_priv_bad.json"), "--multi-objective")
         assert ho_bad.returncode == 0 and json.loads(ho_bad.stdout)["holdout"]["verdict"] == "Reject" and "priv_secret_case" not in ho_bad.stdout, ho_bad.stdout
+
+        # --- v0.6.3 E2E: exec-aba --mechanisms restore on error/invalid/gap/none, 1x42 AggregateRegression, TOFU swap reject, ConstraintStat Max & seq r1 warning ---
+        for idx_r, rmode in enumerate(["none", "error", "invalid", "gap"], 1):
+            run_rest = d2 / f"rest_run_{rmode}"
+            rest_cfg = json.loads(ev2("preset", "perf-bench", "--session-id", f"e2e-v063-rest-{rmode}").stdout)
+            rest_cfg["aba"]["require_significance"] = False
+            rest_cfg["gate"]["allowed_files"] = ["a.c"]
+            rest_cfg["gate"]["param_schemas"] = [{"name": "w", "required": True, "spec": ["NumericStep", {"step": 8.0, "origin": 0.0}]}]
+            rest_cfg["cases"] = [{"case_id": "main", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}]
+            (d2 / f"rest_cfg_{rmode}.json").write_text(json.dumps(rest_cfg), encoding="utf-8")
+            assert ev2("init", "--run-dir", str(run_rest), "--config", str(d2 / f"rest_cfg_{rmode}.json")).returncode == 0
+            (d2 / f"rest_cal_{rmode}.json").write_text(json.dumps({"main": [100.0] * 10}), encoding="utf-8")
+            assert ev2("calibrate", "--run-dir", str(run_rest), "--snapshot", "b0", "--samples", str(d2 / f"rest_cal_{rmode}.json"), "--bottlenecks", "latency_ms").returncode == 0
+            hp = d2 / f"hyp_r_{rmode}.json"
+            hp.write_text(json.dumps({
+                "hypothesis_id": f"h-r-{rmode}", "track": rest_cfg["gate"]["tracks"][0]["name"], "title": rmode, "mechanism": "m", "target_metric": "latency_ms",
+                "params": {"w": ["Number", float(16 * idx_r)]}, "target_files": ["a.c"], "patch_content": rmode,
+                "falsification": {"expected_direction": "LowerIsBetter", "min_expected_rel_gain": 0.01, "falsify_if": "no gain", "guard_invariants": ["exact"]},
+                "expected_mechanism": {"mechanism_tag": "fast", "hit_cases": ["main"], "forbid_cases": []},
+            }), encoding="utf-8")
+            pr_res = ev2("propose", "--run-dir", str(run_rest), "--hypothesis", str(hp))
+            assert pr_res.returncode == 0 and "Admitted" in pr_res.stdout, (pr_res.stdout, pr_res.stderr)
+            mp = d2 / f"orig_{rmode}.json"
+            orig_txt = json.dumps({"main": ["previous_run_tag"]})
+            mp.write_text(orig_txt, encoding="utf-8")
+            cnt_f = d2 / f"cnt_{rmode}"
+            if cnt_f.exists():
+                cnt_f.unlink()
+            body = {
+                "none": "true",
+                "error": "exit 7",
+                "invalid": f"echo not-json > '{mp}'",
+                "gap": f"if [ \"$i\" -ne 3 ]; then echo '{{\"main\":[\"fast\"]}}' > '{mp}'; fi",
+            }[rmode]
+            sa = d2 / f"Ar_{rmode}.sh"
+            sb = d2 / f"Br_{rmode}.sh"
+            sa.write_text("sleep 0.01\necho OK\n", encoding="utf-8")
+            sb.write_text(f"echo 1 >> '{cnt_f}'\ni=$(wc -l < '{cnt_f}')\n{body}\necho OK\n", encoding="utf-8")
+            rr = ev2("exec-aba", "--cmd-a", f"sh {sa}", "--cmd-b", f"sh {sb}", "--blocks", "4", "--warmup", "0", "--order", "abba", "--check-stdout-match", "--mechanisms", str(mp), "--run-dir", str(run_rest))
+            assert mp.exists() and mp.read_text(encoding="utf-8") == orig_txt, (rmode, mp.exists())
+            if rmode in ("error", "invalid"):
+                assert rr.returncode != 0, rmode
+            else:
+                assert rr.returncode == 0, rr.stderr
+                fd_r = json.loads(rr.stdout)["final_decision"]
+                fd_r_head = fd_r[0] if isinstance(fd_r, list) else fd_r
+                assert fd_r_head == "Revert", (rmode, fd_r)
+        # MO holdout 1x42 AggregateRegression & ConstraintStat::Max
+        run_v063 = d2 / "v063_mo_run"
+        v063_cfg = json.loads(ev2("preset", "multi-objective", "--session-id", "e2e-v063-mo").stdout)
+        v063_cfg["metrics"][2]["constraint_stat"] = "Max"
+        v063_cfg["holdout"] = {"enabled": True, "min_cases": 1, "max_case_regression_ratio": 0.02, "max_aggregate_regression_ratio": 0.01, "max_tail_regression_ratio": 0.15, "scoring_mode": "GeometricMean", "max_retests": 1}
+        (d2 / "v063_cfg.json").write_text(json.dumps(v063_cfg), encoding="utf-8")
+        assert ev2("init", "--run-dir", str(run_v063), "--config", str(d2 / "v063_cfg.json")).returncode == 0
+        assert ev2("calibrate", "--run-dir", str(run_v063), "--snapshot", "b0", "--samples", str(d2 / "moho_cal.json"), "--bottlenecks", "accuracy").returncode == 0
+        assert ev2("propose", "--run-dir", str(run_v063), "--hypothesis", str(d2 / "moho_hyp.json")).returncode == 0
+        dev_v063 = ev2("eval-multi-objective", "--run-dir", str(run_v063), "--measurements", str(d2 / "moho_dev.json"), "--accuracy-status", "Passed")
+        assert dev_v063.returncode == 0 and json.loads(dev_v063.stdout)["final_decision"] == "PendingHoldout", dev_v063.stdout
+        (d2 / "v063_single_agg.json").write_text(json.dumps([{
+            "case_id": "priv_only_one", "weight": 1.0, "accuracy_status": "Passed",
+            "measurements": [
+                {"metric_id": "accuracy", "a1": [0.80] * 42, "b": [0.788] * 42, "a2": [0.80] * 42},
+                {"metric_id": "p95_latency_ms", "a1": [100.0] * 42, "b": [100.0] * 42, "a2": [100.0] * 42},
+                {"metric_id": "cost_usd", "a1": [0.020] * 42, "b": [0.020] * 42, "a2": [0.020] * 42},
+            ],
+        }]), encoding="utf-8")
+        ho_agg = ev2("holdout", "--run-dir", str(run_v063), "--job-id", "v063-agg1", "--measurements", str(d2 / "v063_single_agg.json"), "--multi-objective")
+        ho_agg_j = json.loads(ho_agg.stdout)
+        assert ho_agg.returncode == 0 and ho_agg_j["holdout"]["verdict"] == "Reject" and ho_agg_j["holdout"]["category"] == "AggregateRegression", ho_agg.stdout
+        # TOFU unpinned swap rejection across CLI calls
+        run_tofu = d2 / "v063_tofu_run"
+        assert ev2("init", "--run-dir", str(run_tofu), "--config", str(d2 / "v063_cfg.json")).returncode == 0
+        assert ev2("calibrate", "--run-dir", str(run_tofu), "--snapshot", "b0", "--samples", str(d2 / "moho_cal.json"), "--bottlenecks", "accuracy").returncode == 0
+        assert ev2("propose", "--run-dir", str(run_tofu), "--hypothesis", str(d2 / "moho_hyp.json")).returncode == 0
+        assert ev2("eval-multi-objective", "--run-dir", str(run_tofu), "--measurements", str(d2 / "moho_dev.json"), "--accuracy-status", "Passed").returncode == 0
+        (d2 / "tofu_first.json").write_text(json.dumps([{
+            "case_id": "priv_orig_1", "weight": 1.0, "accuracy_status": "Passed",
+            "measurements": [
+                {"metric_id": "accuracy", "a1": [0.80] * 21, "b": [0.80] * 21, "a2": [0.80] * 21},
+                {"metric_id": "p95_latency_ms", "a1": [100.0] * 21, "b": [100.0] * 21, "a2": [135.0] * 21},
+                {"metric_id": "cost_usd", "a1": [0.020] * 21, "b": [0.020] * 21, "a2": [0.020] * 21},
+            ],
+        }]), encoding="utf-8")
+        ho_t1 = json.loads(ev2("holdout", "--run-dir", str(run_tofu), "--job-id", "t1", "--measurements", str(d2 / "tofu_first.json"), "--multi-objective").stdout)
+        assert ho_t1["holdout"]["verdict"] == "Retest" and ho_t1["holdout"]["category"] == "ControlDrift", ho_t1
+        (d2 / "tofu_swap.json").write_text(json.dumps([{
+            "case_id": "priv_swapped_2", "weight": 1.0, "accuracy_status": "Passed",
+            "measurements": [
+                {"metric_id": "accuracy", "a1": [0.80] * 21, "b": [0.80] * 21, "a2": [0.80] * 21},
+                {"metric_id": "p95_latency_ms", "a1": [100.0] * 21, "b": [100.0] * 21, "a2": [100.0] * 21},
+                {"metric_id": "cost_usd", "a1": [0.020] * 21, "b": [0.020] * 21, "a2": [0.020] * 21},
+            ],
+        }]), encoding="utf-8")
+        ho_t2 = json.loads(ev2("holdout", "--run-dir", str(run_tofu), "--job-id", "t2", "--measurements", str(d2 / "tofu_swap.json"), "--multi-objective").stdout)
+        assert ho_t2["holdout"]["verdict"] == "Reject" and ho_t2["holdout"]["category"] == "SuiteHashMismatch", ho_t2
+        # Sequential lag-1 autocorrelation diagnostic exposed over CLI
+        seq_ar = d2 / "seq_ar.json"
+        seq_ar.write_text(json.dumps([
+            {"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 100.0, "candidate_value": 98.0 if i < 12 else 102.0}
+            for i in range(24)
+        ]), encoding="utf-8")
+        r_seq_ar = ev2("sequential", "--blocks", str(seq_ar))
+        seq_ar_j = json.loads(r_seq_ar.stdout)
+        assert r_seq_ar.returncode == 0 and seq_ar_j["dependence_warning"] is True and seq_ar_j["diff_autocorr_lag1"] > 0.8 and "WARNING" in seq_ar_j["assumption_note"], seq_ar_j
 
 
 def main() -> int:

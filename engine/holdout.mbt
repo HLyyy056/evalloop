@@ -71,6 +71,7 @@ pub fn ExperimentEngine::evaluate_holdout(
   job_id~ : String,
   allow_unverified~ : Bool = false,
   environment? : @ledger.EnvironmentFingerprint,
+  manifest_sha256? : String,
   timestamp_ms~ : Int64 = 0L,
 ) -> SanitizedHoldoutResult raise EngineError {
   guard self.phase
@@ -200,8 +201,20 @@ pub fn ExperimentEngine::evaluate_holdout(
       break
     }
   }
-  let suite_hash_mismatch = match hp.suite_hash {
-    Some(expected) if !@gate.is_blank(expected) => expected != suite_hash
+  let expected_suite_hash = match hp.suite_hash {
+    Some(expected) if !@gate.is_blank(expected) => Some(expected)
+    _ => self.pinned_holdout_suite_hash
+  }
+  let suite_hash_mismatch = match expected_suite_hash {
+    Some(expected) => expected != suite_hash
+    None => false
+  }
+  let manifest_mismatch = match hp.manifest_sha256 {
+    Some(expected_m) if !@gate.is_blank(expected_m) =>
+      match manifest_sha256 {
+        Some(actual_m) if !@gate.is_blank(actual_m) => actual_m != expected_m
+        _ => true
+      }
     _ => false
   }
   let mut verdict : @ledger.HoldoutVerdict = Pass
@@ -212,7 +225,7 @@ pub fn ExperimentEngine::evaluate_holdout(
   } else if holdout_cases.length() < hp.min_cases {
     verdict = Reject
     category = InsufficientHoldoutCases
-  } else if suite_hash_mismatch {
+  } else if suite_hash_mismatch || manifest_mismatch {
     verdict = Reject
     category = SuiteHashMismatch
   } else {
@@ -401,6 +414,13 @@ pub fn ExperimentEngine::evaluate_holdout(
     verdict = Reject
   }
   let _ = verdict_severity(verdict)
+  if self.pinned_holdout_suite_hash is None &&
+    !(category is DevHoldoutOverlap) &&
+    !(category is InsufficientHoldoutCases) &&
+    !(category is SuiteHashMismatch) &&
+    !(category is EnvironmentDrift) {
+    self.pinned_holdout_suite_hash = Some(suite_hash)
+  }
   self.completed_job_ids[job_id] = true
   self.pending_holdout_settlement = None
   let _ = self.wal.append(
@@ -514,6 +534,7 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
   job_id~ : String,
   allow_unverified~ : Bool = false,
   environment? : @ledger.EnvironmentFingerprint,
+  manifest_sha256? : String,
   timestamp_ms~ : Int64 = 0L,
 ) -> SanitizedHoldoutResult raise EngineError {
   guard self.config.metrics is Some(specs) else {
@@ -677,8 +698,20 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
       break
     }
   }
-  let suite_hash_mismatch = match hp.suite_hash {
-    Some(expected) if !@gate.is_blank(expected) => expected != suite_hash
+  let expected_suite_hash = match hp.suite_hash {
+    Some(expected) if !@gate.is_blank(expected) => Some(expected)
+    _ => self.pinned_holdout_suite_hash
+  }
+  let suite_hash_mismatch = match expected_suite_hash {
+    Some(expected) => expected != suite_hash
+    None => false
+  }
+  let manifest_mismatch = match hp.manifest_sha256 {
+    Some(expected_m) if !@gate.is_blank(expected_m) =>
+      match manifest_sha256 {
+        Some(actual_m) if !@gate.is_blank(actual_m) => actual_m != expected_m
+        _ => true
+      }
     _ => false
   }
   let mut verdict : @ledger.HoldoutVerdict = Pass
@@ -689,7 +722,7 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
   } else if holdout_cases.length() < hp.min_cases {
     verdict = Reject
     category = InsufficientHoldoutCases
-  } else if suite_hash_mismatch {
+  } else if suite_hash_mismatch || manifest_mismatch {
     verdict = Reject
     category = SuiteHashMismatch
   } else {
@@ -706,6 +739,7 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
     let confidence = 1.0 - self.config.aba.alpha
     let obj_w_sq : Map[String, Double] = Map([])
     let obj_w_infl_sq : Map[String, Double] = Map([])
+    let sum_samples_by_metric : Map[String, Array[Double]] = Map([])
     for i, hc in holdout_cases {
       let acc = hc.accuracy_status.unwrap_or(Unverified)
       match acc {
@@ -751,34 +785,40 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
           }
           match s.role {
             HardConstraint(limit~) => {
-              let raw_ci = @stat.bootstrap_median_ci(
-                tb,
-                resamples=self.config.aba.bootstrap_resamples,
-                confidence~,
-                seed=@stat.derive_seed(
-                  self.config.aba.seed,
-                  "mo-ho-hard:\{hc.case_id}:\{s.metric_id}",
-                ),
-              ) catch {
-                err => raise EngineError::StatFailure(err)
-              }
-              let low_inf = raw_ci.point -
-                Double::max(0.0, raw_ci.point - raw_ci.low) * infl
-              let high_inf = raw_ci.point +
-                Double::max(0.0, raw_ci.high - raw_ci.point) * infl
-              match s.direction {
-                LowerIsBetter =>
-                  if low_inf > limit {
-                    has_case_regress = true
-                  } else if high_inf > limit {
-                    has_uncertain = true
+              let eff_stat = s.effective_constraint_stat()
+              if eff_stat is Sum {
+                let bucket = match sum_samples_by_metric.get(s.metric_id) {
+                  Some(xs) => xs
+                  None => {
+                    let xs : Array[Double] = []
+                    sum_samples_by_metric[s.metric_id] = xs
+                    xs
                   }
-                HigherIsBetter =>
-                  if high_inf < limit {
-                    has_case_regress = true
-                  } else if low_inf < limit {
-                    has_uncertain = true
-                  }
+                }
+                for v in tb {
+                  bucket.push(v)
+                }
+              } else {
+                let (st, _) = @stat.evaluate_hard_constraint(
+                  tb,
+                  s.direction,
+                  limit,
+                  stat=eff_stat,
+                  autocorr_inflation=infl,
+                  resamples=self.config.aba.bootstrap_resamples,
+                  confidence~,
+                  seed=@stat.derive_seed(
+                    self.config.aba.seed,
+                    "mo-ho-hard:\{hc.case_id}:\{s.metric_id}",
+                  ),
+                ) catch {
+                  err => raise EngineError::StatFailure(err)
+                }
+                match st {
+                  Violated => has_case_regress = true
+                  Uncertain => has_uncertain = true
+                  _ => ()
+                }
               }
             }
             GuardConstraint(max_regression_ratio~) => {
@@ -896,8 +936,39 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
         }
       }
     }
-    // Per-objective aggregate non-inferiority (never mixes units across metrics!)
-    if !has_insufficient && !has_drift && holdout_cases.length() > 1 {
+    // Suite-wide Sum HardConstraint checks (partition-invariant across 1x42 vs 3x14).
+    if !has_insufficient && !has_drift {
+      for s in specs {
+        if s.role is HardConstraint(limit~) &&
+          s.effective_constraint_stat() is Sum {
+          match sum_samples_by_metric.get(s.metric_id) {
+            Some(all_tb) if !all_tb.is_empty() => {
+              let (st, _) = @stat.evaluate_hard_constraint(
+                all_tb,
+                s.direction,
+                limit,
+                stat=Sum,
+                confidence~,
+                seed=@stat.derive_seed(
+                  self.config.aba.seed,
+                  "mo-ho-hard-sum:\{s.metric_id}",
+                ),
+              ) catch {
+                err => raise EngineError::StatFailure(err)
+              }
+              match st {
+                Violated => has_case_regress = true
+                Uncertain => has_uncertain = true
+                _ => ()
+              }
+            }
+            _ => ()
+          }
+        }
+      }
+    }
+    // Per-objective aggregate non-inferiority (runs for 1..N cases; never mixes units across metrics!)
+    if !has_insufficient && !has_drift {
       let agg_mode = hp.scoring_mode.unwrap_or(@stat.ScoringMode::GeometricMean)
       for s in specs {
         if !(s.role is Objective) {
@@ -985,6 +1056,13 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
     verdict = Reject
   }
   let _ = verdict_severity(verdict)
+  if self.pinned_holdout_suite_hash is None &&
+    !(category is DevHoldoutOverlap) &&
+    !(category is InsufficientHoldoutCases) &&
+    !(category is SuiteHashMismatch) &&
+    !(category is EnvironmentDrift) {
+    self.pinned_holdout_suite_hash = Some(suite_hash)
+  }
   self.completed_job_ids[job_id] = true
   self.pending_holdout_settlement = None
   let _ = self.wal.append(

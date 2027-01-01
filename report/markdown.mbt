@@ -158,6 +158,64 @@ pub fn render_markdown_report(
       "| `\{case_id}` | \{abba.blocks_count} (\{abba.ab_count}/\{abba.ba_count}) | \{fmt_fixed(abba.baseline_median, 3)} | \{fmt_fixed(abba.candidate_median, 3)} | \{fmt_fixed(abba.median_gain, 3)} | \{fmt_signed_pct(abba.rel_gain)} | \{fmt_fixed(abba.order_bias_abs, 3)} | \{fmt_fixed(abba.wilcoxon_p_value, 4)} | [\{fmt_fixed(ci.low, 2)}, \{fmt_fixed(ci.high, 2)}] | **\{verdict_s}** |\n\n",
     )
   }
+  if engine.last_multi_objective_result is Some(mo) {
+    sb.write_string("## Latest Multi-Objective Breakdown\n\n")
+    sb.write_string(
+      "| Metric | Role | Stat | Baseline | Observed | Rel Gain | CI | Status |\n",
+    )
+    sb.write_string("|---|---|---|---|---|---|---|---|\n")
+    for m in mo.metrics {
+      let (role_s, stat_s, obs_val, ci_s, status_s) = match m.role {
+        Objective => {
+          let ci_txt = match m.pooled_diff_ci {
+            Some(p) =>
+              "[\{fmt_fixed(p.rel_gain.low * 100.0, 2)}%, \{fmt_fixed(p.rel_gain.high * 100.0, 2)}%]"
+            None => "—"
+          }
+          (
+            "Objective",
+            "Median",
+            m.candidate_median,
+            ci_txt,
+            "\{Repr(m.objective_status)}",
+          )
+        }
+        HardConstraint(limit~) => {
+          let st_lbl = m.constraint_stat.unwrap_or(Median).label()
+          let obs = m.constraint_observed.unwrap_or(m.candidate_median)
+          let ci_txt = match m.candidate_ci {
+            Some(c) => "[\{fmt_fixed(c.low, 4)}, \{fmt_fixed(c.high, 4)}]"
+            None => "—"
+          }
+          (
+            "HardConstraint (\{fmt_fixed(limit, 4)})",
+            st_lbl,
+            obs,
+            ci_txt,
+            "\{Repr(m.constraint_status)}",
+          )
+        }
+        GuardConstraint(max_regression_ratio~) => {
+          let ci_txt = match m.pooled_diff_ci {
+            Some(p) =>
+              "[\{fmt_fixed(p.rel_gain.low * 100.0, 2)}%, \{fmt_fixed(p.rel_gain.high * 100.0, 2)}%]"
+            None => "—"
+          }
+          (
+            "Guard (\{fmt_fixed(max_regression_ratio * 100.0, 2)}%)",
+            "Median",
+            m.candidate_median,
+            ci_txt,
+            "\{Repr(m.constraint_status)}",
+          )
+        }
+      }
+      sb.write_string(
+        "| `\{m.metric_id}` | \{role_s} | `\{stat_s}` | \{fmt_fixed(m.baseline_median, 4)} | \{fmt_fixed(obs_val, 4)} | \{fmt_signed_pct(m.rel_gain)} | \{ci_s} | **\{status_s}** |\n",
+      )
+    }
+    sb.write_string("\n")
+  }
   if !kb_matches.is_empty() {
     sb.write_string("## Relevant Knowledge Base Guidance\n\n")
     for m in kb_matches {

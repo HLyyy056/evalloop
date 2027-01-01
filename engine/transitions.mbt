@@ -1843,6 +1843,14 @@ fn replay_engine_from_entries(
     pending_holdout_promotion: None,
     pending_holdout_settlement: None,
     holdout_retests_used: 0,
+    pinned_holdout_suite_hash: match config.holdout {
+      Some(hp) =>
+        match hp.suite_hash {
+          Some(s) if !@gate.is_blank(s) => Some(s)
+          _ => None
+        }
+      None => None
+    },
     last_mechanism_failure: None,
   }
   let mut last_case_medians : Array[(String, Double)] = []
@@ -2375,9 +2383,17 @@ fn replay_engine_from_entries(
         verdict~,
         category~,
         case_count~,
-        suite_hash=_,
+        suite_hash~,
       ) => {
         engine.completed_job_ids[job_id] = true
+        if engine.pinned_holdout_suite_hash is None &&
+          !@gate.is_blank(suite_hash) &&
+          !(category is DevHoldoutOverlap) &&
+          !(category is InsufficientHoldoutCases) &&
+          !(category is SuiteHashMismatch) &&
+          !(category is EnvironmentDrift) {
+          engine.pinned_holdout_suite_hash = Some(suite_hash)
+        }
         match verdict {
           Retest => {
             engine.pending_holdout_settlement = None

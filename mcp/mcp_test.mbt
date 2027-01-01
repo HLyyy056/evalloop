@@ -792,6 +792,7 @@ test "MCP v0.5.0 exposes evalloop_evaluate_holdout, environment drift, and mecha
     holdout: Some({
       enabled: true,
       suite_hash: Some(@engine.compute_holdout_suite_hash(secret_cases)),
+      manifest_sha256: None,
       min_cases: 1,
       max_case_regression_ratio: 0.02,
       max_aggregate_regression_ratio: 0.01,

@@ -15,6 +15,7 @@ pub(all) struct CaseSpec {
 pub(all) struct HoldoutPolicy {
   enabled : Bool
   suite_hash : String?
+  manifest_sha256 : String?
   min_cases : Int32
   max_case_regression_ratio : Double
   max_aggregate_regression_ratio : Double
@@ -193,22 +194,34 @@ pub fn ExperimentConfig::validate(
         )
       }
       match m.role {
-        Objective =>
+        Objective => {
+          if m.constraint_stat is Some(_) {
+            raise EngineError::ConfigMismatch(
+              "metric '\{m.metric_id}' constraint_stat is only valid on HardConstraint metrics",
+            )
+          }
           if first_obj_dir is None {
             first_obj_dir = Some(m.direction)
           }
+        }
         HardConstraint(limit~) =>
           if !limit.is_finite() {
             raise EngineError::ConfigMismatch(
               "metric '\{m.metric_id}' HardConstraint limit must be finite",
             )
           }
-        GuardConstraint(max_regression_ratio~) =>
+        GuardConstraint(max_regression_ratio~) => {
+          if m.constraint_stat is Some(_) {
+            raise EngineError::ConfigMismatch(
+              "metric '\{m.metric_id}' constraint_stat is only valid on HardConstraint metrics",
+            )
+          }
           if !max_regression_ratio.is_finite() || max_regression_ratio < 0.0 {
             raise EngineError::ConfigMismatch(
               "metric '\{m.metric_id}' GuardConstraint max_regression_ratio must be finite and >= 0",
             )
           }
+        }
       }
     }
     match first_obj_dir {

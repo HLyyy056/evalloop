@@ -5,6 +5,24 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.3] - 2027-01-01
+
+Targeted reliability, generality, and applicability-boundary release addressing both P1 bugs and all 3 generality findings from the independent `v0.6.2` review — pure MoonBit 1.0, zero new external dependencies, **23 backwards-compatible MCP tools**, and full replay compatibility with all `v0.4.x`–`v0.6.2` WAL archives.
+
+### Fixed
+- **Single-Case Multi-Objective Holdout Aggregate Gate (`engine/holdout.mbt`)**: Removed `&& holdout_cases.length() > 1` so per-objective aggregate non-inferiority always executes for `1..N` private cases, matching single-direction `evaluate_holdout`. Verified partition invariance across `1×42`, `2×21`, and `3×14` (all three return `Reject / AggregateRegression` on a `1.5%` regression with `2%` case / `1%` aggregate limits).
+- **Exception-Safe Mechanism Telemetry File Protection (`cmd/evalloop/main.mbt`)**: Snapshotted any pre-existing `--mechanisms` file before warmups, added `restore_mech_file()` inside `errdefer` (protected from cancellation) and on CAS rejection, removed captured valid outputs per candidate run instead of leaving partial/corrupted files in place, and unconditionally restored the pre-existing file verbatim on `none`, `error` (`exit 7`), `invalid` (`not-json`), and `gap` paths.
+- **Workbench Stale Tool Count Cleanup (`docs/index.html`)**: Updated all 5 remaining `"22"` tool count labels to `"23"`.
+
+### Added
+- **Configurable `ConstraintStat` for `HardConstraint` (`stat/bootstrap.mbt`, `stat/multi_objective.mbt`, `engine/`, `report/`)**: Added `bootstrap_mean_ci`, `bootstrap_quantile_ci`, `ConstraintStat` (`Median | Mean | P95 | P99 | Max | Min | Sum`; optional on `MetricSpec`, defaults to `Median` for backwards compatibility, rejected on `Objective`/`GuardConstraint`), and shared `evaluate_hard_constraint` (with fail-closed `Uncertain` when `P95` has `n < 20` or `P99` has `n < 100`, exact observed-batch bounds for `Max`/`Min`/`Sum`, and partition-invariant suite-wide `Sum` in MO holdout). Reports (`markdown`, `html`) now include a `Latest Multi-Objective Breakdown` table showing exact `Stat`, `Observed`, `CI`, and `Status`; Pareto entries record `constraint_observed`.
+- **Default TOFU `suite_hash` Auto-Pinning & Optional `manifest_sha256` (`engine/config.mbt`, `engine/state.mbt`, `engine/transitions.mbt`, `engine/holdout.mbt`, CLI, MCP)**: When `holdout.suite_hash` is omitted, EvalLoop automatically pins the first non-overlapping valid submission's `suite_hash` into `pinned_holdout_suite_hash` (surviving WAL replay) so later `Retest` calls cannot swap private case IDs (`Reject / SuiteHashMismatch`). Added optional `holdout.manifest_sha256` + `manifest_sha256` submission parameter / `--manifest-sha256` CLI flag for content/version pinning.
+- **Sequential Serial-Dependence Diagnostics & Applicability Boundary (`stat/sequential.mbt`, `docs/index.html`, `benchmarks/SEQUENTIAL_OC_REPORT.md`)**: Added optional `diff_autocorr_lag1`, `dependence_warning` (`n >= 10 && r1 > max(0.25, 1.96/sqrt(n))`), and `assumption_note` to `SequentialResult` (paired and binary), rendered `r1` and an amber warning banner in the Workbench, updated CLI/MCP/Workbench applicability docs, and expanded `benchmarks/SEQUENTIAL_OC_REPORT.md` to **6,000 synthetic native MCP sessions** adding an AR(1) sensitivity table (`rho = 0.00/0.25/0.50/0.80`, citing Howard & Ramdas, arXiv:1906.09712).
+
+### Verified
+- **116/116 tests** across `wasm-gc`, `js`, and `native` (**29 QuickCheck properties / 2,320 generated cases per backend**), 0 warnings.
+- SciPy cross-validation (`<= 1e-9`, including `ConstraintStat` `Mean`/`P95`/`Max`/`Sum` and `diff_autocorr_lag1`), 23-tool MCP/CLI E2E (including `exec-aba` restore on `none`/`error`/`invalid`/`gap`, `1×42` `AggregateRegression`, TOFU swap rejection), and all `v0.6.2` independent review probes.
+
 ## [0.6.2] - 2027-01-01
 
 Correctness patch closing both critical findings and all 4 edge cases from the independent `v0.6.1` review — pure MoonBit 1.0, zero new external dependencies, **23 backwards-compatible MCP tools**, and full replay compatibility with all `v0.4.x`–`v0.6.1` WAL archives.
