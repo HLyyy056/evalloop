@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.7.2"
+pub const VERSION : String = "0.8.0"
 
 ///|
 pub using @stat {
@@ -126,6 +126,7 @@ pub using @ledger {
 ///|
 pub using @engine {
   type CaseSpec,
+  type ComparisonMode,
   type ContractOutcome,
   type EngineError,
   type EnginePhase,

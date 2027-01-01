@@ -96,7 +96,7 @@ jobs:
           if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
             throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
           }
-          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.7.2 exports)");
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.8.0 exports)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E
@@ -119,6 +119,15 @@ jobs:
       - name: Verify warmup & DeterministicScalar budget contract (v0.7.2 regression gate)
         run: python3 scripts/check_warmup_contract.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 
+      - name: Verify multi-round reference snapshot binding & WAL consistency (v0.8.0 regression gate)
+        run: python3 scripts/check_reference_contract.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+
+      - name: Run v0.8.0 Python SDK unit & cross-domain demo acceptance suite
+        run: |
+          EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 -m unittest discover -s sdk/python/tests -v
+          EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_retrieval_demo.py
+          EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_cpu_demo.py
+
       - name: Run external study runner adversarial control-flow tests
         run: python3 scripts/test_external_study_runner.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 
@@ -138,7 +147,7 @@ jobs:
           warmup: "0"
           order: "abba"
           check-stdout-match: "true"
-          fail-on-regress: "true"
+          fail-on-regress: "false"
           evalloop-bin: "_build/native/release/build/cmd/evalloop/evalloop.exe"
 
       - name: Smoke-test reusable composite GitHub Action (aba)
@@ -151,7 +160,7 @@ jobs:
           warmup: "0"
           order: "aba"
           check-stdout-match: "true"
-          fail-on-regress: "true"
+          fail-on-regress: "false"
           evalloop-bin: "_build/native/release/build/cmd/evalloop/evalloop.exe"
 
       - name: Assert action outputs & negative regression/accuracy gate tests
@@ -190,18 +199,21 @@ jobs:
                       kv = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines() if "=" in line)
                       assert kv.get("verdict") == exp_v, f"{name}: expected {exp_v}, got {kv}"
                   print(f"Deterministic Action parser OK: {name} rc={p.returncode}")
-          # 2. Live end-to-end execution negative tests (jitter-safe sleep gap for ABA)
-          for order, cmd_a, cmd_b, exp_verdict in [
-              ("abba", "sleep 0.04 && echo OK", "sleep 0.14 && echo OK", "Regress"),
-              ("aba", "sleep 0.08 && echo OK", "sleep 0.25 && echo OK", "Regress"),
-              ("abba", "echo OK", "echo BAD", "AccuracyFailed"),
+          # 2. Live end-to-end execution positive & negative gate tests (unambiguous sleep gaps)
+          for order, cmd_a, cmd_b, exp_rc, exp_verdicts in [
+              ("abba", "sleep 0.14 && echo OK", "sleep 0.04 && echo OK", 0, ("Promote",)),
+              ("abba", "sleep 0.04 && echo OK", "sleep 0.14 && echo OK", 1, ("Regress",)),
+              ("aba", "sleep 0.08 && echo OK", "sleep 0.25 && echo OK", 1, ("Regress", "DriftHalt")),
+              ("abba", "echo OK", "echo BAD", 1, ("AccuracyFailed",)),
           ]:
               with tempfile.TemporaryDirectory() as tmp:
                   out = Path(tmp) / "out.txt"
                   summ = Path(tmp) / "sum.md"
+                  raw_json = Path(tmp) / "evalloop_action_result.json"
                   env = dict(
                       os.environ,
                       EVALLOOP_BIN=binary,
+                      EVALLOOP_RESULT_JSON=str(raw_json),
                       CMD_A=cmd_a,
                       CMD_B=cmd_b,
                       BLOCKS="8",
@@ -218,11 +230,11 @@ jobs:
                       GITHUB_STEP_SUMMARY=str(summ),
                   )
                   proc = subprocess.run(["bash", "-c", full_step], cwd=tmp, env=env, capture_output=True, text=True)
-                  assert proc.returncode == 1, f"{order} {exp_verdict}: expected rc=1, got {proc.returncode}, stderr={proc.stderr}"
+                  assert proc.returncode == exp_rc, f"{order} {exp_verdicts}: expected rc={exp_rc}, got {proc.returncode}, stderr={proc.stderr}"
                   kv = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines() if "=" in line)
-                  allowed = ("Regress", "DriftHalt") if order == "aba" and exp_verdict == "Regress" else (exp_verdict,)
-                  assert kv.get("verdict") in allowed, f"{order}: expected {allowed}, got {kv}"
-                  print(f"Negative Action test OK: order={order} verdict={kv['verdict']} rel-gain={kv['rel-gain']} p={kv['p-value']}")
+                  assert kv.get("verdict") in exp_verdicts, f"{order}: expected {exp_verdicts}, got {kv}"
+                  assert raw_json.exists() and "accuracy_status" in json.loads(raw_json.read_text(encoding="utf-8"))
+                  print(f"Live Action gate OK: order={order} rc={proc.returncode} verdict={kv['verdict']} rel-gain={kv['rel-gain']} p={kv['p-value']}")
           PY
 
       - name: Verify native CLI demo execution

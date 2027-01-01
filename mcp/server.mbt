@@ -1081,108 +1081,28 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => None
       }
+      let job_id_opt : String? = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let ref_opt : String? = match args.get("baseline_snapshot_id") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
-      let eval_res = match (args.get("job_id"), env_opt, mech_opt) {
-        (Some(Json::String(jid)), Some(env), Some(mech)) if !@gate.is_blank(jid) =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              job_id=jid,
-              allow_unverified~,
-              new_bottlenecks~,
-              environment=env,
-              observed_mechanisms=mech,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
-        (Some(Json::String(jid)), Some(env), None) if !@gate.is_blank(jid) =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              job_id=jid,
-              allow_unverified~,
-              new_bottlenecks~,
-              environment=env,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
-        (Some(Json::String(jid)), None, Some(mech)) if !@gate.is_blank(jid) =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              job_id=jid,
-              allow_unverified~,
-              new_bottlenecks~,
-              observed_mechanisms=mech,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
-        (Some(Json::String(jid)), None, None) if !@gate.is_blank(jid) =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              job_id=jid,
-              allow_unverified~,
-              new_bottlenecks~,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
-        (_, Some(env), Some(mech)) =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              allow_unverified~,
-              new_bottlenecks~,
-              environment=env,
-              observed_mechanisms=mech,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
-        (_, Some(env), None) =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              allow_unverified~,
-              new_bottlenecks~,
-              environment=env,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
-        (_, None, Some(mech)) =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              allow_unverified~,
-              new_bottlenecks~,
-              observed_mechanisms=mech,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
-        _ =>
-          Ok(
-            eng.evaluate_aba(
-              measurements,
-              allow_unverified~,
-              new_bottlenecks~,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("evaluation error: \{Repr(err)}")
-          }
+      let eval_res = Ok(
+        eng.evaluate_aba(
+          measurements,
+          job_id?=job_id_opt,
+          baseline_snapshot_id?=ref_opt,
+          allow_unverified~,
+          new_bottlenecks~,
+          environment?=env_opt,
+          observed_mechanisms?=mech_opt,
+          timestamp_ms=ts,
+        ),
+      ) catch {
+        err => Err("evaluation error: \{Repr(err)}")
       }
       match eval_res {
         Err(msg) => tool_err(msg)
@@ -1284,12 +1204,17 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => None
       }
+      let ref_opt : String? = match args.get("baseline_snapshot_id") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_abba(
           blocks,
           case_id?=case_id_opt,
           job_id?=job_id_opt,
+          baseline_snapshot_id?=ref_opt,
           accuracy_status~,
           allow_unverified~,
           min_blocks~,
@@ -1368,33 +1293,23 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
         _ => None
       }
+      let ref_opt : String? = match args.get("baseline_snapshot_id") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
-      let hold_res = match env_opt {
-        Some(env) =>
-          Ok(
-            eng.evaluate_holdout(
-              measurements,
-              job_id~,
-              allow_unverified~,
-              environment=env,
-              manifest_sha256?=manifest_opt,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("holdout evaluation error: \{Repr(err)}")
-          }
-        None =>
-          Ok(
-            eng.evaluate_holdout(
-              measurements,
-              job_id~,
-              allow_unverified~,
-              manifest_sha256?=manifest_opt,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("holdout evaluation error: \{Repr(err)}")
-          }
+      let hold_res = Ok(
+        eng.evaluate_holdout(
+          measurements,
+          job_id~,
+          baseline_snapshot_id?=ref_opt,
+          allow_unverified~,
+          environment?=env_opt,
+          manifest_sha256?=manifest_opt,
+          timestamp_ms=ts,
+        ),
+      ) catch {
+        err => Err("holdout evaluation error: \{Repr(err)}")
       }
       match hold_res {
         Err(msg) => tool_err(msg)
@@ -1460,33 +1375,23 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
         _ => None
       }
+      let ref_opt : String? = match args.get("baseline_snapshot_id") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
-      let hold_res = match env_opt {
-        Some(env) =>
-          Ok(
-            eng.evaluate_multi_objective_holdout(
-              holdout_cases,
-              job_id~,
-              allow_unverified~,
-              environment=env,
-              manifest_sha256?=manifest_opt,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("multi-objective holdout evaluation error: \{Repr(err)}")
-          }
-        None =>
-          Ok(
-            eng.evaluate_multi_objective_holdout(
-              holdout_cases,
-              job_id~,
-              allow_unverified~,
-              manifest_sha256?=manifest_opt,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("multi-objective holdout evaluation error: \{Repr(err)}")
-          }
+      let hold_res = Ok(
+        eng.evaluate_multi_objective_holdout(
+          holdout_cases,
+          job_id~,
+          baseline_snapshot_id?=ref_opt,
+          allow_unverified~,
+          environment?=env_opt,
+          manifest_sha256?=manifest_opt,
+          timestamp_ms=ts,
+        ),
+      ) catch {
+        err => Err("multi-objective holdout evaluation error: \{Repr(err)}")
       }
       match hold_res {
         Err(msg) => tool_err(msg)
@@ -1655,12 +1560,17 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => None
       }
+      let ref_opt : String? = match args.get("baseline_snapshot_id") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_paired_binary(
           counts,
           case_id?=case_id_opt,
           job_id?=job_id_opt,
+          baseline_snapshot_id?=ref_opt,
           union_items?=union_opt,
           missing_in_candidate=miss_c,
           missing_in_baseline=miss_b,
@@ -1777,12 +1687,17 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => None
       }
+      let ref_opt : String? = match args.get("baseline_snapshot_id") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_multi_objective(
           measurements,
           paired_binary_measurements=pb_measurements,
           job_id?=job_id_opt,
+          baseline_snapshot_id?=ref_opt,
           accuracy_status~,
           allow_unverified~,
           objective_non_inferiority_margin=obj_margin,
@@ -2292,7 +2207,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.7.2"),
+          "version": Json::string("0.8.0"),
         }),
       })
       Some(encode_result(id, result))

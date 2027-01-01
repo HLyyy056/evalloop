@@ -134,7 +134,7 @@ runs:
         if [[ "$CHECK_STDOUT" != "true" && -z "$VERIFY_CMD" ]]; then
           ARGS+=(--allow-unverified)
         fi
-        OUT_JSON="$(mktemp)"
+        OUT_JSON="${EVALLOOP_RESULT_JSON:-$(mktemp)}"
         "$EVALLOOP_BIN" "${ARGS[@]}" > "$OUT_JSON"
         python3 - "$OUT_JSON" "$FAIL_ON_REGRESS" "$FAIL_ON_DRIFT" <<'PY'
         import json, os, sys

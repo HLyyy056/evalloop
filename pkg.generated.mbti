@@ -17,7 +17,7 @@ pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
 pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
-pub const VERSION : String = "0.7.2"
+pub const VERSION : String = "0.8.0"
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
@@ -179,6 +179,8 @@ pub using @stat {type CaseMeasurement}
 pub using @stat {type CaseRole}
 
 pub using @engine {type CaseSpec}
+
+pub using @engine {type ComparisonMode}
 
 pub using @stat {type ConfidenceInterval}
 

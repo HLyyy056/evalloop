@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.7.2"
+const CLI_VERSION : String = "0.8.0"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -474,6 +474,8 @@ fn demo_config() -> @engine.ExperimentConfig {
     enforce_environment_match: None,
     metrics: None,
     allow_pareto_tradeoff: None,
+    comparison_mode: None,
+    require_baseline_snapshot_id: None,
   }
 }
 
@@ -1454,6 +1456,8 @@ fn build_preset_config(
         enforce_environment_match: Some(true),
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     "multi-objective" =>
       {
@@ -1552,6 +1556,8 @@ fn build_preset_config(
           },
         ]),
         allow_pareto_tradeoff: Some(true),
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     "rag-eval" =>
       {
@@ -1677,6 +1683,8 @@ fn build_preset_config(
           },
         ]),
         allow_pareto_tradeoff: Some(false),
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     "npu-kernel" =>
       {
@@ -1749,6 +1757,8 @@ fn build_preset_config(
         enforce_environment_match: Some(true),
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     _ =>
       {
@@ -1802,6 +1812,8 @@ fn build_preset_config(
         enforce_environment_match: None,
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
   }
 }
@@ -2001,6 +2013,7 @@ async fn run_evaluate_cmd(
   run_dir : String,
   meas_path : String,
   job_id : String?,
+  baseline_snapshot_id : String?,
   allow_unverified : Bool,
   env_path : String?,
   mech_path : String?,
@@ -2025,6 +2038,7 @@ async fn run_evaluate_cmd(
     let res = eng.evaluate_aba(
       measurements,
       job_id?,
+      baseline_snapshot_id?,
       allow_unverified~,
       new_bottlenecks~,
       environment?=env_opt,
@@ -2051,6 +2065,7 @@ async fn run_holdout_cmd(
   run_dir : String,
   meas_path : String,
   job_id : String,
+  baseline_snapshot_id : String?,
   multi_objective : Bool,
   allow_unverified : Bool,
   env_path : String?,
@@ -2078,6 +2093,7 @@ async fn run_holdout_cmd(
         eng.evaluate_multi_objective_holdout(
           mo_cases,
           job_id~,
+          baseline_snapshot_id?,
           allow_unverified~,
           environment?=env_opt,
           manifest_sha256?,
@@ -2093,6 +2109,7 @@ async fn run_holdout_cmd(
         eng.evaluate_holdout(
           measurements,
           job_id~,
+          baseline_snapshot_id?,
           allow_unverified~,
           environment?=env_opt,
           manifest_sha256?,
@@ -3439,6 +3456,7 @@ async fn run_eval_paired_binary_cmd(args : Array[String]) -> Unit {
     None => 1.0
   }
   let job_id_opt = find_flag_value(args, "--job-id")
+  let ref_snap_opt = find_flag_value(args, "--baseline-snapshot-id")
   let env_opt : @ledger.EnvironmentFingerprint? = match
     find_flag_value(args, "--env-file") {
     Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
@@ -3462,6 +3480,7 @@ async fn run_eval_paired_binary_cmd(args : Array[String]) -> Unit {
     let dec = eng.evaluate_paired_binary(
       parsed.counts,
       job_id?=job_id_opt,
+      baseline_snapshot_id?=ref_snap_opt,
       union_items=parsed.union_items,
       missing_in_candidate=parsed.missing_in_candidate,
       missing_in_baseline=parsed.missing_in_baseline,
@@ -3503,6 +3522,7 @@ async fn run_eval_multi_objective_cmd(args : Array[String]) -> Unit {
   }
   let allow_unv = has_flag(args, "--allow-unverified")
   let job_id_opt = find_flag_value(args, "--job-id")
+  let ref_snap_opt = find_flag_value(args, "--baseline-snapshot-id")
   let env_opt : @ledger.EnvironmentFingerprint? = match
     find_flag_value(args, "--env-file") {
     Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
@@ -3546,6 +3566,7 @@ async fn run_eval_multi_objective_cmd(args : Array[String]) -> Unit {
       measurements,
       paired_binary_measurements=pb_measurements,
       job_id?=job_id_opt,
+      baseline_snapshot_id?=ref_snap_opt,
       accuracy_status=acc,
       allow_unverified=allow_unv,
       environment?=env_opt,
@@ -3801,6 +3822,7 @@ fn main {
         run_dir,
         meas,
         find_flag_value(args, "--job-id"),
+        find_flag_value(args, "--baseline-snapshot-id"),
         has_flag(args, "--allow-unverified"),
         find_flag_value(args, "--env-file"),
         find_flag_value(args, "--mechanisms"),
@@ -3822,6 +3844,7 @@ fn main {
         run_dir,
         meas,
         job_id,
+        find_flag_value(args, "--baseline-snapshot-id"),
         has_flag(args, "--multi-objective"),
         has_flag(args, "--allow-unverified"),
         find_flag_value(args, "--env-file"),

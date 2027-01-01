@@ -33,7 +33,7 @@ class McpClient:
         )
         self._id = 1
         init = self.send(
-            "initialize", {"clientInfo": {"name": "warmup-contract", "version": "0.7.2"}}
+            "initialize", {"clientInfo": {"name": "warmup-contract", "version": "0.8.0"}}
         )
         assert "result" in init, init
 
@@ -83,6 +83,7 @@ def status(c: McpClient) -> dict[str, Any]:
         "promotions_count",
         "reversions_count",
         "wal_entries",
+        "expected_baseline_snapshot_id",
     ]
     return {**{k: st.get(k) for k in keys}, "frontier_size": len(st.get("pareto_frontier") or [])}
 
@@ -172,10 +173,15 @@ def trial(
             out["recovered"] = status(c)
             if candidate is not None and out["recovered"]["phase"] == "Ready":
                 for i in range(2 if not explicit else 1):
+                    cur_ref = status(c)["expected_baseline_snapshot_id"]
                     propose(c, i)
                     de = c.tool(
                         "evalloop_evaluate_multi_objective",
-                        {"job_id": f"j{i}", **metrics(candidate)},
+                        {
+                            "job_id": f"j{i}",
+                            "baseline_snapshot_id": cur_ref,
+                            **metrics(candidate),
+                        },
                     )
                     detail = de["decision"]["multi_objective_detail"]
                     metric = next(me for me in detail["metrics"] if me["metric_id"] == M)
@@ -192,6 +198,7 @@ def trial(
                             "evalloop_evaluate_multi_objective_holdout",
                             {
                                 "job_id": f"test{i}",
+                                "baseline_snapshot_id": cur_ref,
                                 "manifest_sha256": cfg["holdout"]["manifest_sha256"],
                                 "cases": [hc],
                             },

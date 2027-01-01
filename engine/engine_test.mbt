@@ -54,6 +54,8 @@ fn make_demo_config(goal? : Double) -> @engine.ExperimentConfig {
     enforce_environment_match: None,
     metrics: None,
     allow_pareto_tradeoff: None,
+    comparison_mode: None,
+    require_baseline_snapshot_id: None,
   }
 }
 
@@ -5367,4 +5369,401 @@ test "v0.7.2: warmup_drop=2 preserves DeterministicScalar budgets, rejects ambig
     let re = @engine.ExperimentEngine::load_from_wal(c, e.export_wal_jsonl())
     assert_eq(re.status().promotions_count, 0)
   }
+}
+
+///|
+test "v0.8.0: baseline_snapshot_id binding, ChainedBest vs FixedBaseline non-compounding, and dominated-frontier Clean WAL recovery" {
+  let mk_rcfg = (
+    sid : String,
+    mode : @engine.ComparisonMode,
+    req_ref : Bool,
+    holdout_on : Bool,
+  ) => {
+    (
+      {
+        ..make_demo_config(),
+        session_id: sid,
+        direction: HigherIsBetter,
+        goal_metric: Some(0.70),
+        max_evals: 30,
+        require_confirmation_run: Some(false),
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          require_significance=true,
+          bootstrap_resamples=100,
+        ),
+        cases: [
+          {
+            case_id: "hit_at_5",
+            weight: 0.7,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "doc_csr_bytes",
+            weight: 0.3,
+            role: Guard,
+            max_regression_ratio: 0.0,
+          },
+        ],
+        holdout: if holdout_on {
+          Some({
+            enabled: true,
+            suite_hash: None,
+            manifest_sha256: None,
+            min_cases: 1,
+            max_case_regression_ratio: 0.02,
+            max_aggregate_regression_ratio: 0.02,
+            max_tail_regression_ratio: 0.20,
+            scoring_mode: Some(GeometricMean),
+            max_retests: 1,
+          })
+        } else {
+          None
+        },
+        metrics: Some([
+          {
+            metric_id: "hit_at_5",
+            unit: "ratio",
+            direction: HigherIsBetter,
+            role: Objective,
+            min_abs_gain: 0.01,
+            min_rel_gain: 0.0,
+            constraint_stat: None,
+            modality: Some(PairedBinary),
+            sample_unit: Some("per_query"),
+          },
+          {
+            metric_id: "doc_csr_bytes",
+            unit: "bytes",
+            direction: LowerIsBetter,
+            role: HardConstraint(limit=10_000_000.0),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+            constraint_stat: Some(Max),
+            modality: Some(DeterministicScalar),
+            sample_unit: Some("doc_csr_snapshot"),
+          },
+        ]),
+        allow_pareto_tradeoff: Some(false),
+        comparison_mode: Some(mode),
+        require_baseline_snapshot_id: Some(req_ref),
+      } : @engine.ExperimentConfig)
+  }
+  let mk_hyp = (id : String, bs : Double) => {
+    (
+      {
+        ..make_hyp(id, "indexing", bs, id),
+        target_metric: "hit_at_5",
+        falsification: {
+          expected_direction: HigherIsBetter,
+          min_expected_rel_gain: 0.02,
+          falsify_if: "no gain",
+          guard_invariants: ["ok"],
+        },
+      } : @gate.Hypothesis)
+  }
+  let pb = (bp : Int32, bo : Int32, co : Int32, bf : Int32) => {
+    (
+      [
+        {
+          metric_id: "hit_at_5",
+          counts: {
+            both_pass: bp,
+            base_only_pass: bo,
+            cand_only_pass: co,
+            both_fail: bf,
+          },
+          union_items: None,
+          missing_in_candidate: None,
+          missing_in_baseline: None,
+          min_coverage: None,
+        },
+      ] : Array[@stat.PairedBinaryMetricMeasurement])
+  }
+  let csr = (a : Double, b : Double) => {
+    (
+      [{ metric_id: "doc_csr_bytes", a1: [a], b: [b], a2: [a], }] :
+      Array[@stat.MetricMeasurement])
+  }
+
+  // (1) ChainedBest + require_baseline_snapshot_id=true: rejects missing & stale refs; allows 2-step promotion with holdout
+  let c_chain = mk_rcfg("v080-chain", ChainedBest, true, true)
+  let e_chain = @engine.ExperimentEngine::new(c_chain, timestamp_ms=1L)
+  let _ = e_chain.calibrate_baseline(
+    "v0",
+    { "hit_at_5": Array::make(6, 0.5), "doc_csr_bytes": [368_608.0] },
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  assert_eq(e_chain.status().initial_baseline_snapshot_id, Some("v0"))
+  assert_eq(e_chain.status().expected_baseline_snapshot_id, Some("v0"))
+  assert_true(
+    e_chain.propose(mk_hyp("h-1", 16.0), timestamp_ms=3L) is Admitted(..),
+  )
+  // Missing baseline_snapshot_id rejected without spending evals
+  let used0 = e_chain.status().evals_used
+  try {
+    let _ = e_chain.evaluate_multi_objective(
+      csr(368_608.0, 2_000_000.0),
+      paired_binary_measurements=pb(490, 10, 110, 390),
+      job_id="j-miss",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+    fail("expected ConfigMismatch on missing baseline_snapshot_id")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("baseline_snapshot_id is required"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  assert_eq(e_chain.status().evals_used, used0)
+  // Valid dev + holdout against "v0" -> Promote to "best-1" (60%)
+  let d1 = e_chain.evaluate_multi_objective(
+    csr(368_608.0, 2_000_000.0),
+    paired_binary_measurements=pb(490, 10, 110, 390),
+    job_id="j-1",
+    baseline_snapshot_id="v0",
+    accuracy_status=Passed,
+    timestamp_ms=5L,
+  )
+  debug_inspect(d1.final_decision, content="PendingHoldout")
+  // Wrong ref on holdout rejected before mutating holdout state
+  try {
+    let _ = e_chain.evaluate_multi_objective_holdout(
+      [
+        {
+          case_id: "ho1",
+          weight: 1.0,
+          accuracy_status: Some(Passed),
+          measurements: csr(368_608.0, 2_000_000.0),
+          paired_binary_measurements: Some(pb(160, 5, 45, 113)),
+        },
+      ],
+      job_id="ho-bad",
+      baseline_snapshot_id="best-1",
+      timestamp_ms=6L,
+    )
+    fail("expected ConfigMismatch on mismatched holdout baseline_snapshot_id")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("stale or mismatched baseline_snapshot_id"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  let ho1 = e_chain.evaluate_multi_objective_holdout(
+    [
+      {
+        case_id: "ho1",
+        weight: 1.0,
+        accuracy_status: Some(Passed),
+        measurements: csr(368_608.0, 2_000_000.0),
+        paired_binary_measurements: Some(pb(160, 5, 45, 113)),
+      },
+    ],
+    job_id="ho-1",
+    baseline_snapshot_id="v0",
+    timestamp_ms=7L,
+  )
+  debug_inspect(ho1.verdict, content="Pass")
+  assert_eq(e_chain.status().best_snapshot_id, Some("best-1"))
+  assert_eq(e_chain.status().expected_baseline_snapshot_id, Some("best-1"))
+
+  // Round 2: passing stale "v0" must be rejected with ConfigMismatch!
+  assert_true(
+    e_chain.propose(mk_hyp("h-2", 32.0), timestamp_ms=8L) is Admitted(..),
+  )
+  try {
+    let _ = e_chain.evaluate_multi_objective(
+      csr(368_608.0, 2_700_000.0),
+      paired_binary_measurements=pb(490, 10, 100, 400),
+      job_id="j-stale",
+      baseline_snapshot_id="v0",
+      accuracy_status=Passed,
+      timestamp_ms=9L,
+    )
+    fail("expected ConfigMismatch on stale 'v0' after 'best-1' promoted")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("session requires 'best-1'"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  // Round 2 with updated "best-1" (60% -> 66%) clears dev + holdout -> "best-2"
+  let d2 = e_chain.evaluate_multi_objective(
+    csr(2_000_000.0, 2_700_000.0),
+    paired_binary_measurements=pb(590, 10, 70, 330),
+    job_id="j-2",
+    baseline_snapshot_id="best-1",
+    accuracy_status=Passed,
+    timestamp_ms=10L,
+  )
+  debug_inspect(d2.final_decision, content="PendingHoldout")
+  let ho2 = e_chain.evaluate_multi_objective_holdout(
+    [
+      {
+        case_id: "ho1",
+        weight: 1.0,
+        accuracy_status: Some(Passed),
+        measurements: csr(2_000_000.0, 2_700_000.0),
+        paired_binary_measurements: Some(pb(195, 5, 25, 98)),
+      },
+    ],
+    job_id="ho-2",
+    baseline_snapshot_id="best-1",
+    timestamp_ms=11L,
+  )
+  debug_inspect(ho2.verdict, content="Pass")
+  assert_eq(e_chain.status().best_snapshot_id, Some("best-2"))
+  assert_eq(e_chain.status().promotions_count, 2)
+  assert_true((e_chain.status().best_metric.unwrap() - 0.66).abs() < 1.0e-6)
+  let (re_chain, out_chain) = @engine.ExperimentEngine::recover_from_wal(
+    c_chain,
+    e_chain.export_wal_jsonl(),
+  )
+  debug_inspect(out_chain, content="Clean")
+  assert_eq(re_chain.status().best_snapshot_id, Some("best-2"))
+  assert_eq(re_chain.status().expected_baseline_snapshot_id, Some("best-2"))
+
+  // (2) FixedBaseline: never compounds across candidates; weaker winner reverts; stronger replaces without compounding
+  let c_fix = mk_rcfg("v080-fixed", FixedBaseline, true, false)
+  let e_fix = @engine.ExperimentEngine::new(c_fix, timestamp_ms=1L)
+  let _ = e_fix.calibrate_baseline(
+    "v0",
+    { "hit_at_5": Array::make(6, 0.5), "doc_csr_bytes": [368_608.0] },
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    e_fix.propose(mk_hyp("hf-1", 16.0), timestamp_ms=3L) is Admitted(..),
+  )
+  let df1 = e_fix.evaluate_multi_objective(
+    csr(368_608.0, 9_400_000.0),
+    paired_binary_measurements=pb(490, 10, 120, 380),
+    job_id="jf-1",
+    baseline_snapshot_id="v0",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  debug_inspect(df1.final_decision, content="Promote")
+  assert_eq(e_fix.status().best_snapshot_id, Some("best-1"))
+  // Under FixedBaseline, expected reference stays "v0" (NOT "best-1")!
+  assert_eq(e_fix.status().expected_baseline_snapshot_id, Some("v0"))
+  assert_true((e_fix.status().best_metric.unwrap() - 0.61).abs() < 1.0e-6)
+  // Round 2: candidate beats v0 (50% -> 59%) but is weaker than best-1 (61%) -> MUST Revert!
+  assert_true(
+    e_fix.propose(mk_hyp("hf-2", 32.0), timestamp_ms=5L) is Admitted(..),
+  )
+  let df2 = e_fix.evaluate_multi_objective(
+    csr(368_608.0, 2_700_000.0),
+    paired_binary_measurements=pb(490, 10, 100, 400),
+    job_id="jf-2",
+    baseline_snapshot_id="v0",
+    accuracy_status=Passed,
+    timestamp_ms=6L,
+  )
+  assert_true(df2.final_decision is Revert(..))
+  assert_eq(e_fix.status().best_snapshot_id, Some("best-1"))
+  assert_eq(e_fix.status().promotions_count, 1)
+  assert_true((e_fix.status().best_metric.unwrap() - 0.61).abs() < 1.0e-6)
+  // Round 3: candidate beats both v0 and best-1 (50% -> 65%) -> Promotes to best-2 with EXACT 0.65 (no compounding!)
+  assert_true(
+    e_fix.propose(mk_hyp("hf-3", 48.0), timestamp_ms=7L) is Admitted(..),
+  )
+  let df3 = e_fix.evaluate_multi_objective(
+    csr(368_608.0, 2_500_000.0),
+    paired_binary_measurements=pb(490, 10, 160, 340),
+    job_id="jf-3",
+    baseline_snapshot_id="v0",
+    accuracy_status=Passed,
+    timestamp_ms=8L,
+  )
+  debug_inspect(df3.final_decision, content="Promote")
+  assert_eq(e_fix.status().best_snapshot_id, Some("best-2"))
+  assert_true((e_fix.status().best_metric.unwrap() - 0.65).abs() < 1.0e-6)
+  let (re_fix, out_fix) = @engine.ExperimentEngine::recover_from_wal(
+    c_fix,
+    e_fix.export_wal_jsonl(),
+  )
+  debug_inspect(out_fix, content="Clean")
+  assert_true((re_fix.status().best_metric.unwrap() - 0.65).abs() < 1.0e-6)
+  assert_eq(re_fix.status().expected_baseline_snapshot_id, Some("v0"))
+
+  // (3) Synthetic historical WAL with frontier-dominated PromotionApplied (no trailing ParetoFrontierUpdated) recovers Clean!
+  let c_dom = mk_rcfg("v080-dom-wal", ChainedBest, false, false)
+  let e_dom = @engine.ExperimentEngine::new(c_dom, timestamp_ms=1L)
+  let _ = e_dom.calibrate_baseline(
+    "v0",
+    { "hit_at_5": Array::make(6, 0.5), "doc_csr_bytes": [368_608.0] },
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    e_dom.propose(mk_hyp("hd-1", 16.0), timestamp_ms=3L) is Admitted(..),
+  )
+  let _ = e_dom.evaluate_multi_objective(
+    csr(368_608.0, 9_400_000.0),
+    paired_binary_measurements=pb(490, 10, 120, 380),
+    job_id="jd-1",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  // Manually append a historical-style dominated PromotionApplied without ParetoFrontierUpdated
+  let hist_wal = @ledger.parse_jsonl(e_dom.export_wal_jsonl()).entries
+  let w = @ledger.WalLedger::from_entries(hist_wal)
+  let h2 = mk_hyp("hd-2", 32.0)
+  let _ = w.append(
+    ProposalAdmitted(
+      hypothesis=h2,
+      bucket_key="track=indexing|block_size=b2",
+      source_fingerprint="f2",
+    ),
+    timestamp_ms=5L,
+  )
+  let _ = w.append(
+    EvalStarted(
+      job_id="jd-2",
+      hypothesis_id="hd-2",
+      track="indexing",
+      attempt=1,
+    ),
+    timestamp_ms=6L,
+  )
+  let dom_mo = @stat.evaluate_multi_objective(
+    c_dom.metrics.unwrap(),
+    csr(368_608.0, 2_700_000.0),
+    paired_binary_measurements=pb(490, 10, 100, 400),
+    base_config=c_dom.aba,
+    accuracy_status=Passed,
+  )
+  let _ = w.append(
+    MultiObjectiveEvalCompleted(
+      job_id="jd-2",
+      hypothesis_id="hd-2",
+      track="indexing",
+      result=dom_mo,
+      accuracy_status=Passed,
+      allow_unverified=false,
+      new_bottlenecks=[],
+    ),
+    timestamp_ms=7L,
+  )
+  let _ = w.append(
+    PromotionApplied(
+      hypothesis_id="hd-2",
+      track="indexing",
+      snapshot_id="best-2",
+      prev_metric=0.61,
+      new_metric=0.72,
+      raw_metric=0.59,
+      rel_gain=0.18,
+      env_shift_ratio=-0.18,
+      new_bottlenecks=[],
+    ),
+    timestamp_ms=8L,
+  )
+  let (re_dom, out_dom) = @engine.ExperimentEngine::recover_from_wal(
+    c_dom,
+    w.to_jsonl(),
+  )
+  debug_inspect(out_dom, content="Clean")
+  assert_eq(re_dom.status().wal_entries, w.length())
 }

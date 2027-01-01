@@ -393,15 +393,51 @@ fn ExperimentEngine::settle_multi_objective(
     }
     _ => {
       if res.verdict is PromoteDominant {
-        self.pending_pareto_entry = Some(
-          build_pareto_entry_from_mo(
-            "pending",
-            hyp_id,
-            hyp_track,
-            res,
-            (self.wal.length() + 1).to_int64(),
-          ),
+        let cand_entry = build_pareto_entry_from_mo(
+          "pending",
+          hyp_id,
+          hyp_track,
+          res,
+          (self.wal.length() + 1).to_int64(),
         )
+        let all_obj_paired_binary = {
+          let mut ok = true
+          for m in res.metrics {
+            if m.role is Objective && !(m.modality is Some(PairedBinary)) {
+              ok = false
+            }
+          }
+          ok
+        }
+        if self.config.effective_comparison_mode() is FixedBaseline ||
+          all_obj_paired_binary {
+          let (_, upd_kind) = @stat.update_pareto_frontier(
+            self.pareto_frontier,
+            cand_entry,
+            specs,
+          )
+          if upd_kind is DominatedByFrontier(dom_ids) {
+            let reason = "candidate is Pareto-dominated by existing frontier snapshot(s): \{dom_ids.join(", ")}"
+            self.revert_active_candidate(
+              hyp_id, hyp_track, "pareto_dominated", reason, timestamp_ms,
+            )
+            return {
+              statistical_verdict: StatisticalVerdict::NoGain,
+              contract_outcome: ContractOutcome::NotApplicable,
+              final_decision: FinalDecision::Revert(reason~),
+              weighted_baseline: res.anchor_baseline,
+              weighted_candidate: res.anchor_candidate,
+              weighted_rel_gain: res.anchor_rel_gain,
+              accuracy_status,
+              aba_detail: None,
+              abba_detail: None,
+              paired_binary_detail: None,
+              multi_objective_detail: Some(res),
+              reason,
+            }
+          }
+        }
+        self.pending_pareto_entry = Some(cand_entry)
       } else {
         self.pending_pareto_entry = None
       }
@@ -438,6 +474,7 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   measurements : Array[@stat.MetricMeasurement],
   paired_binary_measurements~ : Array[@stat.PairedBinaryMetricMeasurement] = [],
   job_id? : String,
+  baseline_snapshot_id? : String,
   accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   objective_non_inferiority_margin~ : Double = 0.01,
@@ -454,6 +491,7 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
+  self.validate_baseline_snapshot_id(baseline_snapshot_id)
   // Validate cross-phase metric modality consistency BEFORE environment checks,
   // start_eval, WAL mutation, or budget spending.
   let meas_by_id : Map[String, @stat.MetricMeasurement] = Map([])

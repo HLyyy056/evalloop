@@ -1,5 +1,5 @@
 {
-  "version": "0.7.2",
+  "version": "0.8.0",
   "dataset": "BEIR NFCorpus",
   "source_url": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nfcorpus.zip",
   "archive_size_bytes": 2448432,
@@ -31,14 +31,16 @@
     "rounds": [
       {
         "id": "h-01-tfidf-fulltext-bigrams",
+        "reference_id": "v0-tfidf-title",
+        "reference_snapshot_id": "v0-tfidf-title",
         "title": "TF-IDF title+text (1,2)-grams",
         "doc_csr_bytes": 9495760,
         "dev_hit_at_5": 0.612355,
         "dev_recall_at_5": 0.103445,
         "dev_aba_ms_medians": {
-          "a1": 5.968,
-          "b": 21.98,
-          "a2": 5.9439
+          "a1": 5.437,
+          "b": 20.3044,
+          "a2": 5.4519
         },
         "dev_counts": {
           "both_pass": 1188,
@@ -59,14 +61,16 @@
       },
       {
         "id": "h-02-title-stopwords-noop",
+        "reference_id": "v0-tfidf-title",
+        "reference_snapshot_id": "v0-tfidf-title",
         "title": "Title-only English stopwords",
         "doc_csr_bytes": 278600,
         "dev_hit_at_5": 0.500772,
         "dev_recall_at_5": 0.070663,
         "dev_aba_ms_medians": {
-          "a1": 5.9936,
-          "b": 1.1714,
-          "a2": 8.4479
+          "a1": 5.455,
+          "b": 1.0138,
+          "a2": 5.4587
         },
         "dev_counts": {
           "both_pass": 1260,
@@ -82,14 +86,16 @@
       },
       {
         "id": "h-03-bm25-compact",
+        "reference_id": "v0-tfidf-title",
+        "reference_snapshot_id": "v0-tfidf-title",
         "title": "Compact Okapi BM25 (k1=1.5, b=0.75, min_df=2)",
         "doc_csr_bytes": 2715312,
         "dev_hit_at_5": 0.599614,
         "dev_recall_at_5": 0.098287,
         "dev_aba_ms_medians": {
-          "a1": 7.2029,
-          "b": 5.3973,
-          "a2": 6.3135
+          "a1": 5.4332,
+          "b": 4.5256,
+          "a2": 5.4559
         },
         "dev_counts": {
           "both_pass": 1168,
@@ -118,9 +124,9 @@
           "both_fail": 113
         },
         "holdout_aba_ms_medians": {
-          "a1": 0.7641,
-          "b": 0.6191,
-          "a2": 0.7566
+          "a1": 0.7401,
+          "b": 0.6184,
+          "a2": 0.7367
         }
       }
     ],
@@ -142,14 +148,16 @@
     "rounds": [
       {
         "id": "h-01-tfidf-fulltext-bigrams",
+        "reference_id": "v0-tfidf-title",
+        "reference_snapshot_id": "v0-tfidf-title",
         "title": "TF-IDF title+text (1,2)-grams",
         "doc_csr_bytes": 9495760,
         "dev_hit_at_5": 0.612355,
         "dev_recall_at_5": 0.103445,
         "dev_aba_ms_medians": {
-          "a1": 5.6295,
-          "b": 20.6062,
-          "a2": 5.6094
+          "a1": 5.4716,
+          "b": 20.1752,
+          "a2": 5.4802
         },
         "dev_counts": {
           "both_pass": 1188,
@@ -178,9 +186,9 @@
           "both_fail": 114
         },
         "holdout_aba_ms_medians": {
-          "a1": 0.7663,
-          "b": 2.7568,
-          "a2": 0.7555
+          "a1": 0.7465,
+          "b": 2.6816,
+          "a2": 0.7371
         }
       }
     ],
@@ -202,14 +210,16 @@
     "rounds": [
       {
         "id": "h-03-bm25-compact",
+        "reference_id": "v0-tfidf-title",
+        "reference_snapshot_id": "v0-tfidf-title",
         "title": "Compact Okapi BM25 (k1=1.5, b=0.75, min_df=2)",
         "doc_csr_bytes": 2715312,
         "dev_hit_at_5": 0.599614,
         "dev_recall_at_5": 0.098287,
         "dev_aba_ms_medians": {
-          "a1": 5.5976,
-          "b": 4.6681,
-          "a2": 5.5938
+          "a1": 5.4813,
+          "b": 4.5777,
+          "a2": 5.4338
         },
         "dev_counts": {
           "both_pass": 1168,
@@ -238,9 +248,9 @@
           "both_fail": 129
         },
         "holdout_aba_ms_medians": {
-          "a1": 0.7191,
-          "b": 0.574,
-          "a2": 0.7158
+          "a1": 0.7005,
+          "b": 0.562,
+          "a2": 0.6953
         }
       }
     ],

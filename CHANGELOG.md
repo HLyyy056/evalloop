@@ -5,6 +5,33 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2027-01-02
+
+Universal Python SDK and multi-round reference-snapshot integrity release — pure MoonBit 1.0 core engine (zero new external dependencies, **23 backwards-compatible MCP tools**, full replay compatibility with all **46 archived WAL entries** across `v0.4.0`–`v0.7.2`) plus a zero-dependency four-element Python SDK (`sdk/python/evalloop_sdk/`) validated on two independent cross-domain workloads.
+
+### Added
+- **Zero-Dependency Universal Python SDK (`sdk/python/evalloop_sdk/`, `sdk/python/README.md`, `sdk/python/tests/test_sdk.py`)**:
+  - Four-element developer API: `EvalLoop(baseline=..., evaluate=..., objectives=..., constraints=..., mode="chained_best"|"fixed_baseline", holdout=True, run_dir=...)` + `loop.evaluate(candidate)` + `loop.retest_holdout()` + `EvalLoop.resume(run_dir, ...)` + `loop.report(format="markdown"|"html")`.
+  - Built-in helpers: `PairedBinary.from_outcomes(...)`, `AbaSamples.measure(...)` (unrecorded warmups + independent `A1 → B → A2` timing), and `Scalar(baseline, candidate)`.
+  - Automatically enforces explicit `MetricSpec.modality`, `sample_unit`, `require_baseline_snapshot_id=True`, lazy holdout gating, admission/reversion, and crash-safe WAL recovery over compiled native `evalloop mcp` (excluded from `mooncakes.io` archive via `.moonignore`).
+- **Two Cross-Domain SDK Acceptance Demos (`examples/sdk_retrieval_demo.py`, `examples/sdk_cpu_demo.py`)**:
+  - Retrieval workload (built-in 240-doc corpus, zero downloads): over-budget revert, promotion (`v0 → best-1`), weaker candidate revert against updated winner (`best-1`), lazy holdout, and `Clean` WAL resume.
+  - Independent CPU telemetry aggregation workload (same SDK): real `AbaSamples.measure()` timing, SHA-256 output correctness check, `DeterministicScalar` peak memory cap, wrong-fast & over-memory reverts, consecutive 2-round promotion (`v0 → best-1 → best-2`) with holdout, and `Clean` WAL resume.
+- **Explicit Reference Snapshot Binding & Multi-Round Comparison Modes (`engine/config.mbt`, `engine/state.mbt`, `engine/transitions.mbt`, `engine/multi_objective.mbt`, `engine/holdout.mbt`, `mcp/`, `cmd/evalloop/main.mbt`)**:
+  - Added `ComparisonMode` (`ChainedBest` [default] | `FixedBaseline`) and optional `require_baseline_snapshot_id : Bool?` on `ExperimentConfig` (100% backwards-compatible).
+  - Exposed `initial_baseline_snapshot_id` and `expected_baseline_snapshot_id` on `EngineStatus`, and added optional `baseline_snapshot_id` to all 6 stateful evaluation/holdout engine methods, MCP tools, and CLI subcommands (`--baseline-snapshot-id`) — rejecting stale or missing references with `ConfigMismatch` before mutating state, WAL, or budget.
+  - `FixedBaseline` mode compares every candidate against `initial_baseline_snapshot_id`, never compounds gains across candidates, and only advances `best_snapshot_id` when strictly improving over current `best_metric`.
+- **CI Multi-Round Reference & WAL Recovery Gate (`scripts/check_reference_contract.py`, `.github/workflows/ci.yml`)**: Enforces stale `baseline_snapshot_id` rejection, 2-step consecutive promotion with holdout, `FixedBaseline` non-compounding, and `Clean` WAL recovery on frontier-dominated promotions.
+
+### Fixed
+- **Multi-Round Gain Double-Compounding (`benchmarks/real_rag_case_study/run_rag_study.py`, `engine/`)**: Upgraded the BEIR NFCorpus study to enable `require_baseline_snapshot_id: true`, advance the reference index & `baseline_snapshot_id` upon each promotion, and stop new proposals when a candidate remains in `PendingHoldout` — eliminating the `9.5 MB` double-compounding bug (`74.01%` fake metric from two `~60%` candidates; now cleanly yields 1 promotion at `61.24%` and `Clean` recovery across all 5 budget regimes).
+- **Pareto Frontier / `best_snapshot_id` / WAL Recovery Consistency (`engine/multi_objective.mbt`, `engine/transitions.mbt`)**: Blocked frontier-dominated `FixedBaseline` / deterministic `PairedBinary` candidates from overwriting `best_snapshot_id`, and updated `replay_engine_from_entries` (`PromotionApplied`) to skip `pending_pareto_sync` when `update_pareto_frontier` returns `DominatedByFrontier` — eliminating false `SettledCompletedEval(verdict="pareto_frontier_synced")` on normal WAL restarts.
+- **Zero-Flake CI GitHub Action Tests (`.github/workflows/ci.yml`, `action.yml`)**: Kept identical-command `abba`/`aba` smoke tests focused on execution, `accuracy-status=Passed`, and output schema (`fail-on-regress: "false"`), added unambiguous positive (`Promote`) & negative (`Regress` / `AccuracyFailed`) live `fail-on-regress: "true"` gate assertions, and supported `EVALLOOP_RESULT_JSON` to preserve & verify raw measurement JSON.
+
+### Verified
+- **125/125 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck suites / 2,420 generated cases per backend**), 0 warnings.
+- `scripts/check_mode_contract.py` (6/6), `scripts/check_warmup_contract.py` (15/15), `scripts/check_reference_contract.py` (3/3), Python SDK `unittest` (5/5), `examples/sdk_retrieval_demo.py`, `examples/sdk_cpu_demo.py`, 5-budget BEIR NFCorpus suite (`3/10`, `2/10`, `3/8`, `2/2`, `9.5/10`), SciPy (`<= 1e-9`), 23-tool MCP/CLI E2E, external runner (4/4), NPU replay, Node 5-way `0.8.0` parity, and `old_logs.py` across **46/46 archived WAL entries (`v0.4.0`–`v0.7.2`, all `Clean`)**.
+
 ## [0.7.2] - 2027-01-02
 
 Warmup-budget consistency, baseline constraint-status WAL recovery, and RAG zero-holdout resilience release addressing every finding from the independent `v0.7.1` review — pure MoonBit 1.0, zero new external dependencies, **23 backwards-compatible MCP tools**, and full replay compatibility with all `v0.4.x`–`v0.7.1` WAL archives.

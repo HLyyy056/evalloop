@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.7.2"
+  "0.8.0"
 }
 
 ///|
@@ -306,6 +306,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         enforce_environment_match: None,
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     "llm_prompt" =>
       {
@@ -367,6 +369,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         enforce_environment_match: None,
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     "drift_breaker" =>
       {
@@ -428,6 +432,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         enforce_environment_match: None,
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     "hetero_kernel" =>
       {
@@ -495,6 +501,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         enforce_environment_match: None,
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
     _ =>
       {
@@ -561,6 +569,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         enforce_environment_match: None,
         metrics: None,
         allow_pareto_tradeoff: None,
+        comparison_mode: None,
+        require_baseline_snapshot_id: None,
       }
   }
 }
