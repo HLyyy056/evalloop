@@ -1250,3 +1250,347 @@ test "v0.5.1: bootstrap_pooled_multi_case_ci checks Arithmetic, GeometricMean, o
     _ => fail("expected non-positive rejection")
   }
 }
+
+///|
+test "v0.6.0: evaluate_sequential_paired covers early promote, regress, futility, order guardrails, and validation errors" {
+  let mk_blocks = (deltas : Array[Double], ord_fn : (Int32) -> String) => {
+    let out : Array[@stat.InterleavedBlock] = []
+    for i, d in deltas {
+      out.push({
+        block_id: i + 1,
+        order: ord_fn(i),
+        baseline_value: 100.0 + (i % 3).to_double() * 0.2,
+        candidate_value: 100.0 + (i % 3).to_double() * 0.2 - d,
+      })
+    }
+    out
+  }
+  let alt_ord = (i : Int32) => if i % 2 == 0 { "AB" } else { "BA" }
+  // 1. Clean winner stops early for superiority
+  let win = @stat.evaluate_sequential_paired(
+    mk_blocks(
+      [12.0, 11.5, 12.2, 11.8, 12.4, 11.9, 12.1, 11.7, 12.0, 12.3],
+      alt_ord,
+    ),
+    min_rel_gain=0.05,
+  )
+  debug_inspect(win.verdict, content="EarlyStopPromote")
+  assert_true(win.e_value_superiority >= 40.0)
+  assert_true(win.always_valid_p_superiority <= 0.05)
+  assert_eq(win.e_trajectory.length(), 10)
+  // 2. Regression stops early for regression
+  let reg = @stat.evaluate_sequential_paired(
+    mk_blocks(
+      [-10.0, -9.5, -10.5, -9.8, -10.2, -9.9, -10.1, -9.7, -10.4, -9.6],
+      alt_ord,
+    ),
+  )
+  debug_inspect(reg.verdict, content="EarlyStopRegress")
+  assert_true(reg.e_value_regression >= 40.0)
+  // 3. Zero-gain stream against min_rel_gain=0.05 stops for futility
+  let fut = @stat.evaluate_sequential_paired(
+    mk_blocks(
+      [0.2, -0.1, 0.3, 0.0, 0.1, -0.2, 0.2, 0.1, -0.1, 0.0, 0.3, -0.1],
+      alt_ord,
+    ),
+    min_rel_gain=0.05,
+  )
+  debug_inspect(fut.verdict, content="EarlyStopFutility")
+  assert_true(fut.e_value_futility >= 20.0)
+  // 4. Too few blocks (< min_blocks) stays Continue
+  let few = @stat.evaluate_sequential_paired(
+    mk_blocks([12.0, 12.0, 12.0], alt_ord),
+    min_blocks=4,
+  )
+  debug_inspect(few.verdict, content="Continue")
+  // 5. Pure AB order or 9:1 imbalanced order stays Continue
+  let pure_ab = @stat.evaluate_sequential_paired(
+    mk_blocks([12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0], _ => {
+      "AB"
+    }),
+  )
+  debug_inspect(pure_ab.verdict, content="Continue")
+  let imbal = @stat.evaluate_sequential_paired(
+    mk_blocks([12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0, 12.0], i => {
+      if i == 9 {
+        "BA"
+      } else {
+        "AB"
+      }
+    }),
+  )
+  debug_inspect(imbal.verdict, content="Continue")
+  // 6. Duplicate block_id and invalid order raise InvalidConfig
+  try
+    @stat.evaluate_sequential_paired([
+      {
+        block_id: 1,
+        order: "AB",
+        baseline_value: 100.0,
+        candidate_value: 90.0,
+      },
+      {
+        block_id: 1,
+        order: "BA",
+        baseline_value: 100.0,
+        candidate_value: 90.0,
+      },
+    ])
+  catch {
+    @stat.StatError::InvalidConfig(_) => ()
+    other => fail("expected InvalidConfig, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected duplicate block_id error")
+  }
+  try
+    @stat.evaluate_sequential_paired([
+      {
+        block_id: 1,
+        order: "XY",
+        baseline_value: 100.0,
+        candidate_value: 90.0,
+      },
+    ])
+  catch {
+    @stat.StatError::InvalidConfig(_) => ()
+    other => fail("expected InvalidConfig, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected invalid order error")
+  }
+}
+
+///|
+test "v0.6.0: evaluate_sequential_paired_binary handles promote, regress, futility, min_items, and duplicates" {
+  let win_items : Array[@stat.PairedBinaryItem] = []
+  let reg_items : Array[@stat.PairedBinaryItem] = []
+  let fut_items : Array[@stat.PairedBinaryItem] = []
+  for i in 0..<40 {
+    win_items.push({
+      item_id: "w\{i}",
+      baseline_passed: i < 20,
+      candidate_passed: i < 32,
+    })
+    reg_items.push({
+      item_id: "r\{i}",
+      baseline_passed: i < 32,
+      candidate_passed: i < 20,
+    })
+  }
+  for i in 0..<60 {
+    fut_items.push({
+      item_id: "f\{i}",
+      baseline_passed: i % 2 == 0,
+      candidate_passed: i % 2 == 0,
+    })
+  }
+  let rw = @stat.evaluate_sequential_paired_binary(
+    win_items,
+    min_abs_gain=0.05,
+    min_items=10,
+  )
+  debug_inspect(rw.verdict, content="EarlyStopPromote")
+  let rr = @stat.evaluate_sequential_paired_binary(reg_items, min_items=10)
+  debug_inspect(rr.verdict, content="EarlyStopRegress")
+  let rf = @stat.evaluate_sequential_paired_binary(
+    fut_items,
+    min_abs_gain=0.10,
+    min_items=10,
+  )
+  debug_inspect(rf.verdict, content="EarlyStopFutility")
+  try
+    @stat.evaluate_sequential_paired_binary([
+      { item_id: "dup", baseline_passed: true, candidate_passed: true, },
+      { item_id: "dup", baseline_passed: false, candidate_passed: true, },
+    ])
+  catch {
+    @stat.StatError::InvalidConfig(_) => ()
+    other => fail("expected InvalidConfig, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected duplicate item_id rejection")
+  }
+}
+
+///|
+test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, trade-offs, dominance, and fail-closed accuracy" {
+  let specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "accuracy",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.01,
+      min_rel_gain: 0.01,
+    },
+    {
+      metric_id: "p95_latency_ms",
+      unit: "ms",
+      direction: LowerIsBetter,
+      role: Objective,
+      min_abs_gain: 1.0,
+      min_rel_gain: 0.02,
+    },
+    {
+      metric_id: "cost_usd",
+      unit: "usd",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=0.025),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+    },
+  ]
+  let mk = (v : Double, spread : Double) => {
+    [
+      v,
+      v + spread,
+      v - spread,
+      v + spread * 0.5,
+      v - spread * 0.5,
+      v + spread * 0.2,
+      v - spread * 0.2,
+      v,
+    ]
+  }
+  let cfg = @stat.AbaConfig::default(
+    require_significance=true,
+    bootstrap_resamples=120,
+    seed=202702UL,
+  )
+  // Unverified accuracy fails closed by default
+  let unv = @stat.evaluate_multi_objective(
+    specs,
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.80, 0.005),
+        b: mk(0.86, 0.005),
+        a2: mk(0.80, 0.005),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(85.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.020, 0.0005),
+        b: mk(0.021, 0.0005),
+        a2: mk(0.020, 0.0005),
+      },
+    ],
+    base_config=cfg,
+  )
+  debug_inspect(unv.verdict, content="UnverifiedAccuracy")
+  // Dominant promotion
+  let dom = @stat.evaluate_multi_objective(
+    specs,
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.80, 0.005),
+        b: mk(0.86, 0.005),
+        a2: mk(0.80, 0.005),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(85.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.020, 0.0005),
+        b: mk(0.021, 0.0005),
+        a2: mk(0.020, 0.0005),
+      },
+    ],
+    base_config=cfg,
+    accuracy_status=Passed,
+  )
+  debug_inspect(dom.verdict, content="PromoteDominant")
+  // Pareto trade-off: accuracy up, latency slower (but cost OK)
+  let trd = @stat.evaluate_multi_objective(
+    specs,
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.80, 0.005),
+        b: mk(0.88, 0.005),
+        a2: mk(0.80, 0.005),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(112.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.020, 0.0005),
+        b: mk(0.022, 0.0005),
+        a2: mk(0.020, 0.0005),
+      },
+    ],
+    base_config=cfg,
+    accuracy_status=Passed,
+  )
+  assert_true(trd.verdict is ParetoTradeOff(..))
+  // Hard constraint violated
+  let vio = @stat.evaluate_multi_objective(
+    specs,
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.80, 0.005),
+        b: mk(0.90, 0.005),
+        a2: mk(0.80, 0.005),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(80.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.020, 0.0005),
+        b: mk(0.030, 0.0005),
+        a2: mk(0.020, 0.0005),
+      },
+    ],
+    base_config=cfg,
+    accuracy_status=Passed,
+  )
+  debug_inspect(vio.verdict, content="ConstraintViolated([\"cost_usd\"])")
+  // Pareto frontier antichain update & pruning
+  let e0 : @stat.ParetoEntry = {
+    snapshot_id: "b0",
+    hypothesis_id: "base",
+    track: "base",
+    objective_values: { "accuracy": 0.80, "p95_latency_ms": 100.0 },
+    constraint_values: { "cost_usd": 0.020 },
+    added_seq: 1L,
+  }
+  let e1 : @stat.ParetoEntry = {
+    snapshot_id: "p1",
+    hypothesis_id: "h1",
+    track: "t1",
+    objective_values: { "accuracy": 0.88, "p95_latency_ms": 112.0 },
+    constraint_values: { "cost_usd": 0.022 },
+    added_seq: 2L,
+  }
+  let (f1, k1) = @stat.update_pareto_frontier([e0], e1, specs)
+  debug_inspect(k1, content="AddedNonDominated")
+  inspect(f1.length(), content="2")
+  let e2 : @stat.ParetoEntry = {
+    snapshot_id: "p2",
+    hypothesis_id: "h2",
+    track: "t2",
+    objective_values: { "accuracy": 0.90, "p95_latency_ms": 95.0 },
+    constraint_values: { "cost_usd": 0.021 },
+    added_seq: 3L,
+  }
+  let (f2, k2) = @stat.update_pareto_frontier(f1, e2, specs)
+  debug_inspect(k2, content="DominatedAndPruned([\"b0\", \"p1\"])")
+  inspect(f2.length(), content="1")
+}

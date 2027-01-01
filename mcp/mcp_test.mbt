@@ -73,6 +73,8 @@ test "MCP JSON-RPC 2.0 server handles full experiment lifecycle and resources" {
     min_guard_weight_fraction: None,
     holdout: None,
     enforce_environment_match: None,
+    metrics: None,
+    allow_pareto_tradeoff: None,
   }
   let init_call = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -347,7 +349,28 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
     ) else {
     fail("expected tools/list array")
   }
-  inspect(tools.length(), content="19")
+  inspect(tools.length(), content="22")
+  assert_true(list_raw.contains("evalloop_evaluate_paired_binary_session"))
+  assert_true(list_raw.contains("evalloop_evaluate_multi_objective"))
+  assert_true(list_raw.contains("evalloop_evaluate_sequential"))
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_evaluate_paired_binary_session\",\"arguments\":{}}}",
+    ),
+    content="SessionMutate",
+  )
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":43,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_evaluate_multi_objective\",\"arguments\":{}}}",
+    ),
+    content="SessionMutate",
+  )
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":44,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_evaluate_sequential\",\"arguments\":{}}}",
+    ),
+    content="StatelessRead",
+  )
   debug_inspect(
     @mcp.classify_mcp_request(
       "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_plan_evaluation\",\"arguments\":{}}}",
@@ -410,6 +433,8 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
     min_guard_weight_fraction: None,
     holdout: None,
     enforce_environment_match: None,
+    metrics: None,
+    allow_pareto_tradeoff: None,
   }
   let init_req = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -768,6 +793,8 @@ test "MCP v0.5.0 exposes evalloop_evaluate_holdout, environment drift, and mecha
       max_retests: 1,
     }),
     enforce_environment_match: Some(true),
+    metrics: None,
+    allow_pareto_tradeoff: None,
   }
   let env_a : @ledger.EnvironmentFingerprint = {
     hardware: "hw-1",
@@ -895,4 +922,124 @@ test "MCP v0.5.0 exposes evalloop_evaluate_holdout, environment drift, and mecha
     "environment": @json.to_json(env_b),
   })
   assert_true(drift_resp.contains("\"EnvironmentDrift\""))
+}
+
+///|
+test "MCP v0.6.0: evalloop_evaluate_sequential and strict boolean validation on evalloop_evaluate_paired_binary_session" {
+  let srv = @mcp.EvalLoopMcpServer::new()
+  let call = (id : Double, name : String, args : Map[String, Json]) => {
+    srv
+    .handle_line(
+      Json::object({
+        "jsonrpc": Json::string("2.0"),
+        "id": Json::number(id),
+        "method": Json::string("tools/call"),
+        "params": Json::object({
+          "name": Json::string(name),
+          "arguments": Json::object(args),
+        }),
+      }).stringify(),
+    )
+    .unwrap()
+  }
+  let blocks : Array[@stat.InterleavedBlock] = []
+  for i in 0..<10 {
+    blocks.push({
+      block_id: i + 1,
+      order: if i % 2 == 0 {
+        "AB"
+      } else {
+        "BA"
+      },
+      baseline_value: 100.0,
+      candidate_value: 88.0,
+    })
+  }
+  let seq_resp = call(601.0, "evalloop_evaluate_sequential", {
+    "mode": Json::string("paired_abba"),
+    "blocks": @json.to_json(blocks),
+  })
+  assert_true(seq_resp.contains("EarlyStopPromote"))
+  let pb_cfg : @engine.ExperimentConfig = {
+    session_id: "mcp-v06-pb",
+    title: "LLM Paired",
+    description: "test",
+    direction: HigherIsBetter,
+    goal_metric: None,
+    max_evals: 8,
+    max_fix_attempts: 0,
+    aba: @stat.AbaConfig::default(direction=HigherIsBetter),
+    gate: {
+      tracks: [
+        { name: "prompt", max_proposals: 4, max_consecutive_failures: 2, },
+      ],
+      global_proposal_budget: 4,
+      top_bottlenecks: ["acc"],
+      allowed_files: ["p.md"],
+      param_schemas: [],
+      strict_params: false,
+      permanent_blacklist: [],
+    },
+    cases: [
+      {
+        case_id: "eval_suite",
+        weight: 1.0,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+    ],
+    require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
+    metrics: None,
+    allow_pareto_tradeoff: None,
+  }
+  assert_true(
+    call(602.0, "evalloop_init_session", { "config": @json.to_json(pb_cfg) }).contains(
+      "\"isError\":false",
+    ),
+  )
+  assert_true(
+    call(603.0, "evalloop_calibrate_baseline", {
+      "snapshot_id": Json::string("b0"),
+      "case_samples": Json::object({
+        "eval_suite": @json.to_json([0.7, 0.7, 0.7]),
+      }),
+      "bottlenecks": @json.to_json(["acc"]),
+    }).contains("\"isError\":false"),
+  )
+  let h : @gate.Hypothesis = {
+    hypothesis_id: "h-pb-bad",
+    track: "prompt",
+    title: "Bad bool test",
+    mechanism: "Check strict bool parsing",
+    target_metric: "acc",
+    cross_bottleneck_reason: None,
+    params: {},
+    target_files: ["p.md"],
+    patch_content: "p2",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.01,
+      falsify_if: "no gain",
+      guard_invariants: ["schema_valid"],
+    },
+    expected_mechanism: None,
+  }
+  assert_true(
+    call(604.0, "evalloop_propose_hypothesis", {
+      "hypothesis": @json.to_json(h),
+    }).contains("Admitted"),
+  )
+  let bad_bool_resp = call(605.0, "evalloop_evaluate_paired_binary_session", {
+    "baseline_items": Json::array([
+      Json::object({ "id": Json::string("q1"), "passed": Json::string("true") }),
+    ]),
+    "candidate_items": Json::array([
+      Json::object({ "id": Json::string("q1"), "passed": Json::boolean(true) }),
+    ]),
+  })
+  assert_true(bad_bool_resp.contains("\"isError\":true"))
 }

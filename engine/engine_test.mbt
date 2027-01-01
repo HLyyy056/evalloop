@@ -52,6 +52,8 @@ fn make_demo_config(goal? : Double) -> @engine.ExperimentConfig {
     min_guard_weight_fraction: None,
     holdout: None,
     enforce_environment_match: None,
+    metrics: None,
+    allow_pareto_tradeoff: None,
   }
 }
 
@@ -2280,4 +2282,410 @@ test "v0.5.1: fail-closed forbid_cases telemetry, duplicate gate rejection, cras
   )
   inspect(rec_eng.status().promotions_count, content="0")
   inspect(rec_eng.status().reversions_count, content="1")
+}
+
+///|
+test "v0.6.0: evaluate_paired_binary integrates into ExperimentEngine with WAL replay, crash recovery, and protocol guards" {
+  let cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v060-paired-binary",
+    direction: HigherIsBetter,
+    aba: @stat.AbaConfig::default(
+      direction=HigherIsBetter,
+      min_abs_gain=0.01,
+      require_significance=true,
+      bootstrap_resamples=80,
+    ),
+    cases: [
+      {
+        case_id: "eval_suite",
+        weight: 1.0,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+    ],
+  }
+  let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+  let _ = eng.calibrate_baseline(
+    "b0",
+    { "eval_suite": [0.70, 0.70, 0.70] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  let h : @gate.Hypothesis = {
+    ..make_hyp("h-pb-1", "indexing", 16.0, "prompt-v2"),
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.05,
+      falsify_if: "pass rate fails to rise >= 5%",
+      guard_invariants: ["schema_valid"],
+    },
+  }
+  assert_true(eng.propose(h, timestamp_ms=3L) is Admitted(..))
+  let dec = eng.evaluate_paired_binary(
+    { both_pass: 70, base_only_pass: 1, cand_only_pass: 12, both_fail: 17, },
+    job_id="pb-job-1",
+    timestamp_ms=4L,
+  )
+  debug_inspect(dec.final_decision, content="Promote")
+  assert_true(dec.paired_binary_detail is Some(_))
+  // Replay parity
+  let (replayed, rec) = @engine.ExperimentEngine::recover_from_wal(
+    cfg,
+    eng.export_wal_jsonl(),
+  )
+  debug_inspect(rec, content="Clean")
+  assert_eq(replayed.status().promotions_count, 1)
+  assert_eq(replayed.status().best_metric, eng.status().best_metric)
+  // Crash recovery between PairedBinaryEvalCompleted and settlement
+  let lines : Array[String] = []
+  for ln in eng.export_wal_jsonl().split("\n") {
+    let s = ln.to_owned()
+    if !s.is_empty() {
+      lines.push(s)
+      if s.contains("\"PairedBinaryEvalCompleted\"") {
+        break
+      }
+    }
+  }
+  let (cr_eng, cr_out) = @engine.ExperimentEngine::recover_from_wal(
+    cfg,
+    lines.join("\n") + "\n",
+    timestamp_ms=99L,
+  )
+  debug_inspect(
+    cr_out,
+    content="SettledCompletedEval(job_id=\"pb-job-1\", verdict=\"promoted\")",
+  )
+  inspect(cr_eng.status().promotions_count, content="1")
+  // LowerIsBetter rejected cleanly
+  let bad_cfg : @engine.ExperimentConfig = {
+    ..cfg,
+    session_id: "v060-pb-bad",
+    direction: LowerIsBetter,
+    aba: @stat.AbaConfig::default(direction=LowerIsBetter),
+  }
+  let bad_eng = @engine.ExperimentEngine::new(bad_cfg, timestamp_ms=1L)
+  let _ = bad_eng.calibrate_baseline(
+    "b0",
+    { "eval_suite": [100.0, 100.0, 100.0] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    bad_eng.propose(make_hyp("h-bad", "indexing", 16.0, "x"), timestamp_ms=3L)
+    is Admitted(..),
+  )
+  try
+    bad_eng.evaluate_paired_binary({
+      both_pass: 10,
+      base_only_pass: 0,
+      cand_only_pass: 5,
+      both_fail: 5,
+    })
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected LowerIsBetter rejection")
+  }
+}
+
+///|
+test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsification on trade-off, Holdout block, frontier pruning, and crash recovery" {
+  let specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "accuracy",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.01,
+      min_rel_gain: 0.01,
+    },
+    {
+      metric_id: "latency_ms",
+      unit: "ms",
+      direction: LowerIsBetter,
+      role: Objective,
+      min_abs_gain: 1.0,
+      min_rel_gain: 0.02,
+    },
+    {
+      metric_id: "cost_usd",
+      unit: "usd",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=0.025),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+    },
+  ]
+  let mk = (v : Double, s : Double) => {
+    [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v + s * 0.2, v - s * 0.2, v]
+  }
+  let base_cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v060-mo",
+    direction: HigherIsBetter,
+    max_evals: 20,
+    aba: @stat.AbaConfig::default(
+      direction=HigherIsBetter,
+      require_significance=true,
+      bootstrap_resamples=100,
+    ),
+    cases: [
+      {
+        case_id: "accuracy",
+        weight: 0.6,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+      {
+        case_id: "latency_ms",
+        weight: 0.2,
+        role: Guard,
+        max_regression_ratio: 0.05,
+      },
+      {
+        case_id: "cost_usd",
+        weight: 0.2,
+        role: Guard,
+        max_regression_ratio: 0.05,
+      },
+    ],
+    metrics: Some(specs),
+    allow_pareto_tradeoff: Some(true),
+  }
+  let eng = @engine.ExperimentEngine::new(base_cfg, timestamp_ms=1L)
+  // Missing metric baseline MUST leave WAL and state untouched (Validate-Before-Mutate)
+  try
+    eng.calibrate_baseline(
+      "b0",
+      { "accuracy": mk(0.8, 0.01), "latency_ms": mk(100.0, 1.0) },
+      ["accuracy"],
+      timestamp_ms=2L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected missing metric baseline error")
+  }
+  inspect(eng.wal.length(), content="1")
+  debug_inspect(eng.phase, content="Uninitialized")
+  // Now calibrate cleanly
+  let _ = eng.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": mk(0.8, 0.005),
+      "latency_ms": mk(100.0, 0.5),
+      "cost_usd": mk(0.02, 0.0005),
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  inspect(eng.status().pareto_frontier.unwrap().length(), content="1")
+  let mk_mo_hyp = (id : String, track : String, bs : Double, min_g : Double) => {
+    (
+      {
+        ..make_hyp(id, track, bs, id),
+        falsification: {
+          expected_direction: HigherIsBetter,
+          min_expected_rel_gain: min_g,
+          falsify_if: "gain below contract",
+          guard_invariants: ["schema_valid"],
+        },
+      } : @gate.Hypothesis)
+  }
+  // 1. Constraint violated -> Revert
+  assert_true(
+    eng.propose(mk_mo_hyp("h-vio", "indexing", 16.0, 0.01), timestamp_ms=3L)
+    is Admitted(..),
+  )
+  let r_vio = eng.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.8, 0.005),
+        b: mk(0.88, 0.005),
+        a2: mk(0.8, 0.005),
+      },
+      {
+        metric_id: "latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(85.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.02, 0.0005),
+        b: mk(0.03, 0.0005),
+        a2: mk(0.02, 0.0005),
+      },
+    ],
+    job_id="mo-1",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  assert_true(r_vio.final_decision is Revert(..))
+  // 2. Trade-off falsified when best improved objective gain < min_expected_rel_gain
+  assert_true(
+    eng.propose(mk_mo_hyp("h-fals", "caching", 32.0, 0.25), timestamp_ms=5L)
+    is Admitted(..),
+  )
+  let r_fals = eng.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.8, 0.005),
+        b: mk(0.88, 0.005),
+        a2: mk(0.8, 0.005),
+      },
+      {
+        metric_id: "latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(112.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.02, 0.0005),
+        b: mk(0.022, 0.0005),
+        a2: mk(0.02, 0.0005),
+      },
+    ],
+    job_id="mo-2",
+    accuracy_status=Passed,
+    timestamp_ms=6L,
+  )
+  assert_true(r_fals.contract_outcome is Falsified(..))
+  assert_true(r_fals.final_decision is Revert(..))
+  // 3. Accepted Pareto trade-off grows frontier from 1 -> 2
+  assert_true(
+    eng.propose(mk_mo_hyp("h-trd", "caching", 48.0, 0.05), timestamp_ms=7L)
+    is Admitted(..),
+  )
+  let r_trd = eng.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.8, 0.005),
+        b: mk(0.88, 0.005),
+        a2: mk(0.8, 0.005),
+      },
+      {
+        metric_id: "latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(112.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.02, 0.0005),
+        b: mk(0.022, 0.0005),
+        a2: mk(0.02, 0.0005),
+      },
+    ],
+    job_id="mo-3",
+    accuracy_status=Passed,
+    timestamp_ms=8L,
+  )
+  assert_true(r_trd.final_decision is AcceptParetoTradeOff(..))
+  inspect(eng.status().pareto_frontier.unwrap().length(), content="2")
+  // 4. Dominant candidate prunes frontier from 2 -> 1
+  assert_true(
+    eng.propose(mk_mo_hyp("h-dom", "caching", 64.0, 0.05), timestamp_ms=9L)
+    is Admitted(..),
+  )
+  let r_dom = eng.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.8, 0.005),
+        b: mk(0.91, 0.005),
+        a2: mk(0.8, 0.005),
+      },
+      {
+        metric_id: "latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(86.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.02, 0.0005),
+        b: mk(0.020, 0.0005),
+        a2: mk(0.02, 0.0005),
+      },
+    ],
+    job_id="mo-4",
+    accuracy_status=Passed,
+    timestamp_ms=10L,
+  )
+  debug_inspect(r_dom.final_decision, content="Promote")
+  inspect(eng.status().pareto_frontier.unwrap().length(), content="1")
+  // Replay parity check
+  let (rep_eng, rep_out) = @engine.ExperimentEngine::recover_from_wal(
+    base_cfg,
+    eng.export_wal_jsonl(),
+  )
+  debug_inspect(rep_out, content="Clean")
+  assert_eq(rep_eng.status().pareto_frontier, eng.status().pareto_frontier)
+  assert_eq(rep_eng.status().promotions_count, eng.status().promotions_count)
+  // 5. Holdout fail-closed blocks ParetoTradeOff
+  let ho_cfg : @engine.ExperimentConfig = {
+    ..base_cfg,
+    session_id: "v060-mo-holdout",
+    holdout: Some({
+      enabled: true,
+      suite_hash: None,
+      min_cases: 1,
+      max_case_regression_ratio: 0.02,
+      max_aggregate_regression_ratio: 0.01,
+      max_tail_regression_ratio: 0.10,
+      scoring_mode: Some(GeometricMean),
+      max_retests: 1,
+    }),
+  }
+  let ho_eng = @engine.ExperimentEngine::new(ho_cfg, timestamp_ms=1L)
+  let _ = ho_eng.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": mk(0.8, 0.005),
+      "latency_ms": mk(100.0, 0.5),
+      "cost_usd": mk(0.02, 0.0005),
+    },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    ho_eng.propose(mk_mo_hyp("h-ho", "caching", 16.0, 0.05), timestamp_ms=3L)
+    is Admitted(..),
+  )
+  let r_ho_blk = ho_eng.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.8, 0.005),
+        b: mk(0.88, 0.005),
+        a2: mk(0.8, 0.005),
+      },
+      {
+        metric_id: "latency_ms",
+        a1: mk(100.0, 0.5),
+        b: mk(112.0, 0.5),
+        a2: mk(100.0, 0.5),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.02, 0.0005),
+        b: mk(0.022, 0.0005),
+        a2: mk(0.02, 0.0005),
+      },
+    ],
+    job_id="mo-ho-1",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  assert_true(r_ho_blk.final_decision is Revert(..))
+  assert_true(r_ho_blk.reason.contains("Holdout"))
 }

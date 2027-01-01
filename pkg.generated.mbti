@@ -17,7 +17,7 @@ pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
 pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
-pub const VERSION : String = "0.5.1"
+pub const VERSION : String = "0.6.0"
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
@@ -65,9 +65,15 @@ pub fn evaluate_interleaved_blocks(ArrayView[@stat.InterleavedBlock], direction?
 
 pub fn evaluate_multi_case(ArrayView[@stat.CaseMeasurement], config? : @stat.AbaConfig, allow_unverified? : Bool, scoring_mode? : @stat.ScoringMode) -> @stat.MultiCaseResult raise @stat.StatError
 
+pub fn evaluate_multi_objective(ArrayView[@stat.MetricSpec], ArrayView[@stat.MetricMeasurement], base_config? : @stat.AbaConfig, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double) -> @stat.MultiObjectiveResult raise @stat.StatError
+
 pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> @stat.PairedBinaryResult raise @stat.StatError
 
 pub fn evaluate_paired_binary_counts(@stat.PairedBinaryCounts, alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> @stat.PairedBinaryResult raise @stat.StatError
+
+pub fn evaluate_sequential_paired(ArrayView[@stat.InterleavedBlock], direction? : @stat.MetricDirection, alpha? : Double, futility_beta? : Double, min_abs_gain? : Double, min_rel_gain? : Double, min_blocks? : Int32) -> @stat.SequentialResult raise @stat.StatError
+
+pub fn evaluate_sequential_paired_binary(ArrayView[@stat.PairedBinaryItem], alpha? : Double, futility_beta? : Double, min_abs_gain? : Double, min_items? : Int32) -> @stat.SequentialResult raise @stat.StatError
 
 pub fn extract_json_path(@json.Json, String) -> @json.Json raise @ingest.IngestError
 
@@ -105,6 +111,8 @@ pub fn mcnemar_exact_p(Int32, Int32) -> Double
 
 pub fn median(ArrayView[Double]) -> Double raise @stat.StatError
 
+pub fn pareto_dominates(@stat.ParetoEntry, @stat.ParetoEntry, ArrayView[@stat.MetricSpec]) -> Bool
+
 pub fn parse_csv(String) -> Array[Array[String]] raise @ingest.IngestError
 
 pub fn parse_jsonl(String, tolerate_torn_tail? : Bool) -> @ledger.WalParseReport raise @ledger.WalError
@@ -124,6 +132,8 @@ pub fn render_trajectory_svg(@engine.EngineStatus, width? : Int32, height? : Int
 pub fn replay_entries(ArrayView[@ledger.LedgerEntry]) -> @ledger.ReplaySummary
 
 pub fn summarize(ArrayView[Double]) -> @stat.SampleSummary raise @stat.StatError
+
+pub fn update_pareto_frontier(ArrayView[@stat.ParetoEntry], @stat.ParetoEntry, ArrayView[@stat.MetricSpec]) -> (Array[@stat.ParetoEntry], @stat.ParetoUpdateKind)
 
 pub fn verify_integrity(ArrayView[@ledger.LedgerEntry]) -> Bool
 
@@ -157,6 +167,8 @@ pub using @stat {type CaseRole}
 pub using @engine {type CaseSpec}
 
 pub using @stat {type ConfidenceInterval}
+
+pub using @stat {type ConstraintStatus}
 
 pub using @kb {type ContextFeatures}
 
@@ -240,11 +252,27 @@ pub using @gate {type MechanismContract}
 
 pub using @stat {type MetricDirection}
 
+pub using @stat {type MetricEvaluation}
+
+pub using @stat {type MetricMeasurement}
+
+pub using @stat {type MetricRole}
+
+pub using @stat {type MetricSpec}
+
 pub using @stat {type MultiCaseResult}
 
 pub using @stat {type MultiCaseVerdict}
 
+pub using @stat {type MultiObjectiveResult}
+
+pub using @stat {type MultiObjectiveVerdict}
+
+pub using @stat {type ObjectiveStatus}
+
 pub using @stat {type PairedBinaryCounts}
+
+pub using @stat {type PairedBinaryItem}
 
 pub using @stat {type PairedBinaryResult}
 
@@ -255,6 +283,10 @@ pub using @gate {type ParamBucketSpec}
 pub using @gate {type ParamSchema}
 
 pub using @gate {type ParamValue}
+
+pub using @stat {type ParetoEntry}
+
+pub using @stat {type ParetoUpdateKind}
 
 pub using @engine {type RecoveryOutcome}
 
@@ -267,6 +299,10 @@ pub using @engine {type SanitizedHoldoutResult}
 pub using @kb {type ScoredKbMatch}
 
 pub using @stat {type ScoringMode}
+
+pub using @stat {type SequentialResult}
+
+pub using @stat {type SequentialVerdict}
 
 pub using @engine {type SessionDiagnostics}
 

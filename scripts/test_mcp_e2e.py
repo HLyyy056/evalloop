@@ -314,14 +314,14 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.5.1"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.0"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.5.1"
+        assert init["result"]["serverInfo"]["version"] == "0.6.0"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 19, f"Expected 19 tools, got {len(tools)}: {tool_names}"
+        assert len(tools) == 22, f"Expected 22 tools, got {len(tools)}: {tool_names}"
         assert {
             "evalloop_start_eval",
             "evalloop_record_eval_failure",
@@ -330,6 +330,9 @@ def run_e2e(binary: str) -> None:
             "evalloop_ingest_benchmark",
             "evalloop_evaluate_interleaved",
             "evalloop_evaluate_paired_binary",
+            "evalloop_evaluate_paired_binary_session",
+            "evalloop_evaluate_multi_objective",
+            "evalloop_evaluate_sequential",
             "evalloop_evaluate_abba",
             "evalloop_evaluate_holdout",
         }.issubset(tool_names)
@@ -508,7 +511,7 @@ def run_e2e(binary: str) -> None:
     run_v041_raw_stdout_and_plan_e2e(binary)
     run_v050_governance_e2e(binary)
     print(
-        "MCP stdio (19 tools, leak-free Holdout Gate, EnvironmentFingerprint, MechanismContract, GeometricMean, atomic exec-aba reservation/CAS, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
+        "MCP stdio (22 tools, PairedBinary/MultiObjective Pareto/Sequential e-values, preset CLI, leak-free Holdout Gate, EnvironmentFingerprint, MechanismContract, GeometricMean, atomic exec-aba reservation/CAS, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
     )
 
 
@@ -2368,6 +2371,72 @@ def run_v050_governance_e2e(binary: str) -> None:
         # Matching reordered --env-file succeeds cleanly!
         p_ok = ev2("exec-aba", "--cmd-a", "python3 -c 'import sys; sys.stdout.write(\"OK\")'", "--cmd-b", "python3 -c 'import sys; sys.stdout.write(\"OK\")'", "--blocks", "4", "--warmup", "0", "--order", "abba", "--check-stdout-match", "--run-dir", str(run3), "--env-file", str(e2_p))
         assert p_ok.returncode == 0, p_ok.stderr
+
+        # --- v0.6.0 E2E: preset CLI, init --preset, sequential CLI/MCP, paired_binary_session & multi_objective MCP ---
+        pr = ev2("preset", "multi-objective", "--session-id", "e2e-v060-preset")
+        assert pr.returncode == 0 and json.loads(pr.stdout)["session_id"] == "e2e-v060-preset"
+        run_mo = d2 / "mo_run"
+        assert ev2("init", "--run-dir", str(run_mo), "--preset", "multi-objective", "--session-id", "e2e-v060-mo").returncode == 0
+        seq_file = d2 / "seq_blocks.json"
+        seq_file.write_text(json.dumps([
+            {"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 100.0, "candidate_value": 88.0}
+            for i in range(10)
+        ]), encoding="utf-8")
+        r_seq = ev2("sequential", "--blocks", str(seq_file), "--min-rel-gain", "0.05")
+        assert r_seq.returncode == 0 and json.loads(r_seq.stdout)["verdict"] == "EarlyStopPromote"
+        # Multi-objective MCP round-trip
+        mc_mo = McpClient(binary, ["--run-dir", str(run_mo)])
+        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.0"}})
+        mc_mo.notify("notifications/initialized")
+        mk = lambda v, s: [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v]
+        call_tool(mc_mo, "evalloop_calibrate_baseline", {
+            "snapshot_id": "b0",
+            "case_samples": {"accuracy": mk(0.80, 0.005), "p95_latency_ms": mk(100.0, 0.5), "cost_usd": mk(0.020, 0.0005)},
+            "bottlenecks": ["accuracy"],
+        })
+        call_tool(mc_mo, "evalloop_propose_hypothesis", {
+            "hypothesis": {
+                "hypothesis_id": "h-mo-1", "track": "model", "title": "Better model",
+                "mechanism": "Higher accuracy within latency and cost budgets", "target_metric": "accuracy",
+                "params": {"variant": ["Text", "m2"]}, "target_files": ["config/agent.json"], "patch_content": "m2",
+                "falsification": {"expected_direction": "HigherIsBetter", "min_expected_rel_gain": 0.02, "falsify_if": "gain < 2%", "guard_invariants": ["schema_ok"]},
+            }
+        })
+        mo_res = call_tool(mc_mo, "evalloop_evaluate_multi_objective", {
+            "job_id": "mo-e2e-1",
+            "accuracy_status": "Passed",
+            "measurements": [
+                {"metric_id": "accuracy", "a1": mk(0.80, 0.005), "b": mk(0.88, 0.005), "a2": mk(0.80, 0.005)},
+                {"metric_id": "p95_latency_ms", "a1": mk(100.0, 0.5), "b": mk(95.0, 0.5), "a2": mk(100.0, 0.5)},
+                {"metric_id": "cost_usd", "a1": mk(0.020, 0.0005), "b": mk(0.021, 0.0005), "a2": mk(0.020, 0.0005)},
+            ],
+        })
+        assert mo_res["final_decision"] == "Promote", mo_res
+        mc_mo.close()
+        # Paired binary session via init --preset llm-eval + MCP
+        run_pb = d2 / "pb_run"
+        assert ev2("init", "--run-dir", str(run_pb), "--preset", "llm-eval", "--session-id", "e2e-v060-pb").returncode == 0
+        mc_pb = McpClient(binary, ["--run-dir", str(run_pb)])
+        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.0"}})
+        mc_pb.notify("notifications/initialized")
+        call_tool(mc_pb, "evalloop_calibrate_baseline", {
+            "snapshot_id": "b0", "case_samples": {"eval_suite": [0.70, 0.70, 0.70]}, "bottlenecks": ["accuracy"],
+        })
+        call_tool(mc_pb, "evalloop_propose_hypothesis", {
+            "hypothesis": {
+                "hypothesis_id": "h-pb-1", "track": "prompt", "title": "Chain of thought",
+                "mechanism": "Reduces arithmetic errors", "target_metric": "accuracy",
+                "params": {"variant": ["Text", "cot"]}, "target_files": ["prompts/system.md"], "patch_content": "cot",
+                "falsification": {"expected_direction": "HigherIsBetter", "min_expected_rel_gain": 0.02, "falsify_if": "no gain", "guard_invariants": ["schema_ok"]},
+            }
+        })
+        pb_sess_res = call_tool(mc_pb, "evalloop_evaluate_paired_binary_session", {
+            "job_id": "pb-e2e-1",
+            "baseline_items": [{"id": f"q{i}", "passed": i < 50} for i in range(80)],
+            "candidate_items": [{"id": f"q{i}", "passed": i < 65} for i in range(80)],
+        })
+        assert pb_sess_res["final_decision"] == "Promote", pb_sess_res
+        mc_pb.close()
 
 
 def main() -> int:

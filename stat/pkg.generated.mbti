@@ -43,9 +43,15 @@ pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : Met
 
 pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig, allow_unverified? : Bool, scoring_mode? : ScoringMode) -> MultiCaseResult raise StatError
 
+pub fn evaluate_multi_objective(ArrayView[MetricSpec], ArrayView[MetricMeasurement], base_config? : AbaConfig, accuracy_status? : AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double) -> MultiObjectiveResult raise StatError
+
 pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> PairedBinaryResult raise StatError
 
 pub fn evaluate_paired_binary_counts(PairedBinaryCounts, alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> PairedBinaryResult raise StatError
+
+pub fn evaluate_sequential_paired(ArrayView[InterleavedBlock], direction? : MetricDirection, alpha? : Double, futility_beta? : Double, min_abs_gain? : Double, min_rel_gain? : Double, min_blocks? : Int32) -> SequentialResult raise StatError
+
+pub fn evaluate_sequential_paired_binary(ArrayView[PairedBinaryItem], alpha? : Double, futility_beta? : Double, min_abs_gain? : Double, min_items? : Int32) -> SequentialResult raise StatError
 
 pub fn fmt_fixed(Double, Int32) -> String
 
@@ -71,6 +77,8 @@ pub fn normal_cdf(Double) -> Double
 
 pub fn normal_sf(Double) -> Double
 
+pub fn pareto_dominates(ParetoEntry, ParetoEntry, ArrayView[MetricSpec]) -> Bool
+
 pub fn plan_statistical_evaluation(protocol? : String, alpha? : Double, require_significance? : Bool, planned_units? : Int32, min_required_units? : Int32, warmup_runs? : Int32, warmup_drop? : Int32, primary_cases? : Int32) -> EvaluationPlan raise StatError
 
 pub fn quantile(ArrayView[Double], Double) -> Double raise StatError
@@ -82,6 +90,8 @@ pub fn signed_gain(Double, Double, MetricDirection) -> Double
 pub fn summarize(ArrayView[Double]) -> SampleSummary raise StatError
 
 pub fn trimmed_mean(ArrayView[Double], proportion_to_cut? : Double) -> Double raise StatError
+
+pub fn update_pareto_frontier(ArrayView[ParetoEntry], ParetoEntry, ArrayView[MetricSpec]) -> (Array[ParetoEntry], ParetoUpdateKind)
 
 pub fn wilcoxon_min_two_sided_p(Int32) -> Double
 
@@ -206,6 +216,14 @@ pub(all) struct ConfidenceInterval {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ConstraintStatus {
+  Satisfied
+  Violated
+  Uncertain
+  NotApplicable
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct DiffConfidenceInterval {
   direction : MetricDirection
   abs_gain : ConfidenceInterval
@@ -284,6 +302,49 @@ pub(all) enum MetricDirection {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MetricEvaluation {
+  metric_id : String
+  unit : String
+  direction : MetricDirection
+  role : MetricRole
+  baseline_median : Double
+  candidate_median : Double
+  abs_gain : Double
+  rel_gain : Double
+  constraint_status : ConstraintStatus
+  objective_status : ObjectiveStatus
+  holm_p_value : Double?
+  candidate_ci : ConfidenceInterval?
+  pooled_diff_ci : DiffConfidenceInterval?
+  aba : AbaResult
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MetricMeasurement {
+  metric_id : String
+  a1 : Array[Double]
+  b : Array[Double]
+  a2 : Array[Double]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum MetricRole {
+  Objective
+  HardConstraint(limit~ : Double)
+  GuardConstraint(max_regression_ratio~ : Double)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MetricSpec {
+  metric_id : String
+  unit : String
+  direction : MetricDirection
+  role : MetricRole
+  min_abs_gain : Double
+  min_rel_gain : Double
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct MultiCaseResult {
   verdict : MultiCaseVerdict
   total_weight : Double
@@ -313,11 +374,54 @@ pub(all) enum MultiCaseVerdict {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MultiObjectiveResult {
+  verdict : MultiObjectiveVerdict
+  accuracy_status : AccuracyStatus
+  anchor_metric_id : String
+  anchor_baseline : Double
+  anchor_candidate : Double
+  anchor_rel_gain : Double
+  objective_holm_p_values : Map[String, Double]
+  metrics : Array[MetricEvaluation]
+  reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum MultiObjectiveVerdict {
+  PromoteDominant
+  ParetoTradeOff(improved~ : Array[String], regressed~ : Array[String])
+  NoGain
+  Regress(Array[String])
+  ConstraintViolated(Array[String])
+  ConstraintUncertain(Array[String])
+  DriftHalt(Array[String])
+  AccuracyFailed
+  UnverifiedAccuracy
+  InsufficientEvidence(Array[String])
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ObjectiveStatus {
+  Improved
+  NonInferior
+  Regressed
+  Uncertain
+  NotApplicable
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct PairedBinaryCounts {
   both_pass : Int32
   base_only_pass : Int32
   cand_only_pass : Int32
   both_fail : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct PairedBinaryItem {
+  item_id : String
+  baseline_passed : Bool
+  candidate_passed : Bool
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -351,6 +455,23 @@ pub(all) enum PairedBinaryVerdict {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ParetoEntry {
+  snapshot_id : String
+  hypothesis_id : String
+  track : String
+  objective_values : Map[String, Double]
+  constraint_values : Map[String, Double]
+  added_seq : Int64
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ParetoUpdateKind {
+  DominatedAndPruned(Array[String])
+  AddedNonDominated
+  DominatedByFrontier(Array[String])
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct SampleSummary {
   count : Int32
   min : Double
@@ -368,6 +489,34 @@ pub(all) struct SampleSummary {
 pub(all) enum ScoringMode {
   Arithmetic
   GeometricMean
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct SequentialResult {
+  verdict : SequentialVerdict
+  observations : Int32
+  informative_observations : Int32
+  alpha : Double
+  futility_beta : Double
+  e_value_superiority : Double
+  max_e_value_superiority : Double
+  e_value_regression : Double
+  e_value_futility : Double
+  always_valid_p_superiority : Double
+  always_valid_p_regression : Double
+  always_valid_p_futility : Double
+  point_gain : Double
+  point_rel_gain : Double
+  e_trajectory : Array[Double]
+  reason : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum SequentialVerdict {
+  Continue
+  EarlyStopPromote
+  EarlyStopRegress
+  EarlyStopFutility
 }
 
 // Type aliases

@@ -126,6 +126,8 @@ test "KB harvest preserves reverted rel_gain, picks Primary p_value, and fills b
     min_guard_weight_fraction: None,
     holdout: None,
     enforce_environment_match: None,
+    metrics: None,
+    allow_pareto_tradeoff: None,
   }
   let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=10L)
   let _ = eng.calibrate_baseline(

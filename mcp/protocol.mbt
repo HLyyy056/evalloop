@@ -56,7 +56,7 @@ fn schema_object(
 }
 
 ///|
-/// Return the static MCP `tools/list` catalog exposed by EvalLoop (19 tools)
+/// Return the static MCP `tools/list` catalog exposed by EvalLoop (22 tools)
 /// with structured nested JSON Schema definitions for strict client validation.
 pub fn mcp_tools_catalog() -> Json {
   let num_arr = (desc : String) => {
@@ -754,6 +754,123 @@ pub fn mcp_tools_catalog() -> Json {
         ),
       },
       ["query"],
+    ),
+    tool_descriptor(
+      "evalloop_evaluate_paired_binary_session",
+      "Submit paired binary pass/fail contingency counts (or aligned baseline/candidate item arrays) natively into the active HigherIsBetter single-Primary session using exact McNemar + Newcombe-Wilson CI, alpha-spending, falsification, and crash-safe WAL.",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "counts": schema_object(
+          {
+            "both_pass": schema_prop("integer", "n11"),
+            "base_only_pass": schema_prop("integer", "n10 regressions"),
+            "cand_only_pass": schema_prop("integer", "n01 improvements"),
+            "both_fail": schema_prop("integer", "n00"),
+          },
+          ["both_pass", "base_only_pass", "cand_only_pass", "both_fail"],
+          "Optional 2x2 paired contingency table.",
+        ),
+        "baseline_items": schema_array(
+          Json::object({ "type": Json::string("object") }),
+          "Optional array of {id, passed} baseline outcomes.",
+        ),
+        "candidate_items": schema_array(
+          Json::object({ "type": Json::string("object") }),
+          "Optional array of {id, passed} candidate outcomes.",
+        ),
+        "case_id": schema_prop("string", "Optional case_id check."),
+        "job_id": schema_prop(
+          "string", "Unique job_id (required when phase is Evaluating).",
+        ),
+        "min_coverage": schema_prop(
+          "number", "Minimum matched-item coverage ratio (default 1.0).",
+        ),
+        "new_bottlenecks": str_arr("Optional updated bottlenecks."),
+        "environment": schema_prop(
+          "object", "Optional EnvironmentFingerprint JSON.",
+        ),
+        "observed_mechanisms": schema_prop(
+          "object", "Optional execution-path telemetry map.",
+        ),
+        "domain": schema_prop("string", "Optional KB domain."),
+        "tags": str_arr("Optional KB tags."),
+      },
+      [],
+    ),
+    tool_descriptor(
+      "evalloop_evaluate_multi_objective",
+      "Submit heterogeneous multi-objective A-B-A measurements (Objective, HardConstraint, GuardConstraint) with Holm-Bonferroni FWER control, autocorrelation-inflated non-inferiority Bootstrap CIs, fail-closed default Unverified accuracy, and strict Pareto frontier antichain tracking.",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "measurements": schema_array(
+          Json::object({ "type": Json::string("object") }),
+          "Array of MetricMeasurement objects ({metric_id, a1, b, a2}).",
+        ),
+        "accuracy_status": schema_enum(
+          ["Passed", "Failed", "Unverified"],
+          "Explicit three-state correctness verification status (defaults to Unverified / fail-closed).",
+        ),
+        "allow_unverified": schema_prop(
+          "boolean", "Allow Unverified accuracy to proceed (default false).",
+        ),
+        "objective_non_inferiority_margin": schema_prop(
+          "number", "Relative margin for non-inferiority of secondary objectives (default 0.01).",
+        ),
+        "job_id": schema_prop(
+          "string", "Unique job_id (required when phase is Evaluating).",
+        ),
+        "new_bottlenecks": str_arr("Optional updated bottlenecks."),
+        "environment": schema_prop(
+          "object", "Optional EnvironmentFingerprint JSON.",
+        ),
+        "observed_mechanisms": schema_prop(
+          "object", "Optional execution-path telemetry map.",
+        ),
+        "domain": schema_prop("string", "Optional KB domain."),
+        "tags": str_arr("Optional KB tags."),
+      },
+      ["measurements"],
+    ),
+    tool_descriptor(
+      "evalloop_evaluate_sequential",
+      "Stateless always-valid sequential betting martingale e-process check (Ville's inequality Type-I error <= alpha under continuous peeking) supporting paired AB/BA blocks or paired binary pass/fail streams.",
+      {
+        "mode": schema_enum(
+          ["paired_abba", "paired_binary"],
+          "Stream mode: 'paired_abba' (default) or 'paired_binary'.",
+        ),
+        "blocks": schema_array(
+          Json::object({ "type": Json::string("object") }),
+          "Chronological InterleavedBlock array for mode='paired_abba'.",
+        ),
+        "items": schema_array(
+          Json::object({ "type": Json::string("object") }),
+          "Chronological PairedBinaryItem array for mode='paired_binary'.",
+        ),
+        "direction": schema_enum(
+          ["LowerIsBetter", "HigherIsBetter"],
+          "Optimization direction for mode='paired_abba'.",
+        ),
+        "alpha": schema_prop(
+          "number", "Two-sided always-valid Type-I error budget (default 0.05).",
+        ),
+        "futility_beta": schema_prop(
+          "number", "Futility stopping error bound (default 0.05).",
+        ),
+        "min_abs_gain": schema_prop(
+          "number", "Minimum absolute gain target (default 0.0).",
+        ),
+        "min_rel_gain": schema_prop(
+          "number", "Minimum relative gain target for paired_abba (default 0.0).",
+        ),
+        "min_blocks": schema_prop(
+          "integer", "Minimum AB/BA blocks before stopping (default 4).",
+        ),
+        "min_items": schema_prop(
+          "integer", "Minimum binary items before stopping (default 20).",
+        ),
+      },
+      [],
     ),
     tool_descriptor(
       "evalloop_generate_report",

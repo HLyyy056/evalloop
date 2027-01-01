@@ -309,11 +309,123 @@ def verify_cli(cli_path: str) -> None:
         actual_wp = json.loads(proc_wx.stdout)["wilcoxon_p_value"]
         assert_close(f"wilcoxon_exact_{idx}", actual_wp, expected_wp, tol=1e-11)
 
+    # --- v0.6.0: Cross-validate Always-Valid Sequential Betting Martingale e-values ---
+    def py_log_mix(xs):
+        m = max(xs)
+        return m + math.log(sum(math.exp(x - m) for x in xs)) - math.log(len(xs))
+
+    def py_seq_paired(blocks, direction="LowerIsBetter", min_abs_gain=0.0, min_rel_gain=0.0):
+        lambdas = [0.15, 0.35, 0.55, 0.75, 0.88]
+        log_sup = [0.0] * len(lambdas)
+        log_reg = [0.0] * len(lambdas)
+        log_fut_rel = [0.0] * len(lambdas)
+        prior_abs = []
+        prior_fr = []
+        for b in blocks:
+            d = (b["baseline_value"] - b["candidate_value"]) if direction == "LowerIsBetter" else (b["candidate_value"] - b["baseline_value"])
+            if not prior_abs:
+                u = 1.0 if d > 0 else (-1.0 if d < 0 else 0.0)
+            else:
+                s_prev = max(float(np.median(prior_abs)), 1e-12)
+                u = d / (abs(d) + 0.25 * s_prev)
+            if d != 0.0:
+                prior_abs.append(abs(d))
+            u = max(-0.999999999999, min(0.999999999999, u))
+            for k, lam in enumerate(lambdas):
+                log_sup[k] += math.log(1.0 + lam * u)
+                log_reg[k] += math.log(1.0 - lam * u)
+            if min_rel_gain > 0.0:
+                gap_r = (b["candidate_value"] - (1.0 - min_rel_gain) * b["baseline_value"]) if direction == "LowerIsBetter" else ((1.0 + min_rel_gain) * b["baseline_value"] - b["candidate_value"])
+                if not prior_fr:
+                    uf = 1.0 if gap_r > 0 else (-1.0 if gap_r < 0 else 0.0)
+                else:
+                    sf = max(float(np.median(prior_fr)), 1e-12)
+                    uf = gap_r / (abs(gap_r) + 0.25 * sf)
+                if gap_r != 0.0:
+                    prior_fr.append(abs(gap_r))
+                uf = max(-0.999999999999, min(0.999999999999, uf))
+                for k, lam in enumerate(lambdas):
+                    log_fut_rel[k] += math.log(1.0 + lam * uf)
+        ls, lr, lf = py_log_mix(log_sup), py_log_mix(log_reg), (py_log_mix(log_fut_rel) if min_rel_gain > 0 else 0.0)
+        return math.exp(ls), math.exp(lr), math.exp(lf), min(1.0, 2.0 / math.exp(ls))
+
+    seq_blocks = [
+        {"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 100.0 + i * 0.5, "candidate_value": 100.0 + i * 0.5 - g}
+        for i, g in enumerate([4.0, -0.5, 5.2, 3.1, 6.0, 2.4, 4.8, 3.7, 5.5, 2.9])
+    ]
+    exp_es, exp_er, exp_ef, exp_pav = py_seq_paired(seq_blocks, min_rel_gain=0.05)
+    proc_sq = subprocess.run(
+        [cli_path, "stat", "--json", json.dumps({"mode": "sequential_paired", "blocks": seq_blocks, "min_rel_gain": 0.05})],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    sq_out = json.loads(proc_sq.stdout)
+    assert_close("seq_paired.e_sup", sq_out["e_value_superiority"], exp_es, tol=1e-9)
+    assert_close("seq_paired.e_reg", sq_out["e_value_regression"], exp_er, tol=1e-9)
+    assert_close("seq_paired.e_fut", sq_out["e_value_futility"], exp_ef, tol=1e-9)
+    assert_close("seq_paired.p_av", sq_out["always_valid_p_superiority"], exp_pav, tol=1e-9)
+
+    seq_items = [{"item_id": f"q{i}", "baseline_passed": i < 15, "candidate_passed": i < 24} for i in range(40)]
+    lambdas_b = [0.15, 0.35, 0.55, 0.75, 0.88]
+    fut_lams_b = [0.05, 0.15, 0.30, 0.50, 0.75]
+    ls_b, lr_b, lf_b = [0.0] * 5, [0.0] * 5, [0.0] * 5
+    min_ag = 0.05
+    for it in seq_items:
+        y = (1.0 if it["candidate_passed"] else 0.0) - (1.0 if it["baseline_passed"] else 0.0)
+        if y != 0.0:
+            for k, lam in enumerate(lambdas_b):
+                ls_b[k] += math.log(1.0 + lam * y)
+                lr_b[k] += math.log(1.0 - lam * y)
+        for k, lam in enumerate(fut_lams_b):
+            lf_b[k] += math.log(1.0 + (lam / (1.0 - min_ag)) * (min_ag - y))
+    proc_sb = subprocess.run(
+        [cli_path, "stat", "--json", json.dumps({"mode": "sequential_binary", "items": seq_items, "min_abs_gain": min_ag, "min_items": 10})],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    sb_out = json.loads(proc_sb.stdout)
+    assert_close("seq_binary.e_sup", sb_out["e_value_superiority"], math.exp(py_log_mix(ls_b)), tol=1e-9)
+    assert_close("seq_binary.e_reg", sb_out["e_value_regression"], math.exp(py_log_mix(lr_b)), tol=1e-9)
+    assert_close("seq_binary.e_fut", sb_out["e_value_futility"], math.exp(py_log_mix(lf_b)), tol=1e-9)
+
+    # --- v0.6.0: Cross-validate Multi-Objective Holm-Bonferroni p-values against SciPy ---
+    mo_specs = [
+        {"metric_id": "accuracy", "unit": "ratio", "direction": "HigherIsBetter", "role": "Objective", "min_abs_gain": 0.01, "min_rel_gain": 0.01},
+        {"metric_id": "latency_ms", "unit": "ms", "direction": "LowerIsBetter", "role": "Objective", "min_abs_gain": 1.0, "min_rel_gain": 0.02},
+        {"metric_id": "cost_usd", "unit": "usd", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 0.025}], "min_abs_gain": 0.0, "min_rel_gain": 0.0},
+    ]
+    mo_meas = [
+        {"metric_id": "accuracy", "a1": [0.80, 0.801, 0.799, 0.802, 0.798], "b": [0.86, 0.862, 0.858, 0.861, 0.859], "a2": [0.80, 0.801, 0.799, 0.80, 0.801]},
+        {"metric_id": "latency_ms", "a1": [100.0, 100.2, 99.8, 100.1, 99.9], "b": [85.0, 85.2, 84.8, 85.1, 84.9], "a2": [100.0, 100.1, 99.9, 100.2, 99.8]},
+        {"metric_id": "cost_usd", "a1": [0.020, 0.0202, 0.0198, 0.0201, 0.0199], "b": [0.021, 0.0212, 0.0208, 0.0211, 0.0209], "a2": [0.020, 0.0201, 0.0199, 0.020, 0.0201]},
+    ]
+    proc_mo = subprocess.run(
+        [cli_path, "stat", "--json", json.dumps({"mode": "multi_objective", "specs": mo_specs, "measurements": mo_meas, "accuracy_status": "Passed", "config": {"direction": "HigherIsBetter", "max_drift_ratio": 0.05, "noise_multiplier": 2.0, "min_abs_gain": 0.0, "min_rel_gain": 0.01, "max_regression_ratio": 0.02, "alpha": 0.05, "require_significance": True, "bootstrap_resamples": 120, "seed": "202702"}})],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    mo_out = json.loads(proc_mo.stdout)
+    assert mo_out["verdict"] == "PromoteDominant", mo_out
+    p_acc_ex = float(stats.mannwhitneyu(mo_meas[0]["a1"] + mo_meas[0]["a2"], mo_meas[0]["b"], alternative="two-sided", method=stats.PermutationMethod(n_resamples=float("inf"))).pvalue)
+    p_lat_ex = float(stats.mannwhitneyu(mo_meas[1]["a1"] + mo_meas[1]["a2"], mo_meas[1]["b"], alternative="two-sided", method=stats.PermutationMethod(n_resamples=float("inf"))).pvalue)
+    ordered = sorted([("accuracy", p_acc_ex), ("latency_ms", p_lat_ex)], key=lambda x: x[1])
+    running = 0.0
+    exp_holm = {}
+    for rank, (k, pv) in enumerate(ordered):
+        running = min(1.0, max(running, pv * (len(ordered) - rank)))
+        exp_holm[k] = running
+    assert_close("mo.holm_accuracy", mo_out["objective_holm_p_values"]["accuracy"], exp_holm["accuracy"], tol=1e-9)
+    assert_close("mo.holm_latency", mo_out["objective_holm_p_values"]["latency_ms"], exp_holm["latency_ms"], tol=1e-9)
+
     print(
         f"SciPy CLI cross-validation PASSED across {len(cases)} A-B-A datasets, "
         f"{len(tied_mwu_cases)} exact tie-aware Mann-Whitney permutation suites, "
         f"22,500-pair exact Hodges-Lehmann, {len(mcnemar_tables)} exact McNemar tables, "
-        f"and {len(diffs_sets)} exact Wilcoxon signed-rank ABBA suites (max tolerance 1e-9)."
+        f"{len(diffs_sets)} exact Wilcoxon signed-rank ABBA suites, "
+        f"sequential betting martingale e-values (paired + binary), and multi-objective Holm-Bonferroni (max tolerance 1e-9)."
     )
 
 

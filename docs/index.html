@@ -15,7 +15,7 @@
   </script>
   <style>
     /* =====================================================================
-       EVALLOOP v0.5.1 — MINIMAL WORKSPACE APP SHELL
+       EVALLOOP v0.6.0 — MINIMAL WORKSPACE APP SHELL
        Inspired by Codex / Antigravity / Linear: slim quiet sidebar + calm
        centered single-focus canvas. Zero marketing banners, zero nested
        box clutter, progressive disclosure, full desktop single-screen fit.
@@ -894,7 +894,7 @@
           <circle cx="10.5" cy="18.5" r="2.0" fill="#FB7185"/>
         </svg>
         <span class="sb-name">EvalLoop</span>
-        <span class="sb-ver" id="brandVer">v0.5.1</span>
+        <span class="sb-ver" id="brandVer">v0.6.0</span>
       </div>
 
       <!-- Primary Workspace Navigation (4 Crisp Items) -->
@@ -1027,6 +1027,7 @@
               <button class="seg-btn active" data-calc-mode="aba" data-i18n="sm_aba">A-B-A</button>
               <button class="seg-btn" data-calc-mode="abba" data-i18n="sm_abba">ABBA</button>
               <button class="seg-btn" data-calc-mode="binary" data-i18n="sm_binary">McNemar</button>
+              <button class="seg-btn" data-calc-mode="sequential" data-i18n="sm_seq">序贯早停</button>
               <button class="seg-btn" data-calc-mode="ingest" data-i18n="sm_ingest">格式解析</button>
             </div>
           </div>
@@ -1145,6 +1146,35 @@
             </div>
           </div>
 
+          <!-- Sequential -->
+          <div id="calc-mode-sequential" style="display:none">
+            <div class="two-col">
+              <div class="surface-card" style="display:flex;flex-direction:column;gap:10px">
+                <div class="surface-hd" style="margin-bottom:0"><h2 class="surface-title" data-i18n="seq_hdr">序贯早停 (Always-Valid e-values)</h2></div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px">
+                  <button class="btn btn-sm" data-seq-preset="winner" data-i18n="seq_pre_win">明显提速早停</button>
+                  <button class="btn btn-sm" data-seq-preset="null_noise" data-i18n="seq_pre_null">纯噪声防偷看</button>
+                  <button class="btn btn-sm" data-seq-preset="futility" data-i18n="seq_pre_fut">无望提前淘汰</button>
+                </div>
+                <div class="three-col" style="gap:8px">
+                  <div><label class="field-lbl" for="seqAlpha">Alpha</label><input id="seqAlpha" type="number" step="0.01" value="0.05" /></div>
+                  <div><label class="field-lbl" for="seqBeta">Beta (Futility)</label><input id="seqBeta" type="number" step="0.01" value="0.05" /></div>
+                  <div><label class="field-lbl" for="seqMinRel" data-i18n="lbl_min_gain">最小收益</label><input id="seqMinRel" type="number" step="0.01" value="0.05" /></div>
+                </div>
+                <textarea id="seqJson" rows="9"></textarea>
+                <div><button class="btn btn-primary" id="btnRunSeq" data-i18n="btn_run_seq">计算</button></div>
+              </div>
+              <div class="surface-card" style="display:flex;flex-direction:column;gap:10px">
+                <div class="surface-hd" style="margin-bottom:0"><h2 class="surface-title" data-i18n="seq_out">随时有效裁决</h2></div>
+                <div id="seqResultBox"></div>
+                <details class="raw-fold">
+                  <summary data-i18n="lbl_raw_json">原始 JSON</summary>
+                  <pre class="code-out" id="seqRawJson"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+
           <!-- Ingest -->
           <div id="calc-mode-ingest" style="display:none">
             <div class="two-col">
@@ -1248,7 +1278,7 @@
                     <th data-i18n="mc_c2">指标</th>
                     <th data-i18n="mc_c3">均值贪心</th>
                     <th data-i18n="mc_c4">简单中位数</th>
-                    <th>EvalLoop v0.5.1</th>
+                    <th>EvalLoop v0.6.0</th>
                   </tr>
                 </thead>
                 <tbody id="mcTableBody"></tbody>
@@ -1349,8 +1379,8 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
           <div id="setup-mode-console" style="display:none">
             <div class="surface-card" style="display:flex;flex-direction:column;gap:12px">
               <div class="surface-hd" style="margin-bottom:0">
-                <h2 class="surface-title" data-i18n="mcp_dbg_hdr">19 工具 JSON-RPC 2.0 控制台</h2>
-                <span class="pill pill-brand">19 tools</span>
+                <h2 class="surface-title" data-i18n="mcp_dbg_hdr">22 工具 JSON-RPC 2.0 控制台</h2>
+                <span class="pill pill-brand">22 tools</span>
               </div>
               <div class="two-col" style="gap:12px">
                 <div style="display:flex;flex-direction:column;gap:8px">
@@ -1443,7 +1473,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         sc_sql: "SQL 查询优化", sc_csv_real: "CSV 解析器实测", sc_llm: "LLM Prompt", sc_drift: "环境漂移熔断", sc_kernel: "多 Shape 算子",
         btn_play: "播放", btn_pause: "暂停",
         calc_h1: "统计计算", calc_sub: "MoonBit 1.0 本地实时运算 · Python SciPy 对拍误差 ≤ 1e-9",
-        sm_aba: "A-B-A", sm_abba: "ABBA", sm_binary: "McNemar", sm_ingest: "格式解析",
+        sm_aba: "A-B-A", sm_abba: "ABBA", sm_binary: "McNemar", sm_seq: "序贯早停", sm_ingest: "格式解析",
         aba_inputs: "A-B-A 样本输入", aba_output: "裁决与分布",
         pre_win: "显著提升 (-11%)", pre_noise: "高方差拦截", pre_drift: "漂移熔断 (+14%)", pre_insuff: "样本不足 (n=2)", pre_ac: "自相关 AR(1)",
         lbl_a1: "A1（前对照）", lbl_b: "B（候选）", lbl_a2: "A2（后对照）",
@@ -1454,6 +1484,8 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         bin_hdr: "配对二元检验 (McNemar)", bin_out: "裁决与置信区间",
         bin_pre_win: "改善 (+12 / -1)", bin_pre_noise: "波动 (+4 / -3)", bin_pre_reg: "退化 (+1 / -10)",
         lbl_min_abs: "最小增量", lbl_max_reg: "最大退化", btn_run_bin: "计算",
+        seq_hdr: "序贯早停 (Always-Valid e-values)", seq_out: "随时有效裁决",
+        seq_pre_win: "明显提速早停", seq_pre_null: "纯噪声防偷看", seq_pre_fut: "无望提前淘汰", btn_run_seq: "计算",
         ing_hdr: "基准数据解析", ing_warm: "Warmup", ing_col: "指标列 / 目标", btn_run_ingest: "解析", ing_out: "解析结果",
         audit_h1: "审计账本与基准", audit_sub: "SHA-256 WAL 恢复演练 · 1,000 场量化对照 · 经验知识库",
         pm_wal: "WAL 恢复", pm_bench: "量化基准", pm_kb: "经验库",
@@ -1466,10 +1498,10 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         setup_h1: "接入指南", setup_sub: "选择一种方式集成 EvalLoop：CLI、MCP Server 或 MoonBit 库",
         sm_lib: "MoonBit 库", sm_console: "MCP 调试",
         qs1_t: "命令行直接压测 (exec-aba)", qs1_w: "交替 ABBA 计时 + stdout SHA-256 输出一致性校验",
-        qs2_t: "Claude Code / Cursor MCP 配置", qs2_w: "提供 19 个实验治理工具，支持私有留出验收、样本量规划、环境指纹与 WAL 恢复",
+        qs2_t: "Claude Code / Cursor MCP 配置", qs2_w: "提供 22 个实验治理工具，支持二元配对、异构多目标 Pareto、序贯早停、私有留出验收与 WAL 恢复",
         qs3_t: "作为 MoonBit 库引入", qs3_w: "精简零依赖包 · 三后端一致 · mooncakes.io/docs/HLyyy056/evalloop",
         btn_copy: "复制", copied: "已复制 ✓",
-        mcp_dbg_hdr: "19 工具 JSON-RPC 2.0 控制台", btn_send_mcp: "发送", btn_reset_mcp: "重置"
+        mcp_dbg_hdr: "22 工具 JSON-RPC 2.0 控制台", btn_send_mcp: "发送", btn_reset_mcp: "重置"
       },
       en: {
         nav_replay: "Replay", nav_calc: "Calculator", nav_audit: "Audit", nav_setup: "Setup",
@@ -1477,7 +1509,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         sc_sql: "SQL Planner", sc_csv_real: "CSV Parser (CPU)", sc_llm: "LLM Prompt", sc_drift: "Thermal Drift", sc_kernel: "Multi-Shape",
         btn_play: "Play", btn_pause: "Pause",
         calc_h1: "Statistical Calculator", calc_sub: "Pure MoonBit 1.0 kernel · Python SciPy verified <= 1e-9",
-        sm_aba: "A-B-A", sm_abba: "ABBA", sm_binary: "McNemar", sm_ingest: "Ingest",
+        sm_aba: "A-B-A", sm_abba: "ABBA", sm_binary: "McNemar", sm_seq: "Sequential", sm_ingest: "Ingest",
         aba_inputs: "A-B-A Samples", aba_output: "Verdict & Distribution",
         pre_win: "Speedup (-11%)", pre_noise: "MAD Blocked", pre_drift: "Drift (+14%)", pre_insuff: "Low N (n=2)", pre_ac: "AR(1)",
         lbl_a1: "A1 (Pre)", lbl_b: "B (Cand)", lbl_a2: "A2 (Post)",
@@ -1488,6 +1520,8 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         bin_hdr: "Paired Binary (McNemar)", bin_out: "Verdict & CI",
         bin_pre_win: "Gain (+12 / -1)", bin_pre_noise: "Noise (+4 / -3)", bin_pre_reg: "Regress (+1 / -10)",
         lbl_min_abs: "Min Gain", lbl_max_reg: "Max Regress", btn_run_bin: "Evaluate",
+        seq_hdr: "Sequential Early Stop (e-values)", seq_out: "Always-Valid Verdict",
+        seq_pre_win: "Clear Winner", seq_pre_null: "Null Noise", seq_pre_fut: "Futility Stop", btn_run_seq: "Evaluate",
         ing_hdr: "Benchmark Ingest", ing_warm: "Warmup", ing_col: "Metric / Target", btn_run_ingest: "Parse", ing_out: "Parsed Output",
         audit_h1: "Audit & Benchmarks", audit_sub: "SHA-256 WAL recovery · 1,000-session proof · Experience KB",
         pm_wal: "WAL Recovery", pm_bench: "Benchmarks", pm_kb: "Knowledge Base",
@@ -1500,10 +1534,10 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         setup_h1: "Quick Setup", setup_sub: "Integrate EvalLoop via CLI, MCP Server, or MoonBit library",
         sm_lib: "Library", sm_console: "MCP Console",
         qs1_t: "CLI Benchmark Runner (exec-aba)", qs1_w: "Counterbalanced ABBA timing + SHA-256 stdout verification",
-        qs2_t: "Claude Code / Cursor MCP Config", qs2_w: "19 governance tools with private holdout gate, sample-size planning, env fingerprints, and WAL recovery",
+        qs2_t: "Claude Code / Cursor MCP Config", qs2_w: "22 governance tools with paired binary, multi-objective Pareto, sequential e-values, private holdout gate, and WAL recovery",
         qs3_t: "MoonBit Library Package", qs3_w: "Lean zero-dep package · 3 backends · mooncakes.io/docs/HLyyy056/evalloop",
         btn_copy: "Copy", copied: "Copied ✓",
-        mcp_dbg_hdr: "19-Tool JSON-RPC 2.0 Console", btn_send_mcp: "Send", btn_reset_mcp: "Reset"
+        mcp_dbg_hdr: "22-Tool JSON-RPC 2.0 Console", btn_send_mcp: "Send", btn_reset_mcp: "Reset"
       }
     };
 
@@ -1575,7 +1609,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     function switchCalcMode(m) {
       state.calcMode = m;
       document.querySelectorAll("#calcModeBtns .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.calcMode === m));
-      ["aba", "abba", "binary", "ingest"].forEach((k) => {
+      ["aba", "abba", "binary", "sequential", "ingest"].forEach((k) => {
         document.getElementById("calc-mode-" + k).style.display = k === m ? "block" : "none";
       });
       syncUrlState();
@@ -1640,6 +1674,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       runAbaEval();
       runAbbaEval();
       runBinaryEval();
+      runSeqEval();
       runIngest();
     }
 
@@ -2275,6 +2310,76 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       document.getElementById("binRawJson").textContent = JSON.stringify(res, null, 2);
     }
 
+    const SEQ_PRESETS = {
+      winner: {
+        min_rel_gain: 0.05,
+        blocks: Array.from({ length: 10 }, (_, i) => ({
+          block_id: i + 1,
+          order: i % 2 === 0 ? "AB" : "BA",
+          baseline_value: 100 + i * 0.4,
+          candidate_value: 88 + i * 0.4
+        }))
+      },
+      null_noise: {
+        min_rel_gain: 0.01,
+        blocks: [0.3, -0.5, 0.2, -0.4, 0.6, -0.2, -0.1, 0.4, -0.3, 0.1].map((d, i) => ({
+          block_id: i + 1,
+          order: i % 2 === 0 ? "AB" : "BA",
+          baseline_value: 100.0,
+          candidate_value: Number((100.0 + d).toFixed(2))
+        }))
+      },
+      futility: {
+        min_rel_gain: 0.05,
+        blocks: [0.1, -0.2, 0.3, -0.1, 0.2, 0.0, -0.3, 0.1, 0.2, -0.2, 0.0, -0.1].map((d, i) => ({
+          block_id: i + 1,
+          order: i % 2 === 0 ? "AB" : "BA",
+          baseline_value: 100.0,
+          candidate_value: Number((99.8 + d).toFixed(2))
+        }))
+      }
+    };
+
+    function runSeqEval() {
+      const box = document.getElementById("seqResultBox");
+      if (!box) return;
+      const isZh = state.lang === "zh";
+      try {
+        const blocks = JSON.parse(document.getElementById("seqJson").value);
+        const req = {
+          mode: "paired_abba",
+          blocks,
+          alpha: parseOptionalNum(document.getElementById("seqAlpha").value, 0.05),
+          futility_beta: parseOptionalNum(document.getElementById("seqBeta").value, 0.05),
+          min_rel_gain: parseOptionalNum(document.getElementById("seqMinRel").value, 0.05),
+          min_blocks: 4
+        };
+        const res = JSON.parse(globalThis.evalloop_evaluate_sequential_web(JSON.stringify(req)));
+        if (res.error) throw new Error(res.error);
+        const v = res.verdict;
+        const tone = v === "EarlyStopPromote" ? "good" : (v === "EarlyStopRegress" ? "bad" : (v === "EarlyStopFutility" ? "warn" : "info"));
+        const thr = 2 / req.alpha;
+        box.innerHTML = `
+          <div class="verdict-card t-${tone}" style="padding:12px 14px;gap:6px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div class="verdict-title" style="font-size:16px">${statusIcon(tone, 17)}<span>${esc(v)}</span></div>
+              <span class="mono" style="font-size:17px;font-weight:700;color:var(--${tone})">${fmtPct(res.point_rel_gain, 2)}</span>
+            </div>
+            <p class="verdict-desc" style="font-size:12.5px">${esc(sanitizeText(res.reason))}</p>
+          </div>
+          <div class="kv-grid" style="margin-top:10px">
+            <div class="kv-item"><div class="kv-k">E_sup (${isZh ? "门槛" : "thr"} ${fmtNum(thr, 0)})</div><div class="kv-v">${fmtNum(res.e_value_superiority, 2)}</div></div>
+            <div class="kv-item"><div class="kv-k">p_av (${isZh ? "随时有效" : "anytime"})</div><div class="kv-v">${fmtNum(res.always_valid_p_superiority, 5)}</div></div>
+            <div class="kv-item"><div class="kv-k">E_reg</div><div class="kv-v">${fmtNum(res.e_value_regression, 2)}</div></div>
+            <div class="kv-item"><div class="kv-k">E_fut (${isZh ? "门槛" : "thr"} ${fmtNum(1 / req.futility_beta, 0)})</div><div class="kv-v">${fmtNum(res.e_value_futility, 2)}</div></div>
+          </div>
+        `;
+        document.getElementById("seqRawJson").textContent = JSON.stringify(res, null, 2);
+      } catch (e) {
+        box.innerHTML = `<div class="verdict-card t-bad"><div class="verdict-title" style="font-size:15px">${esc(e.message)}</div></div>`;
+      }
+    }
+
     const INGEST_SAMPLES = {
       hyperfine_json: { col: "execution_time", warmup: 1, content: JSON.stringify({ results: [{ command: "./parser_v2 --bench", times: [0.095, 0.0481, 0.0478, 0.0484, 0.0479, 0.0480] }] }, null, 2) },
       llm_eval_jsonl: { col: "score", warmup: 0, content: ['{"id":"q1","pass":true,"score":1.0,"latency_ms":410}','{"id":"q2","pass":false,"score":0.0,"latency_ms":880,"error_type":"schema_mismatch"}','{"id":"q3","pass":false,"score":0.2,"latency_ms":790,"error_type":"schema_mismatch"}','{"id":"q4","pass":true,"score":0.95,"latency_ms":430}'].join("\n") },
@@ -2426,7 +2531,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     }, null, 2);
 
     const MCP_PRESETS = {
-      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.5.1" } } },
+      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.6.0" } } },
       list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
       plan: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "evalloop_plan_evaluation", arguments: { protocol: "abba", planned_units: 6, alpha: 0.007392, warmup_runs: 1 } } },
       aba: { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evalloop_analyze_samples", arguments: { a1: [100.2, 100.4, 99.8, 100.1, 99.9, 100.0], b: [88.8, 89.1, 88.5, 89.0, 88.7, 88.9], a2: [100.1, 100.3, 99.9, 100.0, 100.2, 100.1], require_significance: true } } },
@@ -2572,6 +2677,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       document.getElementById("brandVer").textContent = "v" + globalThis.evalloop_version();
       document.getElementById("mcpConfigPre").textContent = MCP_CONFIG_SNIPPET;
       document.getElementById("abbaJson").value = JSON.stringify(ABBA_PRESETS.drift_win, null, 2);
+      document.getElementById("seqJson").value = JSON.stringify(SEQ_PRESETS.winner.blocks, null, 2);
       document.getElementById("mcpReqInput").value = JSON.stringify(MCP_PRESETS.list, null, 2);
 
       document.getElementById("brandHome").onclick = () => switchTab("replay");
@@ -2613,6 +2719,15 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         };
       });
       document.getElementById("btnRunBinary").onclick = runBinaryEval;
+      document.querySelectorAll("[data-seq-preset]").forEach((b) => {
+        b.onclick = () => {
+          const p = SEQ_PRESETS[b.dataset.seqPreset];
+          document.getElementById("seqMinRel").value = p.min_rel_gain;
+          document.getElementById("seqJson").value = JSON.stringify(p.blocks, null, 2);
+          runSeqEval();
+        };
+      });
+      document.getElementById("btnRunSeq").onclick = runSeqEval;
       document.querySelectorAll("#ingestFormatBtns .seg-btn").forEach((b) => { b.onclick = () => setIngestFormat(b.dataset.fmt); });
       document.getElementById("btnRunIngest").onclick = runIngest;
 
@@ -2728,10 +2843,10 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       const reqSub = qp.get("sub");
       if (reqTab === "stat" || reqTab === "calc" || reqTab === "try") {
         switchTab("calc");
-        switchCalcMode(["aba", "abba", "binary", "ingest"].includes(reqSub) ? reqSub : "aba");
+        switchCalcMode(["aba", "abba", "binary", "sequential", "ingest"].includes(reqSub) ? reqSub : "aba");
       } else if (reqTab === "ingest") {
         switchTab("calc"); switchCalcMode("ingest");
-      } else if (reqTab === "abba" || reqTab === "binary") {
+      } else if (reqTab === "abba" || reqTab === "binary" || reqTab === "sequential") {
         switchTab("calc"); switchCalcMode(reqTab);
       } else if (reqTab === "mcp" || reqTab === "setup" || reqTab === "quickstart") {
         switchTab("setup");
@@ -2745,7 +2860,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
       }
 
       if (state.lang === "en") applyI18n();
-      else { renderRealCaseStudy(); renderMonteCarloTable(); runAbaEval(); runAbbaEval(); runBinaryEval(); }
+      else { renderRealCaseStudy(); renderMonteCarloTable(); runAbaEval(); runAbbaEval(); runBinaryEval(); runSeqEval(); }
       sendMcp();
       booted = true;
       syncUrlState();

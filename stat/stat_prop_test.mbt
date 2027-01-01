@@ -547,3 +547,239 @@ test "quickcheck: bootstrap_pooled_multi_case_ci is invariant to per-case scalin
   })
   @qc.quick_check(prop, max_success=80, seed=1313UL)
 }
+
+///|
+test "quickcheck: sequential paired e-values are strictly positive finite, always_valid_p in (0, 1], and monotonic in min_abs_gain" {
+  let gen_shift = @qc_gen.int_range(-20, 40, inclusive=true).flat_map(sh => {
+    @qc_gen.int_range(0, 25, inclusive=true).map(thr => (sh, thr))
+  })
+  let prop = @qc.forall(gen_shift, pair => {
+    let (sh, thr_int) = pair
+    let d = sh.to_double() * 0.5
+    let low_thr = thr_int.to_double() * 0.5
+    let high_thr = low_thr + 2.0
+    let blocks : Array[@stat.InterleavedBlock] = []
+    for i in 0..<10 {
+      let jitter = if i % 2 == 0 { 0.4 } else { -0.4 }
+      blocks.push({
+        block_id: i + 1,
+        order: if i % 2 == 0 {
+          "AB"
+        } else {
+          "BA"
+        },
+        baseline_value: 100.0,
+        candidate_value: 100.0 - d + jitter,
+      })
+    }
+    try {
+      let r_lo = @stat.evaluate_sequential_paired(blocks, min_abs_gain=low_thr)
+      let r_hi = @stat.evaluate_sequential_paired(blocks, min_abs_gain=high_thr)
+      let ok_nums = r_lo.e_value_superiority.is_finite() &&
+        r_lo.e_value_superiority > 0.0 &&
+        r_lo.e_value_regression.is_finite() &&
+        r_lo.e_value_regression > 0.0 &&
+        r_lo.e_value_futility.is_finite() &&
+        r_lo.e_value_futility > 0.0 &&
+        r_lo.always_valid_p_superiority > 0.0 &&
+        r_lo.always_valid_p_superiority <= 1.0 &&
+        r_lo.always_valid_p_regression > 0.0 &&
+        r_lo.always_valid_p_regression <= 1.0 &&
+        r_lo.always_valid_p_futility > 0.0 &&
+        r_lo.always_valid_p_futility <= 1.0
+      let mono_ok = if !(r_lo.verdict is EarlyStopPromote) {
+        !(r_hi.verdict is EarlyStopPromote)
+      } else {
+        true
+      }
+      ok_nums && mono_ok
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=80, seed=1414UL)
+}
+
+///|
+test "quickcheck: sequential paired binary threshold monotonicity" {
+  let gen = @qc_gen.int_range(0, 20, inclusive=true).flat_map(fixes => {
+    @qc_gen.int_range(0, 25, inclusive=true).map(thr => (fixes, thr))
+  })
+  let prop = @qc.forall(gen, pair => {
+    let (fixes, thr_i) = pair
+    let lo = thr_i.to_double() * 0.01
+    let hi = Double::min(0.95, lo + 0.08)
+    let items : Array[@stat.PairedBinaryItem] = []
+    for i in 0..<40 {
+      items.push({
+        item_id: "q\{i}",
+        baseline_passed: false,
+        candidate_passed: i < fixes,
+      })
+    }
+    try {
+      let r1 = @stat.evaluate_sequential_paired_binary(
+        items,
+        min_abs_gain=lo,
+        min_items=10,
+      )
+      let r2 = @stat.evaluate_sequential_paired_binary(
+        items,
+        min_abs_gain=hi,
+        min_items=10,
+      )
+      let ok = r1.always_valid_p_superiority > 0.0 &&
+        r1.always_valid_p_superiority <= 1.0
+      let mono = if !(r1.verdict is EarlyStopPromote) {
+        !(r2.verdict is EarlyStopPromote)
+      } else {
+        true
+      }
+      ok && mono
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=80, seed=1515UL)
+}
+
+///|
+test "quickcheck: update_pareto_frontier always maintains a strict antichain" {
+  let specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "acc",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+    },
+    {
+      metric_id: "lat",
+      unit: "ms",
+      direction: LowerIsBetter,
+      role: Objective,
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+    },
+  ]
+  let gen_pts = @qc_gen.int_range(1, 20, inclusive=true).flat_map(a => {
+    @qc_gen.int_range(1, 20, inclusive=true).flat_map(b => {
+      @qc_gen.int_range(1, 20, inclusive=true).flat_map(c => {
+        @qc_gen.int_range(1, 20, inclusive=true).map(d => (a, b, c, d))
+      })
+    })
+  })
+  let prop = @qc.forall(gen_pts, t => {
+    let (a1, l1, a2, l2) = t
+    let mk_e = (id : String, acc : Int32, lat : Int32, seq : Int64) => {
+      (
+        {
+          snapshot_id: id,
+          hypothesis_id: id,
+          track: "t",
+          objective_values: {
+            "acc": acc.to_double() / 20.0,
+            "lat": lat.to_double() * 5.0,
+          },
+          constraint_values: {},
+          added_seq: seq,
+        } : @stat.ParetoEntry)
+    }
+    let (f1, _) = @stat.update_pareto_frontier(
+      [],
+      mk_e("s1", a1, l1, 1L),
+      specs,
+    )
+    let (f2, _) = @stat.update_pareto_frontier(
+      f1,
+      mk_e("s2", a2, l2, 2L),
+      specs,
+    )
+    let mut antichain = true
+    for i in 0..<f2.length() {
+      for j in 0..<f2.length() {
+        if i != j && @stat.pareto_dominates(f2[i], f2[j], specs) {
+          antichain = false
+        }
+      }
+    }
+    antichain && !f2.is_empty()
+  })
+  @qc.quick_check(prop, max_success=80, seed=1616UL)
+}
+
+///|
+test "quickcheck: tightening HardConstraint limit never turns Violated or Uncertain into Promote" {
+  let gen = @qc_gen.int_range(80, 140, inclusive=true).flat_map(lim_i => {
+    @qc_gen.int_range(95, 115, inclusive=true).map(val_i => (lim_i, val_i))
+  })
+  let prop = @qc.forall(gen, pair => {
+    let (lim_i, val_i) = pair
+    let loose = lim_i.to_double()
+    let tight = loose - 10.0
+    let v = val_i.to_double()
+    let mk_specs = (lim : Double) => {
+      [
+        (
+          {
+            metric_id: "acc",
+            unit: "ratio",
+            direction: HigherIsBetter,
+            role: Objective,
+            min_abs_gain: 0.01,
+            min_rel_gain: 0.01,
+          } : @stat.MetricSpec),
+        {
+          metric_id: "lat",
+          unit: "ms",
+          direction: LowerIsBetter,
+          role: HardConstraint(limit=lim),
+          min_abs_gain: 0.0,
+          min_rel_gain: 0.0,
+        },
+      ]
+    }
+    let meas : Array[@stat.MetricMeasurement] = [
+      {
+        metric_id: "acc",
+        a1: [0.80, 0.801, 0.799, 0.80, 0.801, 0.799],
+        b: [0.88, 0.881, 0.879, 0.88, 0.881, 0.879],
+        a2: [0.80, 0.801, 0.799, 0.80, 0.801, 0.799],
+      },
+      {
+        metric_id: "lat",
+        a1: [95.0, 96.0, 94.0, 95.5, 94.5, 95.0],
+        b: [v, v + 1.0, v - 1.0, v + 0.5, v - 0.5, v],
+        a2: [95.0, 96.0, 94.0, 95.5, 94.5, 95.0],
+      },
+    ]
+    let cfg = @stat.AbaConfig::default(
+      require_significance=false,
+      bootstrap_resamples=60,
+      seed=1717UL,
+    )
+    try {
+      let r_loose = @stat.evaluate_multi_objective(
+        mk_specs(loose),
+        meas,
+        base_config=cfg,
+        accuracy_status=Passed,
+      )
+      let r_tight = @stat.evaluate_multi_objective(
+        mk_specs(tight),
+        meas,
+        base_config=cfg,
+        accuracy_status=Passed,
+      )
+      let loose_blocked = r_loose.verdict is ConstraintViolated(_) ||
+        r_loose.verdict is ConstraintUncertain(_)
+      let tight_passed = r_tight.verdict is PromoteDominant ||
+        r_tight.verdict is ParetoTradeOff(..)
+      !(loose_blocked && tight_passed)
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=60, seed=1717UL)
+}

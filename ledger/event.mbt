@@ -113,6 +113,31 @@ pub(all) enum LedgerEventKind {
     case_count~ : Int32,
     suite_hash~ : String,
   )
+  PairedBinaryEvalCompleted(
+    job_id~ : String,
+    hypothesis_id~ : String,
+    track~ : String,
+    case_id~ : String,
+    result~ : @stat.PairedBinaryResult,
+    new_bottlenecks~ : Array[String],
+  )
+  MultiObjectiveEvalCompleted(
+    job_id~ : String,
+    hypothesis_id~ : String,
+    track~ : String,
+    result~ : @stat.MultiObjectiveResult,
+    accuracy_status~ : @stat.AccuracyStatus,
+    allow_unverified~ : Bool,
+    new_bottlenecks~ : Array[String],
+  )
+  ParetoFrontierUpdated(
+    hypothesis_id~ : String,
+    track~ : String,
+    snapshot_id~ : String,
+    entry~ : @stat.ParetoEntry,
+    pruned_snapshot_ids~ : Array[String],
+    is_tradeoff~ : Bool,
+  )
 }
 
 ///|

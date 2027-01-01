@@ -61,13 +61,18 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
     let mut build_fail = 0
     for t in summary.trials {
       if t.track == policy.name {
-        if t.verdict == "promoted" {
+        if t.verdict == "promoted" || t.verdict == "pareto_tradeoff" {
           wins += 1
         } else if t.verdict == "no_gain" ||
           t.verdict == "falsified" ||
-          t.verdict == "insufficient_evidence" {
+          t.verdict == "insufficient_evidence" ||
+          t.verdict == "pareto_tradeoff_disallowed" ||
+          t.verdict == "pareto_tradeoff_holdout_blocked" ||
+          t.verdict == "pareto_dominated" {
           no_gain += 1
-        } else if t.verdict == "regress" {
+        } else if t.verdict == "regress" ||
+          t.verdict == "constraint_violated" ||
+          t.verdict == "constraint_uncertain" {
           regress += 1
         } else if t.verdict == "accuracy_failed" ||
           t.verdict == "unverified_accuracy" {

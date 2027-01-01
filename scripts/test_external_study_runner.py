@@ -153,7 +153,7 @@ def make_specs(tmp: Path, builder_called: list[bool]):
 
 def make_base_trace():
     return {
-        "evalloop_version": "evalloop 0.5.1",
+        "evalloop_version": "evalloop 0.6.0",
         "upstream_repo": "https://github.com/moonbitlang/x",
         "upstream_sha": "860c41ad21f173c0411b0dfe978e157e19d3b508",
         "samples_per_window": 6,
@@ -192,7 +192,7 @@ def run_scenario(binary: str, name: str, measure_factory):
             "json5_config_large": [65.0, 65.1, 64.9, 65.0, 65.2, 64.8],
             "json5_escaped_unicode": [45.0, 45.1, 44.9, 45.0, 45.2, 44.8],
         }
-        mcp = ext.McpClient(binary, run_dir, client_version="0.5.1")
+        mcp = ext.McpClient(binary, run_dir, client_version="0.6.0")
         try:
             best = ext.execute_experiment_loop(
                 mcp=mcp,
