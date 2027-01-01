@@ -471,7 +471,7 @@ pub fn ExperimentEngine::evaluate_multi_objective(
       !self.pinned_metric_modalities.contains(s.metric_id) &&
       self.legacy_untyped_mo_metrics.contains(s.metric_id) {
       raise EngineError::ConfigMismatch(
-        "metric '\{s.metric_id}' has historical evaluations in a legacy WAL without recoverable statistical modality; declare explicit MetricSpec.modality (PairedBinary | ContinuousAba | DeterministicScalar) before running new evaluations",
+        "metric '\{s.metric_id}' has historical evaluations in a legacy WAL without recoverable statistical modality; WAL recovery enforces the original SessionInit config fingerprint, so export the recovered snapshot/best state and start a new session with explicit MetricSpec.modality (PairedBinary | ContinuousAba | DeterministicScalar) to run new evaluations",
       )
     }
     let required_mod : @stat.MetricModality? = match s.modality {

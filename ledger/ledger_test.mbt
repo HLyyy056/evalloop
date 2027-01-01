@@ -12,6 +12,7 @@ test "WAL hash chaining, JSONL round-trip, and torn-tail crash recovery" {
       case_medians={ "c1": 100.0 },
       bottlenecks=["p95_latency"],
       baseline_feasible=None,
+      baseline_constraint_statuses=None,
     ),
     timestamp_ms=2000L,
   )
@@ -152,16 +153,50 @@ test "v0.6.0: PairedBinaryEvalCompleted, MultiObjectiveEvalCompleted, and Pareto
 }
 
 ///|
-test "legacy BaselineCalibrated JSON without baseline_feasible decodes cleanly to None" {
-  let legacy_json = @json.parse(
+test "legacy BaselineCalibrated JSON without baseline_feasible or baseline_constraint_statuses decodes cleanly to None" {
+  let legacy_v06_json = @json.parse(
     "[\"BaselineCalibrated\",{\"snapshot_id\":\"b0\",\"weighted_metric\":100.0,\"case_medians\":{\"c1\":100.0},\"bottlenecks\":[]}]",
   )
-  let ev : @ledger.LedgerEventKind = @json.from_json(legacy_json)
-  match ev {
-    BaselineCalibrated(baseline_feasible=None, snapshot_id="b0", ..) => ()
+  let ev06 : @ledger.LedgerEventKind = @json.from_json(legacy_v06_json)
+  match ev06 {
+    BaselineCalibrated(
+      baseline_feasible=None,
+      baseline_constraint_statuses=None,
+      snapshot_id="b0",
+      ..
+    ) => ()
     other =>
       fail(
-        "expected BaselineCalibrated(baseline_feasible=None), got \{Repr(other)}",
+        "expected BaselineCalibrated(baseline_feasible=None, baseline_constraint_statuses=None), got \{Repr(other)}",
       )
   }
+  let legacy_v071_json = @json.parse(
+    "[\"BaselineCalibrated\",{\"snapshot_id\":\"b1\",\"weighted_metric\":0.5,\"case_medians\":{\"doc_csr_bytes\":4000000.0},\"bottlenecks\":[],\"baseline_feasible\":false}]",
+  )
+  let ev071 : @ledger.LedgerEventKind = @json.from_json(legacy_v071_json)
+  match ev071 {
+    BaselineCalibrated(
+      baseline_feasible=Some(false),
+      baseline_constraint_statuses=None,
+      snapshot_id="b1",
+      ..
+    ) => ()
+    other =>
+      fail(
+        "expected BaselineCalibrated(baseline_feasible=Some(false), baseline_constraint_statuses=None), got \{Repr(other)}",
+      )
+  }
+  // v0.7.2 round-trip preserves explicit baseline_constraint_statuses.
+  let v072_ev : @ledger.LedgerEventKind = BaselineCalibrated(
+    snapshot_id="b2",
+    weighted_metric=0.5,
+    case_medians={ "doc_csr_bytes": 4_000_000.0 },
+    bottlenecks=[],
+    baseline_feasible=Some(false),
+    baseline_constraint_statuses=Some({ "doc_csr_bytes": Violated }),
+  )
+  let round_trip : @ledger.LedgerEventKind = @json.from_json(
+    @json.parse(@json.to_json(v072_ev).stringify()),
+  )
+  assert_eq(round_trip, v072_ev)
 }

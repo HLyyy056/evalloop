@@ -5,6 +5,26 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.2] - 2027-01-02
+
+Warmup-budget consistency, baseline constraint-status WAL recovery, and RAG zero-holdout resilience release addressing every finding from the independent `v0.7.1` review — pure MoonBit 1.0, zero new external dependencies, **23 backwards-compatible MCP tools**, and full replay compatibility with all `v0.4.x`–`v0.7.1` WAL archives.
+
+### Fixed
+- **Unified `DeterministicScalar` Warmup Exemption & Ambiguous Untagged Baseline Fail-Closed Guard (`engine/transitions.mbt`, `stat/multi_objective.mbt`)**:
+  - Explicit `MetricModality::DeterministicScalar` hard-constraint metrics (`Max`/`Min`/`Sum`) now skip `aba.warmup_drop` trimming during **baseline calibration** as well as dev, holdout, and retry evaluations — fixing single-snapshot (`n = 1`) calibration failures and eliminating premature `GoalReached` on over-budget `[4M, 1M, 1M]` (`Max`), `[1.2M, 1.2M, 1.2M]` (`Sum`), and `[1M, 4M, 4M]` (`Min`) baselines under `warmup_drop = 2`.
+  - Unpinned metrics classified as `DeterministicScalar` on their first dev evaluation now preserve all untrimmed samples from the very first call onward (removing the order-dependent discrepancy where the first call trimmed warmup values before TOFU pinning).
+  - Unpinned `HardConstraint(Max|Min|Sum)` baselines under `warmup_drop > 0` now check both untrimmed and warmup-trimmed feasibility: if sample count `<= warmup_drop` or the two interpretations disagree on feasibility, calibration fails closed with `ConfigMismatch` requiring explicit `MetricSpec.modality` or `aba.warmup_drop = 0` (`warmup_drop = 0` and unambiguous legacy configs remain backwards-compatible).
+- **WAL Persistence of `baseline_constraint_statuses` (`ledger/event.mbt`, `ledger/snapshot.mbt`, `engine/transitions.mbt`)**: Added optional `baseline_constraint_statuses : Map[String, ConstraintStatus]?` to `LedgerEventKind::BaselineCalibrated`. New WALs restore exact per-constraint baseline statuses (e.g., `doc_csr_bytes: Violated`) across restarts; legacy `v0.4.x`–`v0.7.1` records lacking the field decode cleanly to `None` without guessing from point estimates.
+- **Legacy Untyped WAL Migration Guidance (`engine/multi_objective.mbt`, `engine/holdout.mbt`, `docs/JUDGE_GUIDE.md`)**: Clarified that WAL recovery enforces the original `SessionInit` config fingerprint, so continuing from a historical untyped WAL should export the recovered snapshot/best state and start a new session with explicit `MetricSpec.modality`.
+- **Zero-Holdout Custom-Budget RAG Study Resilience (`benchmarks/real_rag_case_study/run_rag_study.py`)**: Replaced hardcoded `/tmp/evalloop_rag_study_runs` with `tempfile.TemporaryDirectory()`, skipped `qrels/test.tsv` / `qrels/dev.tsv` completely when no session enters `PendingHoldout` (e.g., `--tight-cap-bytes 2000000 --loose-cap-bytes 2000000`), and rendered overview/detail Markdown dynamically without assuming `holdout_counts` exists (fixing `KeyError: 'qids'` at 2 MB and `KeyError: 'holdout_counts'` at 8 MB `--write-md`).
+
+### Added
+- **CI Warmup & Budget Contract Regression Gate (`scripts/check_warmup_contract.py`, `.github/workflows/ci.yml`)**: Added 15-case end-to-end native MCP gate covering explicit `n = 1` under `warmup_drop = 2`, `Max`/`Min`/`Sum` baseline parity (live + WAL-recovered `baseline_constraint_statuses`), baseline+candidate parity, untagged first-vs-repeat parity, no-holdout Revert, and ambiguous untagged baseline fail-closed rejection.
+
+### Verified
+- **124/124 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck suites / 2,420 generated cases per backend**), 0 warnings.
+- `scripts/check_mode_contract.py` (6/6), `scripts/check_warmup_contract.py` (15/15), GPT's untouched `v0.7.1` `check_warmup.py` (12/12, exit `0`) + `untagged_boundary.py` (fail-closed `Uninitialized`) + `old_logs.py` (39/39 archived WAL entries `Clean`), SciPy (`<= 1e-9`), 23-tool MCP/CLI E2E, custom-budget RAG runs (`2 MB`, `8 MB --write-md`, `both 2 MB --write-md`), external runner (4/4), NPU replay, and Node 5-way `0.7.2` parity.
+
 ## [0.7.1] - 2027-01-01
 
 Cross-phase metric statistical-protocol hardening and RAG benchmark rigor release addressing every finding from the independent `v0.7.0` review — pure MoonBit 1.0, zero new external dependencies, **23 backwards-compatible MCP tools**, and full replay compatibility with all `v0.4.x`–`v0.7.0` WAL archives.

@@ -14,7 +14,7 @@
 | Evaluation Budget | `5` used / `11` remaining |
 | Proposal Budget | `4` used / `8` remaining |
 | Promotions / Gate Rejections / Eval Reversions | `2` promoted / `0` gate-rejected / `2` reverted |
-| WAL Integrity | VERIFIED (SHA-256 chain intact) (`21` entries, tip `00309eae93f8`) |
+| WAL Integrity | VERIFIED (SHA-256 chain intact) (`21` entries, tip `7a1bf315a173`) |
 
 ## Track Status & Diagnostics
 

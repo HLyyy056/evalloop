@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real public cross-domain RAG retrieval case study on BEIR NFCorpus (v0.7.1).
+"""Real public cross-domain RAG retrieval case study on BEIR NFCorpus (v0.7.2).
 
 Drives EvalLoop's unified multi-protocol multi-objective engine (`evalloop mcp`)
 with explicitly pinned per-metric statistical modalities:
@@ -36,6 +36,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.request
 import zipfile
@@ -69,7 +70,7 @@ class McpClient:
         )
         self._id = 1
         self.send(
-            "initialize", {"clientInfo": {"name": "rag-case-study", "version": "0.7.1"}}
+            "initialize", {"clientInfo": {"name": "rag-case-study", "version": "0.7.2"}}
         )
 
     def send(
@@ -714,213 +715,397 @@ def main() -> int:
 
         return evaluate_after_pending, state
 
-    tmp_root = Path("/tmp/evalloop_rag_study_runs")
-    if tmp_root.exists():
-        shutil.rmtree(tmp_root)
-    tmp_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="evalloop_rag_study_") as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        tight_cap = args.tight_cap_bytes
+        loose_cap = args.loose_cap_bytes
+        tight_cfg = make_config("beir-nfcorpus-tight", tight_cap, manifest_sha)
+        loose_cfg = make_config("beir-nfcorpus-loose", loose_cap, manifest_sha)
 
-    tight_cap = args.tight_cap_bytes
-    loose_cap = args.loose_cap_bytes
-    tight_cfg = make_config("beir-nfcorpus-tight", tight_cap, manifest_sha)
-    loose_cfg = make_config("beir-nfcorpus-loose", loose_cap, manifest_sha)
+        # Pre-registered specification committed before opening `qrels/dev.tsv`:
+        prereg_spec = {
+            "protocol": "preregistered_single_pass_additional_split",
+            "baseline_id": "v0-tfidf-title",
+            "candidate_id": "h-03-bm25-compact",
+            "holdout_split": "nfcorpus/qrels/dev.tsv",
+            "dedup_rule": "exclude normalized query texts overlapping train.tsv or test.tsv",
+            "doc_csr_bytes_cap": tight_cap,
+            "batch_sparse_score_ms_cap": DEFAULT_LATENCY_SLA_MS,
+            "max_holdout_case_regression_ratio": 0.02,
+            "max_holdout_retests": 1,
+            "single_pass_no_retuning": True,
+        }
+        prereg_sha = hashlib.sha256(
+            json.dumps(prereg_spec, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        prereg_cfg = make_config("beir-nfcorpus-prereg-dev", tight_cap, prereg_sha)
 
-    # Pre-registered specification committed before opening `qrels/dev.tsv`:
-    prereg_spec = {
-        "protocol": "preregistered_single_pass_additional_split",
-        "baseline_id": "v0-tfidf-title",
-        "candidate_id": "h-03-bm25-compact",
-        "holdout_split": "nfcorpus/qrels/dev.tsv",
-        "dedup_rule": "exclude normalized query texts overlapping train.tsv or test.tsv",
-        "doc_csr_bytes_cap": tight_cap,
-        "batch_sparse_score_ms_cap": DEFAULT_LATENCY_SLA_MS,
-        "max_holdout_case_regression_ratio": 0.02,
-        "max_holdout_retests": 1,
-        "single_pass_no_retuning": True,
-    }
-    prereg_sha = hashlib.sha256(
-        json.dumps(prereg_spec, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
-    prereg_cfg = make_config("beir-nfcorpus-prereg-dev", tight_cap, prereg_sha)
+        lazy_test_tight, test_state_tight = make_lazy_holdout("test")
+        lazy_test_loose, test_state_loose = make_lazy_holdout("test")
 
-    lazy_test_tight, test_state_tight = make_lazy_holdout("test")
-    lazy_test_loose, _ = make_lazy_holdout("test")
+        tight_res = run_session(
+            args.binary,
+            tmp_root / "tight",
+            tight_cfg,
+            base_dev_info,
+            base_dev_q,
+            base_dev_doc_t,
+            base_bytes,
+            all_candidates,
+            dev_qids,
+            manifest_sha,
+            lazy_test_tight,
+            "nfcorpus_test_split",
+        )
+        loose_res = run_session(
+            args.binary,
+            tmp_root / "loose",
+            loose_cfg,
+            base_dev_info,
+            base_dev_q,
+            base_dev_doc_t,
+            base_bytes,
+            [all_candidates[0]],
+            dev_qids,
+            manifest_sha,
+            lazy_test_loose,
+            "nfcorpus_test_split",
+        )
 
-    tight_res = run_session(
-        args.binary,
-        tmp_root / "tight",
-        tight_cfg,
-        base_dev_info,
-        base_dev_q,
-        base_dev_doc_t,
-        base_bytes,
-        all_candidates,
-        dev_qids,
-        manifest_sha,
-        lazy_test_tight,
-        "nfcorpus_test_split",
-    )
-    loose_res = run_session(
-        args.binary,
-        tmp_root / "loose",
-        loose_cfg,
-        base_dev_info,
-        base_dev_q,
-        base_dev_doc_t,
-        base_bytes,
-        [all_candidates[0]],
-        dev_qids,
-        manifest_sha,
-        lazy_test_loose,
-        "nfcorpus_test_split",
-    )
-
-    # Session C: pre-registered additional split (`qrels/dev.tsv`, excluding texts seen in train or test).
-    test_qids_seen = test_state_tight["qids"]
-    seen_texts_norm = dev_texts_norm | {
-        " ".join(queries[q].lower().split()) for q in test_qids_seen
-    }
-    lazy_prereg_dev, prereg_dev_state = make_lazy_holdout("dev", exclude_texts_norm=seen_texts_norm)
-    prereg_res = run_session(
-        args.binary,
-        tmp_root / "prereg_dev",
-        prereg_cfg,
-        base_dev_info,
-        base_dev_q,
-        base_dev_doc_t,
-        base_bytes,
-        [all_candidates[2]],  # Pre-registered: compact BM25 only
-        dev_qids,
-        prereg_sha,
-        lazy_prereg_dev,
-        "nfcorpus_prereg_dev_split",
-    )
-
-    # Post-hoc sensitivity audit on test.tsv text overlap (computed AFTER sessions finish).
-    test_qrels = test_state_tight["qrels"]
-    test_qids = test_state_tight["qids"]
-    id_overlap = len(set(dev_qids) & set(test_qids))
-    assert id_overlap == 0, f"Unexpected dev/test query-id overlap: {id_overlap}"
-    overlap_qids = {
-        q for q in test_qids if " ".join(queries[q].lower().split()) in dev_texts_norm
-    }
-    test_qids_dedup = [q for q in test_qids if q not in overlap_qids]
-    bm25_test_info, _, _ = score_hits_for_split(
-        doc_ids, test_qids, [queries[q] for q in test_qids], test_qrels, vec_bm25, mat_bm25
-    )
-    big_test_info, _, _ = score_hits_for_split(
-        doc_ids, test_qids, [queries[q] for q in test_qids], test_qrels, vec_big, mat_big
-    )
-    direct_bm25_vs_big_cnt = paired_counts(
-        bm25_test_info["hits"], big_test_info["hits"], test_qids
-    )
-    direct_bm25_vs_big_p = float(
-        stats.binomtest(
-            direct_bm25_vs_big_cnt["cand_only_pass"],
-            direct_bm25_vs_big_cnt["cand_only_pass"] + direct_bm25_vs_big_cnt["base_only_pass"],
-            0.5,
-        ).pvalue
-    )
-    csr_size_ratio = variants["h-01-tfidf-fulltext-bigrams"][2] / variants["h-03-bm25-compact"][2]
-    sens_bm25_cnt = paired_counts(
-        test_state_tight["b_info"]["hits"], bm25_test_info["hits"], test_qids_dedup
-    )
-    sens_bm25_p = float(
-        stats.binomtest(
-            sens_bm25_cnt["cand_only_pass"],
-            sens_bm25_cnt["cand_only_pass"] + sens_bm25_cnt["base_only_pass"],
-            0.5,
-        ).pvalue
-    )
-
-    # Persist sanitized artifacts (zero dataset text or zip files).
-    out_dir: Path = args.out_dir
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    (out_dir / "config_tight.json").write_text(
-        json.dumps(tight_cfg, indent=2) + "\n", encoding="utf-8"
-    )
-    (out_dir / "preregistered_dev_spec.json").write_text(
-        json.dumps({"spec": prereg_spec, "manifest_sha256": prereg_sha}, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    (out_dir / "tight_session.wal.jsonl").write_text(tight_res["wal_jsonl"], encoding="utf-8")
-    (out_dir / "loose_session.wal.jsonl").write_text(loose_res["wal_jsonl"], encoding="utf-8")
-    (out_dir / "prereg_dev_session.wal.jsonl").write_text(
-        prereg_res["wal_jsonl"], encoding="utf-8"
-    )
-    (out_dir / "tight_report.md").write_text(tight_res["report_md"], encoding="utf-8")
-
-    summary: dict[str, Any] = {
-        "version": "0.7.1",
-        "dataset": "BEIR NFCorpus",
-        "source_url": NFCORPUS_URL,
-        "archive_size_bytes": zip_path.stat().st_size,
-        "manifest_sha256": manifest_sha,
-        "corpus_docs": len(doc_ids),
-        "dev_queries": len(dev_qids),
-        "test_queries": len(test_qids),
-        "prereg_dev_raw_queries": prereg_dev_state["raw_count"],
-        "prereg_dev_filtered_queries": len(prereg_dev_state["qids"]),
-        "query_id_overlap": id_overlap,
-        "query_text_overlap_count": len(overlap_qids),
-        "baseline": {
-            "id": "v0-tfidf-title",
-            "doc_csr_bytes": base_bytes,
-            "dev_hit_at_5": round(base_dev_info["hit_at_5"], 6),
-            "dev_recall_at_5": round(base_dev_info["recall_at_5"], 6),
-            "test_hit_at_5": round(test_state_tight["b_info"]["hit_at_5"], 6),
-            "prereg_dev_hit_at_5": round(prereg_dev_state["b_info"]["hit_at_5"], 6),
-        },
-        "tight_cap_bytes": tight_cap,
-        "loose_cap_bytes": loose_cap,
-        "tight_session": {k: v for k, v in tight_res.items() if k not in ("wal_jsonl", "report_md")},
-        "loose_session": {k: v for k, v in loose_res.items() if k not in ("wal_jsonl", "report_md")},
-        "prereg_dev_session": {
-            k: v for k, v in prereg_res.items() if k not in ("wal_jsonl", "report_md")
-        },
-        "text_overlap_sensitivity": {
-            "dedup_test_queries": len(test_qids_dedup),
-            "bm25_compact_counts": sens_bm25_cnt,
-            "bm25_compact_exact_mcnemar_p": sens_bm25_p,
-        },
-        "exploratory_bm25_vs_bigrams_test": {
-            "counts": direct_bm25_vs_big_cnt,
-            "exact_mcnemar_p": direct_bm25_vs_big_p,
-            "csr_size_ratio": round(csr_size_ratio, 4),
-        },
-    }
-    (out_dir / "summary.json").write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
-    )
-
-    if args.write_md:
-        case_md = out_dir.parent / "CASE_STUDY.md"
-        t_rows = []
-        for r in tight_res["rounds"]:
-            dc = r["dev_counts"]
-            ab = r["dev_aba_ms_medians"]
-            ho_str = (
-                f"{r['holdout']['verdict']} (`{r['holdout']['category']}`)"
-                if r["holdout"]
-                else "Not opened (dev rejected)"
+        # Strict lazy holdout discipline: NEVER open `qrels/test.tsv` solely to build reports or
+        # deduplication filters when neither tight nor loose session entered PendingHoldout.
+        test_state_used = (
+            test_state_tight
+            if "qids" in test_state_tight
+            else (test_state_loose if "qids" in test_state_loose else None)
+        )
+        prereg_dev_state: dict[str, Any] = {}
+        if test_state_used is not None:
+            test_qids_seen = test_state_used["qids"]
+            seen_texts_norm = dev_texts_norm | {
+                " ".join(queries[q].lower().split()) for q in test_qids_seen
+            }
+            lazy_prereg_dev, prereg_dev_state = make_lazy_holdout(
+                "dev", exclude_texts_norm=seen_texts_norm
             )
-            t_rows.append(
-                f"| `{r['id']}` | {r['doc_csr_bytes']:,} | {r['dev_hit_at_5']*100:.2f}% | "
-                f"+{dc['cand_only_pass']}/−{dc['base_only_pass']} | "
-                f"{ab['a1']:.2f} / {ab['b']:.2f} / {ab['a2']:.2f} | "
-                f"`{r['dev_mo_verdict']}` | {ho_str} | `{r['dev_final_decision']}` |"
+            prereg_res: dict[str, Any] | None = run_session(
+                args.binary,
+                tmp_root / "prereg_dev",
+                prereg_cfg,
+                base_dev_info,
+                base_dev_q,
+                base_dev_doc_t,
+                base_bytes,
+                [all_candidates[2]],  # Pre-registered: compact BM25 only
+                dev_qids,
+                prereg_sha,
+                lazy_prereg_dev,
+                "nfcorpus_prereg_dev_split",
             )
-        lr = loose_res["rounds"][0]
-        ldc = lr["dev_counts"]
-        lhc = lr["holdout_counts"]
-        pr = prereg_res["rounds"][0]
-        phc = pr["holdout_counts"]
-        pab = pr["holdout_aba_ms_medians"]
-        md = f"""# Real Public Cross-Domain RAG Retrieval Case Study (BEIR NFCorpus)
+            prereg_skipped_reason: str | None = None
+        else:
+            prereg_res = None
+            prereg_skipped_reason = (
+                "Skipped without opening qrels/test.tsv or qrels/dev.tsv because neither tight nor "
+                "loose budget sessions admitted any candidate to PendingHoldout."
+            )
 
-> **Real-workload study (v0.7.1)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`) and **independent A1 → B → A2 wall-clock windows**:
+        # Post-hoc sensitivity audit on test.tsv text overlap (computed only if test.tsv was opened).
+        test_qids: list[str] | None = None
+        id_overlap: int | None = None
+        overlap_qids: set[str] | None = None
+        test_qids_dedup: list[str] | None = None
+        text_overlap_sensitivity: dict[str, Any] | None = None
+        exploratory_bm25_vs_big: dict[str, Any] | None = None
+        direct_bm25_vs_big_cnt: dict[str, int] | None = None
+        direct_bm25_vs_big_p: float | None = None
+        csr_size_ratio = (
+            variants["h-01-tfidf-fulltext-bigrams"][2] / variants["h-03-bm25-compact"][2]
+        )
+        sens_bm25_cnt: dict[str, int] | None = None
+        sens_bm25_p: float | None = None
+        if test_state_used is not None:
+            test_qrels = test_state_used["qrels"]
+            test_qids = test_state_used["qids"]
+            id_overlap = len(set(dev_qids) & set(test_qids))
+            assert id_overlap == 0, f"Unexpected dev/test query-id overlap: {id_overlap}"
+            overlap_qids = {
+                q for q in test_qids if " ".join(queries[q].lower().split()) in dev_texts_norm
+            }
+            test_qids_dedup = [q for q in test_qids if q not in overlap_qids]
+            bm25_test_info, _, _ = score_hits_for_split(
+                doc_ids, test_qids, [queries[q] for q in test_qids], test_qrels, vec_bm25, mat_bm25
+            )
+            big_test_info, _, _ = score_hits_for_split(
+                doc_ids, test_qids, [queries[q] for q in test_qids], test_qrels, vec_big, mat_big
+            )
+            direct_bm25_vs_big_cnt = paired_counts(
+                bm25_test_info["hits"], big_test_info["hits"], test_qids
+            )
+            direct_bm25_vs_big_p = float(
+                stats.binomtest(
+                    direct_bm25_vs_big_cnt["cand_only_pass"],
+                    direct_bm25_vs_big_cnt["cand_only_pass"]
+                    + direct_bm25_vs_big_cnt["base_only_pass"],
+                    0.5,
+                ).pvalue
+            )
+            sens_bm25_cnt = paired_counts(
+                test_state_used["b_info"]["hits"], bm25_test_info["hits"], test_qids_dedup
+            )
+            sens_bm25_p = float(
+                stats.binomtest(
+                    sens_bm25_cnt["cand_only_pass"],
+                    sens_bm25_cnt["cand_only_pass"] + sens_bm25_cnt["base_only_pass"],
+                    0.5,
+                ).pvalue
+            )
+            text_overlap_sensitivity = {
+                "dedup_test_queries": len(test_qids_dedup),
+                "bm25_compact_counts": sens_bm25_cnt,
+                "bm25_compact_exact_mcnemar_p": sens_bm25_p,
+            }
+            exploratory_bm25_vs_big = {
+                "counts": direct_bm25_vs_big_cnt,
+                "exact_mcnemar_p": direct_bm25_vs_big_p,
+                "csr_size_ratio": round(csr_size_ratio, 4),
+            }
+
+        # Persist sanitized artifacts (zero dataset text or zip files).
+        out_dir: Path = args.out_dir
+        if out_dir.exists():
+            shutil.rmtree(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+        (out_dir / "config_tight.json").write_text(
+            json.dumps(tight_cfg, indent=2) + "\n", encoding="utf-8"
+        )
+        (out_dir / "preregistered_dev_spec.json").write_text(
+            json.dumps({"spec": prereg_spec, "manifest_sha256": prereg_sha}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        (out_dir / "tight_session.wal.jsonl").write_text(tight_res["wal_jsonl"], encoding="utf-8")
+        (out_dir / "loose_session.wal.jsonl").write_text(loose_res["wal_jsonl"], encoding="utf-8")
+        if prereg_res is not None:
+            (out_dir / "prereg_dev_session.wal.jsonl").write_text(
+                prereg_res["wal_jsonl"], encoding="utf-8"
+            )
+        (out_dir / "tight_report.md").write_text(tight_res["report_md"], encoding="utf-8")
+
+        summary: dict[str, Any] = {
+            "version": "0.7.2",
+            "dataset": "BEIR NFCorpus",
+            "source_url": NFCORPUS_URL,
+            "archive_size_bytes": zip_path.stat().st_size,
+            "manifest_sha256": manifest_sha,
+            "corpus_docs": len(doc_ids),
+            "dev_queries": len(dev_qids),
+            "test_queries": len(test_qids) if test_qids is not None else None,
+            "prereg_dev_raw_queries": prereg_dev_state.get("raw_count"),
+            "prereg_dev_filtered_queries": (
+                len(prereg_dev_state["qids"]) if "qids" in prereg_dev_state else None
+            ),
+            "query_id_overlap": id_overlap,
+            "query_text_overlap_count": len(overlap_qids) if overlap_qids is not None else None,
+            "baseline": {
+                "id": "v0-tfidf-title",
+                "doc_csr_bytes": base_bytes,
+                "dev_hit_at_5": round(base_dev_info["hit_at_5"], 6),
+                "dev_recall_at_5": round(base_dev_info["recall_at_5"], 6),
+                "test_hit_at_5": (
+                    round(test_state_used["b_info"]["hit_at_5"], 6)
+                    if test_state_used is not None
+                    else None
+                ),
+                "prereg_dev_hit_at_5": (
+                    round(prereg_dev_state["b_info"]["hit_at_5"], 6)
+                    if "b_info" in prereg_dev_state
+                    else None
+                ),
+            },
+            "tight_cap_bytes": tight_cap,
+            "loose_cap_bytes": loose_cap,
+            "tight_session": {
+                k: v for k, v in tight_res.items() if k not in ("wal_jsonl", "report_md")
+            },
+            "loose_session": {
+                k: v for k, v in loose_res.items() if k not in ("wal_jsonl", "report_md")
+            },
+            "prereg_dev_session": (
+                {k: v for k, v in prereg_res.items() if k not in ("wal_jsonl", "report_md")}
+                if prereg_res is not None
+                else None
+            ),
+            "prereg_dev_skipped_reason": prereg_skipped_reason,
+            "text_overlap_sensitivity": text_overlap_sensitivity,
+            "exploratory_bm25_vs_bigrams_test": exploratory_bm25_vs_big,
+        }
+        (out_dir / "summary.json").write_text(
+            json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+        )
+
+        if args.write_md:
+            case_md = out_dir.parent / "CASE_STUDY.md"
+
+            def fmt_overview_row(label: str, r: dict[str, Any], split_name: str, promos: int) -> str:
+                ho = r.get("holdout")
+                if ho and r.get("holdout_counts"):
+                    hc = r["holdout_counts"]
+                    split_col = f"`qrels/{split_name}.tsv` ({r['holdout_queries']} q)"
+                    hit_col = (
+                        f"{r['holdout_baseline_hit_at_5']*100:.2f}% → "
+                        f"{r['holdout_candidate_hit_at_5']*100:.2f}%"
+                    )
+                    fr_col = f"+{hc['cand_only_pass']}/−{hc['base_only_pass']}"
+                    if ho["final_decision"] == "Promote":
+                        out_col = f"**Promote** (`{ho['category']}`)"
+                    elif ho["final_decision"] == "Revert":
+                        out_col = f"**Revert** (`{ho['category']}`)"
+                    else:
+                        out_col = (
+                            f"**{ho['verdict']} / PendingHoldout** "
+                            f"(`{ho['category']}`, {promos} promotions)"
+                        )
+                else:
+                    split_col = "*(never opened)*"
+                    hit_col = "—"
+                    fr_col = "—"
+                    out_col = f"**{r['dev_final_decision']}** (`{r['dev_mo_verdict']}`)"
+                return (
+                    f"| {label} | `{r['id']}` | {r['doc_csr_bytes']:,} | "
+                    f"{split_col} | {hit_col} | {fr_col} | {out_col} |"
+                )
+
+            overview_rows = [
+                fmt_overview_row(
+                    f"Tight budget (`<= {tight_cap:,} B`)",
+                    r,
+                    "test",
+                    tight_res["promotions_count"],
+                )
+                for r in tight_res["rounds"]
+            ]
+            lr = loose_res["rounds"][0]
+            overview_rows.append(
+                fmt_overview_row(
+                    f"Loose budget (`<= {loose_cap:,} B`)",
+                    lr,
+                    "test",
+                    loose_res["promotions_count"],
+                )
+            )
+            if prereg_res is not None:
+                overview_rows.append(
+                    fmt_overview_row(
+                        f"Pre-registered single-pass (`<= {tight_cap:,} B`)",
+                        prereg_res["rounds"][0],
+                        "dev",
+                        prereg_res["promotions_count"],
+                    )
+                )
+            else:
+                overview_rows.append(
+                    f"| Pre-registered single-pass (`<= {tight_cap:,} B`) | `h-03-bm25-compact` | "
+                    f"{variants['h-03-bm25-compact'][2]:,} | *(skipped — never opened)* | — | — | "
+                    "**Skipped** (no `test.tsv` holdout triggered) |"
+                )
+
+            t_rows = []
+            for r in tight_res["rounds"]:
+                dc = r["dev_counts"]
+                ab = r["dev_aba_ms_medians"]
+                ho_str = (
+                    f"{r['holdout']['verdict']} (`{r['holdout']['category']}`)"
+                    if r["holdout"]
+                    else "Not opened (dev rejected)"
+                )
+                t_rows.append(
+                    f"| `{r['id']}` | {r['doc_csr_bytes']:,} | {r['dev_hit_at_5']*100:.2f}% | "
+                    f"+{dc['cand_only_pass']}/−{dc['base_only_pass']} | "
+                    f"{ab['a1']:.2f} / {ab['b']:.2f} / {ab['a2']:.2f} | "
+                    f"`{r['dev_mo_verdict']}` | {ho_str} | `{r['dev_final_decision']}` |"
+                )
+
+            ldc = lr["dev_counts"]
+            if lr.get("holdout") and lr.get("holdout_counts"):
+                lhc = lr["holdout_counts"]
+                loose_detail = (
+                    f"- `h-01-tfidf-fulltext-bigrams` (`{lr['doc_csr_bytes']:,}` B): "
+                    f"Dev +{ldc['cand_only_pass']}/−{ldc['base_only_pass']} → "
+                    f"Holdout `test.tsv` +{lhc['cand_only_pass']}/−{lhc['base_only_pass']} → "
+                    f"**`{lr['holdout']['verdict']}` (`{lr['holdout']['category']}`)**, "
+                    f"WAL recovery `{loose_res['recovery']}` ({loose_res['wal_entries']} entries)."
+                )
+            else:
+                loose_detail = (
+                    f"- `h-01-tfidf-fulltext-bigrams` (`{lr['doc_csr_bytes']:,}` B): "
+                    f"Dev +{ldc['cand_only_pass']}/−{ldc['base_only_pass']} → "
+                    f"**`{lr['dev_final_decision']}` (`{lr['dev_mo_verdict']}`)** "
+                    f"(holdout `qrels/test.tsv` never opened), "
+                    f"WAL recovery `{loose_res['recovery']}` ({loose_res['wal_entries']} entries)."
+                )
+
+            test_split_meta = (
+                f"{len(test_qids):,} queries (opened lazily only after `PendingHoldout`)"
+                if test_qids is not None
+                else "Not opened (no candidate reached `PendingHoldout`)"
+            )
+            if "qids" in prereg_dev_state:
+                raw_n = prereg_dev_state["raw_count"]
+                filt_n = len(prereg_dev_state["qids"])
+                prereg_split_meta = (
+                    f"{filt_n:,} queries ({raw_n} raw minus {raw_n - filt_n} normalized text "
+                    "overlaps with train/test; public split, not an external private benchmark)"
+                )
+            else:
+                prereg_split_meta = "Not opened (skipped because no `test.tsv` holdout ran)"
+
+            if prereg_res is not None:
+                pr = prereg_res["rounds"][0]
+                if pr.get("holdout") and pr.get("holdout_counts"):
+                    phc = pr["holdout_counts"]
+                    pab = pr["holdout_aba_ms_medians"]
+                    prereg_section = f"""## Mode 2 — Pre-Registered Additional Split (`qrels/dev.tsv`, {pr['holdout_queries']} Filtered Queries)
+
+Before opening `qrels/dev.tsv`, candidate `h-03-bm25-compact`, budget `{tight_cap:,}` B, SLA `{DEFAULT_LATENCY_SLA_MS:.1f}` ms, dedup rule, and single-pass acceptance were frozen under manifest digest `{prereg_sha[:16]}...`.
+
+- **Holdout Hit@5**: {pr['holdout_baseline_hit_at_5']*100:.2f}% → {pr['holdout_candidate_hit_at_5']*100:.2f}% (+{phc['cand_only_pass']} fixes / −{phc['base_only_pass']} regressions across {pr['holdout_queries']} queries)
+- **Holdout Independent A1 / B / A2 (`batch_sparse_score_ms`)**: {pab['a1']:.2f} / {pab['b']:.2f} / {pab['a2']:.2f} ms
+- **EvalLoop Decision**: **`{pr['holdout']['verdict']}` (`{pr['holdout']['category']}`)** — `{prereg_res['promotions_count']}` promotion(s) (`WAL recovery: {prereg_res['recovery']}`, {prereg_res['wal_entries']} entries). When the 95% Newcombe-Wilson CI lower bound does not rule out a >2% relative regression, EvalLoop remains in `PendingHoldout` rather than promoting prematurely."""
+                else:
+                    prereg_section = f"""## Mode 2 — Pre-Registered Additional Split (`qrels/dev.tsv`)
+
+- Candidate `h-03-bm25-compact` was decided on dev as **`{pr['dev_final_decision']}` (`{pr['dev_mo_verdict']}`)** under cap `{tight_cap:,}` B; `qrels/dev.tsv` was never opened (`WAL recovery: {prereg_res['recovery']}`, {prereg_res['wal_entries']} entries)."""
+            else:
+                prereg_section = f"""## Mode 2 — Pre-Registered Additional Split (`qrels/dev.tsv`)
+
+- {prereg_skipped_reason}"""
+
+            if (
+                test_qids is not None
+                and direct_bm25_vs_big_cnt is not None
+                and direct_bm25_vs_big_p is not None
+                and overlap_qids is not None
+                and test_qids_dedup is not None
+                and sens_bm25_cnt is not None
+                and sens_bm25_p is not None
+            ):
+                posthoc_section = f"""## Exploratory Direct Comparison (`h-03-bm25-compact` → `h-01-tfidf-fulltext-bigrams`, `test.tsv`)
+
+On the {len(test_qids)} `test.tsv` queries, `h-01-tfidf-fulltext-bigrams` hits **+{direct_bm25_vs_big_cnt['cand_only_pass']}** / **−{direct_bm25_vs_big_cnt['base_only_pass']}** (net +{direct_bm25_vs_big_cnt['cand_only_pass'] - direct_bm25_vs_big_cnt['base_only_pass']} queries) versus `h-03-bm25-compact` (two-sided Exact McNemar `p = {direct_bm25_vs_big_p:.4f}`), while requiring **{csr_size_ratio:.2f}×** more `doc_csr_bytes`. A loose cap admitting both candidates therefore does not prove the larger bigram index outperforms compact BM25.
+
+## Query-Text Overlap Sensitivity Check (`test.tsv`)
+
+Excluding {len(overlap_qids)} `test.tsv` queries with normalized text matching `train.tsv` leaves **{len(test_qids_dedup)}** queries:
+- `h-03-bm25-compact` vs `v0-tfidf-title`: **+{sens_bm25_cnt['cand_only_pass']} fixes / −{sens_bm25_cnt['base_only_pass']} regressions**, Exact McNemar `p = {sens_bm25_p:.3e}`."""
+            else:
+                posthoc_section = """## Exploratory Direct Comparison & Text-Overlap Sensitivity (`test.tsv`)
+
+Not executed because no candidate entered `PendingHoldout` and `qrels/test.tsv` was intentionally left unopened."""
+
+            md = f"""# Real Public Cross-Domain RAG Retrieval Case Study (BEIR NFCorpus)
+
+> **Real-workload study (v0.7.2)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`) and **independent A1 → B → A2 wall-clock windows**:
 > - `hit_at_5` (`Objective`, `HigherIsBetter`, `modality = PairedBinary`, `sample_unit = per_query` — Exact McNemar + Newcombe-Wilson CI)
 > - `batch_sparse_score_ms` (`HardConstraint <= {DEFAULT_LATENCY_SLA_MS:.1f} ms` Median, `modality = ContinuousAba`, `sample_unit = batch_sparse_matmul_pass` — covers `q_mat @ doc_mat.T` batch sparse matrix multiplication only; excludes query vectorization, Top-5 selection, and generation)
 > - `doc_csr_bytes` (`HardConstraint Max`, `modality = DeterministicScalar`, `sample_unit = doc_csr_snapshot` — exact `float32` CSR `data + indices + indptr` footprint only; excludes vocabulary dict, transpose copy, and process RSS)
@@ -934,21 +1119,17 @@ def main() -> int:
 | `manifest_sha256` | `{manifest_sha}` |
 | Corpus documents | {len(doc_ids):,} PubMed documents |
 | Dev split (`qrels/train.tsv`) | {len(dev_qids):,} queries |
-| Budget-contrast holdout (`qrels/test.tsv`) | {len(test_qids):,} queries (opened lazily only after `PendingHoldout`) |
-| Pre-registered additional split (`qrels/dev.tsv`) | {len(prereg_dev_state['qids']):,} queries (324 raw minus 5 normalized text overlaps with train/test; public split, not an external private benchmark) |
+| Budget-contrast holdout (`qrels/test.tsv`) | {test_split_meta} |
+| Pre-registered additional split (`qrels/dev.tsv`) | {prereg_split_meta} |
 | Pre-committed budgets | Tight: `{tight_cap:,}` B · Loose: `{loose_cap:,}` B (fixed upfront, not derived from candidate sizes) |
 
 No raw corpus text, query text, query IDs, or dataset archive are committed to this repository.
 
-## All Three Decision Outcomes Side-by-Side
+## Decision Outcomes Overview
 
 | Protocol / Session | Candidate | `doc_csr_bytes` | Holdout Split | Holdout Hit@5 (Base → Cand) | Fix / Reg | EvalLoop Outcome |
 |---|---|---:|---|---|---:|---|
-| Tight budget (`<= {tight_cap:,} B`) | `h-01-tfidf-fulltext-bigrams` | {tight_res['rounds'][0]['doc_csr_bytes']:,} | *(never opened)* | — | — | **Revert** (`ConstraintViolated`) |
-| Tight budget (`<= {tight_cap:,} B`) | `h-02-title-stopwords-noop` | {tight_res['rounds'][1]['doc_csr_bytes']:,} | *(never opened)* | — | — | **Revert** (`NoGain`) |
-| Tight budget (`<= {tight_cap:,} B`) | `h-03-bm25-compact` | {tight_res['rounds'][2]['doc_csr_bytes']:,} | `qrels/test.tsv` ({len(test_qids)} q) | {tight_res['rounds'][2]['holdout_baseline_hit_at_5']*100:.2f}% → {tight_res['rounds'][2]['holdout_candidate_hit_at_5']*100:.2f}% | +{tight_res['rounds'][2]['holdout_counts']['cand_only_pass']}/−{tight_res['rounds'][2]['holdout_counts']['base_only_pass']} | **Promote** (`Pass`) |
-| Loose budget (`<= {loose_cap:,} B`) | `h-01-tfidf-fulltext-bigrams` | {lr['doc_csr_bytes']:,} | `qrels/test.tsv` ({len(test_qids)} q) | {lr['holdout_baseline_hit_at_5']*100:.2f}% → {lr['holdout_candidate_hit_at_5']*100:.2f}% | +{lhc['cand_only_pass']}/−{lhc['base_only_pass']} | **Promote** (`Pass`) |
-| Pre-registered single-pass (`<= {tight_cap:,} B`) | `h-03-bm25-compact` | {pr['doc_csr_bytes']:,} | `qrels/dev.tsv` ({pr['holdout_queries']} q) | {pr['holdout_baseline_hit_at_5']*100:.2f}% → {pr['holdout_candidate_hit_at_5']*100:.2f}% | +{phc['cand_only_pass']}/−{phc['base_only_pass']} | **Retest / PendingHoldout** (`{pr['holdout']['category']}`, 0 promotions) |
+{chr(10).join(overview_rows)}
 
 ## Mode 1 — Budget-Contrast Sessions (`qrels/test.tsv`, Lazy Holdout)
 
@@ -964,24 +1145,11 @@ No raw corpus text, query text, query IDs, or dataset archive are committed to t
 
 ### Session B — Loose Cap (`doc_csr_bytes <= {loose_cap:,}` B)
 
-- `h-01-tfidf-fulltext-bigrams` (`{lr['doc_csr_bytes']:,}` B): Dev +{ldc['cand_only_pass']}/−{ldc['base_only_pass']} → Holdout `test.tsv` +{lhc['cand_only_pass']}/−{lhc['base_only_pass']} → **`{lr['holdout']['verdict']}` (`{lr['holdout']['category']}`)**, WAL recovery `{loose_res['recovery']}` ({loose_res['wal_entries']} entries).
+{loose_detail}
 
-## Mode 2 — Pre-Registered Additional Split (`qrels/dev.tsv`, 319 Filtered Queries)
+{prereg_section}
 
-Before opening `qrels/dev.tsv`, candidate `h-03-bm25-compact`, budget `{tight_cap:,}` B, SLA `{DEFAULT_LATENCY_SLA_MS:.1f}` ms, dedup rule, and single-pass acceptance were frozen under manifest digest `{prereg_sha[:16]}...`.
-
-- **Holdout Hit@5**: {pr['holdout_baseline_hit_at_5']*100:.2f}% → {pr['holdout_candidate_hit_at_5']*100:.2f}% (+{phc['cand_only_pass']} fixes / −{phc['base_only_pass']} regressions across {pr['holdout_queries']} queries)
-- **Holdout Independent A1 / B / A2 (`batch_sparse_score_ms`)**: {pab['a1']:.2f} / {pab['b']:.2f} / {pab['a2']:.2f} ms
-- **EvalLoop Decision**: **`{pr['holdout']['verdict']}` (`{pr['holdout']['category']}`)** — remains in `PendingHoldout` with `{prereg_res['promotions_count']}` promotions (`WAL recovery: {prereg_res['recovery']}`, {prereg_res['wal_entries']} entries). Although point Hit@5 rises by +{(pr['holdout_candidate_hit_at_5'] - pr['holdout_baseline_hit_at_5'])*100:.2f} pp, the 95% Newcombe-Wilson CI lower bound does not rule out a >2% relative regression, so EvalLoop correctly refuses premature promotion.
-
-## Exploratory Direct Comparison (`h-03-bm25-compact` → `h-01-tfidf-fulltext-bigrams`, `test.tsv`)
-
-On the {len(test_qids)} `test.tsv` queries, `h-01-tfidf-fulltext-bigrams` hits **+{direct_bm25_vs_big_cnt['cand_only_pass']}** / **−{direct_bm25_vs_big_cnt['base_only_pass']}** (net +{direct_bm25_vs_big_cnt['cand_only_pass'] - direct_bm25_vs_big_cnt['base_only_pass']} queries) versus `h-03-bm25-compact` (two-sided Exact McNemar `p = {direct_bm25_vs_big_p:.4f}`), while requiring **{csr_size_ratio:.2f}×** more `doc_csr_bytes`. A loose cap admitting both candidates therefore does not prove the larger bigram index outperforms compact BM25.
-
-## Query-Text Overlap Sensitivity Check (`test.tsv`)
-
-Excluding {len(overlap_qids)} `test.tsv` queries with normalized text matching `train.tsv` leaves **{len(test_qids_dedup)}** queries:
-- `h-03-bm25-compact` vs `v0-tfidf-title`: **+{sens_bm25_cnt['cand_only_pass']} fixes / −{sens_bm25_cnt['base_only_pass']} regressions**, Exact McNemar `p = {sens_bm25_p:.3e}`.
+{posthoc_section}
 
 ## Reproducing
 
@@ -991,21 +1159,23 @@ python3 benchmarks/real_rag_case_study/run_rag_study.py \\
   --write-md
 ```
 """
-        case_md.write_text(md, encoding="utf-8")
+            case_md.write_text(md, encoding="utf-8")
 
-    shutil.rmtree(tmp_root, ignore_errors=True)
-    print(
-        f"Tight: promotions={tight_res['promotions_count']}, reversions={tight_res['reversions_count']}, "
-        f"best={tight_res['best_snapshot_id']}, recovery={tight_res['recovery']}"
-    )
-    print(
-        f"Loose: promotions={loose_res['promotions_count']}, best={loose_res['best_snapshot_id']}, "
-        f"recovery={loose_res['recovery']}"
-    )
-    print(
-        f"Prereg dev.tsv: promotions={prereg_res['promotions_count']}, "
-        f"holdout={prereg_res['rounds'][0]['holdout']}, recovery={prereg_res['recovery']}"
-    )
+        print(
+            f"Tight: promotions={tight_res['promotions_count']}, reversions={tight_res['reversions_count']}, "
+            f"best={tight_res['best_snapshot_id']}, recovery={tight_res['recovery']}"
+        )
+        print(
+            f"Loose: promotions={loose_res['promotions_count']}, best={loose_res['best_snapshot_id']}, "
+            f"recovery={loose_res['recovery']}"
+        )
+        if prereg_res is not None:
+            print(
+                f"Prereg dev.tsv: promotions={prereg_res['promotions_count']}, "
+                f"holdout={prereg_res['rounds'][0]['holdout']}, recovery={prereg_res['recovery']}"
+            )
+        else:
+            print(f"Prereg dev.tsv: skipped ({prereg_skipped_reason})")
     return 0
 
 

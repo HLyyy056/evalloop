@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.7.1"
+pub const VERSION : String = "0.7.2"
 
 ///|
 pub using @stat {

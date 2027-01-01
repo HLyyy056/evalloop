@@ -16,6 +16,7 @@ test "quickcheck: WAL serialize -> parse -> replay is lossless and crash-at-tail
         case_medians={ "c0": metrics[0].to_double() },
         bottlenecks=["latency"],
         baseline_feasible=None,
+        baseline_constraint_statuses=None,
       ),
       timestamp_ms=2L,
     )

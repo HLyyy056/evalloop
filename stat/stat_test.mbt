@@ -2269,3 +2269,113 @@ test "v0.7.1: MetricModality validation, DeterministicScalar warmup immunity, an
     other => fail("unexpected error: \{Repr(other)}")
   }
 }
+
+///|
+test "v0.7.2: unpinned Max/Sum HardConstraint classified as DeterministicScalar preserves full samples under warmup_drop=2" {
+  let base_cfg : @stat.AbaConfig = {
+    ..@stat.AbaConfig::default(),
+    warmup_drop: Some(2),
+  }
+  let max_specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "hit_at_5",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.02,
+      constraint_stat: None,
+      modality: Some(PairedBinary),
+      sample_unit: Some("per_query"),
+    },
+    {
+      metric_id: "doc_csr_bytes",
+      unit: "bytes",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=3_000_000.0),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: Some(Max),
+      modality: None,
+      sample_unit: None,
+    },
+  ]
+  let res_max = @stat.evaluate_multi_objective(
+    max_specs,
+    [
+      {
+        metric_id: "doc_csr_bytes",
+        a1: [368_608.0, 368_608.0, 368_608.0],
+        b: [4_000_000.0, 1_000_000.0, 1_000_000.0],
+        a2: [368_608.0, 368_608.0, 368_608.0],
+      },
+    ],
+    paired_binary_measurements=[
+      {
+        metric_id: "hit_at_5",
+        counts: {
+          both_pass: 490,
+          base_only_pass: 10,
+          cand_only_pass: 110,
+          both_fail: 390,
+        },
+        union_items: None,
+        missing_in_candidate: None,
+        missing_in_baseline: None,
+        min_coverage: None,
+      },
+    ],
+    base_config=base_cfg,
+    accuracy_status=Passed,
+  )
+  debug_inspect(
+    res_max.verdict,
+    content="ConstraintViolated([\"doc_csr_bytes\"])",
+  )
+  let csr_eval = res_max.metrics.filter(m => m.metric_id == "doc_csr_bytes")[0]
+  debug_inspect(csr_eval.modality, content="Some(DeterministicScalar)")
+  debug_inspect(csr_eval.constraint_stat, content="Some(Max)")
+  debug_inspect(csr_eval.constraint_observed, content="Some(4000000)")
+  debug_inspect(csr_eval.constraint_status, content="Violated")
+
+  let sum_specs : Array[@stat.MetricSpec] = [
+    max_specs[0],
+    { ..max_specs[1], constraint_stat: Some(Sum), },
+  ]
+  let res_sum = @stat.evaluate_multi_objective(
+    sum_specs,
+    [
+      {
+        metric_id: "doc_csr_bytes",
+        a1: [368_608.0, 368_608.0, 368_608.0],
+        b: [1_200_000.0, 1_200_000.0, 1_200_000.0],
+        a2: [368_608.0, 368_608.0, 368_608.0],
+      },
+    ],
+    paired_binary_measurements=[
+      {
+        metric_id: "hit_at_5",
+        counts: {
+          both_pass: 490,
+          base_only_pass: 10,
+          cand_only_pass: 110,
+          both_fail: 390,
+        },
+        union_items: None,
+        missing_in_candidate: None,
+        missing_in_baseline: None,
+        min_coverage: None,
+      },
+    ],
+    base_config=base_cfg,
+    accuracy_status=Passed,
+  )
+  debug_inspect(
+    res_sum.verdict,
+    content="ConstraintViolated([\"doc_csr_bytes\"])",
+  )
+  let sum_eval = res_sum.metrics.filter(m => m.metric_id == "doc_csr_bytes")[0]
+  debug_inspect(sum_eval.modality, content="Some(DeterministicScalar)")
+  debug_inspect(sum_eval.constraint_observed, content="Some(3600000)")
+  debug_inspect(sum_eval.constraint_status, content="Violated")
+}

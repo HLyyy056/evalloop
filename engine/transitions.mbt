@@ -133,14 +133,22 @@ pub fn ExperimentEngine::calibrate_baseline(
               "missing baseline samples for configured metric '\{m.metric_id}'",
             )
           Some(samples) => {
-            let trimmed = @stat.drop_warmup(samples, warmup) catch {
-              err => raise EngineError::StatFailure(err)
-            }
-            let summary = @stat.summarize(trimmed) catch {
-              err => raise EngineError::StatFailure(err)
+            let is_scalar_det = match m.role {
+              HardConstraint(..) =>
+                match m.effective_constraint_stat() {
+                  Max | Min | Sum => true
+                  _ => false
+                }
+              _ => false
             }
             match m.role {
               Objective => {
+                let trimmed = @stat.drop_warmup(samples, warmup) catch {
+                  err => raise EngineError::StatFailure(err)
+                }
+                let summary = @stat.summarize(trimmed) catch {
+                  err => raise EngineError::StatFailure(err)
+                }
                 if anchor_id is None {
                   anchor_id = Some(m.metric_id)
                 }
@@ -149,19 +157,91 @@ pub fn ExperimentEngine::calibrate_baseline(
               }
               HardConstraint(limit~) => {
                 let eff_stat = m.effective_constraint_stat()
-                let (c_status, ci) = @stat.evaluate_hard_constraint(
-                  trimmed,
-                  m.direction,
-                  limit,
-                  stat=eff_stat,
-                  resamples=self.config.aba.bootstrap_resamples,
-                  confidence=1.0 - self.config.aba.alpha,
-                  seed=@stat.derive_seed(
-                    self.config.aba.seed,
-                    "mo-base-hard:" + m.metric_id,
-                  ),
-                ) catch {
-                  err => raise EngineError::StatFailure(err)
+                let seed = @stat.derive_seed(
+                  self.config.aba.seed,
+                  "mo-base-hard:" + m.metric_id,
+                )
+                let confidence = 1.0 - self.config.aba.alpha
+                let (c_status, ci) = if m.modality is Some(DeterministicScalar) {
+                  // Explicit DeterministicScalar hard constraints bypass warmup_drop across all phases.
+                  @stat.evaluate_hard_constraint(
+                    samples,
+                    m.direction,
+                    limit,
+                    stat=eff_stat,
+                    resamples=self.config.aba.bootstrap_resamples,
+                    confidence~,
+                    seed~,
+                  ) catch {
+                    err => raise EngineError::StatFailure(err)
+                  }
+                } else if m.modality is None && warmup > 0 && is_scalar_det {
+                  // Fail closed when an untagged Max|Min|Sum hard constraint produces different
+                  // feasibility verdicts with vs without warmup trimming.
+                  if samples.length() <= warmup {
+                    raise EngineError::ConfigMismatch(
+                      "ambiguous baseline calibration for HardConstraint metric '\{m.metric_id}' (\{eff_stat.label()}) under warmup_drop=\{warmup}: only \{samples.length()} sample(s) supplied; declare explicit MetricSpec.modality=DeterministicScalar or set aba.warmup_drop=0",
+                    )
+                  }
+                  let full_res = @stat.evaluate_hard_constraint(
+                    samples,
+                    m.direction,
+                    limit,
+                    stat=eff_stat,
+                    resamples=self.config.aba.bootstrap_resamples,
+                    confidence~,
+                    seed~,
+                  ) catch {
+                    err => raise EngineError::StatFailure(err)
+                  }
+                  let trimmed = @stat.drop_warmup(samples, warmup) catch {
+                    err => raise EngineError::StatFailure(err)
+                  }
+                  let trim_res = @stat.evaluate_hard_constraint(
+                    trimmed,
+                    m.direction,
+                    limit,
+                    stat=eff_stat,
+                    resamples=self.config.aba.bootstrap_resamples,
+                    confidence~,
+                    seed~,
+                  ) catch {
+                    err => raise EngineError::StatFailure(err)
+                  }
+                  if full_res.0 != trim_res.0 {
+                    let st_label = (st : @stat.ConstraintStatus) => {
+                      match st {
+                        Satisfied => "Satisfied"
+                        Violated => "Violated"
+                        Uncertain => "Uncertain"
+                        NotApplicable => "NotApplicable"
+                      }
+                    }
+                    raise EngineError::ConfigMismatch(
+                      "ambiguous baseline calibration for HardConstraint metric '\{m.metric_id}' (\{eff_stat.label()}) under warmup_drop=\{warmup}: full samples yield \{st_label(full_res.0)} (\{full_res.1.point}) while warmup-trimmed samples yield \{st_label(trim_res.0)} (\{trim_res.1.point}); declare explicit MetricSpec.modality (DeterministicScalar | ContinuousAba) or set aba.warmup_drop=0",
+                    )
+                  }
+                  if samples.length() - warmup <
+                    self.config.aba.effective_min_samples() {
+                    full_res
+                  } else {
+                    trim_res
+                  }
+                } else {
+                  let trimmed = @stat.drop_warmup(samples, warmup) catch {
+                    err => raise EngineError::StatFailure(err)
+                  }
+                  @stat.evaluate_hard_constraint(
+                    trimmed,
+                    m.direction,
+                    limit,
+                    stat=eff_stat,
+                    resamples=self.config.aba.bootstrap_resamples,
+                    confidence~,
+                    seed~,
+                  ) catch {
+                    err => raise EngineError::StatFailure(err)
+                  }
                 }
                 con_vals[m.metric_id] = ci.point
                 con_statuses[m.metric_id] = c_status
@@ -171,6 +251,12 @@ pub fn ExperimentEngine::calibrate_baseline(
                 }
               }
               GuardConstraint(..) => {
+                let trimmed = @stat.drop_warmup(samples, warmup) catch {
+                  err => raise EngineError::StatFailure(err)
+                }
+                let summary = @stat.summarize(trimmed) catch {
+                  err => raise EngineError::StatFailure(err)
+                }
                 con_vals[m.metric_id] = summary.median
                 m_medians[m.metric_id] = summary.median
               }
@@ -278,6 +364,11 @@ pub fn ExperimentEngine::calibrate_baseline(
       case_medians=medians,
       bottlenecks=self.gate.top_bottlenecks.copy(),
       baseline_feasible=base_feasible_opt,
+      baseline_constraint_statuses=if self.config.metrics is Some(_) {
+        Some(base_con_statuses)
+      } else {
+        None
+      },
     ),
     timestamp_ms~,
   )
@@ -1927,6 +2018,7 @@ fn replay_engine_from_entries(
         case_medians~,
         bottlenecks~,
         baseline_feasible~,
+        baseline_constraint_statuses~,
       ) => {
         let is_feas = baseline_feasible.unwrap_or(true)
         engine.best_snapshot_id = Some(snapshot_id)
@@ -1935,6 +2027,11 @@ fn replay_engine_from_entries(
         engine.last_raw_best_metric = Some(weighted_metric)
         engine.baseline_feasible = baseline_feasible
         engine.best_snapshot_feasible = is_feas
+        if baseline_constraint_statuses is Some(statuses) {
+          for k, st in statuses {
+            engine.baseline_constraint_statuses[k] = st
+          }
+        }
         for k, v in case_medians {
           engine.best_case_medians[k] = v
         }

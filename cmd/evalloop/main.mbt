@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.7.1"
+const CLI_VERSION : String = "0.7.2"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
