@@ -1110,3 +1110,70 @@ test "v0.4.1 P0: exact tie-aware Mann-Whitney and Wilcoxon permutation DP preven
     abba8_res.wilcoxon_p_value.is_close(0.0078125, absolute_tolerance=1.0e-12),
   )
 }
+
+///|
+test "v0.5.0: geometric-mean scoring resists large-case hijacking and rejects non-positive values" {
+  // Large case (1000 -> 1000, 0% gain), tiny case (1 -> 0.5, 50% gain), equal weight 1.0 each
+  let cases : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "huge_ms",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.05,
+      a1: [1000.0, 1000.1, 999.9, 1000.0, 1000.0],
+      b: [1000.0, 1000.1, 999.9, 1000.0, 1000.0],
+      a2: [1000.0, 1000.1, 999.9, 1000.0, 1000.0],
+    },
+    {
+      case_id: "tiny_us",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.05,
+      a1: [1.0, 1.001, 0.999, 1.0, 1.0],
+      b: [0.5, 0.501, 0.499, 0.5, 0.5],
+      a2: [1.0, 1.001, 0.999, 1.0, 1.0],
+    },
+  ]
+  let cfg = @stat.AbaConfig::default(
+    min_rel_gain=0.05,
+    require_significance=false,
+    bootstrap_resamples=120,
+  )
+  // Arithmetic weighted mean barely moves: ~0.05% gain
+  let arith = @stat.evaluate_multi_case(cases, config=cfg)
+  assert_eq(arith.effective_scoring_mode(), @stat.ScoringMode::Arithmetic)
+  assert_true(arith.weighted_rel_gain < 0.01)
+  // Geometric mean gives equal relative weight: 1 - sqrt(1 * 0.5) ~= 29.29%!
+  let geo = @stat.evaluate_multi_case(
+    cases,
+    config=cfg,
+    scoring_mode=GeometricMean,
+  )
+  assert_eq(geo.effective_scoring_mode(), @stat.ScoringMode::GeometricMean)
+  assert_true(
+    geo.weighted_rel_gain.is_close(
+      1.0 - (0.5 : Double).sqrt(),
+      relative_tolerance=1.0e-3,
+    ),
+  )
+  // Direct aggregate_weighted rejects 0 and negative values under GeometricMean
+  try @stat.aggregate_weighted([(1.0, 10.0), (1.0, 0.0)], GeometricMean) catch {
+    @stat.StatError::InvalidParameter(msg) =>
+      assert_true(msg.contains("strictly positive"))
+    other => fail("expected InvalidParameter, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected non-positive geometric mean rejection")
+  }
+  try
+    @stat.aggregate_weighted([(1.0, 10.0), (1.0, -2.0)], GeometricMean)
+  catch {
+    @stat.StatError::InvalidParameter(_) => ()
+    other => fail("expected InvalidParameter, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected negative geometric mean rejection")
+  }
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""End-to-end test for EvalLoop v0.4.2 native JSON-RPC 2.0 stdio MCP server
-(18 tools), dual-MCP live task leases + heartbeat renewal, preflight exec-aba,
-raw-byte stdout SHA-256 verification, sample-size feasibility planner,
-native ABBA verification, P0-1 three-layer falsification, P0-4 coverage checks,
-and full `--run-dir` CLI."""
+"""End-to-end test for EvalLoop v0.5.0 native JSON-RPC 2.0 stdio MCP server
+(19 tools), leak-free private Holdout Gate, runtime EnvironmentFingerprint
+binding, MechanismContract verification, GeometricMean scoring, dual-MCP live
+task leases + heartbeat renewal, preflight exec-aba, raw-byte stdout SHA-256
+verification, sample-size feasibility planner, native ABBA verification, P0-1
+three-layer falsification, P0-4 coverage checks, and full `--run-dir` CLI."""
 
 from __future__ import annotations
 
@@ -312,14 +313,14 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.4.2"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.5.0"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.4.2"
+        assert init["result"]["serverInfo"]["version"] == "0.5.0"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 18, f"Expected 18 tools, got {len(tools)}: {tool_names}"
+        assert len(tools) == 19, f"Expected 19 tools, got {len(tools)}: {tool_names}"
         assert {
             "evalloop_start_eval",
             "evalloop_record_eval_failure",
@@ -329,6 +330,7 @@ def run_e2e(binary: str) -> None:
             "evalloop_evaluate_interleaved",
             "evalloop_evaluate_paired_binary",
             "evalloop_evaluate_abba",
+            "evalloop_evaluate_holdout",
         }.issubset(tool_names)
 
         # P1-2: Standalone sample-size planner over MCP
@@ -503,8 +505,9 @@ def run_e2e(binary: str) -> None:
     run_p1_preflight_stale_failure_and_heartbeat_e2e(binary)
     run_concurrency_reservation_and_confirmation_e2e(binary)
     run_v041_raw_stdout_and_plan_e2e(binary)
+    run_v050_governance_e2e(binary)
     print(
-        "MCP stdio (18 tools, atomic exec-aba reservation/CAS, anti-double-run, strict confirmation start_eval, mandatory failure job_id, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
+        "MCP stdio (19 tools, leak-free Holdout Gate, EnvironmentFingerprint, MechanismContract, GeometricMean, atomic exec-aba reservation/CAS, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
     )
 
 
@@ -1968,6 +1971,266 @@ def run_v041_raw_stdout_and_plan_e2e(binary: str) -> None:
             ).stdout
         )
         assert len(exec_frz_def["a1_ms"]) == 7 and len(exec_frz_def["b_ms"]) == 7 and len(exec_frz_def["a2_ms"]) == 7
+
+
+def run_v050_governance_e2e(binary: str) -> None:
+    """Verify v0.5.0 CLI & MCP: GeometricMean scoring, min_guard_weight_fraction,
+    EnvironmentFingerprint binding/drift halt, MechanismContract verification,
+    and leak-free Holdout Gate (zero leakage in WAL/stdout + --private-out)."""
+    env_a = {
+        "hardware": "e2e-hw-v1",
+        "toolchain": "moonc-1.0",
+        "os_kernel": "darwin",
+        "extra": {"cpu": "arm64"},
+    }
+    env_b = {
+        "hardware": "e2e-hw-v2",
+        "toolchain": "moonc-1.0",
+        "os_kernel": "darwin",
+        "extra": {"cpu": "arm64"},
+    }
+    cfg = make_config()
+    cfg["session_id"] = "e2e-v050-gov"
+    cfg["scoring_mode"] = "GeometricMean"
+    cfg["min_guard_weight_fraction"] = 0.25
+    cfg["enforce_environment_match"] = True
+    cfg["holdout"] = {
+        "enabled": True,
+        "min_cases": 2,
+        "max_case_regression_ratio": 0.02,
+        "max_aggregate_regression_ratio": 0.01,
+        "max_tail_regression_ratio": 0.08,
+        "scoring_mode": "GeometricMean",
+        "max_retests": 1,
+    }
+    cfg.pop("goal_metric", None)
+    with tempfile.TemporaryDirectory(prefix="evalloop_v050_e2e_") as tmp:
+        d = Path(tmp)
+        run_dir = d / "gov_run"
+        cfg_p = d / "cfg.json"
+        cfg_p.write_text(json.dumps(cfg), encoding="utf-8")
+        env_a_p = d / "env_a.json"
+        env_a_p.write_text(json.dumps(env_a), encoding="utf-8")
+        env_b_p = d / "env_b.json"
+        env_b_p.write_text(json.dumps(env_b), encoding="utf-8")
+
+        def run_ev(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run([binary, *args], capture_output=True, text=True)
+
+        assert run_ev("init", "--run-dir", str(run_dir), "--config", str(cfg_p)).returncode == 0
+        cal_p = d / "cal.json"
+        cal_p.write_text(
+            json.dumps(
+                {
+                    "primary_case": [100.0, 100.1, 99.9, 100.0, 100.0],
+                    "guard_case": [50.0, 50.0, 50.0, 50.0, 50.0],
+                }
+            ),
+            encoding="utf-8",
+        )
+        assert (
+            run_ev(
+                "calibrate",
+                "--run-dir",
+                str(run_dir),
+                "--snapshot",
+                "base-0",
+                "--samples",
+                str(cal_p),
+                "--bottlenecks",
+                "latency_ms",
+                "--env-file",
+                str(env_a_p),
+            ).returncode
+            == 0
+        )
+
+        # Hypothesis 1: mechanism fails (leak onto guard_case) -> Revert (mechanism_mismatch)
+        hyp1_p = d / "hyp1.json"
+        hyp1_p.write_text(
+            json.dumps(
+                {
+                    "hypothesis_id": "h-mech-fail",
+                    "track": "algo",
+                    "title": "Claimed primary-only path",
+                    "mechanism": "Triggers fast_path on primary_case only",
+                    "target_metric": "latency_ms",
+                    "params": {"tile": ["Number", 16.0]},
+                    "target_files": ["src/core.mbt"],
+                    "patch_content": "tile=16",
+                    "falsification": {
+                        "expected_direction": "LowerIsBetter",
+                        "min_expected_rel_gain": 0.03,
+                        "falsify_if": "gain < 3%",
+                        "guard_invariants": ["exact"],
+                    },
+                    "expected_mechanism": {
+                        "mechanism_tag": "fast_path",
+                        "hit_cases": ["primary_case"],
+                        "forbid_cases": ["guard_case"],
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        assert run_ev("propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp1_p)).returncode == 0
+        dev_meas_p = d / "dev_meas.json"
+        dev_meas_p.write_text(
+            json.dumps(
+                [
+                    {
+                        "case_id": "primary_case",
+                        "weight": 7.0,
+                        "role": "Primary",
+                        "accuracy_passed": True,
+                        "accuracy_status": "Passed",
+                        "max_regression_ratio": 0.02,
+                        "a1": [100.0, 100.1, 99.9, 100.0, 100.0],
+                        "b": [85.0, 85.1, 84.9, 85.0, 85.0],
+                        "a2": [100.0, 100.1, 99.9, 100.0, 100.0],
+                    },
+                    {
+                        "case_id": "guard_case",
+                        "weight": 3.0,
+                        "role": "Guard",
+                        "accuracy_passed": True,
+                        "accuracy_status": "Passed",
+                        "max_regression_ratio": 0.02,
+                        "a1": [50.0, 50.0, 50.0, 50.0, 50.0],
+                        "b": [50.0, 50.0, 50.0, 50.0, 50.0],
+                        "a2": [50.0, 50.0, 50.0, 50.0, 50.0],
+                    },
+                ]
+            ),
+            encoding="utf-8",
+        )
+        bad_mech_p = d / "mech_bad.json"
+        bad_mech_p.write_text(
+            json.dumps({"primary_case": ["fast_path"], "guard_case": ["fast_path"]}),
+            encoding="utf-8",
+        )
+        r1 = run_ev(
+            "evaluate",
+            "--run-dir",
+            str(run_dir),
+            "--measurements",
+            str(dev_meas_p),
+            "--env-file",
+            str(env_a_p),
+            "--mechanisms",
+            str(bad_mech_p),
+        )
+        assert r1.returncode == 0, r1.stderr
+        r1_j = json.loads(r1.stdout)
+        assert r1_j["statistical_verdict"] == "Promote"
+        assert r1_j["final_decision"][0] == "Revert"
+        assert "mechanism_mismatch" in (run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
+
+        # Hypothesis 2: mechanism matches -> PendingHoldout -> Holdout Pass with ZERO leakage + --private-out
+        hyp2_p = d / "hyp2.json"
+        hyp2_data = json.loads(hyp1_p.read_text(encoding="utf-8"))
+        hyp2_data["hypothesis_id"] = "h-mech-ok"
+        hyp2_data["params"] = {"tile": ["Number", 32.0]}
+        hyp2_data["patch_content"] = "tile=32"
+        hyp2_p.write_text(json.dumps(hyp2_data), encoding="utf-8")
+        assert run_ev("propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp2_p)).returncode == 0
+        ok_mech_p = d / "mech_ok.json"
+        ok_mech_p.write_text(
+            json.dumps({"primary_case": ["fast_path"], "guard_case": []}),
+            encoding="utf-8",
+        )
+        r2 = run_ev(
+            "evaluate",
+            "--run-dir",
+            str(run_dir),
+            "--measurements",
+            str(dev_meas_p),
+            "--env-file",
+            str(env_a_p),
+            "--mechanisms",
+            str(ok_mech_p),
+        )
+        assert r2.returncode == 0, r2.stderr
+        assert json.loads(r2.stdout)["final_decision"] == "PendingHoldout"
+
+        secret_p = d / "secret_holdout.json"
+        secret_p.write_text(
+            json.dumps(
+                [
+                    {
+                        "case_id": "SECRET_HOLDOUT_CASE_01",
+                        "weight": 1.0,
+                        "role": "Primary",
+                        "accuracy_passed": True,
+                        "accuracy_status": "Passed",
+                        "max_regression_ratio": 0.02,
+                        "a1": [77.7, 77.8, 77.6, 77.7, 77.7],
+                        "b": [70.0, 70.1, 69.9, 70.0, 70.0],
+                        "a2": [77.7, 77.8, 77.6, 77.7, 77.7],
+                    },
+                    {
+                        "case_id": "SECRET_HOLDOUT_CASE_02",
+                        "weight": 1.0,
+                        "role": "Primary",
+                        "accuracy_passed": True,
+                        "accuracy_status": "Passed",
+                        "max_regression_ratio": 0.02,
+                        "a1": [66.6, 66.7, 66.5, 66.6, 66.6],
+                        "b": [60.0, 60.1, 59.9, 60.0, 60.0],
+                        "a2": [66.6, 66.7, 66.5, 66.6, 66.6],
+                    },
+                ]
+            ),
+            encoding="utf-8",
+        )
+        priv_out = d / "private_audit.json"
+        rh = run_ev(
+            "holdout",
+            "--run-dir",
+            str(run_dir),
+            "--job-id",
+            "ho-cli-1",
+            "--measurements",
+            str(secret_p),
+            "--env-file",
+            str(env_a_p),
+            "--private-out",
+            str(priv_out),
+        )
+        assert rh.returncode == 0, rh.stderr
+        rh_j = json.loads(rh.stdout)
+        assert rh_j["holdout"]["verdict"] == "Pass"
+        assert rh_j["final_decision"] == "Promote"
+        assert rh_j["status"]["promotions_count"] == 1
+        assert "SECRET_HOLDOUT_CASE_01" not in rh.stdout
+        assert "77.7" not in rh.stdout
+        wal_txt = (run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
+        assert "SECRET_HOLDOUT_CASE_01" not in wal_txt
+        assert "77.7" not in wal_txt
+        assert priv_out.exists() and "SECRET_HOLDOUT_CASE_01" in priv_out.read_text(encoding="utf-8")
+
+        # Hypothesis 3: mismatched environment halts session with EnvironmentDrift
+        hyp3_p = d / "hyp3.json"
+        hyp3_data = json.loads(hyp1_p.read_text(encoding="utf-8"))
+        hyp3_data["hypothesis_id"] = "h-env-drift"
+        hyp3_data["params"] = {"tile": ["Number", 48.0]}
+        hyp3_data["patch_content"] = "tile=48"
+        hyp3_p.write_text(json.dumps(hyp3_data), encoding="utf-8")
+        assert run_ev("propose", "--run-dir", str(run_dir), "--hypothesis", str(hyp3_p)).returncode == 0
+        r3 = run_ev(
+            "evaluate",
+            "--run-dir",
+            str(run_dir),
+            "--measurements",
+            str(dev_meas_p),
+            "--env-file",
+            str(env_b_p),
+        )
+        assert r3.returncode == 0, r3.stderr
+        r3_j = json.loads(r3.stdout)
+        assert r3_j["final_decision"][0] == "EnvironmentDrift"
+        assert r3_j["status"]["halt_kind"] == "EnvironmentDrift"
+        assert [t["name"] for t in r3_j["status"]["tracks"] if t["locked"]] == []
 
 
 def main() -> int:

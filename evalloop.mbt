@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.4.1"
+pub const VERSION : String = "0.5.0"
 
 ///|
 pub using @stat {
@@ -24,10 +24,12 @@ pub using @stat {
   type PairedBinaryResult,
   type PairedBinaryVerdict,
   type SampleSummary,
+  type ScoringMode,
   type StatError,
   MIN_CASE_WEIGHT,
   MWU_EXACT_MAX_PRODUCT,
   WILCOXON_EXACT_MAX_N,
+  aggregate_weighted,
   autocorr_lag1,
   bootstrap_aba_conservative_ci,
   bootstrap_diff_ci,
@@ -64,6 +66,7 @@ pub using @gate {
   type GateConfig,
   type GateViolation,
   type Hypothesis,
+  type MechanismContract,
   type ParamBucketSpec,
   type ParamSchema,
   type ParamValue,
@@ -76,6 +79,9 @@ pub using @gate {
 ///|
 pub using @ledger {
   type InflightJob,
+  type EnvironmentFingerprint,
+  type HoldoutCategory,
+  type HoldoutVerdict,
   type LedgerEntry,
   type LedgerEventKind,
   type ReplaySummary,
@@ -100,12 +106,15 @@ pub using @engine {
   type ExperimentEngine,
   type FinalDecision,
   type HaltKind,
+  type HoldoutPolicy,
   type RecoveryOutcome,
+  type SanitizedHoldoutResult,
   type SessionDiagnostics,
   type SessionEvalPlan,
   type StatisticalVerdict,
   alpha_for_test,
   classify_halt_kind,
+  compute_holdout_suite_hash,
   diagnose_session,
 }
 

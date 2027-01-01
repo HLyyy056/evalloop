@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.4.2"
+  "0.5.0"
 }
 
 ///|
@@ -300,6 +300,10 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
           },
         ],
         require_confirmation_run: None,
+        scoring_mode: None,
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: None,
       }
     "llm_prompt" =>
       {
@@ -355,6 +359,10 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
           },
         ],
         require_confirmation_run: None,
+        scoring_mode: None,
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: None,
       }
     "drift_breaker" =>
       {
@@ -410,6 +418,10 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
           },
         ],
         require_confirmation_run: None,
+        scoring_mode: None,
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: None,
       }
     "hetero_kernel" =>
       {
@@ -471,6 +483,10 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
           },
         ],
         require_confirmation_run: None,
+        scoring_mode: None,
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: None,
       }
     _ =>
       {
@@ -531,6 +547,10 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
           },
         ],
         require_confirmation_run: None,
+        scoring_mode: None,
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: None,
       }
   }
 }
@@ -1092,6 +1112,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Skips half the input records while exiting with status 0",
           target_metric: "heap_alloc_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "strategy": Text("skip_odd_shortcut") },
           target_files: ["benchmarks/real_case_study/workload/main.mbt"],
           patch_content: "fn parse_broken_fast(data) { if idx % 2 == 1 { continue } }",
@@ -1207,6 +1228,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Pre-sizes line column array while keeping split/trim string allocations",
           target_metric: "heap_alloc_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "strategy": Text("prealloc_vec") },
           target_files: ["benchmarks/real_case_study/workload/main.mbt"],
           patch_content: "fn parse_noisy_noop(data) { Array(capacity=5) }",
@@ -1322,6 +1344,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Eliminates split/trim/Array heap allocations via inline ASCII digit scanning",
           target_metric: "heap_alloc_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "strategy": Text("single_pass_code_unit") },
           target_files: ["benchmarks/real_case_study/workload/main.mbt"],
           patch_content: "fn parse_optimized(data) { code_unit_at single-pass inline parser }",
@@ -1478,6 +1501,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Eliminates malformed tool argument hallucinations",
           target_metric: "schema_pass_pct",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "shots": Number(0.0) },
           target_files: ["prompts/system.md"],
           patch_content: "strict_json_grammar=true",
@@ -1525,6 +1549,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Reduces multi-step argument confusion",
           target_metric: "tool_select_pct",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "shots": Number(4.0) },
           target_files: ["prompts/examples.json"],
           patch_content: "contrastive_shots=4",
@@ -1614,6 +1639,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Vectorizes 4-way probe lanes",
           target_metric: "hash_probe_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "bucket_width": Number(32.0) },
           target_files: ["src/planner.mbt"],
           patch_content: "simd_probe=4",
@@ -1713,6 +1739,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Eliminates unaligned tail vector padding on primary shapes",
           target_metric: "vec_util_ratio",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "tile_len": Number(64.0) },
           target_files: ["kernel/tiling.h"],
           patch_content: "#define TILE_LEN 64",
@@ -1761,6 +1788,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Larger tiles reduce launch count on large shapes",
           target_metric: "vec_util_ratio",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "tile_len": Number(128.0) },
           target_files: ["kernel/tiling.h"],
           patch_content: "#define TILE_LEN 128",
@@ -1809,6 +1837,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Overlaps next-tile DMA load with current-tile vector compute",
           target_metric: "mte2_stall_ratio",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "tile_len": Number(64.0) },
           target_files: ["kernel/compute.cpp"],
           patch_content: "enable_double_buffer_pipeline(64)",
@@ -1900,6 +1929,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Skips skewed probe misses",
           target_metric: "hash_probe_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "bucket_width": Number(32.0) },
           target_files: ["src/planner.mbt"],
           patch_content: "bloom_prefilter(32)",
@@ -1948,6 +1978,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Flattens probe variance",
           target_metric: "hash_probe_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "bucket_width": Number(64.0) },
           target_files: ["src/planner.mbt"],
           patch_content: "robin_hood(64)",
@@ -1996,6 +2027,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Nudges bucket width inside already-failed bucket [64, 80)",
           target_metric: "hash_probe_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "bucket_width": Number(71.0) },
           target_files: ["src/planner.mbt"],
           patch_content: "robin_hood(71)",
@@ -2047,6 +2079,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Prefetches hash slots",
           target_metric: "hash_probe_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "bucket_width": Number(96.0) },
           target_files: ["src/planner.mbt"],
           patch_content: "prefetch4x(96)",
@@ -2095,6 +2128,7 @@ pub fn evalloop_run_scenario_themed(
           mechanism: "Caches hot partition hash tables",
           target_metric: "hash_probe_ms",
           cross_bottleneck_reason: None,
+          expected_mechanism: None,
           params: { "bucket_width": Number(32.0) },
           target_files: ["src/cache.mbt"],
           patch_content: "lru_partition_cache(32)",
@@ -2243,6 +2277,28 @@ fn event_tag_and_summary(ev : @ledger.LedgerEventKind) -> (String, String) {
       )
     SessionHalted(reason~) => ("SessionHalted", reason)
     RecoveryApplied(action~, ..) => ("RecoveryApplied", action)
+    EnvironmentBound(digest~, ..) =>
+      ("EnvironmentBound", "Bound env digest=\{digest[0:12].to_owned()}")
+    EnvironmentDriftDetected(expected_digest~, actual_digest~, changed_fields~) =>
+      (
+        "EnvironmentDrift",
+        "Expected \{expected_digest[0:8].to_owned()} got \{actual_digest[0:8].to_owned()} (\{changed_fields.join(", ")})",
+      )
+    MechanismVerified(hypothesis_id~, mechanism_tag~, passed~, ..) =>
+      (
+        "MechanismVerified",
+        "\{hypothesis_id} path=\{mechanism_tag} passed=\{passed}",
+      )
+    HoldoutRequested(hypothesis_id~, initial_rel_gain~, ..) =>
+      (
+        "HoldoutRequested",
+        "\{hypothesis_id} awaiting private Holdout gate (\{@report.fmt_signed_pct(initial_rel_gain)})",
+      )
+    HoldoutEvaluated(job_id~, verdict~, category~, case_count~, ..) =>
+      (
+        "HoldoutEvaluated",
+        "Job \{job_id}: \{Repr(verdict)} / \{Repr(category)} (\{case_count} private cases)",
+      )
   }
 }
 

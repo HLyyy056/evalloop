@@ -41,6 +41,7 @@ pub fn classify_mcp_request(line : String) -> McpAccessKind {
                 | "evalloop_record_eval_failure"
                 | "evalloop_evaluate_aba"
                 | "evalloop_evaluate_abba"
+                | "evalloop_evaluate_holdout"
                 | "evalloop_cancel_candidate"
                 | "evalloop_recover_wal" => SessionMutate
                 "evalloop_heartbeat" => LeaseRenew
@@ -444,18 +445,45 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => []
       }
+      let env_opt : @ledger.EnvironmentFingerprint? = match
+        args.get("environment") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'environment': \{err}")
+          } noraise {
+            e => e
+          }
+        None => None
+      }
       let ts = self.next_ts(args)
-      try
-        eng.calibrate_baseline(
-          snapshot_id,
-          case_samples,
-          bottlenecks,
-          timestamp_ms=ts,
-        )
-      catch {
-        err => tool_err("calibration error: \{Repr(err)}")
-      } noraise {
-        weighted => {
+      let cal_res = match env_opt {
+        Some(env) =>
+          Ok(
+            eng.calibrate_baseline(
+              snapshot_id,
+              case_samples,
+              bottlenecks,
+              environment=env,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("calibration error: \{Repr(err)}")
+          }
+        None =>
+          Ok(
+            eng.calibrate_baseline(
+              snapshot_id,
+              case_samples,
+              bottlenecks,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("calibration error: \{Repr(err)}")
+          }
+      }
+      match cal_res {
+        Err(msg) => tool_err(msg)
+        Ok(weighted) => {
           let payload = Json::object({
             "weighted_baseline": Json::number(weighted),
             "status": @json.to_json(eng.status()),
@@ -811,15 +839,112 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::True) => true
         _ => false
       }
+      let env_opt : @ledger.EnvironmentFingerprint? = match
+        args.get("environment") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'environment': \{err}")
+          } noraise {
+            e => e
+          }
+        None => None
+      }
+      let mech_opt : Map[String, Array[String]]? = match
+        args.get("observed_mechanisms") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'observed_mechanisms': \{err}")
+          } noraise {
+            m => m
+          }
+        None => None
+      }
       let ts = self.next_ts(args)
-      let eval_res = match args.get("job_id") {
-        Some(Json::String(jid)) if !@gate.is_blank(jid) =>
+      let eval_res = match (args.get("job_id"), env_opt, mech_opt) {
+        (Some(Json::String(jid)), Some(env), Some(mech)) if !@gate.is_blank(jid) =>
           Ok(
             eng.evaluate_aba(
               measurements,
               job_id=jid,
               allow_unverified~,
               new_bottlenecks~,
+              environment=env,
+              observed_mechanisms=mech,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+        (Some(Json::String(jid)), Some(env), None) if !@gate.is_blank(jid) =>
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              job_id=jid,
+              allow_unverified~,
+              new_bottlenecks~,
+              environment=env,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+        (Some(Json::String(jid)), None, Some(mech)) if !@gate.is_blank(jid) =>
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              job_id=jid,
+              allow_unverified~,
+              new_bottlenecks~,
+              observed_mechanisms=mech,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+        (Some(Json::String(jid)), None, None) if !@gate.is_blank(jid) =>
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              job_id=jid,
+              allow_unverified~,
+              new_bottlenecks~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+        (_, Some(env), Some(mech)) =>
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              allow_unverified~,
+              new_bottlenecks~,
+              environment=env,
+              observed_mechanisms=mech,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+        (_, Some(env), None) =>
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              allow_unverified~,
+              new_bottlenecks~,
+              environment=env,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("evaluation error: \{Repr(err)}")
+          }
+        (_, None, Some(mech)) =>
+          Ok(
+            eng.evaluate_aba(
+              measurements,
+              allow_unverified~,
+              new_bottlenecks~,
+              observed_mechanisms=mech,
               timestamp_ms=ts,
             ),
           ) catch {
@@ -917,64 +1042,42 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
         _ => None
       }
+      let env_opt : @ledger.EnvironmentFingerprint? = match
+        args.get("environment") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'environment': \{err}")
+          } noraise {
+            e => e
+          }
+        None => None
+      }
+      let mech_opt : Map[String, Array[String]]? = match
+        args.get("observed_mechanisms") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'observed_mechanisms': \{err}")
+          } noraise {
+            m => m
+          }
+        None => None
+      }
       let ts = self.next_ts(args)
-      let eval_res = match (case_id_opt, job_id_opt) {
-        (Some(cid), Some(jid)) =>
-          Ok(
-            eng.evaluate_abba(
-              blocks,
-              case_id=cid,
-              job_id=jid,
-              accuracy_status~,
-              allow_unverified~,
-              min_blocks~,
-              new_bottlenecks~,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("abba evaluation error: \{Repr(err)}")
-          }
-        (Some(cid), None) =>
-          Ok(
-            eng.evaluate_abba(
-              blocks,
-              case_id=cid,
-              accuracy_status~,
-              allow_unverified~,
-              min_blocks~,
-              new_bottlenecks~,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("abba evaluation error: \{Repr(err)}")
-          }
-        (None, Some(jid)) =>
-          Ok(
-            eng.evaluate_abba(
-              blocks,
-              job_id=jid,
-              accuracy_status~,
-              allow_unverified~,
-              min_blocks~,
-              new_bottlenecks~,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("abba evaluation error: \{Repr(err)}")
-          }
-        (None, None) =>
-          Ok(
-            eng.evaluate_abba(
-              blocks,
-              accuracy_status~,
-              allow_unverified~,
-              min_blocks~,
-              new_bottlenecks~,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("abba evaluation error: \{Repr(err)}")
-          }
+      let eval_res = Ok(
+        eng.evaluate_abba(
+          blocks,
+          case_id?=case_id_opt,
+          job_id?=job_id_opt,
+          accuracy_status~,
+          allow_unverified~,
+          min_blocks~,
+          new_bottlenecks~,
+          environment?=env_opt,
+          observed_mechanisms?=mech_opt,
+          timestamp_ms=ts,
+        ),
+      ) catch {
+        err => Err("abba evaluation error: \{Repr(err)}")
       }
       match eval_res {
         Err(msg) => tool_err(msg)
@@ -985,6 +1088,93 @@ fn EvalLoopMcpServer::call_tool(
             "contract_outcome": @json.to_json(res.contract_outcome),
             "final_decision": @json.to_json(res.final_decision),
             "decision": @json.to_json(res),
+            "harvested_kb_entries": Json::number(harvested.length().to_double()),
+            "status": @json.to_json(eng.status()),
+          })
+          tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
+    "evalloop_evaluate_holdout" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let job_id = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => return tool_err("missing required non-empty string 'job_id'")
+      }
+      let meas_json = match args.get("measurements") {
+        Some(j) => j
+        None => return tool_err("missing required array 'measurements'")
+      }
+      let measurements : Array[@stat.CaseMeasurement] = try
+        @json.from_json(meas_json)
+      catch {
+        err => return tool_err("invalid holdout CaseMeasurement array: \{err}")
+      } noraise {
+        m => m
+      }
+      let allow_unverified = match args.get("allow_unverified") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let env_opt : @ledger.EnvironmentFingerprint? = match
+        args.get("environment") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'environment': \{err}")
+          } noraise {
+            e => e
+          }
+        None => None
+      }
+      let domain = match args.get("domain") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => "general"
+      }
+      let tags : Array[String] = match args.get("tags") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            t => t
+          }
+        None => []
+      }
+      let ts = self.next_ts(args)
+      let hold_res = match env_opt {
+        Some(env) =>
+          Ok(
+            eng.evaluate_holdout(
+              measurements,
+              job_id~,
+              allow_unverified~,
+              environment=env,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("holdout evaluation error: \{Repr(err)}")
+          }
+        None =>
+          Ok(
+            eng.evaluate_holdout(
+              measurements,
+              job_id~,
+              allow_unverified~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("holdout evaluation error: \{Repr(err)}")
+          }
+      }
+      match hold_res {
+        Err(msg) => tool_err(msg)
+        Ok(res) => {
+          let harvested = self.kb.harvest_from_engine(eng, domain~, tags~)
+          let payload = Json::object({
+            "holdout": @json.to_json(res),
+            "final_decision": @json.to_json(res.final_decision),
             "harvested_kb_entries": Json::number(harvested.length().to_double()),
             "status": @json.to_json(eng.status()),
           })
@@ -1357,7 +1547,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.4.2"),
+          "version": Json::string("0.5.0"),
         }),
       })
       Some(encode_result(id, result))

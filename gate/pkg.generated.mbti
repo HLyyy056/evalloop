@@ -104,6 +104,14 @@ pub(all) struct Hypothesis {
   target_files : Array[String]
   patch_content : String
   falsification : FalsificationSpec
+  expected_mechanism : MechanismContract?
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MechanismContract {
+  mechanism_tag : String
+  hit_cases : Array[String]
+  forbid_cases : Array[String]
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

@@ -251,9 +251,11 @@ pub fn render_trajectory_svg(
     } else if p.2 == "regress" ||
       p.2 == "accuracy_failed" ||
       p.2 == "falsified" ||
-      p.2 == "unverified_accuracy" {
+      p.2 == "unverified_accuracy" ||
+      p.2 == "holdout_rejected" ||
+      p.2 == "mechanism_mismatch" {
       pal.bad
-    } else if p.2 == "drift_halt" {
+    } else if p.2 == "drift_halt" || p.2 == "environment_drift" {
       pal.purple
     } else {
       pal.muted
@@ -284,6 +286,12 @@ pub fn render_trajectory_svg(
       "Falsified"
     } else if p.2 == "unverified_accuracy" {
       "Unverified"
+    } else if p.2 == "holdout_rejected" {
+      "Holdout"
+    } else if p.2 == "mechanism_mismatch" {
+      "MechFail"
+    } else if p.2 == "environment_drift" {
+      "EnvDrift"
     } else if p.2 == "drift_halt" {
       "Drift"
     } else {

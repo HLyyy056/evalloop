@@ -207,7 +207,8 @@ pub fn KnowledgeBase::harvest_from_engine(
         verdict_label~,
         reason~,
       ) => {
-        let outcome = if verdict_label == "drift_halt" {
+        let outcome = if verdict_label == "drift_halt" ||
+          verdict_label == "environment_drift" {
           KbOutcome::DriftIncident
         } else {
           KbOutcome::RefutedAntiPattern

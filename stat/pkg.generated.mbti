@@ -15,6 +15,8 @@ pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
+pub fn aggregate_weighted(ArrayView[(Double, Double)], ScoringMode) -> Double raise StatError
+
 pub fn autocorr_lag1(ArrayView[Double]) -> Double raise StatError
 
 pub fn bootstrap_aba_conservative_ci(ArrayView[Double], ArrayView[Double], ArrayView[Double], direction? : MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> DiffConfidenceInterval raise StatError
@@ -37,7 +39,7 @@ pub fn evaluate_aba(ArrayView[Double], ArrayView[Double], ArrayView[Double], con
 
 pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : MetricDirection, min_abs_gain? : Double, min_rel_gain? : Double, max_regression_ratio? : Double, alpha? : Double, min_blocks? : Int32, bootstrap_resamples? : Int32, seed? : UInt64) -> InterleavedResult raise StatError
 
-pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig, allow_unverified? : Bool) -> MultiCaseResult raise StatError
+pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig, allow_unverified? : Bool, scoring_mode? : ScoringMode) -> MultiCaseResult raise StatError
 
 pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> PairedBinaryResult raise StatError
 
@@ -293,7 +295,9 @@ pub(all) struct MultiCaseResult {
   primary_holm_p_values : Map[String, Double]
   cases : Array[CaseEvaluation]
   reason : String
+  scoring_mode : ScoringMode?
 }
+pub fn MultiCaseResult::effective_scoring_mode(Self) -> ScoringMode
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum MultiCaseVerdict {
@@ -356,6 +360,12 @@ pub(all) struct SampleSummary {
   iqr : Double
   raw_mad : Double
   consistent_mad : Double
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ScoringMode {
+  Arithmetic
+  GeometricMean
 }
 
 // Type aliases

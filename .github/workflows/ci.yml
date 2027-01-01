@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install MoonBit toolchain
         run: |
@@ -47,23 +47,24 @@ jobs:
         run: moon build --deny-warn --target js --release cmd/web
 
       - name: Verify JS browser exports via Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
-      - name: Smoke-test compiled JS Workbench exports & version parity
+      - name: Smoke-test compiled JS Workbench exports & 5-way version parity
         run: |
           node -e '
           const fs = require("fs");
           const { execFileSync } = require("child_process");
           const modVer = (fs.readFileSync("moon.mod", "utf8").match(/version\s*=\s*"([^"]+)"/) || [])[1];
+          const libVer = (fs.readFileSync("evalloop.mbt", "utf8").match(/pub const VERSION\s*:\s*String\s*=\s*"([^"]+)"/) || [])[1];
           const cliVer = execFileSync("./_build/native/release/build/cmd/evalloop/evalloop.exe", ["version"], { encoding: "utf8" }).trim().split(/\s+/).pop();
           require("./_build/js/release/build/cmd/web/web.js");
           const webVer = globalThis.evalloop_version();
           const init = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:0,method:"initialize",params:{clientInfo:{name:"ci",version:"1.0"}}})));
           const mcpVer = init.result.serverInfo.version;
-          if (!modVer || modVer !== cliVer || modVer !== webVer || modVer !== mcpVer) {
-            console.error("Version mismatch:", { modVer, cliVer, webVer, mcpVer });
+          if (!modVer || modVer !== libVer || modVer !== cliVer || modVer !== webVer || modVer !== mcpVer) {
+            console.error("Version mismatch:", { modVer, libVer, cliVer, webVer, mcpVer });
             process.exit(1);
           }
           const scenarios = ["sql_planner", "moonbit_csv_real", "llm_prompt", "drift_breaker", "hetero_kernel"];
@@ -75,8 +76,8 @@ jobs:
             }
           }
           const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
-          if (mcp.result.tools.length !== 18) {
-            console.error("Expected 18 MCP tools, got", mcp.result.tools.length);
+          if (mcp.result.tools.length !== 19) {
+            console.error("Expected 19 MCP tools, got", mcp.result.tools.length);
             process.exit(1);
           }
           const apacheLic = fs.readFileSync("docs/LICENSE-APACHE-2.0", "utf8");
@@ -88,11 +89,14 @@ jobs:
           if (!noticeTxt.includes("International Digital Economy Academy") || !webBundle.includes("LICENSE-APACHE-2.0")) {
             throw new Error("Missing MoonBit core NOTICE / Apache 2.0 attribution in docs/");
           }
-          console.log("JS Workbench, license/NOTICE & version parity OK (" + modVer + ", 18 MCP tools + all 5 scenarios)");
+          if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
+            throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
+          }
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 19 MCP tools + all 5 scenarios)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -104,6 +108,12 @@ jobs:
 
       - name: Run Native Stdio JSON-RPC 2.0 MCP E2E test
         run: python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+
+      - name: Run external study runner adversarial control-flow tests
+        run: python3 scripts/test_external_study_runner.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+
+      - name: Run sanitized Ascend 910B3 NPU replay case study
+        run: python3 benchmarks/npu_replay_case_study/run_npu_replay.py --evalloop-bin _build/native/release/build/cmd/evalloop/evalloop.exe --out-dir /tmp/evalloop_ci_npu
 
       - name: Verify native CLI demo execution
         run: _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir /tmp/evalloop_ci_demo

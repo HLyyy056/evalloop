@@ -180,6 +180,10 @@ pub fn ExperimentEngine::plan_evaluation(
       warnings.push(
         "session is in AwaitingConfirmation for '\{hypothesis_id}'; call start_eval() first to claim a fresh confirmation job_id before submitting measurements",
       )
+    AwaitingHoldout(hypothesis_id~, ..) =>
+      warnings.push(
+        "session is in AwaitingHoldout for '\{hypothesis_id}'; run private holdout evaluation (evaluate_holdout / evalloop holdout) instead of starting a new dev evaluation",
+      )
     Evaluating(job_id~, ..) =>
       if evals_rem == 0 {
         warnings.push(

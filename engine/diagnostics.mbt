@@ -6,6 +6,9 @@ pub(all) enum FailureCategory {
   GuardRegression
   AccuracyFailure
   DriftIncident
+  EnvironmentDrift
+  HoldoutRejection
+  MechanismMismatch
   GateRejection
   BuildOrRuntimeFailure
 }
@@ -70,6 +73,12 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
           gate_rej += 1
         } else if t.verdict == "drift_halt" {
           drift_incidents += 1
+        } else if t.verdict == "environment_drift" {
+          drift_incidents += 1
+        } else if t.verdict == "holdout_rejected" {
+          regress += 1
+        } else if t.verdict == "mechanism_mismatch" {
+          no_gain += 1
         } else if t.verdict.has_prefix("failed:") {
           build_fail += 1
         }

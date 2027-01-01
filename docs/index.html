@@ -15,7 +15,7 @@
   </script>
   <style>
     /* =====================================================================
-       EVALLOOP v0.4.0 — MINIMAL WORKSPACE APP SHELL
+       EVALLOOP v0.5.0 — MINIMAL WORKSPACE APP SHELL
        Inspired by Codex / Antigravity / Linear: slim quiet sidebar + calm
        centered single-focus canvas. Zero marketing banners, zero nested
        box clutter, progressive disclosure, full desktop single-screen fit.
@@ -894,7 +894,7 @@
           <circle cx="10.5" cy="18.5" r="2.0" fill="#FB7185"/>
         </svg>
         <span class="sb-name">EvalLoop</span>
-        <span class="sb-ver" id="brandVer">v0.4.2</span>
+        <span class="sb-ver" id="brandVer">v0.5.0</span>
       </div>
 
       <!-- Primary Workspace Navigation (4 Crisp Items) -->
@@ -1248,7 +1248,7 @@
                     <th data-i18n="mc_c2">指标</th>
                     <th data-i18n="mc_c3">均值贪心</th>
                     <th data-i18n="mc_c4">简单中位数</th>
-                    <th>EvalLoop v0.4.2</th>
+                    <th>EvalLoop v0.5.0</th>
                   </tr>
                 </thead>
                 <tbody id="mcTableBody"></tbody>
@@ -1319,7 +1319,7 @@ evalloop exec-aba \
               <div class="surface-hd" style="margin-bottom:0">
                 <div>
                   <h2 class="surface-title" data-i18n="qs2_t">Claude Code / Cursor MCP 配置</h2>
-                  <div class="surface-sub" data-i18n="qs2_w">提供 18 个实验治理工具，支持样本量规划、跨进程文件锁、任务活租约与 WAL 恢复</div>
+                  <div class="surface-sub" data-i18n="qs2_w">提供 19 个实验治理工具，支持私有留出验收、样本量规划、环境指纹与 WAL 恢复</div>
                 </div>
                 <button class="btn btn-sm" data-copy-target="mcpConfigPre" data-i18n="btn_copy">复制</button>
               </div>
@@ -1349,14 +1349,14 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
           <div id="setup-mode-console" style="display:none">
             <div class="surface-card" style="display:flex;flex-direction:column;gap:12px">
               <div class="surface-hd" style="margin-bottom:0">
-                <h2 class="surface-title" data-i18n="mcp_dbg_hdr">18 工具 JSON-RPC 2.0 控制台</h2>
-                <span class="pill pill-brand">18 tools</span>
+                <h2 class="surface-title" data-i18n="mcp_dbg_hdr">19 工具 JSON-RPC 2.0 控制台</h2>
+                <span class="pill pill-brand">19 tools</span>
               </div>
               <div class="two-col" style="gap:12px">
                 <div style="display:flex;flex-direction:column;gap:8px">
                   <div style="display:flex;flex-wrap:wrap;gap:5px">
                     <button class="btn btn-sm" data-mcp-preset="init">initialize</button>
-                    <button class="btn btn-sm" data-mcp-preset="list">tools/list (18)</button>
+                    <button class="btn btn-sm" data-mcp-preset="list">tools/list (19)</button>
                     <button class="btn btn-sm" data-mcp-preset="plan">plan_evaluation</button>
                     <button class="btn btn-sm" data-mcp-preset="aba">analyze_samples</button>
                     <button class="btn btn-sm" data-mcp-preset="abba">evaluate_interleaved</button>
@@ -1466,10 +1466,10 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         setup_h1: "接入指南", setup_sub: "选择一种方式集成 EvalLoop：CLI、MCP Server 或 MoonBit 库",
         sm_lib: "MoonBit 库", sm_console: "MCP 调试",
         qs1_t: "命令行直接压测 (exec-aba)", qs1_w: "交替 ABBA 计时 + stdout SHA-256 输出一致性校验",
-        qs2_t: "Claude Code / Cursor MCP 配置", qs2_w: "提供 18 个实验治理工具，支持样本量规划、跨进程文件锁、任务活租约与 WAL 恢复",
+        qs2_t: "Claude Code / Cursor MCP 配置", qs2_w: "提供 19 个实验治理工具，支持私有留出验收、样本量规划、环境指纹与 WAL 恢复",
         qs3_t: "作为 MoonBit 库引入", qs3_w: "精简零依赖包 · 三后端一致 · mooncakes.io/docs/HLyyy056/evalloop",
         btn_copy: "复制", copied: "已复制 ✓",
-        mcp_dbg_hdr: "18 工具 JSON-RPC 2.0 控制台", btn_send_mcp: "发送", btn_reset_mcp: "重置"
+        mcp_dbg_hdr: "19 工具 JSON-RPC 2.0 控制台", btn_send_mcp: "发送", btn_reset_mcp: "重置"
       },
       en: {
         nav_replay: "Replay", nav_calc: "Calculator", nav_audit: "Audit", nav_setup: "Setup",
@@ -1500,10 +1500,10 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         setup_h1: "Quick Setup", setup_sub: "Integrate EvalLoop via CLI, MCP Server, or MoonBit library",
         sm_lib: "Library", sm_console: "MCP Console",
         qs1_t: "CLI Benchmark Runner (exec-aba)", qs1_w: "Counterbalanced ABBA timing + SHA-256 stdout verification",
-        qs2_t: "Claude Code / Cursor MCP Config", qs2_w: "18 governance tools with sample-size planning, file locks, live leases, and WAL recovery",
+        qs2_t: "Claude Code / Cursor MCP Config", qs2_w: "19 governance tools with private holdout gate, sample-size planning, env fingerprints, and WAL recovery",
         qs3_t: "MoonBit Library Package", qs3_w: "Lean zero-dep package · 3 backends · mooncakes.io/docs/HLyyy056/evalloop",
         btn_copy: "Copy", copied: "Copied ✓",
-        mcp_dbg_hdr: "18-Tool JSON-RPC 2.0 Console", btn_send_mcp: "Send", btn_reset_mcp: "Reset"
+        mcp_dbg_hdr: "19-Tool JSON-RPC 2.0 Console", btn_send_mcp: "Send", btn_reset_mcp: "Reset"
       }
     };
 
@@ -2426,7 +2426,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     }, null, 2);
 
     const MCP_PRESETS = {
-      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.4.2" } } },
+      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.5.0" } } },
       list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
       plan: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "evalloop_plan_evaluation", arguments: { protocol: "abba", planned_units: 6, alpha: 0.007392, warmup_runs: 1 } } },
       aba: { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evalloop_analyze_samples", arguments: { a1: [100.2, 100.4, 99.8, 100.1, 99.9, 100.0], b: [88.8, 89.1, 88.5, 89.0, 88.7, 88.9], a2: [100.1, 100.3, 99.9, 100.0, 100.2, 100.1], require_significance: true } } },

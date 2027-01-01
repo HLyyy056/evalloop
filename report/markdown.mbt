@@ -31,6 +31,18 @@ pub fn render_markdown_report(
     "| Current Best Metric | `\{best_s}` (`\{st.best_snapshot_id.unwrap_or("none")}`) |\n",
   )
   sb.write_string("| Cumulative Improvement | **\{gain_s}** |\n")
+  match st.scoring_mode {
+    Some(GeometricMean) =>
+      sb.write_string(
+        "| Scoring Mode | `GeometricMean` (scale-invariant across latencies) |\n",
+      )
+    _ => ()
+  }
+  if st.baseline_environment_digest is Some(env_d) {
+    sb.write_string(
+      "| Bound Environment Digest | `\{env_d[0:12].to_owned()}` |\n",
+    )
+  }
   sb.write_string(
     "| Session Alpha-Spending (FWER) | `\{fmt_fixed(st.alpha_spent, 4)}` spent / `\{fmt_fixed(st.alpha_budget, 4)}` budget (next `alpha=\{fmt_fixed(st.next_eval_alpha, 4)}`) |\n",
   )

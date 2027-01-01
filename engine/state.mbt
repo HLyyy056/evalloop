@@ -12,6 +12,12 @@ pub(all) enum EnginePhase {
     track~ : String,
     initial_rel_gain~ : Double,
   )
+  AwaitingHoldout(
+    hypothesis_id~ : String,
+    track~ : String,
+    pending_rel_gain~ : Double,
+    retests_used~ : Int32,
+  )
   Halted(reason~ : String)
 }
 
@@ -46,9 +52,26 @@ pub(all) enum ContractOutcome {
 pub(all) enum FinalDecision {
   Promote
   PendingConfirmation
+  PendingHoldout
   Revert(reason~ : String)
   RetryFix(stage~ : String, attempt~ : Int32)
   DriftHalt(reason~ : String)
+  EnvironmentDrift(reason~ : String)
+}
+
+///|
+/// Non-leaking sanitized result emitted by the private Holdout acceptance gate.
+/// Contains zero holdout case IDs, per-case measurements, or timing numbers.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct SanitizedHoldoutResult {
+  holdout_eval_id : String
+  verdict : @ledger.HoldoutVerdict
+  category : @ledger.HoldoutCategory
+  case_count : Int32
+  suite_hash : String
+  retests_used : Int32
+  final_decision : FinalDecision
+  summary : String
 }
 
 ///|
@@ -98,6 +121,7 @@ pub(all) enum HaltKind {
   GoalReached
   GoalReachedNormalized
   DriftCircuitBreaker
+  EnvironmentDrift
   EvalBudgetExhausted
   ProposalBudgetExhausted
   TracksExhausted
@@ -114,6 +138,8 @@ pub fn classify_halt_kind(reason : String) -> HaltKind {
     GoalReached
   } else if reason.has_prefix("A-B-A drift circuit breaker") {
     DriftCircuitBreaker
+  } else if reason.has_prefix("environment fingerprint drift") {
+    EnvironmentDrift
   } else if reason.has_prefix("evaluation budget exhausted") {
     EvalBudgetExhausted
   } else if reason.has_prefix("global proposal budget exhausted") {
@@ -160,6 +186,9 @@ pub(all) struct EngineStatus {
   wal_entries : Int32
   wal_tip_hash : String
   trials : Array[@ledger.TrialRecord]
+  scoring_mode : @stat.ScoringMode?
+  awaiting_holdout : Bool?
+  baseline_environment_digest : String?
 }
 
 ///|
@@ -208,6 +237,18 @@ pub struct ExperimentEngine {
   mut last_abba_result : @stat.InterleavedResult?
   completed_job_ids : Map[String, Bool]
   mut eval_counter : Int32
+  mut baseline_environment : @ledger.EnvironmentFingerprint?
+  mut pending_holdout_promotion : (
+    String,
+    String,
+    Double,
+    Double,
+    Double,
+    Array[(String, Double)],
+    Array[String],
+  )?
+  mut holdout_retests_used : Int32
+  mut last_mechanism_failure : String?
 }
 
 ///|
@@ -268,6 +309,7 @@ pub fn EnginePhase::label(self : EnginePhase) -> String {
     Evaluating(..) => "Evaluating"
     Fixing(..) => "Fixing"
     AwaitingConfirmation(..) => "AwaitingConfirmation"
+    AwaitingHoldout(..) => "AwaitingHoldout"
     Halted(..) => "Halted"
   }
 }
@@ -282,6 +324,7 @@ pub fn EnginePhase::semantic_label(self : EnginePhase) -> String {
         GoalReached => "GoalReached"
         GoalReachedNormalized => "GoalReachedNormalized"
         DriftCircuitBreaker => "DriftHalted"
+        EnvironmentDrift => "EnvironmentDrift"
         EvalBudgetExhausted => "EvalBudgetExhausted"
         ProposalBudgetExhausted => "ProposalBudgetExhausted"
         TracksExhausted => "TracksExhausted"
@@ -339,6 +382,10 @@ pub fn ExperimentEngine::new(
     last_abba_result: None,
     completed_job_ids: Map([]),
     eval_counter: 0,
+    baseline_environment: None,
+    pending_holdout_promotion: None,
+    holdout_retests_used: 0,
+    last_mechanism_failure: None,
   }
 }
 
@@ -404,6 +451,19 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     wal_entries: self.wal.length(),
     wal_tip_hash: self.wal.tip_hash(),
     trials: summary.trials,
+    scoring_mode: match self.config.scoring_mode {
+      Some(m) => Some(m)
+      None => None
+    },
+    awaiting_holdout: if self.pending_holdout_promotion is Some(_) {
+      Some(true)
+    } else {
+      None
+    },
+    baseline_environment_digest: match self.baseline_environment {
+      Some(env) => Some(env.digest())
+      None => None
+    },
   }
 }
 

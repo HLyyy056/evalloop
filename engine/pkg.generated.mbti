@@ -14,6 +14,8 @@ pub fn alpha_for_test(Double, Int32, Int32) -> Double
 
 pub fn classify_halt_kind(String) -> HaltKind
 
+pub fn compute_holdout_suite_hash(ArrayView[@stat.CaseMeasurement]) -> String
+
 pub fn diagnose_session(ExperimentEngine) -> SessionDiagnostics
 
 // Errors
@@ -51,6 +53,7 @@ pub(all) enum EnginePhase {
   Evaluating(job_id~ : String, hypothesis_id~ : String, track~ : String)
   Fixing(hypothesis_id~ : String, track~ : String, attempts_used~ : Int32)
   AwaitingConfirmation(hypothesis_id~ : String, track~ : String, initial_rel_gain~ : Double)
+  AwaitingHoldout(hypothesis_id~ : String, track~ : String, pending_rel_gain~ : Double, retests_used~ : Int32)
   Halted(reason~ : String)
 }
 pub fn EnginePhase::label(Self) -> String
@@ -87,6 +90,9 @@ pub(all) struct EngineStatus {
   wal_entries : Int32
   wal_tip_hash : String
   trials : Array[@ledger.TrialRecord]
+  scoring_mode : @stat.ScoringMode?
+  awaiting_holdout : Bool?
+  baseline_environment_digest : String?
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -116,9 +122,16 @@ pub(all) struct ExperimentConfig {
   gate : @gate.GateConfig
   cases : Array[CaseSpec]
   require_confirmation_run : Bool?
+  scoring_mode : @stat.ScoringMode?
+  min_guard_weight_fraction : Double?
+  holdout : HoldoutPolicy?
+  enforce_environment_match : Bool?
 }
+pub fn ExperimentConfig::effective_scoring_mode(Self) -> @stat.ScoringMode
+pub fn ExperimentConfig::enforces_environment_match(Self) -> Bool
 pub fn ExperimentConfig::goal_reached(Self, Double) -> Bool
 pub fn ExperimentConfig::requires_confirmation(Self) -> Bool
+pub fn ExperimentConfig::requires_holdout(Self) -> Bool
 pub fn ExperimentConfig::validate(Self) -> Unit raise EngineError
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -152,11 +165,16 @@ pub struct ExperimentEngine {
   mut last_abba_result : @stat.InterleavedResult?
   completed_job_ids : Map[String, Bool]
   mut eval_counter : Int32
+  mut baseline_environment : @ledger.EnvironmentFingerprint?
+  mut pending_holdout_promotion : (String, String, Double, Double, Double, Array[(String, Double)], Array[String])?
+  mut holdout_retests_used : Int32
+  mut last_mechanism_failure : String?
 }
-pub fn ExperimentEngine::calibrate_baseline(Self, String, Map[String, Array[Double]], Array[String], timestamp_ms? : Int64) -> Double raise EngineError
+pub fn ExperimentEngine::calibrate_baseline(Self, String, Map[String, Array[Double]], Array[String], environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> Double raise EngineError
 pub fn ExperimentEngine::cancel_candidate(Self, String, timestamp_ms? : Int64) -> Unit raise EngineError
-pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, allow_unverified? : Bool, new_bottlenecks? : Array[String], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
-pub fn ExperimentEngine::evaluate_abba(Self, Array[@stat.InterleavedBlock], case_id? : String, job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, min_blocks? : Int32, new_bottlenecks? : Array[String], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
+pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, allow_unverified? : Bool, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
+pub fn ExperimentEngine::evaluate_abba(Self, Array[@stat.InterleavedBlock], case_id? : String, job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, min_blocks? : Int32, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
+pub fn ExperimentEngine::evaluate_holdout(Self, Array[@stat.CaseMeasurement], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
 pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
 pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
 pub fn ExperimentEngine::new(ExperimentConfig, timestamp_ms? : Int64) -> Self raise EngineError
@@ -175,6 +193,9 @@ pub(all) enum FailureCategory {
   GuardRegression
   AccuracyFailure
   DriftIncident
+  EnvironmentDrift
+  HoldoutRejection
+  MechanismMismatch
   GateRejection
   BuildOrRuntimeFailure
 }
@@ -183,9 +204,11 @@ pub(all) enum FailureCategory {
 pub(all) enum FinalDecision {
   Promote
   PendingConfirmation
+  PendingHoldout
   Revert(reason~ : String)
   RetryFix(stage~ : String, attempt~ : Int32)
   DriftHalt(reason~ : String)
+  EnvironmentDrift(reason~ : String)
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -193,6 +216,7 @@ pub(all) enum HaltKind {
   GoalReached
   GoalReachedNormalized
   DriftCircuitBreaker
+  EnvironmentDrift
   EvalBudgetExhausted
   ProposalBudgetExhausted
   TracksExhausted
@@ -201,11 +225,35 @@ pub(all) enum HaltKind {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct HoldoutPolicy {
+  enabled : Bool
+  suite_hash : String?
+  min_cases : Int32
+  max_case_regression_ratio : Double
+  max_aggregate_regression_ratio : Double
+  max_tail_regression_ratio : Double
+  scoring_mode : @stat.ScoringMode?
+  max_retests : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum RecoveryOutcome {
   Clean
   TruncatedTornTail(discarded_line~ : String)
   SettledCompletedEval(job_id~ : String, verdict~ : String)
   HaltedInterruptedEval(job_id~ : String, reason~ : String)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct SanitizedHoldoutResult {
+  holdout_eval_id : String
+  verdict : @ledger.HoldoutVerdict
+  category : @ledger.HoldoutCategory
+  case_count : Int32
+  suite_hash : String
+  retests_used : Int32
+  final_decision : FinalDecision
+  summary : String
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
