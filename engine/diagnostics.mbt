@@ -47,12 +47,15 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
   let summary = @ledger.replay_entries(engine.wal.entries)
   let wal_ok = @ledger.verify_integrity(engine.wal.entries)
   let mut drift_incidents = 0
+  let mut env_drift_incidents = 0
   let track_diags : Array[TrackDiagnostic] = []
   let next_actions : Array[String] = []
   for policy in engine.config.gate.tracks {
     let mut wins = 0
     let mut no_gain = 0
     let mut regress = 0
+    let mut holdout_rej = 0
+    let mut mech_mismatch = 0
     let mut acc_fail = 0
     let mut gate_rej = 0
     let mut build_fail = 0
@@ -74,11 +77,11 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
         } else if t.verdict == "drift_halt" {
           drift_incidents += 1
         } else if t.verdict == "environment_drift" {
-          drift_incidents += 1
+          env_drift_incidents += 1
         } else if t.verdict == "holdout_rejected" {
-          regress += 1
+          holdout_rej += 1
         } else if t.verdict == "mechanism_mismatch" {
-          no_gain += 1
+          mech_mismatch += 1
         } else if t.verdict.has_prefix("failed:") {
           build_fail += 1
         }
@@ -101,7 +104,16 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
         }
       _ => false
     }
-    let dominant : FailureCategory? = if regress >= no_gain && regress > 0 {
+    let dominant : FailureCategory? = if holdout_rej > 0 &&
+      holdout_rej >= regress &&
+      holdout_rej >= mech_mismatch &&
+      holdout_rej >= no_gain {
+      Some(HoldoutRejection)
+    } else if mech_mismatch > 0 &&
+      mech_mismatch >= regress &&
+      mech_mismatch >= no_gain {
+      Some(MechanismMismatch)
+    } else if regress >= no_gain && regress > 0 {
       Some(GuardRegression)
     } else if no_gain > 0 {
       Some(WithinNoise)
@@ -116,6 +128,10 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
     }
     let rec = if locked {
       match dominant {
+        Some(HoldoutRejection) =>
+          "Track '\{policy.name}' locked due to private holdout rejections; reduce dev-set overfitting or switch tracks."
+        Some(MechanismMismatch) =>
+          "Track '\{policy.name}' locked due to execution-path contract mismatches; verify routing telemetry and path predicates."
         Some(GuardRegression) =>
           "Track '\{policy.name}' locked due to guard regressions; isolate fast-path predicates or switch tracks."
         Some(WithinNoise) =>
@@ -141,14 +157,19 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
     track_diags.push({
       track: policy.name,
       wins,
-      no_gain_count: no_gain,
-      regress_count: regress,
+      no_gain_count: no_gain + mech_mismatch,
+      regress_count: regress + holdout_rej,
       accuracy_fail_count: acc_fail,
       gate_reject_count: gate_rej,
       locked,
       dominant_failure: dominant,
       recommendation: rec,
     })
+  }
+  if env_drift_incidents > 0 {
+    next_actions.push(
+      "Runtime environment fingerprint mismatch halted the session \{env_drift_incidents} time(s); recalibrate baseline on the target hardware/toolchain before resuming.",
+    )
   }
   if drift_incidents > 0 {
     next_actions.push(
@@ -174,7 +195,7 @@ pub fn diagnose_session(engine : ExperimentEngine) -> SessionDiagnostics {
     session_id: engine.config.session_id,
     wal_integrity_ok: wal_ok,
     total_trials: summary.trials.length(),
-    drift_incidents,
+    drift_incidents: drift_incidents + env_drift_incidents,
     track_diagnostics: track_diags,
     next_actions,
   }

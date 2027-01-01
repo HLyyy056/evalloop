@@ -1862,3 +1862,422 @@ test "v0.5.0: MechanismContract validates case IDs, falsifies miss/leak/omission
   debug_inspect(out2, content="Clean")
   assert_eq(rep2.status(), eng2.status())
 }
+
+///|
+test "v0.5.1: 3-zone pooled non-inferiority Holdout Gate resolves sigma=1% false rejects, confirms +5% regressions, tolerates 1-sample flip on noisy case, supports HigherIsBetter, and is monotonic in margin" {
+  let mk_win_seq = (mean : Double, rel_sd : Double) => {
+    // Interleaved deterministic 21-sample i.i.d.-like profile (mean=0, std~=rel_sd, |r1|<0.2).
+    let offs = [
+      0.5, -1.1, 0.9, -0.4, 1.4, -0.9, 0.2, -1.8, 0.7, -0.2, 1.8, -0.7, 0.1, -1.4,
+      1.1, -0.5, 0.3, -0.3, 0.4, -0.1, 0.0,
+    ]
+    offs.map(o => mean * (1.0 + o * rel_sd))
+  }
+  let mk_cfg = (sid : String, dir : @stat.MetricDirection, margin : Double) => {
+    let base = make_demo_config()
+    (
+      {
+        ..base,
+        session_id: sid,
+        direction: dir,
+        aba: @stat.AbaConfig::default(
+          direction=dir,
+          max_drift_ratio=0.10,
+          noise_multiplier=2.0,
+          min_rel_gain=0.02,
+          alpha=0.05,
+          bootstrap_resamples=200,
+        ),
+        holdout: Some({
+          enabled: true,
+          suite_hash: None,
+          min_cases: 2,
+          max_case_regression_ratio: margin,
+          max_aggregate_regression_ratio: 0.01,
+          max_tail_regression_ratio: 0.15,
+          scoring_mode: Some(GeometricMean),
+          max_retests: 1,
+        }),
+      } : @engine.ExperimentConfig)
+  }
+  let run_holdout_case = (
+    sid : String,
+    dir : @stat.MetricDirection,
+    margin : Double,
+    hcases : Array[@stat.CaseMeasurement],
+  ) => {
+    let c = mk_cfg(sid, dir, margin)
+    let e = @engine.ExperimentEngine::new(c, timestamp_ms=1L)
+    let (h_a, h_b, g_a, g_b) = match dir {
+      LowerIsBetter => (100.0, 88.0, 40.0, 40.0)
+      HigherIsBetter => (100.0, 114.0, 40.0, 40.0)
+    }
+    let _ = e.calibrate_baseline(
+      "base-0",
+      {
+        "hot_join": [h_a, h_a + 0.1, h_a - 0.1, h_a, h_a],
+        "point_lookup": [g_a, g_a + 0.05, g_a - 0.05, g_a, g_a],
+      },
+      ["scan_ms"],
+      timestamp_ms=2L,
+    )
+    let hyp : @gate.Hypothesis = {
+      ..make_hyp("h-\{sid}", "indexing", 16.0, sid),
+      falsification: {
+        expected_direction: dir,
+        min_expected_rel_gain: 0.03,
+        falsify_if: "gain < 3%",
+        guard_invariants: ["exact"],
+      },
+    }
+    assert_true(e.propose(hyp, timestamp_ms=3L) is Admitted(..))
+    let dev_cases : Array[@stat.CaseMeasurement] = [
+      {
+        case_id: "hot_join",
+        weight: 0.7,
+        role: Primary,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+        max_regression_ratio: 0.02,
+        a1: [h_a, h_a + 0.1, h_a - 0.1, h_a, h_a],
+        b: [h_b, h_b + 0.1, h_b - 0.1, h_b, h_b],
+        a2: [h_a, h_a + 0.1, h_a - 0.1, h_a, h_a],
+      },
+      {
+        case_id: "point_lookup",
+        weight: 0.3,
+        role: Guard,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+        max_regression_ratio: 0.02,
+        a1: [g_a, g_a + 0.05, g_a - 0.05, g_a, g_a],
+        b: [g_b, g_b + 0.05, g_b - 0.05, g_b, g_b],
+        a2: [g_a, g_a + 0.05, g_a - 0.05, g_a, g_a],
+      },
+    ]
+    let dev_r = e.evaluate_aba(dev_cases, timestamp_ms=4L)
+    debug_inspect(dev_r.final_decision, content="PendingHoldout")
+    let ho_r = e.evaluate_holdout(hcases, job_id="ho-\{sid}", timestamp_ms=5L)
+    (e, ho_r)
+  }
+  // 1. Zero-regression with sigma=1.0%, n=21, margin=2.0% -> MUST Pass!
+  let zero_reg_cases : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "PRIV_Z1",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: mk_win_seq(100.0, 0.01),
+      b: mk_win_seq(100.0, 0.01),
+      a2: mk_win_seq(100.0, 0.01),
+    },
+    {
+      case_id: "PRIV_Z2",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: mk_win_seq(50.0, 0.01),
+      b: mk_win_seq(50.0, 0.01),
+      a2: mk_win_seq(50.0, 0.01),
+    },
+  ]
+  let (_, r_zero) = run_holdout_case(
+    "ni-zero",
+    LowerIsBetter,
+    0.02,
+    zero_reg_cases,
+  )
+  debug_inspect(r_zero.verdict, content="Pass")
+  debug_inspect(r_zero.final_decision, content="Promote")
+  // 2. Confirmed +5% regression with sigma=1.0%, n=21 -> MUST hard Reject (CaseRegression)!
+  let bad_reg_cases : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "PRIV_B1",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: mk_win_seq(100.0, 0.01),
+      b: mk_win_seq(105.0, 0.01),
+      a2: mk_win_seq(100.0, 0.01),
+    },
+    zero_reg_cases[1],
+  ]
+  let (e_bad, r_bad) = run_holdout_case(
+    "ni-bad5",
+    LowerIsBetter,
+    0.02,
+    bad_reg_cases,
+  )
+  debug_inspect(r_bad.verdict, content="Reject")
+  debug_inspect(r_bad.category, content="CaseRegression")
+  let diag_bad = @engine.diagnose_session(e_bad)
+  assert_eq(
+    diag_bad.track_diagnostics[0].dominant_failure,
+    Some(@engine.FailureCategory::HoldoutRejection),
+  )
+  // 3. Noisy bimodal boundary case -> Retest (UncertainBoundary), NOT brittle hard Reject!
+  let noisy_cases : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "PRIV_N1",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: mk_win_seq(2.40, 0.25),
+      b: mk_win_seq(2.46, 0.25),
+      a2: mk_win_seq(2.38, 0.25),
+    },
+    zero_reg_cases[1],
+  ]
+  let (_, r_noisy) = run_holdout_case(
+    "ni-noisy",
+    LowerIsBetter,
+    0.02,
+    noisy_cases,
+  )
+  debug_inspect(r_noisy.verdict, content="Retest")
+  debug_inspect(r_noisy.category, content="UncertainBoundary")
+  // 4. HigherIsBetter Pass & confirmed Reject
+  let hi_pass_cases : Array[@stat.CaseMeasurement] = [
+    {
+      case_id: "PRIV_H1",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: mk_win_seq(100.0, 0.01),
+      b: mk_win_seq(104.0, 0.01),
+      a2: mk_win_seq(100.0, 0.01),
+    },
+    {
+      case_id: "PRIV_H2",
+      weight: 1.0,
+      role: Primary,
+      accuracy_passed: true,
+      accuracy_status: Some(Passed),
+      max_regression_ratio: 0.02,
+      a1: mk_win_seq(80.0, 0.01),
+      b: mk_win_seq(80.0, 0.01),
+      a2: mk_win_seq(80.0, 0.01),
+    },
+  ]
+  let (_, r_hi_ok) = run_holdout_case(
+    "ni-hi-ok",
+    HigherIsBetter,
+    0.02,
+    hi_pass_cases,
+  )
+  debug_inspect(r_hi_ok.verdict, content="Pass")
+  let hi_bad_cases : Array[@stat.CaseMeasurement] = [
+    { ..hi_pass_cases[0], b: mk_win_seq(93.0, 0.01), },
+    hi_pass_cases[1],
+  ]
+  let (_, r_hi_bad) = run_holdout_case(
+    "ni-hi-bad",
+    HigherIsBetter,
+    0.02,
+    hi_bad_cases,
+  )
+  debug_inspect(r_hi_bad.verdict, content="Reject")
+  debug_inspect(r_hi_bad.category, content="CaseRegression")
+  // 5. Monotonicity across margins: raising max_case_regression_ratio never turns Pass into Retest/Reject
+  //    (with agg_margin=0.04 so +2.47% geomean clears aggregate non-inferiority once per-case margin opens).
+  let mono_res : Array[@ledger.HoldoutVerdict] = []
+  for m in [0.005, 0.015, 0.03, 0.05, 0.08] {
+    let base_mc = mk_cfg("ni-m-\{m}", LowerIsBetter, m)
+    let hp_mc = base_mc.holdout.unwrap()
+    let c_mc : @engine.ExperimentConfig = {
+      ..base_mc,
+      holdout: Some({ ..hp_mc, max_aggregate_regression_ratio: 0.04, }),
+    }
+    let e_mc = @engine.ExperimentEngine::new(c_mc, timestamp_ms=1L)
+    let _ = e_mc.calibrate_baseline(
+      "base-0",
+      {
+        "hot_join": [100.0, 100.1, 99.9, 100.0, 100.0],
+        "point_lookup": [40.0, 40.05, 39.95, 40.0, 40.0],
+      },
+      ["scan_ms"],
+      timestamp_ms=2L,
+    )
+    assert_true(
+      e_mc.propose(
+        make_hyp("h-m-\{m}", "indexing", 16.0, "m-\{m}"),
+        timestamp_ms=3L,
+      )
+      is Admitted(..),
+    )
+    let _ = e_mc.evaluate_aba(
+      make_aba_cases(100.0, 88.0, 40.0, 40.0),
+      timestamp_ms=4L,
+    )
+    let rm = e_mc.evaluate_holdout(
+      bad_reg_cases,
+      job_id="ho-m-\{m}",
+      timestamp_ms=5L,
+    )
+    mono_res.push(rm.verdict)
+  }
+  let mut seen_pass = false
+  for v in mono_res {
+    if seen_pass {
+      assert_true(v is Pass)
+    }
+    if v is Pass {
+      seen_pass = true
+    }
+  }
+  assert_true(seen_pass)
+}
+
+///|
+test "v0.5.1: fail-closed forbid_cases telemetry, duplicate gate rejection, crash-recovery fail-closed, env extra order invariance, and blank env rejection" {
+  let base_cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v051-fail-closed",
+  }
+  let mech_hyp : @gate.Hypothesis = {
+    ..make_hyp("h-fc-1", "indexing", 16.0, "fc1"),
+    expected_mechanism: Some({
+      mechanism_tag: "fast_path",
+      hit_cases: ["hot_join"],
+      forbid_cases: ["point_lookup"],
+    }),
+  }
+  // 1. Blank hardware/toolchain rejected in calibrate_baseline
+  let e_blank = @engine.ExperimentEngine::new(base_cfg, timestamp_ms=1L)
+  try
+    e_blank.calibrate_baseline(
+      "b0",
+      { "hot_join": [100.0, 100.0, 100.0], "point_lookup": [40.0, 40.0, 40.0] },
+      ["scan_ms"],
+      environment={
+        hardware: "   ",
+        toolchain: "cann-9.1",
+        os_kernel: None,
+        runner_sha256: None,
+        extra: {},
+      },
+      timestamp_ms=2L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("non-blank hardware and toolchain"))
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected blank hardware rejection")
+  }
+  // 2. Duplicate case IDs in hit_cases rejected by AdmissionGate
+  let e_dup = @engine.ExperimentEngine::new(
+    { ..base_cfg, session_id: "v051-dup-hit", },
+    timestamp_ms=1L,
+  )
+  let _ = e_dup.calibrate_baseline(
+    "b0",
+    { "hot_join": [100.0, 100.0, 100.0], "point_lookup": [40.0, 40.0, 40.0] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  let dup_dec = e_dup.propose(
+    {
+      ..mech_hyp,
+      expected_mechanism: Some({
+        mechanism_tag: "fast_path",
+        hit_cases: ["hot_join", "hot_join"],
+        forbid_cases: ["point_lookup"],
+      }),
+    },
+    timestamp_ms=3L,
+  )
+  assert_true(dup_dec is Rejected(..))
+  // 3. Missing forbid_cases key MUST fail closed (Revert / mechanism_mismatch + missing_telemetry)!
+  let e_fc = @engine.ExperimentEngine::new(base_cfg, timestamp_ms=1L)
+  let m1 : Map[String, String] = Map([])
+  m1["a"] = "1"
+  m1["b"] = "2"
+  let m2 : Map[String, String] = Map([])
+  m2["b"] = "2"
+  m2["a"] = "1"
+  let _ = e_fc.calibrate_baseline(
+    "b0",
+    { "hot_join": [100.0, 100.0, 100.0], "point_lookup": [40.0, 40.0, 40.0] },
+    ["scan_ms"],
+    environment={
+      hardware: "Ascend910B3",
+      toolchain: "cann-9.1",
+      os_kernel: Some("linux"),
+      runner_sha256: None,
+      extra: m1,
+    },
+    timestamp_ms=2L,
+  )
+  assert_true(e_fc.propose(mech_hyp, timestamp_ms=3L) is Admitted(..))
+  let r_miss_forbid = e_fc.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    environment={
+      hardware: "Ascend910B3",
+      toolchain: "cann-9.1",
+      os_kernel: Some("linux"),
+      runner_sha256: None,
+      extra: m2,
+    },
+    observed_mechanisms={ "hot_join": ["fast_path"] },
+    timestamp_ms=4L,
+  )
+  debug_inspect(r_miss_forbid.statistical_verdict, content="Promote")
+  assert_true(r_miss_forbid.contract_outcome is Falsified(..))
+  assert_true(r_miss_forbid.final_decision is Revert(..))
+  assert_true(e_fc.export_wal_jsonl().contains("missing_telemetry"))
+  let diag_mech = @engine.diagnose_session(e_fc)
+  assert_eq(
+    diag_mech.track_diagnostics[0].dominant_failure,
+    Some(@engine.FailureCategory::MechanismMismatch),
+  )
+  // 4. Crash recovery after EvalCompleted WITHOUT MechanismVerified fails closed!
+  let e_cr = @engine.ExperimentEngine::new(
+    { ..base_cfg, session_id: "v051-crash-mech", },
+    timestamp_ms=1L,
+  )
+  let _ = e_cr.calibrate_baseline(
+    "b0",
+    { "hot_join": [100.0, 100.0, 100.0], "point_lookup": [40.0, 40.0, 40.0] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(e_cr.propose(mech_hyp, timestamp_ms=3L) is Admitted(..))
+  let _ = e_cr.evaluate_aba(
+    make_aba_cases(100.0, 88.0, 40.0, 40.0),
+    observed_mechanisms={ "hot_join": ["fast_path"], "point_lookup": [] },
+    timestamp_ms=4L,
+  )
+  let lines : Array[String] = []
+  for ln in e_cr.export_wal_jsonl().split("\n") {
+    let s = ln.to_owned()
+    if !s.is_empty() {
+      lines.push(s)
+      if s.contains("\"EvalCompleted\"") {
+        break
+      }
+    }
+  }
+  let truncated_wal = lines.join("\n") + "\n"
+  let (rec_eng, rec_out) = @engine.ExperimentEngine::recover_from_wal(
+    { ..base_cfg, session_id: "v051-crash-mech", },
+    truncated_wal,
+    timestamp_ms=99L,
+  )
+  debug_inspect(
+    rec_out,
+    content="SettledCompletedEval(job_id=\"job-1\", verdict=\"reverted\")",
+  )
+  inspect(rec_eng.status().promotions_count, content="0")
+  inspect(rec_eng.status().reversions_count, content="1")
+}

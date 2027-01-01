@@ -42,8 +42,9 @@ pub(all) struct FalsificationSpec {
 }
 
 ///|
-/// Optional causal mechanism / execution-path contract declaring which cases
-/// must trigger the claimed optimization path and which must stay off it.
+/// Optional execution-path contract declaring which cases must hit the
+/// expected optimization path and which must stay off it (telemetry required
+/// for both lists; missing keys fail closed).
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct MechanismContract {
   mechanism_tag : String

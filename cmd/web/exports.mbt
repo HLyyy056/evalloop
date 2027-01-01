@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.5.0"
+  "0.5.1"
 }
 
 ///|

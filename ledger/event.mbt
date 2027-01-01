@@ -92,6 +92,7 @@ pub(all) enum LedgerEventKind {
     passed~ : Bool,
     misses~ : Array[String],
     leaks~ : Array[String],
+    missing_telemetry~ : Array[String]?,
   )
   HoldoutRequested(
     hypothesis_id~ : String,

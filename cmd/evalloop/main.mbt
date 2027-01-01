@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.5.0"
+const CLI_VERSION : String = "0.5.1"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,7 +41,7 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.5.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.5.1 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop init --run-dir <dir> --config <config.json>
@@ -66,7 +66,8 @@ fn usage_text() -> String {
     #|LIVE INTERLEAVED BENCHMARK RUNNER & PAIRED BINARY EVAL:
     #|  evalloop exec-aba --cmd-a <cmd> --cmd-b <cmd> [--blocks 6] [--order abba|aba] [--warmup 1] \
     #|                    [--verify-cmd <cmd>] [--check-stdout-match] [--stdout-ignore-whitespace] [--allow-unverified] \
-    #|                    [--source-files f1,f2] [--alpha 0.05] [--min-abs-gain 0.0] [--min-rel-gain 0.01] \
+    #|                    [--source-files f1,f2] [--env-file <env.json>] [--mechanisms <mech.json>] \
+    #|                    [--alpha 0.05] [--min-abs-gain 0.0] [--min-rel-gain 0.01] \
     #|                    [--max-regression 0.02] [--min-blocks 4] [--run-dir <dir>] [--case-id <id>] [--job-id <id>] \
     #|                    [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
     #|  evalloop paired-binary --base <base.jsonl> --cand <cand.jsonl> [--alpha 0.05] \
@@ -1477,76 +1478,15 @@ async fn run_evaluate_cmd(
   }
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
-    let res = match (job_id, env_opt, mech_opt) {
-      (Some(jid), Some(env), Some(mech)) =>
-        eng.evaluate_aba(
-          measurements,
-          job_id=jid,
-          allow_unverified~,
-          new_bottlenecks~,
-          environment=env,
-          observed_mechanisms=mech,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      (Some(jid), Some(env), None) =>
-        eng.evaluate_aba(
-          measurements,
-          job_id=jid,
-          allow_unverified~,
-          new_bottlenecks~,
-          environment=env,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      (Some(jid), None, Some(mech)) =>
-        eng.evaluate_aba(
-          measurements,
-          job_id=jid,
-          allow_unverified~,
-          new_bottlenecks~,
-          observed_mechanisms=mech,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      (Some(jid), None, None) =>
-        eng.evaluate_aba(
-          measurements,
-          job_id=jid,
-          allow_unverified~,
-          new_bottlenecks~,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      (None, Some(env), Some(mech)) =>
-        eng.evaluate_aba(
-          measurements,
-          allow_unverified~,
-          new_bottlenecks~,
-          environment=env,
-          observed_mechanisms=mech,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      (None, Some(env), None) =>
-        eng.evaluate_aba(
-          measurements,
-          allow_unverified~,
-          new_bottlenecks~,
-          environment=env,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      (None, None, Some(mech)) =>
-        eng.evaluate_aba(
-          measurements,
-          allow_unverified~,
-          new_bottlenecks~,
-          observed_mechanisms=mech,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      (None, None, None) =>
-        eng.evaluate_aba(
-          measurements,
-          allow_unverified~,
-          new_bottlenecks~,
-          timestamp_ms=next_logical_ts(eng),
-        )
-    }
+    let res = eng.evaluate_aba(
+      measurements,
+      job_id?,
+      allow_unverified~,
+      new_bottlenecks~,
+      environment?=env_opt,
+      observed_mechanisms?=mech_opt,
+      timestamp_ms=next_logical_ts(eng),
+    )
     let harvested = knowledge.harvest_from_engine(eng, domain~, tags~)
     persist_run_dir(run_dir, eng, Some(knowledge))
     sync_lease_after_mutation(run_dir, owner_id, eng, DEFAULT_LEASE_TTL_MS)
@@ -1586,23 +1526,13 @@ async fn run_holdout_cmd(
   }
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
-    let res = match env_opt {
-      Some(env) =>
-        eng.evaluate_holdout(
-          measurements,
-          job_id~,
-          allow_unverified~,
-          environment=env,
-          timestamp_ms=next_logical_ts(eng),
-        )
-      None =>
-        eng.evaluate_holdout(
-          measurements,
-          job_id~,
-          allow_unverified~,
-          timestamp_ms=next_logical_ts(eng),
-        )
-    }
+    let res = eng.evaluate_holdout(
+      measurements,
+      job_id~,
+      allow_unverified~,
+      environment?=env_opt,
+      timestamp_ms=next_logical_ts(eng),
+    )
     let harvested = knowledge.harvest_from_engine(eng, domain~, tags~)
     persist_run_dir(run_dir, eng, Some(knowledge))
     sync_lease_after_mutation(run_dir, owner_id, eng, DEFAULT_LEASE_TTL_MS)
@@ -1958,6 +1888,16 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   let verify_cmd = find_flag_value(args, "--verify-cmd")
   let allow_unverified = has_flag(args, "--allow-unverified")
   let job_id_opt = find_flag_value(args, "--job-id")
+  let env_opt : @ledger.EnvironmentFingerprint? = match
+    find_flag_value(args, "--env-file") {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
+  let mech_opt : Map[String, Array[String]]? = match
+    find_flag_value(args, "--mechanisms") {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
   let new_bottlenecks = split_csv_arg(
     find_flag_value(args, "--new-bottlenecks"),
   )
@@ -2062,6 +2002,25 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
             fail(
               "preflight failed: CLI --max-regression \{max_reg} conflicts with frozen case '\{sole_case.case_id}' max_regression_ratio=\{sole_case.max_regression_ratio} (with --run-dir, frozen ExperimentConfig is authoritative; omit conflicting threshold flags or re-init session)",
             )
+          }
+          // Verify bound runtime environment fingerprint BEFORE executing any command!
+          if eng.baseline_environment is Some(base_env) &&
+            eng.config.enforces_environment_match() {
+            match env_opt {
+              None =>
+                fail(
+                  "preflight failed: --env-file is required because baseline environment is bound (digest=\{base_env.digest()}; 0 commands executed)",
+                )
+              Some(cur_env) =>
+                if cur_env.digest() != base_env.digest() {
+                  let diffs = @ledger.EnvironmentFingerprint::diff_fields(
+                    base_env, cur_env,
+                  )
+                  fail(
+                    "preflight failed: environment fingerprint mismatch (\{diffs.join(", ")}; 0 commands executed)",
+                  )
+                }
+            }
           }
           let base_runner_id = "exec-\{@async.now()}-\{next_local_nonce()}"
           match eng.phase {
@@ -2410,6 +2369,8 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
           job_id=res.job_id,
           allow_unverified~,
           new_bottlenecks~,
+          environment?=env_opt,
+          observed_mechanisms?=mech_opt,
           timestamp_ms=next_logical_ts(eng),
         )
       } else {
@@ -2421,6 +2382,8 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
           allow_unverified~,
           min_blocks~,
           new_bottlenecks~,
+          environment?=env_opt,
+          observed_mechanisms?=mech_opt,
           timestamp_ms=next_logical_ts(eng),
         )
       }

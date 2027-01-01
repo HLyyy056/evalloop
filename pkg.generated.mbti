@@ -17,7 +17,7 @@ pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
 pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
-pub const VERSION : String = "0.5.0"
+pub const VERSION : String = "0.5.1"
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
@@ -32,6 +32,8 @@ pub fn bootstrap_aba_conservative_ci(ArrayView[Double], ArrayView[Double], Array
 pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : @stat.MetricDirection, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.DiffConfidenceInterval raise @stat.StatError
 
 pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.ConfidenceInterval raise @stat.StatError
+
+pub fn bootstrap_pooled_multi_case_ci(ArrayView[@stat.CaseMeasurement], direction? : @stat.MetricDirection, scoring_mode? : @stat.ScoringMode, warmup_drop? : Int32, resamples? : Int32, confidence? : Double, seed? : UInt64) -> @stat.DiffConfidenceInterval raise @stat.StatError
 
 pub fn classify_halt_kind(String) -> @engine.HaltKind
 

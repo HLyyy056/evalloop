@@ -121,6 +121,11 @@ pub fn ExperimentEngine::calibrate_baseline(
     err => raise EngineError::StatFailure(err)
   }
   if environment is Some(env) {
+    if @gate.is_blank(env.hardware) || @gate.is_blank(env.toolchain) {
+      raise EngineError::ConfigMismatch(
+        "environment fingerprint requires non-blank hardware and toolchain",
+      )
+    }
     let env_digest = env.digest()
     self.baseline_environment = Some(env)
     let _ = self.wal.append(
@@ -539,9 +544,13 @@ fn ExperimentEngine::check_eval_environment(
 }
 
 ///|
-/// Verify an optional `expected_mechanism` contract against observed execution
-/// path tags and emit `MechanismVerified` to the WAL. Returns `Some(reason)`
-/// when verification failed.
+/// Verify an optional `expected_mechanism` execution-path contract against
+/// observed path tags and emit `MechanismVerified` to the WAL.
+///
+/// Fails closed: every case listed in BOTH `hit_cases` and `forbid_cases` must
+/// be explicitly present in `observed_mechanisms` (e.g. `"guard": []` proves
+/// zero hits on a sampled guard case). Missing keys are recorded in
+/// `missing_telemetry` and reject promotion.
 fn ExperimentEngine::verify_mechanism_contract(
   self : ExperimentEngine,
   job_id : String,
@@ -556,33 +565,47 @@ fn ExperimentEngine::verify_mechanism_contract(
   }
   let misses : Array[String] = []
   let leaks : Array[String] = []
+  let missing : Array[String] = []
   match observed_mechanisms {
-    None =>
+    None => {
       for cid in mc.hit_cases {
         misses.push(cid)
+        missing.push(cid)
       }
+      for cid in mc.forbid_cases {
+        missing.push(cid)
+      }
+    }
     Some(obs_map) => {
       for cid in mc.hit_cases {
-        let matched = match obs_map.get(cid) {
-          Some(tags) => tags.iter().any(t => t == mc.mechanism_tag)
-          None => false
-        }
-        if !matched {
-          misses.push(cid)
+        match obs_map.get(cid) {
+          None => {
+            misses.push(cid)
+            missing.push(cid)
+          }
+          Some(tags) =>
+            if !tags.iter().any(t => t == mc.mechanism_tag) {
+              misses.push(cid)
+            }
         }
       }
       for cid in mc.forbid_cases {
-        let hit = match obs_map.get(cid) {
-          Some(tags) => tags.iter().any(t => t == mc.mechanism_tag)
-          None => false
-        }
-        if hit {
-          leaks.push(cid)
+        match obs_map.get(cid) {
+          None => missing.push(cid)
+          Some(tags) =>
+            if tags.iter().any(t => t == mc.mechanism_tag) {
+              leaks.push(cid)
+            }
         }
       }
     }
   }
-  let passed = misses.is_empty() && leaks.is_empty()
+  let passed = misses.is_empty() && leaks.is_empty() && missing.is_empty()
+  let missing_opt : Array[String]? = if missing.is_empty() {
+    None
+  } else {
+    Some(missing)
+  }
   let _ = self.wal.append(
     @ledger.LedgerEventKind::MechanismVerified(
       job_id~,
@@ -591,6 +614,7 @@ fn ExperimentEngine::verify_mechanism_contract(
       passed~,
       misses~,
       leaks~,
+      missing_telemetry=missing_opt,
     ),
     timestamp_ms~,
   )
@@ -599,9 +623,9 @@ fn ExperimentEngine::verify_mechanism_contract(
     None
   } else {
     let reason = if observed_mechanisms is None {
-      "mechanism verification failed: missing observed_mechanisms for expected path '\{mc.mechanism_tag}'"
+      "execution-path contract failed: missing observed_mechanisms telemetry for '\{mc.mechanism_tag}' (missing: [\{missing.join(", ")}])"
     } else {
-      "mechanism verification failed for '\{mc.mechanism_tag}' (misses: [\{misses.join(", ")}], leaks: [\{leaks.join(", ")}])"
+      "execution-path contract failed for '\{mc.mechanism_tag}' (misses: [\{misses.join(", ")}], leaks: [\{leaks.join(", ")}], missing_telemetry: [\{missing.join(", ")}])"
     }
     self.last_mechanism_failure = Some(reason)
     Some(reason)
@@ -1506,6 +1530,18 @@ fn replay_engine_from_entries(
           (job_id, result, allow_unverified, new_bottlenecks.copy()),
         )
         engine.pending_completed_abba = None
+        // Fail closed across crash between EvalCompleted and MechanismVerified.
+        engine.last_mechanism_failure = match engine.active_hypothesis {
+          Some(hyp) =>
+            match hyp.expected_mechanism {
+              Some(mc) =>
+                Some(
+                  "execution-path telemetry missing across crash recovery for '\{mc.mechanism_tag}'",
+                )
+              None => None
+            }
+          None => None
+        }
       }
       AbbaEvalCompleted(
         job_id~,
@@ -1535,6 +1571,17 @@ fn replay_engine_from_entries(
             new_bottlenecks.copy(),
           ),
         )
+        engine.last_mechanism_failure = match engine.active_hypothesis {
+          Some(hyp) =>
+            match hyp.expected_mechanism {
+              Some(mc) =>
+                Some(
+                  "execution-path telemetry missing across crash recovery for '\{mc.mechanism_tag}'",
+                )
+              None => None
+            }
+          None => None
+        }
       }
       ConfirmationRequested(hypothesis_id~, track~, initial_rel_gain~, reason=_) => {
         engine.inflight_job = None
@@ -1668,12 +1715,14 @@ fn replay_engine_from_entries(
         passed~,
         misses~,
         leaks~,
+        missing_telemetry~,
       ) =>
         if passed {
           engine.last_mechanism_failure = None
         } else {
+          let miss_tel = missing_telemetry.unwrap_or([])
           engine.last_mechanism_failure = Some(
-            "mechanism verification failed for '\{mechanism_tag}' (misses: [\{misses.join(", ")}], leaks: [\{leaks.join(", ")}])",
+            "execution-path contract failed for '\{mechanism_tag}' (misses: [\{misses.join(", ")}], leaks: [\{leaks.join(", ")}], missing_telemetry: [\{miss_tel.join(", ")}])",
           )
         }
       HoldoutRequested(
@@ -1689,6 +1738,7 @@ fn replay_engine_from_entries(
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        last_case_medians = case_medians.copy()
         engine.pending_holdout_promotion = Some(
           (
             hypothesis_id,

@@ -8,9 +8,11 @@ through the REAL compiled native `evalloop mcp` stdio engine:
      (119 cases spanning ~1.5 us - 29,260 us) and audits marginal < 1% gains.
   2. Runs a leak-free Private Holdout Gate on SyncBatchNormGatherStats (54 dev
      + 10 private holdout cases under uniform strict defaults), showing dev
-     passes at +13.40% (PendingHoldout) while the isolated Holdout Gate catches
-     a hidden >2% regression (Reject / CaseRegression -> Revert) with ZERO
-     holdout case_id or timing leakage in MCP output or session.wal.jsonl.
+     passes at +13.40% (PendingHoldout), the 3-zone pooled-control
+     non-inferiority Holdout Gate classifies the high-noise 2 us boundary case
+     as Retest (UncertainBoundary) — stable under GPT's 1-sample 2.44->2.42 us
+     flip — and escalates cleanly to Reject / Revert on exhausted max_retests=1
+     with ZERO holdout case_id or timing leakage in MCP output or session.wal.jsonl.
   4. Replays an anonymized STATE_DRIFT identity mismatch, confirming
      HaltKind::EnvironmentDrift halts cleanly without locking tracks.
 
@@ -49,7 +51,7 @@ class McpClient:
             bufsize=1,
         )
         self._id = 1
-        init = self.send("initialize", {"clientInfo": {"name": "npu-replay", "version": "0.5.0"}})
+        init = self.send("initialize", {"clientInfo": {"name": "npu-replay", "version": "0.5.1"}})
         self.server_version = init["result"]["serverInfo"]["version"]
         assert self.proc.stdin is not None
         self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
@@ -402,15 +404,59 @@ def run_sbng_holdout_replay(
             },
         )
         ho_json_str = json.dumps(ho_ev)
+        # Attempt 1 MUST return Retest (UncertainBoundary), NOT brittle hard Reject!
+        assert ho_ev["holdout"]["verdict"] == "Retest", f"Expected Retest on attempt 1, got {ho_ev['holdout']}"
+        assert ho_ev["holdout"]["category"] == "UncertainBoundary", f"Expected UncertainBoundary, got {ho_ev['holdout']}"
+        assert decision_label(ho_ev["final_decision"]) == "PendingHoldout", f"Expected PendingHoldout, got {ho_ev['final_decision']}"
+
+        # Attempt 2 exhausts max_retests=1 -> bounded escalation to Reject (UncertainBoundary) -> Revert!
+        ho_ev2 = mcp.tool(
+            "evalloop_evaluate_holdout",
+            {
+                "job_id": "ho-sbng-2",
+                "measurements": ho_meas,
+                "environment": sbng_run["environment"],
+                "domain": "npu-kernel",
+                "tags": ["SyncBatchNormGatherStats", "Ascend910B3", "holdout"],
+            },
+        )
+        ho_json_str2 = json.dumps(ho_ev2)
         wal_path = run_dir / "session.wal.jsonl"
         wal_txt = wal_path.read_text(encoding="utf-8")
-        # Strict verdict and zero-leakage assertions!
-        assert ho_ev["holdout"]["verdict"] == "Reject", f"Expected Reject, got {ho_ev['holdout']}"
-        assert ho_ev["holdout"]["category"] == "CaseRegression", f"Expected CaseRegression, got {ho_ev['holdout']}"
-        assert decision_label(ho_ev["final_decision"]) == "Revert", f"Expected Revert, got {ho_ev['final_decision']}"
+        assert ho_ev2["holdout"]["verdict"] == "Reject", f"Expected Reject on attempt 2, got {ho_ev2['holdout']}"
+        assert ho_ev2["holdout"]["category"] == "UncertainBoundary", f"Expected UncertainBoundary, got {ho_ev2['holdout']}"
+        assert decision_label(ho_ev2["final_decision"]) == "Revert", f"Expected Revert, got {ho_ev2['final_decision']}"
         assert "holdout_rejected" in wal_txt, "Expected holdout_rejected label in WAL"
-        leaked_ids = [c["case_id"] for c in ho_raw if c["case_id"] in ho_json_str or c["case_id"] in wal_txt]
+        leaked_ids = [
+            c["case_id"]
+            for c in ho_raw
+            if c["case_id"] in ho_json_str or c["case_id"] in ho_json_str2 or c["case_id"] in wal_txt
+        ]
         assert not leaked_ids, f"HOLDOUT LEAKAGE DETECTED: {leaked_ids}"
+
+        # Perturbation stability probe (GPT's 1-sample edit: 2.44 -> 2.42 us on case_001_2us)
+        ho_perturbed = json.loads(json.dumps(ho_meas))
+        for item in ho_perturbed:
+            if item["case_id"] == "case_001_2us":
+                idx244 = item["b"].index(2.44)
+                item["b"][idx244] = 2.42
+                break
+        mcp_p = McpClient(binary)
+        try:
+            cfg_p = json.loads(json.dumps(cfg))
+            cfg_p["session_id"] = "npu-sbng-perturb-probe"
+            cfg_p["holdout"]["suite_hash"] = compute_suite_hash(ho_perturbed)
+            mcp_p.tool("evalloop_init_session", {"config": cfg_p})
+            mcp_p.tool("evalloop_calibrate_baseline", {"snapshot_id": "sbng-p0", "case_samples": dev_cal, "bottlenecks": ["kernel_us"], "environment": sbng_run["environment"]})
+            mcp_p.tool("evalloop_propose_hypothesis", {"hypothesis": {"hypothesis_id": "h-sbng-p", "track": sbng_run["track"], "title": "Perturb", "mechanism": sbng_run["mechanism"], "target_metric": "kernel_us", "params": {"variant": ["Text", sbng_run["mechanism"]]}, "target_files": ["kernel/op.cpp"], "patch_content": "replay:sbng_perturb", "falsification": {"expected_direction": "LowerIsBetter", "min_expected_rel_gain": 0.02, "falsify_if": "geomean < 2%", "guard_invariants": ["exact"]}}})
+            mcp_p.tool("evalloop_evaluate_aba", {"measurements": dev_meas, "environment": sbng_run["environment"]})
+            ho_p_ev = mcp_p.tool("evalloop_evaluate_holdout", {"job_id": "ho-p-1", "measurements": ho_perturbed, "environment": sbng_run["environment"]})
+            perturbed_verdict = ho_p_ev["holdout"]["verdict"]
+            perturbed_category = ho_p_ev["holdout"]["category"]
+        finally:
+            mcp_p.close()
+        assert perturbed_verdict == "Retest" and perturbed_category == "UncertainBoundary", (perturbed_verdict, perturbed_category)
+
         # Copy archived WAL & render report.md
         (art_dir / "session.wal.jsonl").write_text(wal_txt, encoding="utf-8")
         rep = mcp.tool("evalloop_generate_report", {"format": "markdown"})
@@ -421,9 +467,13 @@ def run_sbng_holdout_replay(
             "guard_weight_share": round(guard_share, 4),
             "dev_rel_gain_pct": round(dev_ev["decision"]["weighted_rel_gain"] * 100.0, 2),
             "dev_final_decision": decision_label(dev_ev["final_decision"]),
-            "holdout_verdict": ho_ev["holdout"]["verdict"],
-            "holdout_category": ho_ev["holdout"]["category"],
-            "holdout_final_decision": decision_label(ho_ev["final_decision"]),
+            "holdout_attempt1_verdict": ho_ev["holdout"]["verdict"],
+            "holdout_attempt1_category": ho_ev["holdout"]["category"],
+            "holdout_verdict": ho_ev2["holdout"]["verdict"],
+            "holdout_category": ho_ev2["holdout"]["category"],
+            "holdout_final_decision": decision_label(ho_ev2["final_decision"]),
+            "perturbed_1sample_verdict": perturbed_verdict,
+            "perturbed_1sample_category": perturbed_category,
             "holdout_suite_hash": ho_ev["holdout"]["suite_hash"],
             "leaked_case_ids": leaked_ids,
             "wal_events": len([ln for ln in wal_txt.splitlines() if ln.strip()]),
@@ -535,15 +585,17 @@ Four historical `MultilabelMarginLoss` promotions (119 cases spanning ~1.5 μs t
 3. **A1→A2 control drift tripped circuit breaker**: `mlml_narrow_ablation` (`case_113_14us`) and `mlml_tiny_direct_mask` (`case_004_29us`) exceed `max_drift_ratio=10%` and halt cleanly as `DriftHalt`.
 4. **Sub-noise-floor microsecond jitter blocked**: `StridedSliceGrad` (`baremetal_cce_simple_and_crop`) improves `+8.28%` (`0.190 μs`) in `GeometricMean`, yet falls below the strict `2×MAD` noise threshold (`0.358 μs`) and returns `NoGain / Revert` without loosening defaults.
 
-## 2. Leak-Free Private Holdout Gate (`SyncBatchNormGatherStats`: 54 Dev + 10 Private Holdout)
+## 2. Leak-Free 3-Zone Non-Inferiority Holdout Gate (`SyncBatchNormGatherStats`: 54 Dev + 10 Private Holdout)
 
-Splitting the 64 real `SyncBatchNormGatherStats` cases evenly into **54 dev + 10 private holdout** under the exact same strict defaults (`noise_multiplier=2.0`, `max_regression_ratio=0.02`, `min_rel_gain=0.02`, `min_guard_weight_fraction=0.20`, `scoring_mode=GeometricMean`) demonstrates the Holdout Gate catching a hidden regression that the dev split alone passed:
+Splitting the 64 real `SyncBatchNormGatherStats` cases evenly into **54 dev + 10 private holdout** under the exact same strict defaults (`noise_multiplier=2.0`, `max_regression_ratio=0.02`, `min_rel_gain=0.02`, `min_guard_weight_fraction=0.20`, `scoring_mode=GeometricMean`) demonstrates the v0.5.1 **3-zone pooled-control non-inferiority Bootstrap CI** refusing to hard-reject a high-noise 2 μs boundary case:
 
 | Metric | Value |
 |---|---|
 | Dev suite / Private holdout split | `{ho['dev_cases']}` dev (`guard_share={ho['guard_weight_share']:.2%}`) / **`{ho['holdout_cases']}` private holdout** |
 | Dev evaluation outcome | `{ho['dev_rel_gain_pct']:+.2f}%` → **`{ho['dev_final_decision']}`** |
-| Holdout gate verdict | **`{ho['holdout_verdict']}`** (`{ho['holdout_category']}`) → **`{ho['holdout_final_decision']}`** |
+| Holdout attempt 1 verdict | **`{ho['holdout_attempt1_verdict']}`** (`{ho['holdout_attempt1_category']}`) → **`PendingHoldout`** |
+| 1-sample perturbation stability (`2.44 → 2.42 μs`) | **`{ho['perturbed_1sample_verdict']}`** (`{ho['perturbed_1sample_category']}`) — no brittle flip! |
+| Holdout attempt 2 (retest exhausted, `max_retests=1`) | **`{ho['holdout_verdict']}`** (`{ho['holdout_category']}`) → **`{ho['holdout_final_decision']}`** |
 | Pinned holdout `suite_hash` | `{ho['holdout_suite_hash'][:16]}...` |
 | Holdout `case_id`s leaked into MCP output or WAL | **`{len(ho['leaked_case_ids'])}`** (verified byte-exact!) |
 | Archived WAL events (`artifacts/session.wal.jsonl`) | `{ho['wal_events']}` |

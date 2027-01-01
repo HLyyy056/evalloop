@@ -25,6 +25,8 @@ pub fn bootstrap_diff_ci(ArrayView[Double], ArrayView[Double], direction? : Metr
 
 pub fn bootstrap_median_ci(ArrayView[Double], resamples? : Int32, confidence? : Double, seed? : UInt64) -> ConfidenceInterval raise StatError
 
+pub fn bootstrap_pooled_multi_case_ci(ArrayView[CaseMeasurement], direction? : MetricDirection, scoring_mode? : ScoringMode, warmup_drop? : Int32, resamples? : Int32, confidence? : Double, seed? : UInt64) -> DiffConfidenceInterval raise StatError
+
 pub fn consistent_mad(ArrayView[Double]) -> Double raise StatError
 
 pub fn derive_seed(UInt64, String) -> UInt64

@@ -54,3 +54,41 @@ test "WAL hash chaining, JSONL round-trip, and torn-tail crash recovery" {
     _ => fail("expected final-line tamper detection failure")
   }
 }
+
+///|
+test "v0.5.1: EnvironmentFingerprint digest is invariant to extra map insertion order and legacy MechanismVerified decodes cleanly" {
+  let m1 : Map[String, String] = Map([])
+  m1["alpha"] = "1"
+  m1["beta"] = "2"
+  m1["gamma"] = "3"
+  let m2 : Map[String, String] = Map([])
+  m2["gamma"] = "3"
+  m2["alpha"] = "1"
+  m2["beta"] = "2"
+  let e1 : @ledger.EnvironmentFingerprint = {
+    hardware: "Ascend910B3",
+    toolchain: "cann-9.1",
+    os_kernel: Some("linux"),
+    runner_sha256: Some("abc"),
+    extra: m1,
+  }
+  let e2 : @ledger.EnvironmentFingerprint = { ..e1, extra: m2, }
+  assert_eq(e1.digest(), e2.digest())
+  // Legacy v0.5.0 MechanismVerified JSON without `missing_telemetry` field decodes cleanly.
+  let legacy_json =
+    #|["MechanismVerified",{"job_id":"j1","hypothesis_id":"h1","mechanism_tag":"fast_path","passed":true,"misses":[],"leaks":[]}]
+  let decoded : @ledger.LedgerEventKind = @json.from_json(
+    @json.parse(legacy_json),
+  )
+  match decoded {
+    MechanismVerified(
+      job_id="j1",
+      hypothesis_id="h1",
+      mechanism_tag="fast_path",
+      passed=true,
+      missing_telemetry=None,
+      ..
+    ) => ()
+    other => fail("unexpected decoded legacy event: \{Repr(other)}")
+  }
+}

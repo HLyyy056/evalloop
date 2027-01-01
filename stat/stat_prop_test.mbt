@@ -476,3 +476,74 @@ test "quickcheck: geometric-mean multi-case relative gain is scale-invariant per
   })
   @qc.quick_check(prop, max_success=80, seed=1212UL)
 }
+
+///|
+test "quickcheck: bootstrap_pooled_multi_case_ci is invariant to per-case scaling and case order" {
+  let gen_scale = @qc_gen.int_range(1, 3000, inclusive=true).flat_map(s1 => {
+    @qc_gen.int_range(1, 3000, inclusive=true).map(s2 => {
+      (s1.to_double() / 10.0, s2.to_double() / 10.0)
+    })
+  })
+  let prop = @qc.forall(gen_scale, scales => {
+    let (s1, s2) = scales
+    let mk = (k1 : Double, k2 : Double) => {
+      let c1 : @stat.CaseMeasurement = {
+        case_id: "c1",
+        weight: 1.0,
+        role: Primary,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+        max_regression_ratio: 0.02,
+        a1: [10.0 * k1, 10.1 * k1, 9.9 * k1, 10.0 * k1, 10.05 * k1],
+        b: [9.8 * k1, 9.9 * k1, 9.7 * k1, 9.8 * k1, 9.85 * k1],
+        a2: [10.0 * k1, 9.95 * k1, 10.05 * k1, 10.0 * k1, 10.0 * k1],
+      }
+      let c2 : @stat.CaseMeasurement = {
+        case_id: "c2",
+        weight: 3.0,
+        role: Guard,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+        max_regression_ratio: 0.02,
+        a1: [25.0 * k2, 25.2 * k2, 24.8 * k2, 25.1 * k2, 24.9 * k2],
+        b: [25.0 * k2, 25.1 * k2, 24.9 * k2, 25.0 * k2, 25.0 * k2],
+        a2: [25.0 * k2, 24.9 * k2, 25.1 * k2, 25.0 * k2, 25.0 * k2],
+      }
+      (c1, c2)
+    }
+    try {
+      let (a1, b1) = mk(1.0, 1.0)
+      let (a2, b2) = mk(s1, s2)
+      let r1 = @stat.bootstrap_pooled_multi_case_ci(
+        [a1, b1],
+        scoring_mode=GeometricMean,
+        resamples=80,
+        seed=1313UL,
+      )
+      let r2 = @stat.bootstrap_pooled_multi_case_ci(
+        [b2, a2],
+        scoring_mode=GeometricMean,
+        resamples=80,
+        seed=1313UL,
+      )
+      r1.rel_gain.point.is_close(
+        r2.rel_gain.point,
+        relative_tolerance=1.0e-12,
+        absolute_tolerance=1.0e-12,
+      ) &&
+      r1.rel_gain.low.is_close(
+        r2.rel_gain.low,
+        relative_tolerance=1.0e-12,
+        absolute_tolerance=1.0e-12,
+      ) &&
+      r1.rel_gain.high.is_close(
+        r2.rel_gain.high,
+        relative_tolerance=1.0e-12,
+        absolute_tolerance=1.0e-12,
+      )
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=80, seed=1313UL)
+}

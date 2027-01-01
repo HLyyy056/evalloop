@@ -384,6 +384,166 @@ fn stratified_weighted_bootstrap(
 }
 
 ///|
+/// Stratified multi-case pooled-control (`A1 ++ A2` vs `B`) Bootstrap CI used
+/// by the Holdout non-inferiority acceptance gate. Unlike the dev-side
+/// conservative `min(A1, A2)` / `max(A1, A2)` estimator, pooling post-drift-check
+/// control windows keeps the interval centered around zero under no change so
+/// zero-regression suites converge cleanly to `Pass` as sample count grows.
+pub fn bootstrap_pooled_multi_case_ci(
+  cases : ArrayView[CaseMeasurement],
+  direction~ : MetricDirection = LowerIsBetter,
+  scoring_mode~ : ScoringMode = GeometricMean,
+  warmup_drop~ : Int32 = 0,
+  resamples~ : Int32 = 2000,
+  confidence~ : Double = 0.95,
+  seed~ : UInt64 = 202612UL,
+) -> DiffConfidenceInterval raise StatError {
+  if cases.is_empty() {
+    raise StatError::EmptySamples
+  }
+  validate_bootstrap_params(resamples, confidence)
+  let ordered : Array[CaseMeasurement] = cases.to_owned()
+  ordered.sort_by((a, b) => String::lexical_compare(a.case_id, b.case_id))
+  let mut total_weight = 0.0
+  for c in ordered {
+    if !c.weight.is_finite() || c.weight < MIN_CASE_WEIGHT {
+      raise StatError::InvalidParameter(
+        "case \{c.case_id} weight must be finite and >= \{MIN_CASE_WEIGHT}",
+      )
+    }
+    total_weight += c.weight
+  }
+  if total_weight < MIN_CASE_WEIGHT {
+    raise StatError::InvalidParameter(
+      "total_weight must be >= \{MIN_CASE_WEIGHT}",
+    )
+  }
+  let prepared : Array[(Double, Array[Double], Array[Double], SplitMix64)] = Array(
+    capacity=ordered.length(),
+  )
+  let mut point_base_acc = 0.0
+  let mut point_cand_acc = 0.0
+  for c in ordered {
+    let s1 = drop_warmup(c.a1, warmup_drop)
+    let sb_raw = drop_warmup(c.b, warmup_drop)
+    let s2 = drop_warmup(c.a2, warmup_drop)
+    let pooled : Array[Double] = Array(capacity=s1.length() + s2.length())
+    for v in s1 {
+      pooled.push(v)
+    }
+    for v in s2 {
+      pooled.push(v)
+    }
+    let s_pool = validated_sorted(pooled)
+    let sb = validated_sorted(sb_raw)
+    if scoring_mode is GeometricMean {
+      if s_pool[0] <= 0.0 || sb[0] <= 0.0 {
+        raise StatError::InvalidParameter(
+          "geometric mean scoring requires strictly positive values",
+        )
+      }
+    }
+    let norm_w = c.weight / total_weight
+    let mp = quantile_sorted(s_pool, 0.5)
+    let mb = quantile_sorted(sb, 0.5)
+    match scoring_mode {
+      Arithmetic => {
+        point_base_acc += norm_w * mp
+        point_cand_acc += norm_w * mb
+      }
+      GeometricMean => {
+        point_base_acc += norm_w * @math.ln(mp)
+        point_cand_acc += norm_w * @math.ln(mb)
+      }
+    }
+    let rng = SplitMix64::new(derive_seed(seed, "holdout-suite:" + c.case_id))
+    prepared.push((norm_w, s_pool, sb, rng))
+  }
+  let point_base = match scoring_mode {
+    Arithmetic => point_base_acc
+    GeometricMean => @math.exp(point_base_acc)
+  }
+  let point_cand = match scoring_mode {
+    Arithmetic => point_cand_acc
+    GeometricMean => @math.exp(point_cand_acc)
+  }
+  let point_abs = signed_gain(point_base, point_cand, direction)
+  let point_rel = point_abs / Double::max(point_base.abs(), 1.0e-12)
+  let boot_abs : Array[Double] = Array(capacity=resamples)
+  let boot_rel : Array[Double] = Array(capacity=resamples)
+  for _ in 0..<resamples {
+    let mut wb_acc = 0.0
+    let mut wc_acc = 0.0
+    for item in prepared {
+      let (norm_w, s_pool, sb, rng) = item
+      let np = s_pool.length()
+      let nb = sb.length()
+      let dp : Array[Double] = Array::make(np, 0.0)
+      let db : Array[Double] = Array::make(nb, 0.0)
+      for j in 0..<np {
+        dp[j] = s_pool[rng.next_index(np)]
+      }
+      for j in 0..<nb {
+        db[j] = sb[rng.next_index(nb)]
+      }
+      dp.sort()
+      db.sort()
+      let mp = quantile_sorted(dp, 0.5)
+      let mb = quantile_sorted(db, 0.5)
+      match scoring_mode {
+        Arithmetic => {
+          wb_acc += norm_w * mp
+          wc_acc += norm_w * mb
+        }
+        GeometricMean => {
+          wb_acc += norm_w * @math.ln(mp)
+          wc_acc += norm_w * @math.ln(mb)
+        }
+      }
+    }
+    let wb = match scoring_mode {
+      Arithmetic => wb_acc
+      GeometricMean => @math.exp(wb_acc)
+    }
+    let wc = match scoring_mode {
+      Arithmetic => wc_acc
+      GeometricMean => @math.exp(wc_acc)
+    }
+    let ag = signed_gain(wb, wc, direction)
+    let rg = ag / Double::max(wb.abs(), 1.0e-12)
+    boot_abs.push(ag)
+    boot_rel.push(rg)
+  }
+  boot_abs.sort()
+  boot_rel.sort()
+  let alpha = 1.0 - confidence
+  let abs_low = quantile_sorted(boot_abs, alpha / 2.0)
+  let abs_high = quantile_sorted(boot_abs, 1.0 - alpha / 2.0)
+  let rel_low = quantile_sorted(boot_rel, alpha / 2.0)
+  let rel_high = quantile_sorted(boot_rel, 1.0 - alpha / 2.0)
+  {
+    direction,
+    abs_gain: {
+      point: point_abs,
+      low: abs_low,
+      high: abs_high,
+      confidence,
+      resamples,
+      seed,
+    },
+    rel_gain: {
+      point: point_rel,
+      low: rel_low,
+      high: rel_high,
+      confidence,
+      resamples,
+      seed,
+    },
+    excludes_zero: abs_low > 0.0 || abs_high < 0.0,
+  }
+}
+
+///|
 /// Minimum positive case weight accepted to avoid degenerate normalization.
 pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 

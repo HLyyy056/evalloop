@@ -1,6 +1,6 @@
 # Ascend 910B3 Real NPU Replay Case Study (Sanitized)
 
-> **Provenance**: Replayed deterministically through compiled **`evalloop 0.5.0`** (`evalloop mcp` stdio engine) in **`0.63s`** using sanitized real 21-repeat A1/B/A2 microsecond measurements (`data/ascend910b3_aba_sanitized.json`). All local paths, hostnames, device UUIDs, shape parameters, and kernel source code were stripped before archiving.
+> **Provenance**: Replayed deterministically through compiled **`evalloop 0.5.1`** (`evalloop mcp` stdio engine) in **`0.97s`** using sanitized real 21-repeat A1/B/A2 microsecond measurements (`data/ascend910b3_aba_sanitized.json`). All local paths, hostnames, device UUIDs, shape parameters, and kernel source code were stripped before archiving.
 
 ## 1. Arithmetic vs. Geometric-Mean Scoring & Marginal `< 1%` Historical Gain Audit
 
@@ -27,18 +27,20 @@ Four historical `MultilabelMarginLoss` promotions (119 cases spanning ~1.5 μs t
 3. **A1→A2 control drift tripped circuit breaker**: `mlml_narrow_ablation` (`case_113_14us`) and `mlml_tiny_direct_mask` (`case_004_29us`) exceed `max_drift_ratio=10%` and halt cleanly as `DriftHalt`.
 4. **Sub-noise-floor microsecond jitter blocked**: `StridedSliceGrad` (`baremetal_cce_simple_and_crop`) improves `+8.28%` (`0.190 μs`) in `GeometricMean`, yet falls below the strict `2×MAD` noise threshold (`0.358 μs`) and returns `NoGain / Revert` without loosening defaults.
 
-## 2. Leak-Free Private Holdout Gate (`SyncBatchNormGatherStats`: 54 Dev + 10 Private Holdout)
+## 2. Leak-Free 3-Zone Non-Inferiority Holdout Gate (`SyncBatchNormGatherStats`: 54 Dev + 10 Private Holdout)
 
-Splitting the 64 real `SyncBatchNormGatherStats` cases evenly into **54 dev + 10 private holdout** under the exact same strict defaults (`noise_multiplier=2.0`, `max_regression_ratio=0.02`, `min_rel_gain=0.02`, `min_guard_weight_fraction=0.20`, `scoring_mode=GeometricMean`) demonstrates the Holdout Gate catching a hidden regression that the dev split alone passed:
+Splitting the 64 real `SyncBatchNormGatherStats` cases evenly into **54 dev + 10 private holdout** under the exact same strict defaults (`noise_multiplier=2.0`, `max_regression_ratio=0.02`, `min_rel_gain=0.02`, `min_guard_weight_fraction=0.20`, `scoring_mode=GeometricMean`) demonstrates the v0.5.1 **3-zone pooled-control non-inferiority Bootstrap CI** refusing to hard-reject a high-noise 2 μs boundary case:
 
 | Metric | Value |
 |---|---|
 | Dev suite / Private holdout split | `54` dev (`guard_share=24.07%`) / **`10` private holdout** |
 | Dev evaluation outcome | `+13.40%` → **`PendingHoldout`** |
-| Holdout gate verdict | **`Reject`** (`CaseRegression`) → **`Revert`** |
+| Holdout attempt 1 verdict | **`Retest`** (`UncertainBoundary`) → **`PendingHoldout`** |
+| 1-sample perturbation stability (`2.44 → 2.42 μs`) | **`Retest`** (`UncertainBoundary`) — no brittle flip! |
+| Holdout attempt 2 (retest exhausted, `max_retests=1`) | **`Reject`** (`UncertainBoundary`) → **`Revert`** |
 | Pinned holdout `suite_hash` | `35a7bb763cf9f31d...` |
 | Holdout `case_id`s leaked into MCP output or WAL | **`0`** (verified byte-exact!) |
-| Archived WAL events (`artifacts/session.wal.jsonl`) | `9` |
+| Archived WAL events (`artifacts/session.wal.jsonl`) | `10` |
 
 ## 3. Runtime `EnvironmentFingerprint` Drift Incident Replay
 
