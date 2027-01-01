@@ -69,6 +69,7 @@ pub fn ExperimentEngine::evaluate_holdout(
   self : ExperimentEngine,
   holdout_cases : Array[@stat.CaseMeasurement],
   job_id~ : String,
+  baseline_snapshot_id? : String,
   allow_unverified~ : Bool = false,
   environment? : @ledger.EnvironmentFingerprint,
   manifest_sha256? : String,
@@ -81,6 +82,7 @@ pub fn ExperimentEngine::evaluate_holdout(
       actual=self.phase.label(),
     )
   }
+  self.validate_baseline_snapshot_id(baseline_snapshot_id)
   if self.config.metrics is Some(_) {
     raise EngineError::ConfigMismatch(
       "session has ExperimentConfig.metrics configured for heterogeneous multi-objective evaluation; legacy single-direction evaluate_holdout cannot enforce per-metric directions or HardConstraint limits — use evaluate_multi_objective_holdout",
@@ -533,6 +535,7 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
   self : ExperimentEngine,
   holdout_cases : Array[MultiObjectiveHoldoutCase],
   job_id~ : String,
+  baseline_snapshot_id? : String,
   allow_unverified~ : Bool = false,
   environment? : @ledger.EnvironmentFingerprint,
   manifest_sha256? : String,
@@ -550,6 +553,7 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
       actual=self.phase.label(),
     )
   }
+  self.validate_baseline_snapshot_id(baseline_snapshot_id)
   guard self.pending_holdout_promotion is Some(pending) else {
     raise EngineError::NoActiveCandidate
   }

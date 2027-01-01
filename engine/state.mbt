@@ -199,6 +199,9 @@ pub(all) struct EngineStatus {
   baseline_constraint_values : Map[String, Double]?
   baseline_constraint_statuses : Map[String, @stat.ConstraintStatus]?
   pareto_frontier : Array[@stat.ParetoEntry]?
+  comparison_mode : ComparisonMode?
+  initial_baseline_snapshot_id : String?
+  expected_baseline_snapshot_id : String?
 }
 
 ///|
@@ -210,6 +213,7 @@ pub struct ExperimentEngine {
   gate : @gate.AdmissionGate
   wal : @ledger.WalLedger
   mut phase : EnginePhase
+  mut initial_baseline_snapshot_id : String?
   mut best_snapshot_id : String?
   mut baseline_metric : Double?
   mut best_metric : Double?
@@ -418,6 +422,7 @@ pub fn ExperimentEngine::new(
     gate: @gate.AdmissionGate::new(config.gate),
     wal,
     phase: Uninitialized,
+    initial_baseline_snapshot_id: None,
     best_snapshot_id: None,
     baseline_metric: None,
     best_metric: None,
@@ -469,6 +474,18 @@ pub fn ExperimentEngine::new(
     pinned_metric_modalities: initial_pinned_metric_modalities(config),
     legacy_untyped_mo_metrics: Map([]),
     last_mechanism_failure: None,
+  }
+}
+
+///|
+/// Return the reference snapshot ID expected for the next evaluation or
+/// holdout submission under the session's `ComparisonMode`.
+pub fn ExperimentEngine::expected_baseline_snapshot_id(
+  self : ExperimentEngine,
+) -> String? {
+  match self.config.effective_comparison_mode() {
+    ChainedBest => self.best_snapshot_id
+    FixedBaseline => self.initial_baseline_snapshot_id
   }
 }
 
@@ -574,6 +591,9 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     } else {
       Some(self.pareto_frontier.copy())
     },
+    comparison_mode: self.config.comparison_mode,
+    initial_baseline_snapshot_id: self.initial_baseline_snapshot_id,
+    expected_baseline_snapshot_id: self.expected_baseline_snapshot_id(),
   }
 }
 

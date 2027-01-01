@@ -15,7 +15,7 @@
   </script>
   <style>
     /* =====================================================================
-       EVALLOOP v0.7.2 — MINIMAL WORKSPACE APP SHELL
+       EVALLOOP v0.8.0 — MINIMAL WORKSPACE APP SHELL
        Inspired by Codex / Antigravity / Linear: slim quiet sidebar + calm
        centered single-focus canvas. Zero marketing banners, zero nested
        box clutter, progressive disclosure, full desktop single-screen fit.
@@ -894,7 +894,7 @@
           <circle cx="10.5" cy="18.5" r="2.0" fill="#FB7185"/>
         </svg>
         <span class="sb-name">EvalLoop</span>
-        <span class="sb-ver" id="brandVer">v0.7.2</span>
+        <span class="sb-ver" id="brandVer">v0.8.0</span>
       </div>
 
       <!-- Primary Workspace Navigation (4 Crisp Items) -->
@@ -1279,7 +1279,7 @@
                     <th data-i18n="mc_c2">指标</th>
                     <th data-i18n="mc_c3">均值贪心</th>
                     <th data-i18n="mc_c4">简单中位数</th>
-                    <th>EvalLoop v0.7.2</th>
+                    <th>EvalLoop v0.8.0</th>
                   </tr>
                 </thead>
                 <tbody id="mcTableBody"></tbody>
@@ -2544,7 +2544,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     }, null, 2);
 
     const MCP_PRESETS = {
-      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.7.2" } } },
+      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.8.0" } } },
       list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
       plan: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "evalloop_plan_evaluation", arguments: { protocol: "abba", planned_units: 6, alpha: 0.007392, warmup_runs: 1 } } },
       aba: { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evalloop_analyze_samples", arguments: { a1: [100.2, 100.4, 99.8, 100.1, 99.9, 100.0], b: [88.8, 89.1, 88.5, 89.0, 88.7, 88.9], a2: [100.1, 100.3, 99.9, 100.0, 100.2, 100.1], require_significance: true } } },

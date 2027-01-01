@@ -25,6 +25,21 @@ pub(all) struct HoldoutPolicy {
 }
 
 ///|
+/// Controls how multi-round candidates are compared and how cumulative gains
+/// are tracked across promotions.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum ComparisonMode {
+  /// Default iterative optimization: each round compares candidate against the
+  /// current best snapshot (`best_snapshot_id`) and chains relative gains.
+  ChainedBest
+  /// Fixed-reference leaderboard: each round compares candidate against the
+  /// initial baseline snapshot (`initial_baseline_snapshot_id`); gains are
+  /// never compounded across candidates and `best_snapshot_id` only advances
+  /// when a candidate beats the current best.
+  FixedBaseline
+}
+
+///|
 /// Top-level configuration for a deterministic EvalLoop experiment session.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct ExperimentConfig {
@@ -45,6 +60,25 @@ pub(all) struct ExperimentConfig {
   enforce_environment_match : Bool?
   metrics : Array[@stat.MetricSpec]?
   allow_pareto_tradeoff : Bool?
+  comparison_mode : ComparisonMode?
+  require_baseline_snapshot_id : Bool?
+}
+
+///|
+/// Return the effective multi-round comparison mode (default `ChainedBest`).
+pub fn ExperimentConfig::effective_comparison_mode(
+  self : ExperimentConfig,
+) -> ComparisonMode {
+  self.comparison_mode.unwrap_or(ChainedBest)
+}
+
+///|
+/// Return whether callers must supply explicit `baseline_snapshot_id` on every
+/// evaluation and holdout call (default `false` for backwards compatibility).
+pub fn ExperimentConfig::requires_baseline_snapshot_id(
+  self : ExperimentConfig,
+) -> Bool {
+  self.require_baseline_snapshot_id.unwrap_or(false)
 }
 
 ///|

@@ -1,0 +1,435 @@
+"""Typed data structures for the EvalLoop v0.8.0 Python SDK."""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from typing import Any, Callable, Mapping, Sequence
+
+
+def _normalize_direction(direction: str) -> str:
+    d = direction.strip().lower()
+    if d in ("higher", "higherisbetter", "higher_is_better", "max", "maximize", "up"):
+        return "HigherIsBetter"
+    if d in ("lower", "lowerisbetter", "lower_is_better", "min", "minimize", "down"):
+        return "LowerIsBetter"
+    raise ValueError(f"Unsupported direction '{direction}'; expected 'higher' or 'lower'")
+
+
+def _normalize_modality(modality: str) -> str:
+    m = modality.strip().lower()
+    mapping = {
+        "paired_binary": "PairedBinary",
+        "pairedbinary": "PairedBinary",
+        "continuous_aba": "ContinuousAba",
+        "continuousaba": "ContinuousAba",
+        "aba": "ContinuousAba",
+        "deterministic_scalar": "DeterministicScalar",
+        "deterministicscalar": "DeterministicScalar",
+        "scalar": "DeterministicScalar",
+    }
+    if m not in mapping:
+        raise ValueError(
+            f"Unsupported modality '{modality}'; expected 'paired_binary', 'continuous_aba', or 'deterministic_scalar'"
+        )
+    return mapping[m]
+
+
+def _normalize_stat(stat: str) -> str:
+    s = stat.strip().lower()
+    mapping = {
+        "median": "Median",
+        "mean": "Mean",
+        "p95": "P95",
+        "p99": "P99",
+        "max": "Max",
+        "min": "Min",
+        "sum": "Sum",
+    }
+    if s not in mapping:
+        raise ValueError(
+            f"Unsupported constraint stat '{stat}'; expected one of {sorted(mapping)}"
+        )
+    return mapping[s]
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """A baseline or candidate artifact evaluated by EvalLoop."""
+
+    id: str
+    payload: Any = None
+    track: str = "default"
+    title: str = ""
+    mechanism: str = ""
+    params: dict[str, Any] | None = None
+    target_files: list[str] | None = None
+    patch_content: str | None = None
+    min_expected_rel_gain: float | None = None
+
+    def __post_init__(self) -> None:
+        if not self.id or not self.id.strip():
+            raise ValueError("Candidate.id must be a non-empty string")
+
+
+@dataclass(frozen=True)
+class Objective:
+    """An optimization objective metric tracked by EvalLoop."""
+
+    metric_id: str
+    direction: str = "higher"
+    modality: str = "continuous_aba"
+    unit: str = ""
+    sample_unit: str = ""
+    min_abs_gain: float = 0.0
+    min_rel_gain: float = 0.01
+
+    def to_metric_spec(self) -> dict[str, Any]:
+        mod = _normalize_modality(self.modality)
+        if mod == "DeterministicScalar":
+            raise ValueError("Objective metrics cannot use modality='deterministic_scalar'")
+        unit = self.unit or ("ratio" if mod == "PairedBinary" else "value")
+        sample_unit = self.sample_unit or ("per_item" if mod == "PairedBinary" else "measurement_run")
+        return {
+            "metric_id": self.metric_id,
+            "unit": unit,
+            "direction": _normalize_direction(self.direction),
+            "role": "Objective",
+            "min_abs_gain": float(self.min_abs_gain),
+            "min_rel_gain": float(self.min_rel_gain),
+            "modality": mod,
+            "sample_unit": sample_unit,
+        }
+
+
+@dataclass(frozen=True)
+class Constraint:
+    """A hard budget/SLA constraint or non-regression guard constraint."""
+
+    metric_id: str
+    kind: str  # "hard" or "guard"
+    direction: str
+    limit: float | None = None
+    max_regression: float | None = None
+    stat: str | None = None
+    modality: str = "continuous_aba"
+    unit: str = ""
+    sample_unit: str = ""
+
+    @classmethod
+    def hard(
+        cls,
+        metric_id: str,
+        *,
+        max_value: float | None = None,
+        min_value: float | None = None,
+        stat: str = "median",
+        modality: str | None = None,
+        unit: str = "",
+        sample_unit: str = "",
+    ) -> "Constraint":
+        if (max_value is None) == (min_value is None):
+            raise ValueError("Constraint.hard requires exactly one of max_value or min_value")
+        direction = "lower" if max_value is not None else "higher"
+        limit = float(max_value if max_value is not None else min_value)  # type: ignore[arg-type]
+        norm_stat = _normalize_stat(stat)
+        if modality is None:
+            modality = (
+                "deterministic_scalar"
+                if norm_stat in ("Max", "Min", "Sum")
+                else "continuous_aba"
+            )
+        return cls(
+            metric_id=metric_id,
+            kind="hard",
+            direction=direction,
+            limit=limit,
+            stat=norm_stat,
+            modality=modality,
+            unit=unit,
+            sample_unit=sample_unit,
+        )
+
+    @classmethod
+    def guard(
+        cls,
+        metric_id: str,
+        *,
+        direction: str = "lower",
+        max_regression: float = 0.02,
+        modality: str = "continuous_aba",
+        unit: str = "",
+        sample_unit: str = "",
+    ) -> "Constraint":
+        return cls(
+            metric_id=metric_id,
+            kind="guard",
+            direction=direction,
+            max_regression=float(max_regression),
+            modality=modality,
+            unit=unit,
+            sample_unit=sample_unit,
+        )
+
+    def to_metric_spec(self) -> dict[str, Any]:
+        mod = _normalize_modality(self.modality)
+        unit = self.unit or ("ratio" if mod == "PairedBinary" else "value")
+        sample_unit = self.sample_unit or (
+            "snapshot"
+            if mod == "DeterministicScalar"
+            else ("per_item" if mod == "PairedBinary" else "measurement_run")
+        )
+        if self.kind == "hard":
+            assert self.limit is not None
+            spec: dict[str, Any] = {
+                "metric_id": self.metric_id,
+                "unit": unit,
+                "direction": _normalize_direction(self.direction),
+                "role": ["HardConstraint", {"limit": float(self.limit)}],
+                "min_abs_gain": 0.0,
+                "min_rel_gain": 0.0,
+                "modality": mod,
+                "sample_unit": sample_unit,
+            }
+            if self.stat is not None:
+                spec["constraint_stat"] = _normalize_stat(self.stat)
+            return spec
+        if self.kind == "guard":
+            assert self.max_regression is not None
+            return {
+                "metric_id": self.metric_id,
+                "unit": unit,
+                "direction": _normalize_direction(self.direction),
+                "role": ["GuardConstraint", {"max_regression_ratio": float(self.max_regression)}],
+                "min_abs_gain": 0.0,
+                "min_rel_gain": 0.0,
+                "modality": mod,
+                "sample_unit": sample_unit,
+            }
+        raise ValueError(f"Unknown constraint kind '{self.kind}'")
+
+
+@dataclass(frozen=True)
+class PairedBinary:
+    """Per-item paired binary pass/fail contingency counts (Exact McNemar)."""
+
+    both_pass: int
+    base_only_pass: int
+    cand_only_pass: int
+    both_fail: int
+    union_items: int | None = None
+    missing_in_candidate: int = 0
+    missing_in_baseline: int = 0
+    min_coverage: float = 1.0
+
+    @property
+    def total(self) -> int:
+        return self.both_pass + self.base_only_pass + self.cand_only_pass + self.both_fail
+
+    @property
+    def baseline_rate(self) -> float:
+        t = self.total
+        return (self.both_pass + self.base_only_pass) / t if t > 0 else 0.0
+
+    @property
+    def candidate_rate(self) -> float:
+        t = self.total
+        return (self.both_pass + self.cand_only_pass) / t if t > 0 else 0.0
+
+    @classmethod
+    def from_outcomes(
+        cls,
+        reference: Sequence[bool] | Mapping[str, bool],
+        candidate: Sequence[bool] | Mapping[str, bool],
+        *,
+        min_coverage: float = 1.0,
+    ) -> "PairedBinary":
+        """Build 2x2 paired counts from aligned boolean sequences or ID-keyed maps."""
+        if isinstance(reference, Mapping) and isinstance(candidate, Mapping):
+            ref_keys = set(reference.keys())
+            cand_keys = set(candidate.keys())
+            union_keys = ref_keys | cand_keys
+            common = sorted(ref_keys & cand_keys)
+            miss_c = len(ref_keys - cand_keys)
+            miss_b = len(cand_keys - ref_keys)
+            bp = bo = co = bf = 0
+            for k in common:
+                r = bool(reference[k])
+                c = bool(candidate[k])
+                if r and c:
+                    bp += 1
+                elif r and not c:
+                    bo += 1
+                elif not r and c:
+                    co += 1
+                else:
+                    bf += 1
+            return cls(
+                both_pass=bp,
+                base_only_pass=bo,
+                cand_only_pass=co,
+                both_fail=bf,
+                union_items=len(union_keys),
+                missing_in_candidate=miss_c,
+                missing_in_baseline=miss_b,
+                min_coverage=min_coverage,
+            )
+        if isinstance(reference, Mapping) or isinstance(candidate, Mapping):
+            raise TypeError("reference and candidate must both be sequences or both be mappings")
+        if len(reference) != len(candidate):
+            raise ValueError(
+                f"Paired sequence length mismatch: reference={len(reference)} vs candidate={len(candidate)}"
+            )
+        bp = bo = co = bf = 0
+        for r_raw, c_raw in zip(reference, candidate):
+            r = bool(r_raw)
+            c = bool(c_raw)
+            if r and c:
+                bp += 1
+            elif r and not c:
+                bo += 1
+            elif not r and c:
+                co += 1
+            else:
+                bf += 1
+        return cls(
+            both_pass=bp,
+            base_only_pass=bo,
+            cand_only_pass=co,
+            both_fail=bf,
+            min_coverage=min_coverage,
+        )
+
+    def to_mcp_entry(self, metric_id: str) -> dict[str, Any]:
+        entry: dict[str, Any] = {
+            "metric_id": metric_id,
+            "counts": {
+                "both_pass": int(self.both_pass),
+                "base_only_pass": int(self.base_only_pass),
+                "cand_only_pass": int(self.cand_only_pass),
+                "both_fail": int(self.both_fail),
+            },
+            "min_coverage": float(self.min_coverage),
+        }
+        if self.union_items is not None:
+            entry["union_items"] = int(self.union_items)
+            entry["missing_in_candidate"] = int(self.missing_in_candidate)
+            entry["missing_in_baseline"] = int(self.missing_in_baseline)
+        return entry
+
+
+@dataclass(frozen=True)
+class AbaSamples:
+    """Three-window anti-drift A1 -> B -> A2 continuous sample arrays."""
+
+    a1: list[float]
+    b: list[float]
+    a2: list[float]
+
+    @classmethod
+    def measure(
+        cls,
+        run_reference: Callable[[], Any],
+        run_candidate: Callable[[], Any],
+        *,
+        n: int = 9,
+        warmup: int = 1,
+        unit: str = "ms",
+    ) -> "AbaSamples":
+        """Run unrecorded warmups followed by independent A1 -> B -> A2 wall-clock windows."""
+        if n < 3:
+            raise ValueError("AbaSamples.measure requires n >= 3 samples per window")
+        if warmup < 0:
+            raise ValueError("warmup must be >= 0")
+        scale = {"s": 1.0, "ms": 1_000.0, "us": 1_000_000.0}.get(unit)
+        if scale is None:
+            raise ValueError(f"Unsupported unit '{unit}'; expected 's', 'ms', or 'us'")
+        for _ in range(warmup):
+            run_reference()
+            run_candidate()
+
+        def _time_window(fn: Callable[[], Any]) -> list[float]:
+            xs: list[float] = []
+            for _ in range(n):
+                t0 = time.perf_counter()
+                fn()
+                xs.append((time.perf_counter() - t0) * scale)
+            return xs
+
+        a1 = _time_window(run_reference)
+        b = _time_window(run_candidate)
+        a2 = _time_window(run_reference)
+        return cls(a1=a1, b=b, a2=a2)
+
+    def to_mcp_entry(self, metric_id: str) -> dict[str, Any]:
+        return {
+            "metric_id": metric_id,
+            "a1": [float(x) for x in self.a1],
+            "b": [float(x) for x in self.b],
+            "a2": [float(x) for x in self.a2],
+        }
+
+
+@dataclass(frozen=True)
+class Scalar:
+    """Deterministic resource/cost measurement (e.g. index bytes, peak memory, token sum)."""
+
+    baseline: float | Sequence[float]
+    candidate: float | Sequence[float]
+
+    def _as_list(self, v: float | Sequence[float]) -> list[float]:
+        if isinstance(v, (int, float)):
+            return [float(v)]
+        xs = [float(x) for x in v]
+        if not xs:
+            raise ValueError("Scalar measurement sequence must be non-empty")
+        return xs
+
+    def baseline_samples(self) -> list[float]:
+        return self._as_list(self.baseline)
+
+    def to_mcp_entry(self, metric_id: str) -> dict[str, Any]:
+        b_ref = self._as_list(self.baseline)
+        c_val = self._as_list(self.candidate)
+        return {"metric_id": metric_id, "a1": b_ref, "b": c_val, "a2": list(b_ref)}
+
+
+MetricValue = PairedBinary | AbaSamples | Scalar | float | int
+
+
+@dataclass
+class EvalObservation:
+    """Structured result returned by the user's `evaluate(reference, candidate, split)` callback."""
+
+    metrics: dict[str, MetricValue]
+    accuracy_passed: bool = True
+    accuracy_status: str | None = None
+    observed_mechanisms: dict[str, list[str]] | None = None
+    environment: dict[str, Any] | None = None
+    new_bottlenecks: list[str] = field(default_factory=list)
+
+    @property
+    def resolved_accuracy_status(self) -> str:
+        if self.accuracy_status is not None:
+            return self.accuracy_status
+        return "Passed" if self.accuracy_passed else "Failed"
+
+
+@dataclass
+class EvalOutcome:
+    """Human-readable and machine-auditable outcome of evaluating one candidate."""
+
+    candidate_id: str
+    reference_id: str
+    reference_snapshot_id: str
+    decision: str
+    statistical_verdict: str
+    holdout_verdict: str | None
+    holdout_category: str | None
+    best_snapshot_id: str | None
+    best_candidate_id: str | None
+    best_metric: float | None
+    explanation: str
+    raw_dev: dict[str, Any] | None = None
+    raw_holdout: dict[str, Any] | None = None
+    status: dict[str, Any] = field(default_factory=dict)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real public cross-domain RAG retrieval case study on BEIR NFCorpus (v0.7.2).
+"""Real public cross-domain RAG retrieval case study on BEIR NFCorpus (v0.8.0).
 
 Drives EvalLoop's unified multi-protocol multi-objective engine (`evalloop mcp`)
 with explicitly pinned per-metric statistical modalities:
@@ -70,7 +70,7 @@ class McpClient:
         )
         self._id = 1
         self.send(
-            "initialize", {"clientInfo": {"name": "rag-case-study", "version": "0.7.2"}}
+            "initialize", {"clientInfo": {"name": "rag-case-study", "version": "0.8.0"}}
         )
 
     def send(
@@ -378,6 +378,8 @@ def make_config(
             },
         ],
         "allow_pareto_tradeoff": False,
+        "comparison_mode": "ChainedBest",
+        "require_baseline_snapshot_id": True,
     }
 
 
@@ -392,7 +394,7 @@ def run_session(
     candidates: list[dict[str, Any]],
     dev_qids: list[str],
     manifest_sha: str,
-    lazy_holdout_eval: Callable[[dict[str, Any]], dict[str, Any]],
+    lazy_holdout_eval: Callable[[dict[str, Any], dict[str, Any] | None], dict[str, Any]],
     holdout_case_id: str,
 ) -> dict[str, Any]:
     """Run one EvalLoop session; holdout labels are opened ONLY inside `lazy_holdout_eval` after PendingHoldout."""
@@ -415,6 +417,9 @@ def run_session(
             },
         )
         rounds: list[dict[str, Any]] = []
+        # Each accepted winner becomes the reference snapshot for subsequent rounds (ChainedBest).
+        reference: dict[str, Any] | None = None
+        ref_snapshot_id = "v0-tfidf-title"
         for c in candidates:
             hyp = {
                 "hypothesis_id": c["id"],
@@ -445,6 +450,7 @@ def run_session(
                 "evalloop_evaluate_multi_objective",
                 {
                     "job_id": f"{c['id']}-dev",
+                    "baseline_snapshot_id": ref_snapshot_id,
                     "accuracy_status": "Passed",
                     "measurements": [
                         {
@@ -471,6 +477,8 @@ def run_session(
             final_d_head = final_d[0] if isinstance(final_d, list) else final_d
             entry: dict[str, Any] = {
                 "id": c["id"],
+                "reference_id": reference["id"] if reference else "v0-tfidf-title",
+                "reference_snapshot_id": ref_snapshot_id,
                 "title": c["title"],
                 "doc_csr_bytes": c["bytes"],
                 "dev_hit_at_5": round(c["dev_info"]["hit_at_5"], 6),
@@ -489,12 +497,13 @@ def run_session(
             }
             if final_d_head == "PendingHoldout":
                 # Strict blind gating: holdout labels are opened ONLY AFTER PendingHoldout.
-                ho_data = lazy_holdout_eval(c)
+                ho_data = lazy_holdout_eval(c, reference)
                 entry["holdout_opened"] = True
                 ho_res = mc.call(
                     "evalloop_evaluate_multi_objective_holdout",
                     {
                         "job_id": f"{c['id']}-ho",
+                        "baseline_snapshot_id": ref_snapshot_id,
                         "manifest_sha256": manifest_sha,
                         "cases": [
                             {
@@ -544,7 +553,21 @@ def run_session(
                     "final_decision": ho_fd[0] if isinstance(ho_fd, list) else ho_fd,
                     "summary": ho_obj["summary"],
                 }
+                latest_status = ho_res.get("status", {})
+            else:
+                latest_status = dev_res.get("status", {})
             rounds.append(entry)
+            final = entry["holdout"]["final_decision"] if entry["holdout"] else final_d_head
+            if final == "Promote":
+                reference = c
+                ref_snapshot_id = latest_status.get("best_snapshot_id", ref_snapshot_id)
+                base_dev_info = c["dev_info"]
+                base_dev_q = c["dev_q"]
+                base_dev_doc_t = c["dev_doc_t"]
+                base_bytes = c["bytes"]
+            elif final != "Revert":
+                # Pending confirmation / PendingHoldout (Retest) must settle before new proposals.
+                break
 
         wal_text = (run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
         rec = mc.call("evalloop_recover_wal", {"config": cfg, "wal_jsonl": wal_text})
@@ -669,7 +692,9 @@ def main() -> int:
     def make_lazy_holdout(split_name: str, exclude_texts_norm: set[str] | None = None):
         state: dict[str, Any] = {}
 
-        def evaluate_after_pending(cand: dict[str, Any]) -> dict[str, Any]:
+        def evaluate_after_pending(
+            cand: dict[str, Any], reference: dict[str, Any] | None
+        ) -> dict[str, Any]:
             if "qids" not in state:
                 qrels = load_qrels_split(zip_path, split_name)
                 raw_qids = sorted(qrels.keys())
@@ -694,17 +719,28 @@ def main() -> int:
                     b_q=b_q,
                     b_doc_t=b_doc_t,
                 )
+            if reference is None:
+                ref_info, ref_q, ref_doc_t = state["b_info"], state["b_q"], state["b_doc_t"]
+            else:
+                ref_info, ref_q, ref_doc_t = score_hits_for_split(
+                    doc_ids,
+                    state["qids"],
+                    state["q_texts"],
+                    state["qrels"],
+                    reference["vec"],
+                    reference["mat"],
+                )
             c_info, c_q, c_doc_t = score_hits_for_split(
                 doc_ids, state["qids"], state["q_texts"], state["qrels"], cand["vec"], cand["mat"]
             )
             a1_ms, b_ms, a2_ms = measure_independent_aba_timings(
-                state["b_q"], state["b_doc_t"], c_q, c_doc_t
+                ref_q, ref_doc_t, c_q, c_doc_t
             )
-            cnt = paired_counts(state["b_info"]["hits"], c_info["hits"], state["qids"])
+            cnt = paired_counts(ref_info["hits"], c_info["hits"], state["qids"])
             return {
                 "raw_queries": state["raw_count"],
                 "n_queries": len(state["qids"]),
-                "base_hit_at_5": state["b_info"]["hit_at_5"],
+                "base_hit_at_5": ref_info["hit_at_5"],
                 "cand_hit_at_5": c_info["hit_at_5"],
                 "cand_recall_at_5": c_info["recall_at_5"],
                 "counts": cnt,
@@ -893,7 +929,7 @@ def main() -> int:
         (out_dir / "tight_report.md").write_text(tight_res["report_md"], encoding="utf-8")
 
         summary: dict[str, Any] = {
-            "version": "0.7.2",
+            "version": "0.8.0",
             "dataset": "BEIR NFCorpus",
             "source_url": NFCORPUS_URL,
             "archive_size_bytes": zip_path.stat().st_size,
@@ -972,7 +1008,7 @@ def main() -> int:
                     fr_col = "—"
                     out_col = f"**{r['dev_final_decision']}** (`{r['dev_mo_verdict']}`)"
                 return (
-                    f"| {label} | `{r['id']}` | {r['doc_csr_bytes']:,} | "
+                    f"| {label} | `{r['reference_id']}` → `{r['id']}` | {r['doc_csr_bytes']:,} | "
                     f"{split_col} | {hit_col} | {fr_col} | {out_col} |"
                 )
 
@@ -1020,7 +1056,7 @@ def main() -> int:
                     else "Not opened (dev rejected)"
                 )
                 t_rows.append(
-                    f"| `{r['id']}` | {r['doc_csr_bytes']:,} | {r['dev_hit_at_5']*100:.2f}% | "
+                    f"| `{r['reference_id']}` → `{r['id']}` | {r['doc_csr_bytes']:,} | {r['dev_hit_at_5']*100:.2f}% | "
                     f"+{dc['cand_only_pass']}/−{dc['base_only_pass']} | "
                     f"{ab['a1']:.2f} / {ab['b']:.2f} / {ab['a2']:.2f} | "
                     f"`{r['dev_mo_verdict']}` | {ho_str} | `{r['dev_final_decision']}` |"
@@ -1105,7 +1141,7 @@ Not executed because no candidate entered `PendingHoldout` and `qrels/test.tsv` 
 
             md = f"""# Real Public Cross-Domain RAG Retrieval Case Study (BEIR NFCorpus)
 
-> **Real-workload study (v0.7.2)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`) and **independent A1 → B → A2 wall-clock windows**:
+> **Real-workload study (v0.8.0)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`), **enforced `baseline_snapshot_id` reference binding** (`ChainedBest`), and **independent A1 → B → A2 wall-clock windows**:
 > - `hit_at_5` (`Objective`, `HigherIsBetter`, `modality = PairedBinary`, `sample_unit = per_query` — Exact McNemar + Newcombe-Wilson CI)
 > - `batch_sparse_score_ms` (`HardConstraint <= {DEFAULT_LATENCY_SLA_MS:.1f} ms` Median, `modality = ContinuousAba`, `sample_unit = batch_sparse_matmul_pass` — covers `q_mat @ doc_mat.T` batch sparse matrix multiplication only; excludes query vectorization, Top-5 selection, and generation)
 > - `doc_csr_bytes` (`HardConstraint Max`, `modality = DeterministicScalar`, `sample_unit = doc_csr_snapshot` — exact `float32` CSR `data + indices + indptr` footprint only; excludes vocabulary dict, transpose copy, and process RSS)

@@ -338,6 +338,7 @@ pub fn ExperimentEngine::calibrate_baseline(
       timestamp_ms~,
     )
   }
+  self.initial_baseline_snapshot_id = Some(snapshot_id)
   self.best_snapshot_id = Some(snapshot_id)
   self.baseline_metric = Some(weighted)
   self.best_metric = Some(weighted)
@@ -686,7 +687,10 @@ fn ExperimentEngine::apply_promotion(
     LowerIsBetter => Double::max(0.0, 1.0 - weighted_rel_gain)
     HigherIsBetter => 1.0 + weighted_rel_gain
   }
-  self.compounded_gain_factor *= step_factor
+  match self.config.effective_comparison_mode() {
+    ChainedBest => self.compounded_gain_factor *= step_factor
+    FixedBaseline => self.compounded_gain_factor = step_factor
+  }
   let new_metric = match self.baseline_metric {
     Some(base) if base.abs() > 1.0e-12 => base * self.compounded_gain_factor
     _ => weighted_candidate
@@ -769,6 +773,42 @@ fn ExperimentEngine::apply_promotion(
   self.last_mechanism_failure = None
   self.check_stop_conditions(timestamp_ms)
   snap_id
+}
+
+///|
+/// Validate optional `baseline_snapshot_id` against the expected reference
+/// snapshot (`best_snapshot_id` in `ChainedBest`, `initial_baseline_snapshot_id`
+/// in `FixedBaseline`) BEFORE mutating state, WAL, retries, or budget.
+fn ExperimentEngine::validate_baseline_snapshot_id(
+  self : ExperimentEngine,
+  baseline_snapshot_id : String?,
+) -> Unit raise EngineError {
+  let expected = self.expected_baseline_snapshot_id()
+  let mode_lbl = match self.config.effective_comparison_mode() {
+    ChainedBest => "ChainedBest"
+    FixedBaseline => "FixedBaseline"
+  }
+  match baseline_snapshot_id {
+    Some(provided) => {
+      if @gate.is_blank(provided) {
+        raise EngineError::ConfigMismatch(
+          "baseline_snapshot_id must be non-empty when provided",
+        )
+      }
+      if expected is Some(exp) && provided != exp {
+        raise EngineError::ConfigMismatch(
+          "stale or mismatched baseline_snapshot_id '\{provided}': session requires '\{exp}' under \{mode_lbl} mode",
+        )
+      }
+    }
+    None =>
+      if self.config.requires_baseline_snapshot_id() {
+        let exp_lbl = expected.unwrap_or("<uncalibrated>")
+        raise EngineError::ConfigMismatch(
+          "baseline_snapshot_id is required by session config (expected '\{exp_lbl}' under \{mode_lbl} mode)",
+        )
+      }
+  }
 }
 
 ///|
@@ -1082,6 +1122,49 @@ fn ExperimentEngine::settle_unified(
           paired_binary_detail: None,
           multi_objective_detail: None,
           reason: m_reason,
+        }
+      }
+      // Under FixedBaseline mode, do not compound across candidates and do not
+      // advance best_snapshot_id unless the candidate strictly beats current best.
+      if self.config.effective_comparison_mode() is FixedBaseline &&
+        self.promotions_count > 0 &&
+        self.best_snapshot_feasible {
+        if (self.baseline_metric, self.best_metric)
+          is (Some(base), Some(cur_best)) {
+          let step_factor = match self.config.direction {
+            LowerIsBetter => Double::max(0.0, 1.0 - weighted_rel_gain)
+            HigherIsBetter => 1.0 + weighted_rel_gain
+          }
+          let cand_fixed = if base.abs() > 1.0e-12 {
+            base * step_factor
+          } else {
+            weighted_candidate
+          }
+          let beats_best = match self.config.direction {
+            LowerIsBetter => cand_fixed < cur_best - 1.0e-12
+            HigherIsBetter => cand_fixed > cur_best + 1.0e-12
+          }
+          if !beats_best {
+            let cur_snap = self.best_snapshot_id.unwrap_or("best")
+            let s_reason = "fixed-baseline candidate metric (\{@stat.fmt_fixed(cand_fixed, 4)}) did not improve upon current best snapshot '\{cur_snap}' (\{@stat.fmt_fixed(cur_best, 4)})"
+            self.revert_active_candidate(
+              hypothesis_id, track, "suboptimal_vs_best", s_reason, timestamp_ms,
+            )
+            return {
+              statistical_verdict: StatisticalVerdict::NoGain,
+              contract_outcome: ContractOutcome::NotApplicable,
+              final_decision: FinalDecision::Revert(reason=s_reason),
+              weighted_baseline,
+              weighted_candidate,
+              weighted_rel_gain,
+              accuracy_status,
+              aba_detail,
+              abba_detail,
+              paired_binary_detail: None,
+              multi_objective_detail: None,
+              reason: s_reason,
+            }
+          }
         }
       }
       // Two-stage independent confirmation gate (when enabled on ExperimentConfig)
@@ -1460,6 +1543,7 @@ pub fn ExperimentEngine::evaluate_aba(
   self : ExperimentEngine,
   measurements : Array[@stat.CaseMeasurement],
   job_id? : String,
+  baseline_snapshot_id? : String,
   allow_unverified~ : Bool = false,
   new_bottlenecks~ : Array[String] = [],
   environment? : @ledger.EnvironmentFingerprint,
@@ -1471,10 +1555,11 @@ pub fn ExperimentEngine::evaluate_aba(
       "session has ExperimentConfig.metrics configured for multi-objective evaluation; use evaluate_multi_objective",
     )
   }
-  // 1. Validate phase, strict job_id binding, and budget BEFORE any mutation!
+  // 1. Validate phase, strict job_id binding, reference snapshot, and budget BEFORE any mutation!
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
+  self.validate_baseline_snapshot_id(baseline_snapshot_id)
   // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
@@ -1596,6 +1681,7 @@ pub fn ExperimentEngine::evaluate_abba(
   blocks : Array[@stat.InterleavedBlock],
   case_id? : String,
   job_id? : String,
+  baseline_snapshot_id? : String,
   accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   min_blocks~ : Int32 = 4,
@@ -1609,10 +1695,11 @@ pub fn ExperimentEngine::evaluate_abba(
       "session has ExperimentConfig.metrics configured for multi-objective evaluation; use evaluate_multi_objective",
     )
   }
-  // 1. Validate phase, strict job_id binding, and budget BEFORE any mutation!
+  // 1. Validate phase, strict job_id binding, reference snapshot, and budget BEFORE any mutation!
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
+  self.validate_baseline_snapshot_id(baseline_snapshot_id)
   // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
@@ -1745,6 +1832,7 @@ pub fn ExperimentEngine::evaluate_paired_binary(
   counts : @stat.PairedBinaryCounts,
   case_id? : String,
   job_id? : String,
+  baseline_snapshot_id? : String,
   union_items? : Int32,
   missing_in_candidate~ : Int32 = 0,
   missing_in_baseline~ : Int32 = 0,
@@ -1762,6 +1850,7 @@ pub fn ExperimentEngine::evaluate_paired_binary(
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
+  self.validate_baseline_snapshot_id(baseline_snapshot_id)
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
     )
@@ -1955,6 +2044,7 @@ fn replay_engine_from_entries(
     gate,
     wal,
     phase: Uninitialized,
+    initial_baseline_snapshot_id: None,
     best_snapshot_id: None,
     baseline_metric: None,
     best_metric: None,
@@ -2021,6 +2111,7 @@ fn replay_engine_from_entries(
         baseline_constraint_statuses~,
       ) => {
         let is_feas = baseline_feasible.unwrap_or(true)
+        engine.initial_baseline_snapshot_id = Some(snapshot_id)
         engine.best_snapshot_id = Some(snapshot_id)
         engine.baseline_metric = Some(weighted_metric)
         engine.best_metric = Some(weighted_metric)
@@ -2385,7 +2476,10 @@ fn replay_engine_from_entries(
           LowerIsBetter => Double::max(0.0, 1.0 - rel_gain)
           HigherIsBetter => 1.0 + rel_gain
         }
-        engine.compounded_gain_factor *= step_factor
+        match engine.config.effective_comparison_mode() {
+          ChainedBest => engine.compounded_gain_factor *= step_factor
+          FixedBaseline => engine.compounded_gain_factor = step_factor
+        }
         engine.promotions_count += 1
         engine.best_snapshot_id = Some(snapshot_id)
         engine.best_snapshot_feasible = true
@@ -2402,15 +2496,23 @@ fn replay_engine_from_entries(
         }
         engine.pending_pareto_sync = match
           (engine.config.metrics, engine.pending_pareto_entry) {
-          (Some(_), Some(pe)) =>
-            Some(
-              (
-                hypothesis_id,
-                track,
-                snapshot_id,
-                { ..pe, snapshot_id, added_seq: e.seq + 1L, },
-              ),
+          (Some(specs), Some(pe)) => {
+            let cand_entry : @stat.ParetoEntry = {
+              ..pe,
+              snapshot_id,
+              added_seq: e.seq + 1L,
+            }
+            let (_, upd_kind) = @stat.update_pareto_frontier(
+              engine.pareto_frontier,
+              cand_entry,
+              specs,
             )
+            match upd_kind {
+              DominatedByFrontier(_) => None
+              AddedNonDominated | DominatedAndPruned(_) =>
+                Some((hypothesis_id, track, snapshot_id, cand_entry))
+            }
+          }
           _ => None
         }
         engine.active_hypothesis = None

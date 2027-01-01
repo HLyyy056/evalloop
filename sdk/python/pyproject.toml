@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalloop-sdk"
+version = "0.8.0"
+description = "Zero-dependency Python SDK for EvalLoop — scientific anti-noise experiment governance, reference-bound multi-round optimization, and crash-safe WAL recovery."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "HLyyy056" }]
+keywords = ["ai-agent", "experimentation", "statistics", "benchmarking", "ab-testing", "mcp"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/HLyyy056/evalloop"
+Repository = "https://github.com/HLyyy056/evalloop"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["evalloop_sdk*"]

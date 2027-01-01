@@ -75,6 +75,8 @@ test "MCP JSON-RPC 2.0 server handles full experiment lifecycle and resources" {
     enforce_environment_match: None,
     metrics: None,
     allow_pareto_tradeoff: None,
+    comparison_mode: None,
+    require_baseline_snapshot_id: None,
   }
   let init_call = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -442,6 +444,8 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
     enforce_environment_match: None,
     metrics: None,
     allow_pareto_tradeoff: None,
+    comparison_mode: None,
+    require_baseline_snapshot_id: None,
   }
   let init_req = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -803,6 +807,8 @@ test "MCP v0.5.0 exposes evalloop_evaluate_holdout, environment drift, and mecha
     enforce_environment_match: Some(true),
     metrics: None,
     allow_pareto_tradeoff: None,
+    comparison_mode: None,
+    require_baseline_snapshot_id: None,
   }
   let env_a : @ledger.EnvironmentFingerprint = {
     hardware: "hw-1",
@@ -1003,6 +1009,8 @@ test "MCP v0.6.0: evalloop_evaluate_sequential and strict boolean validation on 
     enforce_environment_match: None,
     metrics: None,
     allow_pareto_tradeoff: None,
+    comparison_mode: None,
+    require_baseline_snapshot_id: None,
   }
   assert_true(
     call(602.0, "evalloop_init_session", { "config": @json.to_json(pb_cfg) }).contains(

@@ -135,5 +135,7 @@
       "sample_unit": "doc_csr_snapshot"
     }
   ],
-  "allow_pareto_tradeoff": false
+  "allow_pareto_tradeoff": false,
+  "comparison_mode": "ChainedBest",
+  "require_baseline_snapshot_id": true
 }

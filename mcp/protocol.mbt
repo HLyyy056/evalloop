@@ -554,6 +554,9 @@ pub fn mcp_tools_catalog() -> Json {
         "job_id": schema_prop(
           "string", "Required and must match active job_id when already in Evaluating phase.",
         ),
+        "baseline_snapshot_id": schema_prop(
+          "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
+        ),
         "measurements": schema_array(
           measurement_schema, "Complete array of measurements covering every frozen case_id.",
         ),
@@ -589,6 +592,9 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "job_id": schema_prop(
           "string", "Required and must match active job_id when already in Evaluating phase.",
+        ),
+        "baseline_snapshot_id": schema_prop(
+          "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
         ),
         "blocks": schema_array(
           schema_object(
@@ -647,6 +653,9 @@ pub fn mcp_tools_catalog() -> Json {
         "job_id": schema_prop(
           "string", "Required fresh unique job_id for this holdout evaluation.",
         ),
+        "baseline_snapshot_id": schema_prop(
+          "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
+        ),
         "measurements": schema_array(
           measurement_schema, "Private holdout suite CaseMeasurement[] (must not overlap dev cases).",
         ),
@@ -676,6 +685,9 @@ pub fn mcp_tools_catalog() -> Json {
         "session_id": schema_prop("string", "Optional session_id."),
         "job_id": schema_prop(
           "string", "Required fresh unique job_id for this multi-objective holdout evaluation.",
+        ),
+        "baseline_snapshot_id": schema_prop(
+          "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
         ),
         "cases": schema_array(
           Json::object({ "type": Json::string("object") }),
@@ -819,6 +831,9 @@ pub fn mcp_tools_catalog() -> Json {
         "job_id": schema_prop(
           "string", "Unique job_id (required when phase is Evaluating).",
         ),
+        "baseline_snapshot_id": schema_prop(
+          "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
+        ),
         "min_coverage": schema_prop(
           "number", "Minimum matched-item coverage ratio (default 1.0).",
         ),
@@ -859,6 +874,9 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "job_id": schema_prop(
           "string", "Unique job_id (required when phase is Evaluating).",
+        ),
+        "baseline_snapshot_id": schema_prop(
+          "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
         ),
         "new_bottlenecks": str_arr("Optional updated bottlenecks."),
         "environment": schema_prop(
