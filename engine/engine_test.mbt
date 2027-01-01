@@ -4994,6 +4994,7 @@ test "v0.7.1: cross-phase MetricModality contract (calibration non-pin, explicit
       },
       bottlenecks=["hit_at_5"],
       baseline_feasible=Some(true),
+      baseline_constraint_statuses=None,
     ),
     timestamp_ms=2L,
   )
@@ -5087,8 +5088,283 @@ test "v0.7.1: cross-phase MetricModality contract (calibration non-pin, explicit
     )
     fail("expected ConfigMismatch prompting explicit modality on legacy WAL")
   } catch {
-    @engine.EngineError::ConfigMismatch(msg) =>
+    @engine.EngineError::ConfigMismatch(msg) => {
       assert_true(msg.contains("legacy WAL"))
+      assert_true(msg.contains("new session"))
+    }
     other => fail("unexpected error: \{Repr(other)}")
+  }
+}
+
+///|
+test "v0.7.2: warmup_drop=2 preserves DeterministicScalar budgets, rejects ambiguous untagged baselines, and persists baseline_constraint_statuses" {
+  let mk_wcfg = (
+    sid : String,
+    explicit : Bool,
+    cstat : @stat.ConstraintStat,
+    goal : Double?,
+    holdout_on : Bool,
+  ) => {
+    let dir : @stat.MetricDirection = match cstat {
+      Min => HigherIsBetter
+      _ => LowerIsBetter
+    }
+    let lim = 3_000_000.0
+    (
+      {
+        ..make_demo_config(),
+        session_id: sid,
+        direction: HigherIsBetter,
+        goal_metric: goal,
+        max_evals: 20,
+        require_confirmation_run: Some(false),
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          require_significance=true,
+          warmup_drop=2,
+          bootstrap_resamples=100,
+        ),
+        cases: [
+          {
+            case_id: "hit_at_5",
+            weight: 0.6,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "batch_sparse_score_ms",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.15,
+          },
+          {
+            case_id: "doc_csr_bytes",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.0,
+          },
+        ],
+        holdout: if holdout_on {
+          Some({
+            enabled: true,
+            suite_hash: None,
+            manifest_sha256: None,
+            min_cases: 1,
+            max_case_regression_ratio: 0.02,
+            max_aggregate_regression_ratio: 0.02,
+            max_tail_regression_ratio: 0.20,
+            scoring_mode: Some(GeometricMean),
+            max_retests: 1,
+          })
+        } else {
+          None
+        },
+        metrics: Some([
+          {
+            metric_id: "hit_at_5",
+            unit: "ratio",
+            direction: HigherIsBetter,
+            role: Objective,
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.02,
+            constraint_stat: None,
+            modality: Some(PairedBinary),
+            sample_unit: Some("per_query"),
+          },
+          {
+            metric_id: "batch_sparse_score_ms",
+            unit: "ms",
+            direction: LowerIsBetter,
+            role: HardConstraint(limit=30.0),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+            constraint_stat: Some(Median),
+            modality: Some(ContinuousAba),
+            sample_unit: Some("batch_sparse_matmul_pass"),
+          },
+          {
+            metric_id: "doc_csr_bytes",
+            unit: "bytes",
+            direction: dir,
+            role: HardConstraint(limit=lim),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+            constraint_stat: Some(cstat),
+            modality: if explicit {
+              Some(DeterministicScalar)
+            } else {
+              None
+            },
+            sample_unit: if explicit {
+              Some("doc_csr_snapshot")
+            } else {
+              None
+            },
+          },
+        ]),
+        allow_pareto_tradeoff: Some(false),
+      } : @engine.ExperimentConfig)
+  }
+  let mk_hyp = (id : String, bs : Double) => {
+    (
+      {
+        ..make_hyp(id, "indexing", bs, id),
+        target_metric: "hit_at_5",
+        falsification: {
+          expected_direction: HigherIsBetter,
+          min_expected_rel_gain: 0.02,
+          falsify_if: "no gain",
+          guard_invariants: ["ok"],
+        },
+      } : @gate.Hypothesis)
+  }
+  let pb_win : Array[@stat.PairedBinaryMetricMeasurement] = [
+    {
+      metric_id: "hit_at_5",
+      counts: {
+        both_pass: 490,
+        base_only_pass: 10,
+        cand_only_pass: 110,
+        both_fail: 390,
+      },
+      union_items: None,
+      missing_in_candidate: None,
+      missing_in_baseline: None,
+      min_coverage: None,
+    },
+  ]
+
+  // 1. Explicit DeterministicScalar single-snapshot (n=1) succeeds under warmup_drop=2.
+  let cfg_one = mk_wcfg("v072-one", true, Max, None, false)
+  let eng_one = @engine.ExperimentEngine::new(cfg_one, timestamp_ms=1L)
+  let _ = eng_one.calibrate_baseline(
+    "b0",
+    {
+      "hit_at_5": Array::make(6, 0.5),
+      "batch_sparse_score_ms": Array::make(10, 5.0),
+      "doc_csr_bytes": [368_608.0],
+    },
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  debug_inspect(eng_one.status().phase, content="Ready")
+  assert_eq(
+    eng_one.status().baseline_constraint_statuses.unwrap()["doc_csr_bytes"],
+    @stat.ConstraintStatus::Satisfied,
+  )
+
+  // 2. Explicit Max/Sum/Min violating baselines remain infeasible (Ready, empty frontier)
+  //    AND baseline_constraint_statuses survives WAL recovery!
+  let bad_cases : Array[(@stat.ConstraintStat, Array[Double])] = [
+    (Max, [4_000_000.0, 1_000_000.0, 1_000_000.0]),
+    (Sum, [1_200_000.0, 1_200_000.0, 1_200_000.0]),
+    (Min, [1_000_000.0, 4_000_000.0, 4_000_000.0]),
+  ]
+  for item in bad_cases {
+    let (cstat, vals) = item
+    let c = mk_wcfg("v072-exp-\{cstat.label()}", true, cstat, Some(0.5), false)
+    let e = @engine.ExperimentEngine::new(c, timestamp_ms=1L)
+    let _ = e.calibrate_baseline(
+      "b0",
+      {
+        "hit_at_5": Array::make(6, 0.5),
+        "batch_sparse_score_ms": Array::make(10, 5.0),
+        "doc_csr_bytes": vals,
+      },
+      ["hit_at_5", "doc_csr_bytes"],
+      timestamp_ms=2L,
+    )
+    debug_inspect(e.status().phase, content="Ready")
+    debug_inspect(e.status().baseline_feasible, content="Some(false)")
+    assert_eq(e.status().pareto_frontier.unwrap_or([]).length(), 0)
+    assert_eq(
+      e.status().baseline_constraint_statuses.unwrap()["doc_csr_bytes"],
+      @stat.ConstraintStatus::Violated,
+    )
+    let re = @engine.ExperimentEngine::load_from_wal(c, e.export_wal_jsonl())
+    debug_inspect(re.status().phase, content="Ready")
+    debug_inspect(re.status().baseline_feasible, content="Some(false)")
+    assert_eq(re.status().pareto_frontier.unwrap_or([]).length(), 0)
+    assert_eq(
+      re.status().baseline_constraint_statuses.unwrap()["doc_csr_bytes"],
+      @stat.ConstraintStatus::Violated,
+    )
+  }
+
+  // 3. Untagged ambiguous Max/Sum/Min baselines fail closed with ConfigMismatch under warmup_drop=2.
+  for item in bad_cases {
+    let (cstat, vals) = item
+    let c = mk_wcfg("v072-unp-\{cstat.label()}", false, cstat, Some(0.5), false)
+    let e = @engine.ExperimentEngine::new(c, timestamp_ms=1L)
+    try {
+      let _ = e.calibrate_baseline(
+        "b0",
+        {
+          "hit_at_5": Array::make(6, 0.5),
+          "batch_sparse_score_ms": Array::make(10, 5.0),
+          "doc_csr_bytes": vals,
+        },
+        ["hit_at_5", "doc_csr_bytes"],
+        timestamp_ms=2L,
+      )
+      fail(
+        "expected ConfigMismatch on ambiguous untagged baseline \{cstat.label()}",
+      )
+    } catch {
+      @engine.EngineError::ConfigMismatch(msg) =>
+        assert_true(msg.contains("ambiguous baseline calibration"))
+      other => fail("unexpected error: \{Repr(other)}")
+    }
+    debug_inspect(e.status().phase, content="Uninitialized")
+    assert_eq(e.status().pareto_frontier.unwrap_or([]).length(), 0)
+  }
+
+  // 4. Untagged safe baseline + first over-budget candidate (no holdout) reverts cleanly!
+  let safe_cases : Array[(@stat.ConstraintStat, Array[Double])] = [
+    (Max, [4_000_000.0, 1_000_000.0, 1_000_000.0]),
+    (Sum, [1_200_000.0, 1_200_000.0, 1_200_000.0]),
+  ]
+  for item in safe_cases {
+    let (cstat, cand_vals) = item
+    let c = mk_wcfg("v072-first-\{cstat.label()}", false, cstat, None, false)
+    let e = @engine.ExperimentEngine::new(c, timestamp_ms=1L)
+    let _ = e.calibrate_baseline(
+      "b0",
+      {
+        "hit_at_5": Array::make(6, 0.5),
+        "batch_sparse_score_ms": Array::make(10, 5.0),
+        "doc_csr_bytes": Array::make(3, 368_608.0),
+      },
+      ["hit_at_5"],
+      timestamp_ms=2L,
+    )
+    assert_true(e.propose(mk_hyp("h-1", 16.0), timestamp_ms=3L) is Admitted(..))
+    let d = e.evaluate_multi_objective(
+      [
+        {
+          metric_id: "batch_sparse_score_ms",
+          a1: Array::make(10, 5.0),
+          b: Array::make(10, 5.0),
+          a2: Array::make(10, 5.0),
+        },
+        {
+          metric_id: "doc_csr_bytes",
+          a1: Array::make(3, 368_608.0),
+          b: cand_vals,
+          a2: Array::make(3, 368_608.0),
+        },
+      ],
+      paired_binary_measurements=pb_win,
+      job_id="j-1",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+    debug_inspect(
+      d.final_decision,
+      content="Revert(reason=\"constraints violated: doc_csr_bytes\")",
+    )
+    assert_eq(e.status().promotions_count, 0)
+    let re = @engine.ExperimentEngine::load_from_wal(c, e.export_wal_jsonl())
+    assert_eq(re.status().promotions_count, 0)
   }
 }

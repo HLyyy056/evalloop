@@ -1,4 +1,4 @@
-# EvalLoop v0.7.1 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
+# EvalLoop v0.7.2 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
 
 > **在线零后端交互工作台**：[https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)（含[真实 CPU CSV 解析器实测回放剧场](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)）  
 > **1,000 场量化收益报告**：[benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)  
@@ -10,7 +10,7 @@
 
 ## 1. 一句话定位
 
-**EvalLoop** 是一个 **100% 纯 MoonBit 1.0、零外部运行时依赖、完全领域无关** 的 AI Agent 科学实验闭环引擎。无论 AI Agent 正在优化 **SQL 查询计划、微服务吞吐、CLI/编译器算法、大模型 Prompt/Agent 逐题通过率、RAG 检索质量/延迟/索引体积联合约束，还是异构 GPU/NPU 多 Shape 算子**，EvalLoop 都为其提供同一套经 Python SciPy 验证的抗噪声统计裁决、**随时有效序贯早停 e-values（`evalloop sequential`，含 `confirmation_recommended`，见 [SEQUENTIAL_OC_REPORT.md](../benchmarks/SEQUENTIAL_OC_REPORT.md)）**、**冻结跨阶段统计模态的统一多模态多目标 Pareto 引擎（`MetricModality` + `sample_unit` + TOFU 绑定 + 旧无类型 WAL 保护、`DeterministicScalar` 预热豁免、基线 `ConstraintStat` 一致性与置换不变 `neumaier_sorted_sum`，见 [真实 BEIR NFCorpus RAG 三结局案例](../benchmarks/real_rag_case_study/CASE_STUDY.md) 与 [受控合成协议案例](../benchmarks/multi_objective_case_study/CASE_STUDY.md)）**、**原生二元配对状态机（`evalloop eval-paired-binary`）**、**5 套零配置模板（`evalloop init --preset`，含 `rag-eval`）**、**可复用 GitHub Action（`action.yml`）**、防泄漏三态非劣效性私有留出验收门禁（`evalloop holdout`）、规范化运行环境指纹绑定（`--env-file`）、失败闭环的执行路径契约核验（`--mechanisms`）与 **23 工具标准 MCP Server**。
+**EvalLoop** 是一个 **100% 纯 MoonBit 1.0、零外部运行时依赖、完全领域无关** 的 AI Agent 科学实验闭环引擎。无论 AI Agent 正在优化 **SQL 查询计划、微服务吞吐、CLI/编译器算法、大模型 Prompt/Agent 逐题通过率、RAG 检索质量/延迟/索引体积联合约束，还是异构 GPU/NPU 多 Shape 算子**，EvalLoop 都为其提供同一套经 Python SciPy 验证的抗噪声统计裁决、**随时有效序贯早停 e-values（`evalloop sequential`，含 `confirmation_recommended`，见 [SEQUENTIAL_OC_REPORT.md](../benchmarks/SEQUENTIAL_OC_REPORT.md)）**、**冻结跨阶段统计模态的统一多模态多目标 Pareto 引擎（`MetricModality` + `sample_unit` + TOFU 绑定 + 旧无类型 WAL 保护与迁移提示、全阶段 `DeterministicScalar` 预热豁免与未声明歧义基线 Fail-Closed 拒收、基线 `ConstraintStat` 一致性与 `baseline_constraint_statuses` WAL 持久化、置换不变 `neumaier_sorted_sum`，见 [真实 BEIR NFCorpus RAG 三结局案例](../benchmarks/real_rag_case_study/CASE_STUDY.md) 与 [受控合成协议案例](../benchmarks/multi_objective_case_study/CASE_STUDY.md)）**、**原生二元配对状态机（`evalloop eval-paired-binary`）**、**5 套零配置模板（`evalloop init --preset`，含 `rag-eval`）**、**可复用 GitHub Action（`action.yml`）**、防泄漏三态非劣效性私有留出验收门禁（`evalloop holdout`）、规范化运行环境指纹绑定（`--env-file`）、失败闭环的执行路径契约核验（`--mechanisms`）与 **23 工具标准 MCP Server**。
 
 ---
 
@@ -18,7 +18,7 @@
 
 直接调用编译后的 Native `evalloop` 二进制实跑 **1,000 场会话**（Regime 2 中 A-B-A 与 ABBA 使用完全同一条 AR(1)+漂移噪声序列；Regime 5 同步公开轮次减少与总采样执行次数，详见 [benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)）：
 
-| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.7.1** |
+| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.7.2** |
 |---|---|---:|---:|---:|
 | **纯噪声零收益（8 轮）** | 会话假阳性率 FPR (↓) | 89.5% | 91.0% | **0.5%**（1/200） |
 | **热漂移 + AR(1)（同一序列）** | 漂移假阳性率 FPR (↓) | 99.5% | 98.5% | **0.0%**（A-B-A 与 ABBA 本次 200 场均未观察到误晋升） |
@@ -37,7 +37,9 @@
 - Round 1 投机性 `StringBuilder(capacity=64)`（加权 +3.71%；Primary +3.89% / Guard +3.08%）未超 2×MAD 噪声门槛被拒（`NoGain / Revert`），Round 2 同桶重试被零算力门禁拦截（`DuplicateParamBucket`）；
 - Round 3（`read_char` 代理对守卫 + 懒 `StringBuilder` + `code_unit_at` 直扫）与 Round 4（直接 ASCII `lex_value` + Clinger IEEE-754 精确快浮点 + `Map` 预扩容）两轮链式晋升达标，端到端头对头实测 **Primary `64.64 → 38.05 ms`（`+41.13% / 1.70×`，`p = 0.000108`）、重度转义/Unicode Guard `45.23 → 33.45 ms`（`+26.04% / 1.35×`）**，完整 `Json.stringify()` stdout 原始字节 SHA-256 比特级一致；归档 WAL 对应初版 78/78 补丁，随后在 PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)（`16cedbc`）补充扩大 UTF-16 代理项上限至 `0xDFFF` 与 2 条回归测试（`03` 补丁已同步至上游四后端 **80/80**）。
 
-**真实公开跨领域 RAG 检索实证（官方 BEIR NFCorpus，v0.7.1 三结局）**（`benchmarks/real_rag_case_study/`，显式 `MetricSpec.modality` + `sample_unit`、预承诺预算 `3,000,000` B / `10,000,000` B、惰性打开留出标签、独立 A1→B→A2 批矩阵乘法计时 `batch_sparse_score_ms <= 30 ms` 与 `doc_csr_bytes`）：紧预算下 `h-01` 超预算回退（`ConstraintViolated`）、`h-02` 无增益回退（`NoGain`）、`h-03-bm25-compact` 经 `qrels/test.tsv` 留出 `Pass` 晋升（`50.46% → 60.06%`，`+47/−16`）；宽预算下 `h-01` 晋升（`60.99%`；探索性直比 `BM25 → bigrams` 仅 `+19/−16`、`p = 0.7359`、CSR 大 `3.50×`）；事先固定规则的额外公开划分 `qrels/dev.tsv`（319 题）上 `h-03` 实测 `49.84% → 52.98%`（`+31/−21`），引擎保持 **`Retest / PendingHoldout`（`UncertainBoundary`，0 晋升）**。
+**真实公开跨领域 RAG 检索实证（官方 BEIR NFCorpus，v0.7.2 三结局 + 零留出自定义预算安全）**（`benchmarks/real_rag_case_study/`，显式 `MetricSpec.modality` + `sample_unit`、预承诺预算 `3,000,000` B / `10,000,000` B、惰性打开留出标签、独立 A1→B→A2 批矩阵乘法计时 `batch_sparse_score_ms <= 30 ms` 与 `doc_csr_bytes`）：紧预算下 `h-01` 超预算回退（`ConstraintViolated`）、`h-02` 无增益回退（`NoGain`）、`h-03-bm25-compact` 经 `qrels/test.tsv` 留出 `Pass` 晋升（`50.46% → 60.06%`，`+47/−16`）；宽预算下 `h-01` 晋升（`60.99%`；探索性直比 `BM25 → bigrams` 仅 `+19/−16`、`p = 0.7359`、CSR 大 `3.50×`）；事先固定规则的额外公开划分 `qrels/dev.tsv`（319 题）上 `h-03` 实测 `49.84% → 52.98%`（`+31/−21`），引擎保持 **`Retest / PendingHoldout`（`UncertainBoundary`，0 晋升）**。
+
+> **历史无类型 WAL 迁移说明**：WAL 恢复强制校验原始 `SessionInit` 配置指纹，因此无法通过修改旧配置原地追加新模态评估；若需接续历史无类型会话，请先用原配置执行 `recover` 导出恢复快照/当前最佳状态，再显式声明 `MetricSpec.modality` 开启新会话。
 
 **脱敏 Ascend 910B3 NPU 历史实测回放实证**（`benchmarks/npu_replay_case_study/`，统一使用未放宽的默认严格门槛，将 6 组真实 21 次重复 A1/B/A2 微秒数据与 1 条环境漂移记录经真实 `evalloop mcp` 回放）：展示算术/几何平均差异、32/16/1 用例退化拦截、A1→A2 漂移停机与亚噪声门槛拦截，并在 `SyncBatchNormGatherStats` 上执行 54-dev + 10-private-holdout 三态非劣效性留出验收（高噪 `2 μs` 边界判 `Retest / UncertainBoundary` 且单样本 `2.44 → 2.42 μs` 扰动稳定，耗尽 `max_retests=1` 后回滚，零泄漏）以及触发 `EnvironmentDrift` 停机保护；**3,200 场留出集工作特性基准**见 [HOLDOUT_OC_REPORT.md](../benchmarks/HOLDOUT_OC_REPORT.md)。
 
@@ -59,7 +61,7 @@
 | **原生 ABBA 入账、原始字节 stdout 与三态正确性统一** | `ExperimentEngine::evaluate_abba`（强制单 Primary 防绕过护栏、与 MCP 统一默认 `accuracy_status=Unverified`、同步执行 `min_abs_gain`）与 `AbbaEvalCompleted` 直接入账；`exec-aba --check-stdout-match` 默认对原始 `stdout` 字节流做 SHA-256（捕获前导空格、TSV 末尾 Tab、CRLF/LF 与二进制差异，可选 `--stdout-ignore-whitespace`） | `exec-aba` 原始字节 E2E + 库/MCP 一致性单测 + 240k 行纯 MoonBit CSV 热点真实案例实跑 |
 | **实验前样本量与显著性可达规划 (`evalloop plan`)** | 与实测引擎共享精确与渐近检验分支（ABBA Wilcoxon：`n <= 18` 精确 `2 / 2^n`、`n > 18` 连续性校正正态渐近；A-B-A Mann-Whitney：`2*k^2 <= 400` 精确 `2 / C(3k, k)`、其上连续性校正正态渐近，多主用例同步乘以 Holm-Bonferroni 因子 `m`），对照当前轮次 `next_eval_alpha`、冻结 `warmup_drop` 与 `min_samples_per_window` 判定必要下界，分开给出数学最小可达值与完全平衡建议值及预计命令执行次数；暴露 CLI `evalloop plan` 与第 18 工具 `evalloop_plan_evaluation` | 单元测试 + 多主用例 Holm、冻结配置对齐、精确/渐近分界与 MCP/CLI E2E |
 | **配对二元完整度 & ID 唯一性 (P0-4)** | 拒绝重复题目 ID 与混合无 ID 行；`coverage = matched / union < min_coverage (1.0)` 返回 `IncompleteDataset` 禁止误晋升；置信区间标签随 `α` 与 Alpha-Spending 动态显示真实置信水平（如 `98.85%` / `99%`） | 100 题缺 90 题反例单测 + 动态 CI 渲染验证 |
-| **测试与 QuickCheck 精确口径** | 3 后端（`wasm-gc` / `js` / `native`）各 **122 项测试**，其中含 **30 项 QuickCheck 属性（每后端 2,420 组随机生成用例）** + `scripts/check_mode_contract.py`（6/6 跨阶段模态契约门禁）+ Python SciPy 精确对拍 + 6,000 场合成序贯 OC 基准 + 3,200 场合成留出集 OC 基准 + 真实 BEIR NFCorpus 三结局 RAG 实证 + 受控合成多目标协议案例 + CI `action.yml` / 全 5 剧场 / 五端版本一致性门禁 | CI 全量自动化门禁 |
+| **测试与 QuickCheck 精确口径** | 3 后端（`wasm-gc` / `js` / `native`）各 **124 项测试**，其中含 **30 项 QuickCheck 属性（每后端 2,420 组随机生成用例）** + `scripts/check_mode_contract.py`（6/6 跨阶段模态契约门禁）+ `scripts/check_warmup_contract.py`（15/15 预热与确定性标量预算门禁）+ Python SciPy 精确对拍 + 6,000 场合成序贯 OC 基准 + 3,200 场合成留出集 OC 基准 + 真实 BEIR NFCorpus 三结局 RAG 实证 + 受控合成多目标协议案例 + CI `action.yml` / 全 5 剧场 / 五端版本一致性门禁 | CI 全量自动化门禁 |
 
 ---
 

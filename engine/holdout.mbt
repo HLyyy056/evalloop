@@ -689,7 +689,7 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
           Some(m) => m
           None =>
             raise EngineError::ConfigMismatch(
-              "metric '\{s.metric_id}' has no bound statistical modality in this legacy WAL; declare explicit MetricSpec.modality (PairedBinary | ContinuousAba | DeterministicScalar) before running new holdout evaluations",
+              "metric '\{s.metric_id}' has no bound statistical modality in this legacy WAL; WAL recovery enforces the original SessionInit config fingerprint, so export the recovered snapshot/best state and start a new session with explicit MetricSpec.modality (PairedBinary | ContinuousAba | DeterministicScalar) to run new holdout evaluations",
             )
         }
     }

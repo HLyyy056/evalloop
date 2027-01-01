@@ -731,15 +731,7 @@ pub fn evaluate_multi_objective(
         }
         if use_scalar {
           eval_modalities[s.metric_id] = DeterministicScalar
-          let (t1, tb, t2) = match required_mod {
-            Some(DeterministicScalar) => (m.a1.copy(), m.b.copy(), m.a2.copy())
-            _ =>
-              (
-                drop_warmup(m.a1, warmup),
-                drop_warmup(m.b, warmup),
-                drop_warmup(m.a2, warmup),
-              )
-          }
+          let (t1, tb, t2) = (m.a1.copy(), m.b.copy(), m.a2.copy())
           scalar_hc[s.metric_id] = (t1, tb, t2)
           let m1 = median(t1)
           let m2 = median(t2)

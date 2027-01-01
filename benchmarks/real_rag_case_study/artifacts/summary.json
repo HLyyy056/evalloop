@@ -1,5 +1,5 @@
 {
-  "version": "0.7.1",
+  "version": "0.7.2",
   "dataset": "BEIR NFCorpus",
   "source_url": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nfcorpus.zip",
   "archive_size_bytes": 2448432,
@@ -36,9 +36,9 @@
         "dev_hit_at_5": 0.612355,
         "dev_recall_at_5": 0.103445,
         "dev_aba_ms_medians": {
-          "a1": 6.601,
-          "b": 20.4681,
-          "a2": 5.5324
+          "a1": 5.968,
+          "b": 21.98,
+          "a2": 5.9439
         },
         "dev_counts": {
           "both_pass": 1188,
@@ -64,9 +64,9 @@
         "dev_hit_at_5": 0.500772,
         "dev_recall_at_5": 0.070663,
         "dev_aba_ms_medians": {
-          "a1": 5.4538,
-          "b": 1.0278,
-          "a2": 5.4639
+          "a1": 5.9936,
+          "b": 1.1714,
+          "a2": 8.4479
         },
         "dev_counts": {
           "both_pass": 1260,
@@ -87,9 +87,9 @@
         "dev_hit_at_5": 0.599614,
         "dev_recall_at_5": 0.098287,
         "dev_aba_ms_medians": {
-          "a1": 5.4647,
-          "b": 4.5785,
-          "a2": 5.517
+          "a1": 7.2029,
+          "b": 5.3973,
+          "a2": 6.3135
         },
         "dev_counts": {
           "both_pass": 1168,
@@ -118,9 +118,9 @@
           "both_fail": 113
         },
         "holdout_aba_ms_medians": {
-          "a1": 0.7695,
-          "b": 0.5955,
-          "a2": 0.7445
+          "a1": 0.7641,
+          "b": 0.6191,
+          "a2": 0.7566
         }
       }
     ],
@@ -147,9 +147,9 @@
         "dev_hit_at_5": 0.612355,
         "dev_recall_at_5": 0.103445,
         "dev_aba_ms_medians": {
-          "a1": 5.4504,
-          "b": 20.2647,
-          "a2": 5.4458
+          "a1": 5.6295,
+          "b": 20.6062,
+          "a2": 5.6094
         },
         "dev_counts": {
           "both_pass": 1188,
@@ -178,9 +178,9 @@
           "both_fail": 114
         },
         "holdout_aba_ms_medians": {
-          "a1": 0.7494,
-          "b": 2.6849,
-          "a2": 0.7342
+          "a1": 0.7663,
+          "b": 2.7568,
+          "a2": 0.7555
         }
       }
     ],
@@ -207,9 +207,9 @@
         "dev_hit_at_5": 0.599614,
         "dev_recall_at_5": 0.098287,
         "dev_aba_ms_medians": {
-          "a1": 5.5153,
-          "b": 4.5419,
-          "a2": 5.4681
+          "a1": 5.5976,
+          "b": 4.6681,
+          "a2": 5.5938
         },
         "dev_counts": {
           "both_pass": 1168,
@@ -238,9 +238,9 @@
           "both_fail": 129
         },
         "holdout_aba_ms_medians": {
-          "a1": 0.7022,
-          "b": 0.5829,
-          "a2": 0.6981
+          "a1": 0.7191,
+          "b": 0.574,
+          "a2": 0.7158
         }
       }
     ],
@@ -260,6 +260,7 @@
     "wal_entries": 8,
     "wal_integrity_ok": true
   },
+  "prereg_dev_skipped_reason": null,
   "text_overlap_sensitivity": {
     "dedup_test_queries": 319,
     "bm25_compact_counts": {
