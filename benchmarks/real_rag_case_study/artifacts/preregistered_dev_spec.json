@@ -1,0 +1,15 @@
+{
+  "spec": {
+    "protocol": "preregistered_single_pass_additional_split",
+    "baseline_id": "v0-tfidf-title",
+    "candidate_id": "h-03-bm25-compact",
+    "holdout_split": "nfcorpus/qrels/dev.tsv",
+    "dedup_rule": "exclude normalized query texts overlapping train.tsv or test.tsv",
+    "doc_csr_bytes_cap": 3000000,
+    "batch_sparse_score_ms_cap": 30.0,
+    "max_holdout_case_regression_ratio": 0.02,
+    "max_holdout_retests": 1,
+    "single_pass_no_retuning": true
+  },
+  "manifest_sha256": "c5a7cd2388e8bb9ce848fd5caa4e4b1733feaa5d2167b88374aa957970e38031"
+}

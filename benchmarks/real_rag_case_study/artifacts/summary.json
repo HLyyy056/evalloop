@@ -1,4 +1,5 @@
 {
+  "version": "0.7.1",
   "dataset": "BEIR NFCorpus",
   "source_url": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nfcorpus.zip",
   "archive_size_bytes": 2448432,
@@ -6,97 +7,125 @@
   "corpus_docs": 3633,
   "dev_queries": 2590,
   "test_queries": 323,
+  "prereg_dev_raw_queries": 324,
+  "prereg_dev_filtered_queries": 319,
   "query_id_overlap": 0,
   "query_text_overlap_count": 4,
   "baseline": {
     "id": "v0-tfidf-title",
-    "index_bytes": 368608,
+    "doc_csr_bytes": 368608,
     "dev_hit_at_5": 0.496139,
-    "dev_recall_at_5": 0.068944,
-    "dev_latency_ms": 5.4974,
+    "dev_recall_at_5": 0.068857,
     "test_hit_at_5": 0.504644,
-    "test_recall_at_5": 0.081284,
-    "test_latency_ms": 0.7461
+    "prereg_dev_hit_at_5": 0.498433
   },
   "tight_cap_bytes": 3000000,
   "loose_cap_bytes": 10000000,
   "tight_session": {
     "calibrate_baseline_feasible": true,
+    "pinned_metric_modalities": {
+      "hit_at_5": "PairedBinary",
+      "batch_sparse_score_ms": "ContinuousAba",
+      "doc_csr_bytes": "DeterministicScalar"
+    },
     "rounds": [
       {
         "id": "h-01-tfidf-fulltext-bigrams",
         "title": "TF-IDF title+text (1,2)-grams",
-        "index_bytes": 9495760,
-        "dev_hit_at_5": 0.612741,
-        "dev_recall_at_5": 0.103522,
-        "dev_latency_ms": 20.0635,
+        "doc_csr_bytes": 9495760,
+        "dev_hit_at_5": 0.612355,
+        "dev_recall_at_5": 0.103445,
+        "dev_aba_ms_medians": {
+          "a1": 6.601,
+          "b": 20.4681,
+          "a2": 5.5324
+        },
         "dev_counts": {
           "both_pass": 1188,
           "base_only_pass": 97,
-          "cand_only_pass": 399,
-          "both_fail": 906
+          "cand_only_pass": 398,
+          "both_fail": 907
         },
         "dev_mo_verdict": "ConstraintViolated",
         "dev_mo_verdict_full": [
           "ConstraintViolated",
           [
-            "index_bytes"
+            "doc_csr_bytes"
           ]
         ],
         "dev_final_decision": "Revert",
+        "holdout_opened": false,
         "holdout": null
       },
       {
         "id": "h-02-title-stopwords-noop",
         "title": "Title-only English stopwords",
-        "index_bytes": 278600,
+        "doc_csr_bytes": 278600,
         "dev_hit_at_5": 0.500772,
-        "dev_recall_at_5": 0.070711,
-        "dev_latency_ms": 1.0236,
+        "dev_recall_at_5": 0.070663,
+        "dev_aba_ms_medians": {
+          "a1": 5.4538,
+          "b": 1.0278,
+          "a2": 5.4639
+        },
         "dev_counts": {
-          "both_pass": 1259,
-          "base_only_pass": 26,
-          "cand_only_pass": 38,
-          "both_fail": 1267
+          "both_pass": 1260,
+          "base_only_pass": 25,
+          "cand_only_pass": 37,
+          "both_fail": 1268
         },
         "dev_mo_verdict": "NoGain",
         "dev_mo_verdict_full": "NoGain",
         "dev_final_decision": "Revert",
+        "holdout_opened": false,
         "holdout": null
       },
       {
         "id": "h-03-bm25-compact",
         "title": "Compact Okapi BM25 (k1=1.5, b=0.75, min_df=2)",
-        "index_bytes": 2715312,
-        "dev_hit_at_5": 0.599228,
-        "dev_recall_at_5": 0.098135,
-        "dev_latency_ms": 4.5582,
+        "doc_csr_bytes": 2715312,
+        "dev_hit_at_5": 0.599614,
+        "dev_recall_at_5": 0.098287,
+        "dev_aba_ms_medians": {
+          "a1": 5.4647,
+          "b": 4.5785,
+          "a2": 5.517
+        },
         "dev_counts": {
-          "both_pass": 1167,
-          "base_only_pass": 118,
+          "both_pass": 1168,
+          "base_only_pass": 117,
           "cand_only_pass": 385,
           "both_fail": 920
         },
         "dev_mo_verdict": "PromoteDominant",
         "dev_mo_verdict_full": "PromoteDominant",
         "dev_final_decision": "PendingHoldout",
+        "holdout_opened": true,
         "holdout": {
           "verdict": "Pass",
           "category": "Passed",
           "final_decision": "Promote",
           "summary": "Multi-objective Holdout passed (1 private cases); candidate promoted."
         },
-        "test_counts": {
+        "holdout_queries": 323,
+        "holdout_baseline_hit_at_5": 0.504644,
+        "holdout_candidate_hit_at_5": 0.600619,
+        "holdout_candidate_recall_at_5": 0.108675,
+        "holdout_counts": {
           "both_pass": 147,
           "base_only_pass": 16,
           "cand_only_pass": 47,
           "both_fail": 113
         },
-        "test_hit_at_5": 0.600619,
-        "test_recall_at_5": 0.108675
+        "holdout_aba_ms_medians": {
+          "a1": 0.7695,
+          "b": 0.5955,
+          "a2": 0.7445
+        }
       }
     ],
     "recovery": "Clean",
+    "phase": "Ready",
     "promotions_count": 1,
     "reversions_count": 2,
     "best_snapshot_id": "best-1",
@@ -105,44 +134,130 @@
   },
   "loose_session": {
     "calibrate_baseline_feasible": true,
+    "pinned_metric_modalities": {
+      "hit_at_5": "PairedBinary",
+      "batch_sparse_score_ms": "ContinuousAba",
+      "doc_csr_bytes": "DeterministicScalar"
+    },
     "rounds": [
       {
         "id": "h-01-tfidf-fulltext-bigrams",
         "title": "TF-IDF title+text (1,2)-grams",
-        "index_bytes": 9495760,
-        "dev_hit_at_5": 0.612741,
-        "dev_recall_at_5": 0.103522,
-        "dev_latency_ms": 20.0635,
+        "doc_csr_bytes": 9495760,
+        "dev_hit_at_5": 0.612355,
+        "dev_recall_at_5": 0.103445,
+        "dev_aba_ms_medians": {
+          "a1": 5.4504,
+          "b": 20.2647,
+          "a2": 5.4458
+        },
         "dev_counts": {
           "both_pass": 1188,
           "base_only_pass": 97,
-          "cand_only_pass": 399,
-          "both_fail": 906
+          "cand_only_pass": 398,
+          "both_fail": 907
         },
         "dev_mo_verdict": "PromoteDominant",
         "dev_mo_verdict_full": "PromoteDominant",
         "dev_final_decision": "PendingHoldout",
+        "holdout_opened": true,
         "holdout": {
           "verdict": "Pass",
           "category": "Passed",
           "final_decision": "Promote",
           "summary": "Multi-objective Holdout passed (1 private cases); candidate promoted."
         },
-        "test_counts": {
+        "holdout_queries": 323,
+        "holdout_baseline_hit_at_5": 0.504644,
+        "holdout_candidate_hit_at_5": 0.609907,
+        "holdout_candidate_recall_at_5": 0.116231,
+        "holdout_counts": {
           "both_pass": 151,
           "base_only_pass": 12,
           "cand_only_pass": 46,
           "both_fail": 114
         },
-        "test_hit_at_5": 0.609907,
-        "test_recall_at_5": 0.116231
+        "holdout_aba_ms_medians": {
+          "a1": 0.7494,
+          "b": 2.6849,
+          "a2": 0.7342
+        }
       }
     ],
     "recovery": "Clean",
+    "phase": "Ready",
     "promotions_count": 1,
     "reversions_count": 0,
     "best_snapshot_id": "best-1",
     "wal_entries": 10,
+    "wal_integrity_ok": true
+  },
+  "prereg_dev_session": {
+    "calibrate_baseline_feasible": true,
+    "pinned_metric_modalities": {
+      "hit_at_5": "PairedBinary",
+      "batch_sparse_score_ms": "ContinuousAba",
+      "doc_csr_bytes": "DeterministicScalar"
+    },
+    "rounds": [
+      {
+        "id": "h-03-bm25-compact",
+        "title": "Compact Okapi BM25 (k1=1.5, b=0.75, min_df=2)",
+        "doc_csr_bytes": 2715312,
+        "dev_hit_at_5": 0.599614,
+        "dev_recall_at_5": 0.098287,
+        "dev_aba_ms_medians": {
+          "a1": 5.5153,
+          "b": 4.5419,
+          "a2": 5.4681
+        },
+        "dev_counts": {
+          "both_pass": 1168,
+          "base_only_pass": 117,
+          "cand_only_pass": 385,
+          "both_fail": 920
+        },
+        "dev_mo_verdict": "PromoteDominant",
+        "dev_mo_verdict_full": "PromoteDominant",
+        "dev_final_decision": "PendingHoldout",
+        "holdout_opened": true,
+        "holdout": {
+          "verdict": "Retest",
+          "category": "UncertainBoundary",
+          "final_decision": "PendingHoldout",
+          "summary": "Multi-objective Holdout requested retest (UncertainBoundary, 1 private cases, retest 1/1)."
+        },
+        "holdout_queries": 319,
+        "holdout_baseline_hit_at_5": 0.498433,
+        "holdout_candidate_hit_at_5": 0.529781,
+        "holdout_candidate_recall_at_5": 0.079468,
+        "holdout_counts": {
+          "both_pass": 138,
+          "base_only_pass": 21,
+          "cand_only_pass": 31,
+          "both_fail": 129
+        },
+        "holdout_aba_ms_medians": {
+          "a1": 0.7022,
+          "b": 0.5829,
+          "a2": 0.6981
+        }
+      }
+    ],
+    "recovery": "Clean",
+    "phase": [
+      "AwaitingHoldout",
+      {
+        "hypothesis_id": "h-03-bm25-compact",
+        "track": "compact",
+        "pending_rel_gain": 0.20856031128404676,
+        "retests_used": 1
+      }
+    ],
+    "promotions_count": 0,
+    "reversions_count": 0,
+    "best_snapshot_id": "v0-tfidf-title",
+    "wal_entries": 8,
     "wal_integrity_ok": true
   },
   "text_overlap_sensitivity": {
@@ -153,12 +268,16 @@
       "cand_only_pass": 47,
       "both_fail": 111
     },
-    "bm25_compact_exact_mcnemar_p": 0.00011705541630032304,
-    "tfidf_fulltext_bigrams_counts": {
-      "both_pass": 149,
-      "base_only_pass": 12,
-      "cand_only_pass": 45,
-      "both_fail": 113
-    }
+    "bm25_compact_exact_mcnemar_p": 0.00011705541630032304
+  },
+  "exploratory_bm25_vs_bigrams_test": {
+    "counts": {
+      "both_pass": 178,
+      "base_only_pass": 16,
+      "cand_only_pass": 19,
+      "both_fail": 110
+    },
+    "exact_mcnemar_p": 0.735878800856881,
+    "csr_size_ratio": 3.4971
   }
 }

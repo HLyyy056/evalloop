@@ -676,6 +676,81 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
       )
     }
   }
+  // Enforce cross-phase statistical modality protocol BEFORE mutating state,
+  // WAL, suite_hash pin, or consuming holdout retry budget.
+  let ho_warmup_chk = self.config.aba.effective_warmup_drop()
+  let ho_min_eff_chk = self.config.aba.effective_min_samples()
+  let resolved_modalities : Map[String, @stat.MetricModality] = Map([])
+  for s in specs {
+    let expected_mod : @stat.MetricModality = match s.modality {
+      Some(m) => m
+      None =>
+        match self.pinned_metric_modalities.get(s.metric_id) {
+          Some(m) => m
+          None =>
+            raise EngineError::ConfigMismatch(
+              "metric '\{s.metric_id}' has no bound statistical modality in this legacy WAL; declare explicit MetricSpec.modality (PairedBinary | ContinuousAba | DeterministicScalar) before running new holdout evaluations",
+            )
+        }
+    }
+    resolved_modalities[s.metric_id] = expected_mod
+    for i in 0..<holdout_cases.length() {
+      if case_pb_maps[i].contains(s.metric_id) {
+        if !(expected_mod is PairedBinary) {
+          raise EngineError::ConfigMismatch(
+            "holdout metric modality mismatch for '\{s.metric_id}': session protocol requires \{expected_mod.label()}, got PairedBinary",
+          )
+        }
+      } else {
+        let m = case_meas_maps[i][s.metric_id]
+        match expected_mod {
+          PairedBinary =>
+            raise EngineError::ConfigMismatch(
+              "holdout metric modality mismatch for '\{s.metric_id}': session protocol requires PairedBinary, got continuous measurements",
+            )
+          ContinuousAba => {
+            let is_scalar_det = match s.role {
+              HardConstraint(..) =>
+                match s.effective_constraint_stat() {
+                  Max | Min | Sum => true
+                  _ => false
+                }
+              _ => false
+            }
+            let has_post = m.a1.length() > ho_warmup_chk &&
+              m.b.length() > ho_warmup_chk &&
+              m.a2.length() > ho_warmup_chk
+            let below = has_post &&
+              (
+                m.a1.length() - ho_warmup_chk < ho_min_eff_chk ||
+                m.b.length() - ho_warmup_chk < ho_min_eff_chk ||
+                m.a2.length() - ho_warmup_chk < ho_min_eff_chk
+              )
+            if is_scalar_det && below {
+              raise EngineError::ConfigMismatch(
+                "holdout metric modality mismatch for '\{s.metric_id}': session protocol requires ContinuousAba (at least \{ho_min_eff_chk} post-warmup samples per window), got scalar measurement",
+              )
+            }
+          }
+          DeterministicScalar => {
+            let is_scalar_det = match s.role {
+              HardConstraint(..) =>
+                match s.effective_constraint_stat() {
+                  Max | Min | Sum => true
+                  _ => false
+                }
+              _ => false
+            }
+            if !is_scalar_det {
+              raise EngineError::ConfigMismatch(
+                "holdout metric '\{s.metric_id}' with modality=DeterministicScalar requires HardConstraint(Max|Min|Sum)",
+              )
+            }
+          }
+        }
+      }
+    }
+  }
   let suite_hash = compute_mo_holdout_suite_hash(holdout_cases)
   // Environment fingerprint check BEFORE evaluating holdout samples.
   if self.baseline_environment is Some(base_env) &&
@@ -913,33 +988,16 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
           continue
         }
         let m = mmap[s.metric_id]
-        let is_scalar_det = match s.role {
-          HardConstraint(..) =>
-            match s.effective_constraint_stat() {
-              Max | Min | Sum => true
-              _ => false
-            }
-          _ => false
-        }
-        let use_scalar = is_scalar_det &&
-          m.a1.length() > warmup &&
-          m.b.length() > warmup &&
-          m.a2.length() > warmup &&
-          (
-            m.a1.length() - warmup < min_eff ||
-            m.b.length() - warmup < min_eff ||
-            m.a2.length() - warmup < min_eff
-          )
+        let expected_mod = resolved_modalities[s.metric_id]
+        let use_scalar = expected_mod is DeterministicScalar &&
+          !m.a1.is_empty() &&
+          !m.b.is_empty() &&
+          !m.a2.is_empty()
+        let _ = min_eff
         if use_scalar {
-          let t1 = @stat.drop_warmup(m.a1, warmup) catch {
-            err => raise EngineError::StatFailure(err)
-          }
-          let tb = @stat.drop_warmup(m.b, warmup) catch {
-            err => raise EngineError::StatFailure(err)
-          }
-          let t2 = @stat.drop_warmup(m.a2, warmup) catch {
-            err => raise EngineError::StatFailure(err)
-          }
+          let t1 = m.a1
+          let tb = m.b
+          let t2 = m.a2
           let m1 = @stat.median(t1) catch {
             err => raise EngineError::StatFailure(err)
           }

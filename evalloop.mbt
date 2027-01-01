@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.7.0"
+pub const VERSION : String = "0.7.1"
 
 ///|
 pub using @stat {
@@ -21,6 +21,7 @@ pub using @stat {
   type MetricDirection,
   type MetricEvaluation,
   type MetricMeasurement,
+  type MetricModality,
   type MetricRole,
   type MetricSpec,
   type MultiCaseResult,
@@ -70,6 +71,7 @@ pub using @stat {
   fmt_pct,
   hodges_lehmann_shift,
   holm_bonferroni,
+  infer_eval_modality,
   iqr,
   mann_whitney_min_two_sided_p,
   mann_whitney_u,

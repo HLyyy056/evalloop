@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.7.0"
+const CLI_VERSION : String = "0.7.1"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -1525,6 +1525,8 @@ fn build_preset_config(
             min_abs_gain: 0.01,
             min_rel_gain: 0.01,
             constraint_stat: None,
+            modality: Some(ContinuousAba),
+            sample_unit: Some("eval_run"),
           },
           {
             metric_id: "p95_latency_ms",
@@ -1534,6 +1536,8 @@ fn build_preset_config(
             min_abs_gain: 0.0,
             min_rel_gain: 0.0,
             constraint_stat: Some(Median),
+            modality: Some(ContinuousAba),
+            sample_unit: Some("request_batch"),
           },
           {
             metric_id: "cost_usd",
@@ -1543,6 +1547,8 @@ fn build_preset_config(
             min_abs_gain: 0.0,
             min_rel_gain: 0.0,
             constraint_stat: Some(Median),
+            modality: Some(ContinuousAba),
+            sample_unit: Some("eval_batch"),
           },
         ]),
         allow_pareto_tradeoff: Some(true),
@@ -1633,6 +1639,8 @@ fn build_preset_config(
             min_abs_gain: 0.01,
             min_rel_gain: 0.0,
             constraint_stat: None,
+            modality: Some(PairedBinary),
+            sample_unit: Some("per_query"),
           },
           {
             metric_id: "query_latency_ms",
@@ -1642,6 +1650,8 @@ fn build_preset_config(
             min_abs_gain: 0.0,
             min_rel_gain: 0.0,
             constraint_stat: None,
+            modality: Some(ContinuousAba),
+            sample_unit: Some("batch_pass"),
           },
           {
             metric_id: "index_bytes",
@@ -1651,6 +1661,8 @@ fn build_preset_config(
             min_abs_gain: 0.0,
             min_rel_gain: 0.0,
             constraint_stat: Some(Max),
+            modality: Some(DeterministicScalar),
+            sample_unit: Some("doc_csr_snapshot"),
           },
           {
             metric_id: "cost_micro_usd",
@@ -1660,6 +1672,8 @@ fn build_preset_config(
             min_abs_gain: 0.0,
             min_rel_gain: 0.0,
             constraint_stat: Some(Sum),
+            modality: Some(DeterministicScalar),
+            sample_unit: Some("eval_batch"),
           },
         ]),
         allow_pareto_tradeoff: Some(false),

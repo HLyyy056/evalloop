@@ -2404,6 +2404,8 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       min_abs_gain: 0.01,
       min_rel_gain: 0.01,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
     {
       metric_id: "latency_ms",
@@ -2413,6 +2415,8 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       min_abs_gain: 1.0,
       min_rel_gain: 0.02,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
     {
       metric_id: "cost_usd",
@@ -2422,6 +2426,8 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
   ]
   let mk = (v : Double, s : Double) => {
@@ -2718,6 +2724,8 @@ test "v0.6.1: multi-objective blocks legacy evaluators, calibrates unit-invarian
         min_abs_gain: 0.01,
         min_rel_gain: 0.01,
         constraint_stat: None,
+        modality: None,
+        sample_unit: None,
       },
       {
         metric_id: lat_id,
@@ -2727,6 +2735,8 @@ test "v0.6.1: multi-objective blocks legacy evaluators, calibrates unit-invarian
         min_abs_gain: lat_min_abs,
         min_rel_gain: 0.02,
         constraint_stat: None,
+        modality: None,
+        sample_unit: None,
       },
       {
         metric_id: "cost_usd",
@@ -2736,6 +2746,8 @@ test "v0.6.1: multi-objective blocks legacy evaluators, calibrates unit-invarian
         min_abs_gain: 0.0,
         min_rel_gain: 0.0,
         constraint_stat: None,
+        modality: None,
+        sample_unit: None,
       },
     ]
     (
@@ -3218,6 +3230,8 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
       min_abs_gain: 0.01,
       min_rel_gain: 0.01,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
     {
       metric_id: "p95_latency_ms",
@@ -3227,6 +3241,8 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
       min_abs_gain: 1.0,
       min_rel_gain: 0.02,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
     {
       metric_id: "cost_usd",
@@ -3236,6 +3252,8 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
   ]
   let cfg : @engine.ExperimentConfig = {
@@ -3553,6 +3571,8 @@ test "v0.6.3: single-case MO holdout enforces aggregate gate, TOFU pins suite_ha
           min_abs_gain: 0.01,
           min_rel_gain: 0.01,
           constraint_stat: None,
+          modality: None,
+          sample_unit: None,
         },
         {
           metric_id: "p95_latency_ms",
@@ -3562,6 +3582,8 @@ test "v0.6.3: single-case MO holdout enforces aggregate gate, TOFU pins suite_ha
           min_abs_gain: 1.0,
           min_rel_gain: 0.02,
           constraint_stat: None,
+          modality: None,
+          sample_unit: None,
         },
         {
           metric_id: "cost_usd",
@@ -3571,6 +3593,8 @@ test "v0.6.3: single-case MO holdout enforces aggregate gate, TOFU pins suite_ha
           min_abs_gain: 0.0,
           min_rel_gain: 0.0,
           constraint_stat: Some(cost_stat),
+          modality: None,
+          sample_unit: None,
         },
       ] : Array[@stat.MetricSpec])
   }
@@ -3820,6 +3844,8 @@ test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-
           min_abs_gain: 0.01,
           min_rel_gain: 0.01,
           constraint_stat: None,
+          modality: None,
+          sample_unit: None,
         },
         {
           metric_id: "p95_latency_ms",
@@ -3829,6 +3855,8 @@ test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-
           min_abs_gain: 1.0,
           min_rel_gain: 0.02,
           constraint_stat: None,
+          modality: None,
+          sample_unit: None,
         },
         {
           metric_id: "cost_usd",
@@ -3838,6 +3866,8 @@ test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-
           min_abs_gain: 0.0,
           min_rel_gain: 0.0,
           constraint_stat: Some(cost_stat),
+          modality: None,
+          sample_unit: None,
         },
       ] : Array[@stat.MetricSpec])
   }
@@ -4245,6 +4275,8 @@ test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-
         min_abs_gain: 0.01,
         min_rel_gain: 0.01,
         constraint_stat: None,
+        modality: None,
+        sample_unit: None,
       },
       {
         metric_id: "query_latency_ms",
@@ -4254,6 +4286,8 @@ test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-
         min_abs_gain: 0.0,
         min_rel_gain: 0.0,
         constraint_stat: None,
+        modality: None,
+        sample_unit: None,
       },
       {
         metric_id: "index_bytes",
@@ -4263,6 +4297,8 @@ test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-
         min_abs_gain: 0.0,
         min_rel_gain: 0.0,
         constraint_stat: Some(Max),
+        modality: None,
+        sample_unit: None,
       },
     ]
     (
@@ -4524,4 +4560,535 @@ test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-
   )
   debug_inspect(r_ho.verdict, content="Reject")
   debug_inspect(r_ho.category, content="AggregateRegression")
+}
+
+///|
+test "v0.7.1: cross-phase MetricModality contract (calibration non-pin, explicit reject, TOFU confirm/holdout/retry after WAL reload, legacy untyped WAL)" {
+  let mk_specs = (explicit : Bool) => {
+    (
+      [
+        {
+          metric_id: "hit_at_5",
+          unit: "ratio",
+          direction: HigherIsBetter,
+          role: Objective,
+          min_abs_gain: 0.01,
+          min_rel_gain: 0.0,
+          constraint_stat: None,
+          modality: if explicit {
+            Some(PairedBinary)
+          } else {
+            None
+          },
+          sample_unit: if explicit {
+            Some("per_query")
+          } else {
+            None
+          },
+        },
+        {
+          metric_id: "query_latency_ms",
+          unit: "ms",
+          direction: LowerIsBetter,
+          role: HardConstraint(limit=30.0),
+          min_abs_gain: 0.0,
+          min_rel_gain: 0.0,
+          constraint_stat: Some(Median),
+          modality: if explicit {
+            Some(ContinuousAba)
+          } else {
+            None
+          },
+          sample_unit: if explicit {
+            Some("batch_pass")
+          } else {
+            None
+          },
+        },
+        {
+          metric_id: "index_bytes",
+          unit: "bytes",
+          direction: LowerIsBetter,
+          role: HardConstraint(limit=3_000_000.0),
+          min_abs_gain: 0.0,
+          min_rel_gain: 0.0,
+          constraint_stat: Some(Max),
+          modality: if explicit {
+            Some(DeterministicScalar)
+          } else {
+            None
+          },
+          sample_unit: if explicit {
+            Some("doc_csr_snapshot")
+          } else {
+            None
+          },
+        },
+      ] : Array[@stat.MetricSpec])
+  }
+  let mk_cfg = (
+    sid : String,
+    explicit : Bool,
+    confirm : Bool,
+    holdout_on : Bool,
+  ) => {
+    (
+      {
+        ..make_demo_config(),
+        session_id: sid,
+        direction: HigherIsBetter,
+        max_evals: 20,
+        require_confirmation_run: Some(confirm),
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          require_significance=true,
+          bootstrap_resamples=100,
+        ),
+        cases: [
+          {
+            case_id: "hit_at_5",
+            weight: 0.6,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "query_latency_ms",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.15,
+          },
+          {
+            case_id: "index_bytes",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.0,
+          },
+        ],
+        holdout: if holdout_on {
+          Some({
+            enabled: true,
+            suite_hash: None,
+            manifest_sha256: None,
+            min_cases: 1,
+            max_case_regression_ratio: 0.02,
+            max_aggregate_regression_ratio: 0.02,
+            max_tail_regression_ratio: 0.20,
+            scoring_mode: Some(GeometricMean),
+            max_retests: 1,
+          })
+        } else {
+          None
+        },
+        metrics: Some(mk_specs(explicit)),
+        allow_pareto_tradeoff: Some(false),
+      } : @engine.ExperimentConfig)
+  }
+  let cal_map : Map[String, Array[Double]] = {
+    "hit_at_5": Array::make(6, 0.5),
+    "query_latency_ms": Array::make(10, 5.0),
+    "index_bytes": [368_608.0],
+  }
+  let mk_hyp = (id : String, bs : Double) => {
+    (
+      {
+        ..make_hyp(id, "indexing", bs, id),
+        target_metric: "hit_at_5",
+        falsification: {
+          expected_direction: HigherIsBetter,
+          min_expected_rel_gain: 0.02,
+          falsify_if: "no gain",
+          guard_invariants: ["ok"],
+        },
+      } : @gate.Hypothesis)
+  }
+  let dev_cont_ok : Array[@stat.MetricMeasurement] = [
+    {
+      metric_id: "query_latency_ms",
+      a1: Array::make(10, 5.0),
+      b: Array::make(10, 5.0),
+      a2: Array::make(10, 5.0),
+    },
+    {
+      metric_id: "index_bytes",
+      a1: [368_608.0],
+      b: [2_715_312.0],
+      a2: [368_608.0],
+    },
+  ]
+  let dev_pb_win : Array[@stat.PairedBinaryMetricMeasurement] = [
+    {
+      metric_id: "hit_at_5",
+      counts: {
+        both_pass: 490,
+        base_only_pass: 10,
+        cand_only_pass: 110,
+        both_fail: 390,
+      },
+      union_items: None,
+      missing_in_candidate: None,
+      missing_in_baseline: None,
+      min_coverage: None,
+    },
+  ]
+
+  // (a) Calibration with repeated summary values never infers/pins modalities
+  let cfg_unp = mk_cfg("v071-unp-cal", false, false, true)
+  let eng_unp = @engine.ExperimentEngine::new(cfg_unp, timestamp_ms=1L)
+  let _ = eng_unp.calibrate_baseline(
+    "b0",
+    cal_map,
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  assert_eq(eng_unp.status().pinned_metric_modalities, None)
+
+  // (b) Explicit MetricSpec.modality rejects wrong modality on first dev eval with zero eval budget spent
+  let cfg_exp = mk_cfg("v071-exp", true, false, false)
+  let eng_exp = @engine.ExperimentEngine::new(cfg_exp, timestamp_ms=1L)
+  let _ = eng_exp.calibrate_baseline(
+    "b0",
+    cal_map,
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  assert_eq(
+    eng_exp.status().pinned_metric_modalities.unwrap()["hit_at_5"],
+    @stat.MetricModality::PairedBinary,
+  )
+  assert_true(
+    eng_exp.propose(mk_hyp("h-bad", 16.0), timestamp_ms=3L) is Admitted(..),
+  )
+  let evals_before = eng_exp.status().evals_used
+  try {
+    let _ = eng_exp.evaluate_multi_objective(
+      [
+        {
+          metric_id: "hit_at_5",
+          a1: Array::make(10, 0.5),
+          b: Array::make(10, 0.65),
+          a2: Array::make(10, 0.5),
+        },
+        dev_cont_ok[0],
+        dev_cont_ok[1],
+      ],
+      job_id="bad-dev",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+    fail("expected ConfigMismatch on explicit modality mismatch")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("modality mismatch"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  assert_eq(eng_exp.status().evals_used, evals_before)
+
+  // (c1) Unpinned config TOFU-binds modality from first dev eval and rejects swap on confirmation run
+  let cfg_conf = mk_cfg("v071-conf", false, true, false)
+  let eng_conf = @engine.ExperimentEngine::new(cfg_conf, timestamp_ms=1L)
+  let _ = eng_conf.calibrate_baseline(
+    "b0",
+    cal_map,
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng_conf.propose(mk_hyp("h-c", 16.0), timestamp_ms=3L) is Admitted(..),
+  )
+  let d_conf = eng_conf.evaluate_multi_objective(
+    dev_cont_ok,
+    paired_binary_measurements=dev_pb_win,
+    job_id="c-dev",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  debug_inspect(d_conf.final_decision, content="PendingConfirmation")
+  let eng_conf_re = @engine.ExperimentEngine::load_from_wal(
+    cfg_conf,
+    eng_conf.export_wal_jsonl(),
+  )
+  assert_eq(
+    eng_conf_re.status().pinned_metric_modalities.unwrap()["hit_at_5"],
+    @stat.MetricModality::PairedBinary,
+  )
+  let c_job = eng_conf_re.start_eval(job_id="c-bad", timestamp_ms=5L)
+  try {
+    let _ = eng_conf_re.evaluate_multi_objective(
+      [
+        {
+          metric_id: "hit_at_5",
+          a1: Array::make(10, 0.5),
+          b: Array::make(10, 0.65),
+          a2: Array::make(10, 0.5),
+        },
+        dev_cont_ok[0],
+        dev_cont_ok[1],
+      ],
+      job_id=c_job,
+      accuracy_status=Passed,
+      timestamp_ms=6L,
+    )
+    fail("expected ConfigMismatch on confirmation modality switch")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("modality mismatch"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  assert_eq(eng_conf_re.status().promotions_count, 0)
+
+  // (c2) Unpinned TOFU rejects 100x10 batch-mean switch on holdout (where median stays 0.90!)
+  assert_true(
+    eng_unp.propose(mk_hyp("h-ho", 16.0), timestamp_ms=3L) is Admitted(..),
+  )
+  let d_ho = eng_unp.evaluate_multi_objective(
+    dev_cont_ok,
+    paired_binary_measurements=dev_pb_win,
+    job_id="ho-dev",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  debug_inspect(d_ho.final_decision, content="PendingHoldout")
+  let eng_ho_re = @engine.ExperimentEngine::load_from_wal(
+    cfg_unp,
+    eng_unp.export_wal_jsonl(),
+  )
+  let batch_a = Array::make(100, 0.9)
+  let batch_b = Array::make(100, 0.9)
+  for i in 0..<20 {
+    batch_b[i * 5] = 0.1
+  }
+  try {
+    let _ = eng_ho_re.evaluate_multi_objective_holdout(
+      [
+        {
+          case_id: "synthetic-a",
+          weight: 1.0,
+          accuracy_status: Some(Passed),
+          paired_binary_measurements: None,
+          measurements: [
+            { metric_id: "hit_at_5", a1: batch_a, b: batch_b, a2: batch_a, },
+            dev_cont_ok[0],
+            dev_cont_ok[1],
+          ],
+        },
+      ],
+      job_id="ho-batch-bad",
+      timestamp_ms=5L,
+    )
+    fail("expected ConfigMismatch on batch-mean holdout switch")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("modality mismatch"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  assert_eq(eng_ho_re.status().promotions_count, 0)
+  assert_eq(eng_ho_re.status().pinned_holdout_suite_hash, None)
+
+  // (c3) Holdout retry after WAL reload rejects continuous rates without burning retry quota
+  let cfg_rt = mk_cfg("v071-retry", false, false, true)
+  let eng_rt = @engine.ExperimentEngine::new(cfg_rt, timestamp_ms=1L)
+  let _ = eng_rt.calibrate_baseline(
+    "b0",
+    cal_map,
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    eng_rt.propose(mk_hyp("h-rt", 16.0), timestamp_ms=3L) is Admitted(..),
+  )
+  let _ = eng_rt.evaluate_multi_objective(
+    dev_cont_ok,
+    paired_binary_measurements=dev_pb_win,
+    job_id="rt-dev",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  let pb_tie_case : @engine.MultiObjectiveHoldoutCase = {
+    case_id: "synthetic-a",
+    weight: 1.0,
+    accuracy_status: Some(Passed),
+    measurements: dev_cont_ok,
+    paired_binary_measurements: Some([
+      {
+        metric_id: "hit_at_5",
+        counts: {
+          both_pass: 100,
+          base_only_pass: 50,
+          cand_only_pass: 50,
+          both_fail: 100,
+        },
+        union_items: None,
+        missing_in_candidate: None,
+        missing_in_baseline: None,
+        min_coverage: None,
+      },
+    ]),
+  }
+  let rt1 = eng_rt.evaluate_multi_objective_holdout(
+    [pb_tie_case],
+    job_id="rt-1",
+    timestamp_ms=5L,
+  )
+  debug_inspect(rt1.verdict, content="Retest")
+  let eng_rt_re = @engine.ExperimentEngine::load_from_wal(
+    cfg_rt,
+    eng_rt.export_wal_jsonl(),
+  )
+  try {
+    let _ = eng_rt_re.evaluate_multi_objective_holdout(
+      [
+        {
+          case_id: "synthetic-a",
+          weight: 1.0,
+          accuracy_status: Some(Passed),
+          paired_binary_measurements: None,
+          measurements: [
+            {
+              metric_id: "hit_at_5",
+              a1: Array::make(21, 0.5),
+              b: Array::make(21, 0.5),
+              a2: Array::make(21, 0.5),
+            },
+            dev_cont_ok[0],
+            dev_cont_ok[1],
+          ],
+        },
+      ],
+      job_id="rt-bad-rates",
+      timestamp_ms=6L,
+    )
+    fail("expected ConfigMismatch on retry rates switch")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("modality mismatch"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  // Valid paired retry still executes and exhausts retests -> Reject / Revert
+  let rt2 = eng_rt_re.evaluate_multi_objective_holdout(
+    [pb_tie_case],
+    job_id="rt-2",
+    timestamp_ms=7L,
+  )
+  debug_inspect(rt2.verdict, content="Reject")
+  assert_eq(eng_rt_re.status().promotions_count, 0)
+
+  // (d) Legacy WAL with untyped MetricEvaluation replays Clean yet rejects new dev eval
+  let leg_cfg = mk_cfg("v071-legacy-untyped", false, false, false)
+  let leg_wal = @ledger.WalLedger::new()
+  let _ = leg_wal.append(
+    @ledger.LedgerEventKind::SessionInit(
+      session_id=leg_cfg.session_id,
+      title=leg_cfg.title,
+      config_json=@json.to_json(leg_cfg),
+    ),
+    timestamp_ms=1L,
+  )
+  let _ = leg_wal.append(
+    @ledger.LedgerEventKind::BaselineCalibrated(
+      snapshot_id="b0",
+      weighted_metric=0.5,
+      case_medians={
+        "hit_at_5": 0.5,
+        "query_latency_ms": 5.0,
+        "index_bytes": 368_608.0,
+      },
+      bottlenecks=["hit_at_5"],
+      baseline_feasible=Some(true),
+    ),
+    timestamp_ms=2L,
+  )
+  let h_leg = mk_hyp("h-leg", 16.0)
+  let _ = leg_wal.append(
+    @ledger.LedgerEventKind::ProposalAdmitted(
+      hypothesis=h_leg,
+      bucket_key="track=indexing|block_size=b1",
+      source_fingerprint="deadbeef",
+    ),
+    timestamp_ms=3L,
+  )
+  let _ = leg_wal.append(
+    @ledger.LedgerEventKind::EvalStarted(
+      job_id="leg-1",
+      hypothesis_id="h-leg",
+      track="indexing",
+      attempt=1,
+    ),
+    timestamp_ms=4L,
+  )
+  let untyped_eval : @stat.MultiObjectiveResult = {
+    verdict: NoGain,
+    accuracy_status: Passed,
+    anchor_metric_id: "hit_at_5",
+    anchor_baseline: 0.5,
+    anchor_candidate: 0.5,
+    anchor_rel_gain: 0.0,
+    objective_holm_p_values: {},
+    metrics: [
+      {
+        metric_id: "hit_at_5",
+        unit: "ratio",
+        direction: HigherIsBetter,
+        role: Objective,
+        baseline_median: 0.5,
+        candidate_median: 0.5,
+        abs_gain: 0.0,
+        rel_gain: 0.0,
+        constraint_status: NotApplicable,
+        objective_status: NonInferior,
+        holm_p_value: None,
+        candidate_ci: None,
+        pooled_diff_ci: None,
+        constraint_stat: None,
+        constraint_observed: None,
+        baseline_constraint_observed: None,
+        modality: None,
+        paired_binary_detail: None,
+        aba: None,
+      },
+    ],
+    reason: "legacy",
+  }
+  let _ = leg_wal.append(
+    @ledger.LedgerEventKind::MultiObjectiveEvalCompleted(
+      job_id="leg-1",
+      hypothesis_id="h-leg",
+      track="indexing",
+      result=untyped_eval,
+      accuracy_status=Passed,
+      allow_unverified=false,
+      new_bottlenecks=[],
+    ),
+    timestamp_ms=5L,
+  )
+  let _ = leg_wal.append(
+    @ledger.LedgerEventKind::CandidateReverted(
+      hypothesis_id="h-leg",
+      track="indexing",
+      verdict_label="no_gain",
+      reason="legacy",
+    ),
+    timestamp_ms=6L,
+  )
+  let leg_eng = @engine.ExperimentEngine::load_from_wal(
+    leg_cfg,
+    leg_wal.to_jsonl(),
+  )
+  debug_inspect(leg_eng.status().phase, content="Ready")
+  assert_true(
+    leg_eng.propose(mk_hyp("h-leg-2", 32.0), timestamp_ms=7L) is Admitted(..),
+  )
+  try {
+    let _ = leg_eng.evaluate_multi_objective(
+      dev_cont_ok,
+      paired_binary_measurements=dev_pb_win,
+      job_id="leg-2",
+      accuracy_status=Passed,
+      timestamp_ms=8L,
+    )
+    fail("expected ConfigMismatch prompting explicit modality on legacy WAL")
+  } catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("legacy WAL"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
 }

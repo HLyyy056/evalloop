@@ -1,11 +1,11 @@
 # Real Public Cross-Domain RAG Retrieval Case Study (BEIR NFCorpus)
 
-> **Real-workload study** (distinct from controlled synthetic Monte Carlo benchmarks). Runs four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark and routes every decision through compiled native `evalloop mcp` in a **single unified session** combining:
-> - `hit_at_5` (`Objective`, `HigherIsBetter`, paired binary **Exact McNemar + Newcombe-Wilson CI**)
-> - `query_latency_ms` (`HardConstraint <= 30.0 ms` Median SLA, real A-B-A wall-clock batch timings)
-> - `index_bytes` (`HardConstraint Max`, exact `float32` CSR bytes `data + indices + indptr`, scalar `n = 1`)
+> **Real-workload study (v0.7.1)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`) and **independent A1 → B → A2 wall-clock windows**:
+> - `hit_at_5` (`Objective`, `HigherIsBetter`, `modality = PairedBinary`, `sample_unit = per_query` — Exact McNemar + Newcombe-Wilson CI)
+> - `batch_sparse_score_ms` (`HardConstraint <= 30.0 ms` Median, `modality = ContinuousAba`, `sample_unit = batch_sparse_matmul_pass` — covers `q_mat @ doc_mat.T` batch sparse matrix multiplication only; excludes query vectorization, Top-5 selection, and generation)
+> - `doc_csr_bytes` (`HardConstraint Max`, `modality = DeterministicScalar`, `sample_unit = doc_csr_snapshot` — exact `float32` CSR `data + indices + indptr` footprint only; excludes vocabulary dict, transpose copy, and process RSS)
 
-## Dataset Integrity & Zero-Leakage Protocol
+## Dataset Integrity & Lazy Holdout Discipline
 
 | Property | Value |
 |---|---|
@@ -13,44 +13,56 @@
 | Archive size | 2,448,432 bytes |
 | `manifest_sha256` | `efe5be03f8c5b86a5870102d0599d227c8c6e2484328e68c6522560385671b0b` |
 | Corpus documents | 3,633 PubMed documents |
-| Dev split queries (`qrels/train.tsv`) | 2,590 |
-| Blind Test Holdout queries (`qrels/test.tsv`) | 323 |
-| Dev/Test query-ID overlap | 0 |
-| Dev/Test normalized query-text overlap | 4 (sensitivity check below) |
+| Dev split (`qrels/train.tsv`) | 2,590 queries |
+| Budget-contrast holdout (`qrels/test.tsv`) | 323 queries (opened lazily only after `PendingHoldout`) |
+| Pre-registered additional split (`qrels/dev.tsv`) | 319 queries (324 raw minus 5 normalized text overlaps with train/test; public split, not an external private benchmark) |
+| Pre-committed budgets | Tight: `3,000,000` B · Loose: `10,000,000` B (fixed upfront, not derived from candidate sizes) |
 
 No raw corpus text, query text, query IDs, or dataset archive are committed to this repository.
 
-## Baseline (`v0-tfidf-title`)
+## All Three Decision Outcomes Side-by-Side
 
-- `float32` CSR `index_bytes`: **368,608 bytes**
-- Dev `Hit@5`: **49.61%** (`Recall@5`: 6.89%, median batch latency: 5.50 ms)
-- Blind Test `Hit@5`: **50.46%** (`Recall@5`: 8.13%, median batch latency: 0.75 ms)
+| Protocol / Session | Candidate | `doc_csr_bytes` | Holdout Split | Holdout Hit@5 (Base → Cand) | Fix / Reg | EvalLoop Outcome |
+|---|---|---:|---|---|---:|---|
+| Tight budget (`<= 3,000,000 B`) | `h-01-tfidf-fulltext-bigrams` | 9,495,760 | *(never opened)* | — | — | **Revert** (`ConstraintViolated`) |
+| Tight budget (`<= 3,000,000 B`) | `h-02-title-stopwords-noop` | 278,600 | *(never opened)* | — | — | **Revert** (`NoGain`) |
+| Tight budget (`<= 3,000,000 B`) | `h-03-bm25-compact` | 2,715,312 | `qrels/test.tsv` (323 q) | 50.46% → 60.06% | +47/−16 | **Promote** (`Pass`) |
+| Loose budget (`<= 10,000,000 B`) | `h-01-tfidf-fulltext-bigrams` | 9,495,760 | `qrels/test.tsv` (323 q) | 50.46% → 60.99% | +46/−12 | **Promote** (`Pass`) |
+| Pre-registered single-pass (`<= 3,000,000 B`) | `h-03-bm25-compact` | 2,715,312 | `qrels/dev.tsv` (319 q) | 49.84% → 52.98% | +31/−21 | **Retest / PendingHoldout** (`UncertainBoundary`, 0 promotions) |
 
-## Session A — Tight Index Budget (`index_bytes <= 3,000,000` bytes)
+## Mode 1 — Budget-Contrast Sessions (`qrels/test.tsv`, Lazy Holdout)
 
-| Candidate | CSR Bytes | Dev Hit@5 | Dev Recall@5 | Dev Fix/Reg | MO Verdict | Blind Test Holdout | Dev Decision |
+### Session A — Tight Cap (`doc_csr_bytes <= 3,000,000` B)
+
+| Candidate | `doc_csr_bytes` | Dev Hit@5 | Dev Fix/Reg | Dev A1 / B / A2 (ms) | MO Verdict | Holdout (`test.tsv`) | Dev Decision |
 |---|---:|---:|---:|---:|---|---|---|
-| `h-01-tfidf-fulltext-bigrams` | 9,495,760 | 61.27% | 10.35% | +399/−97 | `ConstraintViolated` | Skipped | `Revert` |
-| `h-02-title-stopwords-noop` | 278,600 | 50.08% | 7.07% | +38/−26 | `NoGain` | Skipped | `Revert` |
-| `h-03-bm25-compact` | 2,715,312 | 59.92% | 9.81% | +385/−118 | `PromoteDominant` | Pass (`Passed`) | `PendingHoldout` |
+| `h-01-tfidf-fulltext-bigrams` | 9,495,760 | 61.24% | +398/−97 | 6.60 / 20.47 / 5.53 | `ConstraintViolated` | Not opened (dev rejected) | `Revert` |
+| `h-02-title-stopwords-noop` | 278,600 | 50.08% | +37/−25 | 5.45 / 1.03 / 5.46 | `NoGain` | Not opened (dev rejected) | `Revert` |
+| `h-03-bm25-compact` | 2,715,312 | 59.96% | +385/−117 | 5.46 / 4.58 / 5.52 | `PromoteDominant` | Pass (`Passed`) | `PendingHoldout` |
 
-- **WAL Recovery**: `Clean` (18 entries)
-- **Promotions / Reversions**: `1` / `2` (best snapshot: `best-1`)
-- **Holdout Privacy Check**: Verified private holdout `case_id` never appears in MCP `SanitizedHoldoutResult`.
+- **Pinned Modalities**: `{'hit_at_5': 'PairedBinary', 'batch_sparse_score_ms': 'ContinuousAba', 'doc_csr_bytes': 'DeterministicScalar'}`
+- **WAL Recovery**: `Clean` (18 entries, integrity `True`)
+- **Promotions / Reversions**: `1` / `2` (best: `best-1`)
 
-## Session B — Loose Index Budget Contrast (`index_bytes <= 10,000,000` bytes, identical measurements)
+### Session B — Loose Cap (`doc_csr_bytes <= 10,000,000` B)
 
-| Candidate | CSR Bytes | Dev Hit@5 | Dev Fix/Reg | Blind Test Hit@5 | Test Fix/Reg | Holdout |
-|---|---:|---:|---:|---:|---:|---|
-| `h-01-tfidf-fulltext-bigrams` | 9,495,760 | 61.27% | +399/−97 | 60.99% | +46/−12 | `Pass` (`Passed`) |
+- `h-01-tfidf-fulltext-bigrams` (`9,495,760` B): Dev +398/−97 → Holdout `test.tsv` +46/−12 → **`Pass` (`Passed`)**, WAL recovery `Clean` (10 entries).
 
-- **WAL Recovery**: `Clean` (10 entries)
+## Mode 2 — Pre-Registered Additional Split (`qrels/dev.tsv`, 319 Filtered Queries)
 
-With identical per-query measurements, `h-01-tfidf-fulltext-bigrams` is **blocked** under the tight 3,000,000-byte memory budget and **promoted** under the loose 10,000,000-byte budget — proving `HardConstraint(Max)` actively governs unified binary+continuous retrieval promotion end to end.
+Before opening `qrels/dev.tsv`, candidate `h-03-bm25-compact`, budget `3,000,000` B, SLA `30.0` ms, dedup rule, and single-pass acceptance were frozen under manifest digest `c5a7cd2388e8bb9c...`.
 
-## Query-Text Overlap Sensitivity Check
+- **Holdout Hit@5**: 49.84% → 52.98% (+31 fixes / −21 regressions across 319 queries)
+- **Holdout Independent A1 / B / A2 (`batch_sparse_score_ms`)**: 0.70 / 0.58 / 0.70 ms
+- **EvalLoop Decision**: **`Retest` (`UncertainBoundary`)** — remains in `PendingHoldout` with `0` promotions (`WAL recovery: Clean`, 8 entries). Although point Hit@5 rises by +3.13 pp, the 95% Newcombe-Wilson CI lower bound does not rule out a >2% relative regression, so EvalLoop correctly refuses premature promotion.
 
-Excluding 4 test queries with normalized text matching a dev query leaves **319** test queries:
+## Exploratory Direct Comparison (`h-03-bm25-compact` → `h-01-tfidf-fulltext-bigrams`, `test.tsv`)
+
+On the 323 `test.tsv` queries, `h-01-tfidf-fulltext-bigrams` hits **+19** / **−16** (net +3 queries) versus `h-03-bm25-compact` (two-sided Exact McNemar `p = 0.7359`), while requiring **3.50×** more `doc_csr_bytes`. A loose cap admitting both candidates therefore does not prove the larger bigram index outperforms compact BM25.
+
+## Query-Text Overlap Sensitivity Check (`test.tsv`)
+
+Excluding 4 `test.tsv` queries with normalized text matching `train.tsv` leaves **319** queries:
 - `h-03-bm25-compact` vs `v0-tfidf-title`: **+47 fixes / −16 regressions**, Exact McNemar `p = 1.171e-04`.
 
 ## Reproducing
