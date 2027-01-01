@@ -1,4 +1,21 @@
 ///|
+/// Null-hypothesis model for sequential paired `AB` / `BA` betting martingales.
+///
+/// - `ZeroMedianSign` (default): exact sign-based betting martingale valid for
+///   **all** distributions with zero median (`P(D > 0) = P(D < 0)`), including
+///   arbitrarily skewed and heavy-tailed distributions — no symmetry assumption.
+///   Note: this tests the zero-median null, NOT an asymmetric zero-mean
+///   distribution whose median is strictly non-zero (e.g. `P(D=+1)=0.90, P(D=-9)=0.10`).
+/// - `SymmetricDifference` (explicit opt-in): magnitude-aware odd transform
+///   `d / (|d| + 0.25 * s_prev)` valid ONLY when paired differences are
+///   conditionally symmetric around `0`.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum SequentialNullModel {
+  ZeroMedianSign
+  SymmetricDifference
+}
+
+///|
 /// Verdict emitted by an always-valid sequential betting martingale test.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) enum SequentialVerdict {
@@ -25,6 +42,7 @@ pub(all) struct PairedBinaryItem {
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct SequentialResult {
   verdict : SequentialVerdict
+  null_model : String
   observations : Int32
   informative_observations : Int32
   alpha : Double
@@ -158,17 +176,48 @@ fn seq_validate_common(
 }
 
 ///|
+/// Exact sign transform for `ZeroMedianSign` superiority/regression tests.
+/// Under `P(D > 0) <= P(D < 0)`, conditional on `D != 0`, `P(sign(D) = +1) <= 0.5`
+/// with zero symmetry assumption.
+fn seq_sign_unit(x : Double) -> Double {
+  if x > 0.0 {
+    1.0
+  } else if x < 0.0 {
+    -1.0
+  } else {
+    0.0
+  }
+}
+
+///|
+/// Exact conservative sign transform for `ZeroMedianSign` futility tests.
+/// Maps `gap <= 0.0` (`d >= target`) to `-1.0` so discrete point mass at
+/// `d == target` still preserves `E[1 + lam * u] <= 1` under `P(d >= target) >= 0.5`.
+fn seq_sign_futility_unit(gap : Double) -> Double {
+  if gap > 0.0 {
+    1.0
+  } else {
+    -1.0
+  }
+}
+
+///|
 /// Evaluate a chronological stream of paired `AB` / `BA` blocks using
-/// distribution-free always-valid betting martingale e-processes.
+/// always-valid betting martingale e-processes.
 ///
 /// Safe under arbitrary continuous peeking (Ville's inequality guarantees
 /// two-sided false promotion + false regression probability `<= alpha`).
+/// Default `null_model = ZeroMedianSign` is distribution-free for **all**
+/// zero-median distributions (including skewed and heavy-tailed differences).
+/// Opting into `SymmetricDifference` requires conditionally symmetric paired
+/// differences around `0`.
 /// Includes independent order-balance and order-bias guardrails so raising
 /// `min_abs_gain` or `min_rel_gain` never turns a non-promoted candidate into
 /// `EarlyStopPromote`.
 pub fn evaluate_sequential_paired(
   blocks : ArrayView[InterleavedBlock],
   direction~ : MetricDirection = LowerIsBetter,
+  null_model~ : SequentialNullModel = ZeroMedianSign,
   alpha~ : Double = 0.05,
   futility_beta~ : Double = 0.05,
   min_abs_gain~ : Double = 0.0,
@@ -239,7 +288,10 @@ pub fn evaluate_sequential_paired(
     if d_i != 0.0 {
       informative += 1
     }
-    let u_i = seq_predictable_unit(d_i, prior_abs)
+    let u_i = match null_model {
+      ZeroMedianSign => seq_sign_unit(d_i)
+      SymmetricDifference => seq_predictable_unit(d_i, prior_abs)
+    }
     for k in 0..<k_len {
       let lam = lambdas[k]
       log_sup[k] += @math.ln(1.0 + lam * u_i)
@@ -247,7 +299,10 @@ pub fn evaluate_sequential_paired(
     }
     if abs_active {
       let gap_abs = min_abs_gain - d_i
-      let u_fa = seq_predictable_unit(gap_abs, prior_fut_abs)
+      let u_fa = match null_model {
+        ZeroMedianSign => seq_sign_futility_unit(gap_abs)
+        SymmetricDifference => seq_predictable_unit(gap_abs, prior_fut_abs)
+      }
       for k in 0..<k_len {
         log_fut_abs[k] += @math.ln(1.0 + lambdas[k] * u_fa)
       }
@@ -262,7 +317,10 @@ pub fn evaluate_sequential_paired(
           HigherIsBetter =>
             (1.0 + min_rel_gain) * b.baseline_value - b.candidate_value
         }
-        let u_fr = seq_predictable_unit(gap_rel, prior_fut_rel)
+        let u_fr = match null_model {
+          ZeroMedianSign => seq_sign_futility_unit(gap_rel)
+          SymmetricDifference => seq_predictable_unit(gap_rel, prior_fut_rel)
+        }
         for k in 0..<k_len {
           log_fut_rel[k] += @math.ln(1.0 + lambdas[k] * u_fr)
         }
@@ -362,8 +420,13 @@ pub fn evaluate_sequential_paired(
       )
     }
   }
+  let null_model_label = match null_model {
+    ZeroMedianSign => "zero_median_sign"
+    SymmetricDifference => "symmetric_difference"
+  }
   {
     verdict,
+    null_model: null_model_label,
     observations: n,
     informative_observations: informative,
     alpha,
@@ -503,6 +566,7 @@ pub fn evaluate_sequential_paired_binary(
   }
   {
     verdict,
+    null_model: "paired_binary_zero_diff",
     observations: n,
     informative_observations: informative,
     alpha,

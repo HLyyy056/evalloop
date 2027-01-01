@@ -268,6 +268,14 @@ pub struct ExperimentEngine {
     Array[(String, Double)],
     Array[String],
   )?
+  mut pending_holdout_settlement : (
+    String,
+    String,
+    String,
+    @ledger.HoldoutVerdict,
+    @ledger.HoldoutCategory,
+    Int32,
+  )?
   mut holdout_retests_used : Int32
   mut last_mechanism_failure : String?
 }
@@ -411,6 +419,7 @@ pub fn ExperimentEngine::new(
     eval_counter: 0,
     baseline_environment: None,
     pending_holdout_promotion: None,
+    pending_holdout_settlement: None,
     holdout_retests_used: 0,
     last_mechanism_failure: None,
   }

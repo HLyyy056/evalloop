@@ -21,6 +21,7 @@ fn ExperimentEngine::halt_with(
   self.pending_pareto_entry = None
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
+  self.pending_holdout_settlement = None
   self.holdout_retests_used = 0
   self.last_mechanism_failure = None
 }
@@ -96,38 +97,20 @@ pub fn ExperimentEngine::calibrate_baseline(
       actual=self.phase.label(),
     )
   }
-  let medians : Map[String, Double] = Map([])
-  let weight_value_pairs : Array[(Double, Double)] = []
   let warmup = self.config.aba.effective_warmup_drop()
-  for c in self.config.cases {
-    match case_samples.get(c.case_id) {
-      None =>
-        raise EngineError::ConfigMismatch(
-          "missing baseline samples for case \{c.case_id}",
-        )
-      Some(samples) => {
-        let trimmed = @stat.drop_warmup(samples, warmup) catch {
-          err => raise EngineError::StatFailure(err)
-        }
-        let summary = @stat.summarize(trimmed) catch {
-          err => raise EngineError::StatFailure(err)
-        }
-        medians[c.case_id] = summary.median
-        weight_value_pairs.push((c.weight, summary.median))
-      }
-    }
-  }
-  let weighted = @stat.aggregate_weighted(
-    weight_value_pairs,
-    self.config.effective_scoring_mode(),
-  ) catch {
-    err => raise EngineError::StatFailure(err)
-  }
   // Pre-validate & compute optional multi-objective baseline Pareto entry BEFORE mutating state or WAL.
-  let baseline_pareto_opt : @stat.ParetoEntry? = match self.config.metrics {
+  // When `config.metrics` is configured, calibrate baseline strictly from the anchor Objective metric
+  // (never aggregating across heterogeneous units like ratio, ms, s, usd).
+  let (weighted, medians, baseline_pareto_opt) : (
+    Double,
+    Map[String, Double],
+    @stat.ParetoEntry?,
+  ) = match self.config.metrics {
     Some(ms) => {
+      let m_medians : Map[String, Double] = Map([])
       let obj_vals : Map[String, Double] = Map([])
       let con_vals : Map[String, Double] = Map([])
+      let mut anchor_id : String? = None
       for m in ms {
         match case_samples.get(m.metric_id) {
           None =>
@@ -141,24 +124,69 @@ pub fn ExperimentEngine::calibrate_baseline(
             let summary = @stat.summarize(trimmed) catch {
               err => raise EngineError::StatFailure(err)
             }
+            m_medians[m.metric_id] = summary.median
             match m.role {
-              Objective => obj_vals[m.metric_id] = summary.median
+              Objective => {
+                if anchor_id is None {
+                  anchor_id = Some(m.metric_id)
+                }
+                obj_vals[m.metric_id] = summary.median
+              }
               HardConstraint(..) | GuardConstraint(..) =>
                 con_vals[m.metric_id] = summary.median
             }
           }
         }
       }
-      Some({
-        snapshot_id,
-        hypothesis_id: "baseline",
-        track: "baseline",
-        objective_values: obj_vals,
-        constraint_values: con_vals,
-        added_seq: (self.wal.length() + 1).to_int64(),
-      })
+      let anchor_val = match anchor_id {
+        Some(id) => obj_vals[id]
+        None =>
+          raise EngineError::ConfigMismatch(
+            "ExperimentConfig.metrics requires at least one Objective metric",
+          )
+      }
+      (
+        anchor_val,
+        m_medians,
+        Some({
+          snapshot_id,
+          hypothesis_id: "baseline",
+          track: "baseline",
+          objective_values: obj_vals,
+          constraint_values: con_vals,
+          added_seq: (self.wal.length() + 1).to_int64(),
+        }),
+      )
     }
-    None => None
+    None => {
+      let c_medians : Map[String, Double] = Map([])
+      let weight_value_pairs : Array[(Double, Double)] = []
+      for c in self.config.cases {
+        match case_samples.get(c.case_id) {
+          None =>
+            raise EngineError::ConfigMismatch(
+              "missing baseline samples for case \{c.case_id}",
+            )
+          Some(samples) => {
+            let trimmed = @stat.drop_warmup(samples, warmup) catch {
+              err => raise EngineError::StatFailure(err)
+            }
+            let summary = @stat.summarize(trimmed) catch {
+              err => raise EngineError::StatFailure(err)
+            }
+            c_medians[c.case_id] = summary.median
+            weight_value_pairs.push((c.weight, summary.median))
+          }
+        }
+      }
+      let w = @stat.aggregate_weighted(
+        weight_value_pairs,
+        self.config.effective_scoring_mode(),
+      ) catch {
+        err => raise EngineError::StatFailure(err)
+      }
+      (w, c_medians, None)
+    }
   }
   if environment is Some(env) {
     if @gate.is_blank(env.hardware) || @gate.is_blank(env.toolchain) {
@@ -464,6 +492,7 @@ fn ExperimentEngine::revert_active_candidate(
   self.fix_attempts = 0
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
+  self.pending_holdout_settlement = None
   self.holdout_retests_used = 0
   self.last_mechanism_failure = None
   self.check_stop_conditions(timestamp_ms)
@@ -568,6 +597,7 @@ fn ExperimentEngine::apply_promotion(
   self.fix_attempts = 0
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
+  self.pending_holdout_settlement = None
   self.holdout_retests_used = 0
   self.last_mechanism_failure = None
   self.check_stop_conditions(timestamp_ms)
@@ -797,18 +827,29 @@ fn ExperimentEngine::settle_unified(
   new_bottlenecks : Array[String],
   timestamp_ms : Int64,
   falsification_gain_override? : Double,
+  falsification_expected_direction? : @stat.MetricDirection,
+  falsification_metric_label? : String,
 ) -> EvaluationDecision {
   self.inflight_job = None
   self.pending_completed_eval = None
   self.pending_completed_abba = None
   self.pending_completed_paired_binary = None
   self.pending_completed_multi_objective = None
+  self.pending_holdout_settlement = None
   match statistical_verdict {
     Promote => {
       // P0-1: Enforce Hypothesis.falsification contract before promoting.
       if self.active_hypothesis is Some(hyp) {
-        if hyp.falsification.expected_direction != self.config.direction {
-          let f_reason = "hypothesis falsified: expected_direction conflicts with session direction"
+        let expected_dir = falsification_expected_direction.unwrap_or(
+          self.config.direction,
+        )
+        if hyp.falsification.expected_direction != expected_dir {
+          let f_reason = match falsification_metric_label {
+            Some(lbl) =>
+              "hypothesis falsified: expected_direction conflicts with target metric '\{lbl}' direction"
+            None =>
+              "hypothesis falsified: expected_direction conflicts with session direction"
+          }
           self.revert_active_candidate(
             hypothesis_id, track, "falsified", f_reason, timestamp_ms,
           )
@@ -831,7 +872,12 @@ fn ExperimentEngine::settle_unified(
           weighted_rel_gain,
         )
         if falsification_gain < hyp.falsification.min_expected_rel_gain {
-          let f_reason = "hypothesis falsified: measured weighted gain \{@stat.fmt_pct(falsification_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
+          let f_reason = match falsification_metric_label {
+            Some(lbl) =>
+              "hypothesis falsified: target metric '\{lbl}' gain \{@stat.fmt_pct(falsification_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
+            None =>
+              "hypothesis falsified: measured weighted gain \{@stat.fmt_pct(falsification_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
+          }
           self.revert_active_candidate(
             hypothesis_id, track, "falsified", f_reason, timestamp_ms,
           )
@@ -1253,6 +1299,11 @@ pub fn ExperimentEngine::evaluate_aba(
   observed_mechanisms? : Map[String, Array[String]],
   timestamp_ms~ : Int64 = 0L,
 ) -> EvaluationDecision raise EngineError {
+  if self.config.metrics is Some(_) {
+    raise EngineError::ConfigMismatch(
+      "session has ExperimentConfig.metrics configured for multi-objective evaluation; use evaluate_multi_objective",
+    )
+  }
   // 1. Validate phase, strict job_id binding, and budget BEFORE any mutation!
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
@@ -1386,6 +1437,11 @@ pub fn ExperimentEngine::evaluate_abba(
   observed_mechanisms? : Map[String, Array[String]],
   timestamp_ms~ : Int64 = 0L,
 ) -> EvaluationDecision raise EngineError {
+  if self.config.metrics is Some(_) {
+    raise EngineError::ConfigMismatch(
+      "session has ExperimentConfig.metrics configured for multi-objective evaluation; use evaluate_multi_objective",
+    )
+  }
   // 1. Validate phase, strict job_id binding, and budget BEFORE any mutation!
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
@@ -1503,6 +1559,17 @@ fn paired_binary_to_stat_verdict(
 }
 
 ///|
+/// Compute relative pass-rate improvement for paired binary evaluations
+/// (`(cand - base) / base`, e.g. `0.70 -> 0.73` is `+4.286%`, not `+3%`).
+fn paired_binary_rel_gain(res : @stat.PairedBinaryResult) -> Double {
+  if res.baseline_pass_rate > 1.0e-12 {
+    res.pass_rate_diff / res.baseline_pass_rate
+  } else {
+    res.pass_rate_diff
+  }
+}
+
+///|
 /// Submit paired binary pass/fail contingency counts (LLM/RAG/unit-test items)
 /// natively into `ExperimentEngine` using exact McNemar + Newcombe-Wilson CI,
 /// alpha-spending, falsification, mechanism contracts, and crash-safe WAL.
@@ -1520,6 +1587,11 @@ pub fn ExperimentEngine::evaluate_paired_binary(
   observed_mechanisms? : Map[String, Array[String]],
   timestamp_ms~ : Int64 = 0L,
 ) -> EvaluationDecision raise EngineError {
+  if self.config.metrics is Some(_) {
+    raise EngineError::ConfigMismatch(
+      "session has ExperimentConfig.metrics configured for multi-objective evaluation; use evaluate_multi_objective",
+    )
+  }
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
@@ -1556,12 +1628,25 @@ pub fn ExperimentEngine::evaluate_paired_binary(
   } else {
     self.config.aba.alpha
   }
+  let total_n = counts.both_pass +
+    counts.base_only_pass +
+    counts.cand_only_pass +
+    counts.both_fail
+  let base_rate_est = if total_n > 0 {
+    (counts.both_pass + counts.base_only_pass).to_double() / total_n.to_double()
+  } else {
+    0.0
+  }
+  let eff_min_abs = Double::max(
+    self.config.aba.min_abs_gain,
+    base_rate_est * self.config.aba.min_rel_gain,
+  )
   let res = match union_items {
     Some(u) =>
       @stat.evaluate_paired_binary_counts(
         counts,
         alpha=eff_alpha,
-        min_abs_gain=self.config.aba.min_abs_gain,
+        min_abs_gain=eff_min_abs,
         max_regression=spec.max_regression_ratio,
         union_items=u,
         missing_in_candidate~,
@@ -1574,7 +1659,7 @@ pub fn ExperimentEngine::evaluate_paired_binary(
       @stat.evaluate_paired_binary_counts(
         counts,
         alpha=eff_alpha,
-        min_abs_gain=self.config.aba.min_abs_gain,
+        min_abs_gain=eff_min_abs,
         max_regression=spec.max_regression_ratio,
         missing_in_candidate~,
         missing_in_baseline~,
@@ -1616,7 +1701,7 @@ pub fn ExperimentEngine::evaluate_paired_binary(
     sv,
     res.baseline_pass_rate,
     res.candidate_pass_rate,
-    res.pass_rate_diff,
+    paired_binary_rel_gain(res),
     [(spec.case_id, res.candidate_pass_rate)],
     Passed,
     None,
@@ -1656,6 +1741,7 @@ pub fn ExperimentEngine::cancel_candidate(
   self.fix_attempts = 0
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
+  self.pending_holdout_settlement = None
   self.holdout_retests_used = 0
   self.pending_pareto_entry = None
   self.last_mechanism_failure = None
@@ -1734,6 +1820,7 @@ fn replay_engine_from_entries(
     eval_counter: 0,
     baseline_environment: None,
     pending_holdout_promotion: None,
+    pending_holdout_settlement: None,
     holdout_retests_used: 0,
     last_mechanism_failure: None,
   }
@@ -2006,6 +2093,7 @@ fn replay_engine_from_entries(
           engine.fix_attempts = 0
           engine.awaiting_confirmation = false
           engine.pending_holdout_promotion = None
+          engine.pending_holdout_settlement = None
           engine.holdout_retests_used = 0
           engine.last_mechanism_failure = None
           engine.phase = Ready
@@ -2088,6 +2176,7 @@ fn replay_engine_from_entries(
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
+        engine.pending_holdout_settlement = None
         engine.holdout_retests_used = 0
         engine.last_mechanism_failure = None
         engine.phase = Ready
@@ -2109,6 +2198,7 @@ fn replay_engine_from_entries(
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
+        engine.pending_holdout_settlement = None
         engine.holdout_retests_used = 0
         engine.last_mechanism_failure = None
         engine.phase = Ready
@@ -2120,6 +2210,7 @@ fn replay_engine_from_entries(
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
+        engine.pending_holdout_settlement = None
         engine.holdout_retests_used = 0
         engine.pending_pareto_entry = None
         engine.last_mechanism_failure = None
@@ -2139,6 +2230,7 @@ fn replay_engine_from_entries(
         engine.pending_pareto_entry = None
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
+        engine.pending_holdout_settlement = None
         engine.holdout_retests_used = 0
         engine.last_mechanism_failure = None
       }
@@ -2196,6 +2288,7 @@ fn replay_engine_from_entries(
             new_bottlenecks.copy(),
           ),
         )
+        engine.pending_holdout_settlement = None
         engine.holdout_retests_used = 0
         engine.phase = AwaitingHoldout(
           hypothesis_id~,
@@ -2209,23 +2302,30 @@ fn replay_engine_from_entries(
         hypothesis_id~,
         track~,
         verdict~,
-        category=_,
-        case_count=_,
+        category~,
+        case_count~,
         suite_hash=_,
       ) => {
         engine.completed_job_ids[job_id] = true
-        if verdict is Retest {
-          engine.holdout_retests_used += 1
-          let pending_rel = match engine.pending_holdout_promotion {
-            Some(p) => p.4
-            None => 0.0
+        match verdict {
+          Retest => {
+            engine.pending_holdout_settlement = None
+            engine.holdout_retests_used += 1
+            let pending_rel = match engine.pending_holdout_promotion {
+              Some(p) => p.4
+              None => 0.0
+            }
+            engine.phase = AwaitingHoldout(
+              hypothesis_id~,
+              track~,
+              pending_rel_gain=pending_rel,
+              retests_used=engine.holdout_retests_used,
+            )
           }
-          engine.phase = AwaitingHoldout(
-            hypothesis_id~,
-            track~,
-            pending_rel_gain=pending_rel,
-            retests_used=engine.holdout_retests_used,
-          )
+          Pass | Reject =>
+            engine.pending_holdout_settlement = Some(
+              (job_id, hypothesis_id, track, verdict, category, case_count),
+            )
         }
       }
     }
@@ -2368,7 +2468,7 @@ pub fn ExperimentEngine::recover_from_wal(
       sv,
       res.baseline_pass_rate,
       res.candidate_pass_rate,
-      res.pass_rate_diff,
+      paired_binary_rel_gain(res),
       [(cid, res.candidate_pass_rate)],
       Passed,
       None,
@@ -2411,6 +2511,74 @@ pub fn ExperimentEngine::recover_from_wal(
         verdict=final_decision_label(dec.final_decision),
       ),
     )
+  }
+  // Case 1e: HoldoutEvaluated(Pass|Reject) was persisted, but process crashed before settlement.
+  if engine.pending_holdout_settlement
+    is Some((job_id, hyp_id, track, verdict, category, case_count)) {
+    let _ = engine.wal.append(
+      @ledger.LedgerEventKind::RecoveryApplied(
+        recovered_job_id=Some(job_id),
+        action="settled persisted HoldoutEvaluated without re-running private holdout",
+      ),
+      timestamp_ms~,
+    )
+    engine.pending_holdout_settlement = None
+    match verdict {
+      Pass =>
+        match engine.pending_holdout_promotion {
+          Some((p_hyp, p_track, p_base, p_cand, p_rel, p_medians, p_bn)) => {
+            let _ = engine.apply_promotion(
+              p_hyp, p_track, p_base, p_cand, p_rel, p_medians, p_bn, timestamp_ms,
+            )
+            return (
+              engine,
+              RecoveryOutcome::SettledCompletedEval(job_id~, verdict="promoted"),
+            )
+          }
+          None => {
+            let r_msg = "Holdout pass settlement missing pending promotion payload; reverted safely."
+            engine.revert_active_candidate(
+              hyp_id, track, "holdout_rejected", r_msg, timestamp_ms,
+            )
+            return (
+              engine,
+              RecoveryOutcome::SettledCompletedEval(job_id~, verdict="reverted"),
+            )
+          }
+        }
+      Reject =>
+        if category is EnvironmentDrift {
+          let drift_reason = "environment fingerprint drift during private holdout (\{case_count} private cases)"
+          engine.reversions_count += 1
+          let _ = engine.wal.append(
+            @ledger.LedgerEventKind::CandidateReverted(
+              hypothesis_id=hyp_id,
+              track~,
+              verdict_label="environment_drift",
+              reason=drift_reason,
+            ),
+            timestamp_ms~,
+          )
+          engine.halt_with(drift_reason, timestamp_ms)
+          return (
+            engine,
+            RecoveryOutcome::SettledCompletedEval(
+              job_id~,
+              verdict="environment_drift",
+            ),
+          )
+        } else {
+          let r_msg = "Holdout rejected (\{Repr(category)}, \{case_count} private cases, retests=\{engine.holdout_retests_used})."
+          engine.revert_active_candidate(
+            hyp_id, track, "holdout_rejected", r_msg, timestamp_ms,
+          )
+          return (
+            engine,
+            RecoveryOutcome::SettledCompletedEval(job_id~, verdict="reverted"),
+          )
+        }
+      Retest => ()
+    }
   }
   // Case 2: EvalStarted had no EvalCompleted -> interrupted inflight job; halt safely.
   if engine.inflight_job is Some(job) {

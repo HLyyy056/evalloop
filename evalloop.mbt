@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.6.0"
+pub const VERSION : String = "0.6.1"
 
 ///|
 pub using @stat {
@@ -36,6 +36,7 @@ pub using @stat {
   type ParetoUpdateKind,
   type SampleSummary,
   type ScoringMode,
+  type SequentialNullModel,
   type SequentialResult,
   type SequentialVerdict,
   type StatError,

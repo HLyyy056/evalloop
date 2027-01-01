@@ -138,15 +138,45 @@ runs:
         with open(out_path, encoding="utf-8") as f:
             data = json.load(f)
 
-        acc = data.get("accuracy_status", "Unverified")
-        res = data.get("abba_result") or data.get("result") or data
-        verdict = res.get("verdict", "Unknown")
+        acc = data.get("accuracy_status")
+        res = data.get("interleaved_result") or data.get("aba_result")
+        if (
+            not isinstance(res, dict)
+            or acc is None
+            or "verdict" not in res
+            or "rel_gain" not in res
+        ):
+            print(
+                "EvalLoop Action error: missing required fields "
+                "(accuracy_status, interleaved_result/aba_result.verdict, rel_gain) "
+                f"in exec-aba JSON output; top-level keys={sorted(data.keys())}",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+
+        if "wilcoxon_p_value" in res:
+            p_val = res["wilcoxon_p_value"]
+        elif isinstance(res.get("mann_whitney"), dict) and "effective_p_value" in res["mann_whitney"]:
+            p_val = res["mann_whitney"]["effective_p_value"]
+        else:
+            print(
+                "EvalLoop Action error: missing p-value field "
+                "(wilcoxon_p_value or mann_whitney.effective_p_value) in exec-aba JSON output",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+
+        verdict = res["verdict"]
         if isinstance(verdict, list):
             verdict = verdict[0]
+        stat_verdict = data.get("statistical_verdict")
+        stat_head = stat_verdict[0] if isinstance(stat_verdict, list) else stat_verdict
         if acc == "Failed":
             verdict = "AccuracyFailed"
-        rel_gain = res.get("rel_gain", 0.0)
-        p_val = res.get("wilcoxon_p_value", res.get("mann_whitney", {}).get("effective_p_value", 1.0))
+        elif acc == "Unverified" and stat_head == "UnverifiedAccuracy":
+            verdict = "UnverifiedAccuracy"
+        rel_gain = float(res["rel_gain"])
+        p_val = float(p_val)
         reason = res.get("reason", "")
 
         gh_out = os.environ.get("GITHUB_OUTPUT")
@@ -167,6 +197,6 @@ runs:
                 if reason:
                     f.write(f"\n{reason}\n")
 
-        if fail_on_regress and verdict in ("Regress", "AccuracyFailed"):
+        if fail_on_regress and verdict in ("Regress", "AccuracyFailed", "UnverifiedAccuracy"):
             sys.exit(1)
         PY

@@ -1275,9 +1275,48 @@ test "v0.6.0: evaluate_sequential_paired covers early promote, regress, futility
     min_rel_gain=0.05,
   )
   debug_inspect(win.verdict, content="EarlyStopPromote")
+  debug_inspect(win.null_model, content="\"zero_median_sign\"")
   assert_true(win.e_value_superiority >= 40.0)
   assert_true(win.always_valid_p_superiority <= 0.05)
   assert_eq(win.e_trajectory.length(), 10)
+  // 1b. ZeroMedianSign is strictly invariant to positive magnitude rescaling on
+  //     either side of zero (skew-safe for asymmetric zero-median noise).
+  let skewed_a = mk_blocks(
+    [1.0, 1.0, -0.01, -48.52, 1.0, -0.01, 1.0, -0.01, 1.0, -0.01],
+    alt_ord,
+  )
+  let skewed_b = mk_blocks(
+    [1.0, 1.0, -1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0],
+    alt_ord,
+  )
+  let r_skew_a = @stat.evaluate_sequential_paired(skewed_a)
+  let r_skew_b = @stat.evaluate_sequential_paired(skewed_b)
+  assert_eq(r_skew_a.e_value_superiority, r_skew_b.e_value_superiority)
+  assert_eq(r_skew_a.e_value_regression, r_skew_b.e_value_regression)
+  assert_eq(r_skew_a.verdict, r_skew_b.verdict)
+  // 1c. Explicit SymmetricDifference opt-in still runs and labels null_model.
+  let sym_res = @stat.evaluate_sequential_paired(
+    mk_blocks(
+      [12.0, 11.5, 12.2, 11.8, 12.4, 11.9, 12.1, 11.7, 12.0, 12.3],
+      alt_ord,
+    ),
+    null_model=SymmetricDifference,
+    min_rel_gain=0.05,
+  )
+  debug_inspect(sym_res.null_model, content="\"symmetric_difference\"")
+  debug_inspect(sym_res.verdict, content="EarlyStopPromote")
+  // 1d. Futility stays conservative when discrete gains sit exactly on target (gap == 0).
+  let exact_target = mk_blocks(
+    [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0],
+    alt_ord,
+  )
+  let r_tgt = @stat.evaluate_sequential_paired(
+    exact_target,
+    alpha=0.001,
+    min_abs_gain=5.0,
+  )
+  assert_true(r_tgt.e_value_futility < 1.0)
+  debug_inspect(r_tgt.verdict, content="Continue")
   // 2. Regression stops early for regression
   let reg = @stat.evaluate_sequential_paired(
     mk_blocks(

@@ -1555,6 +1555,23 @@ fn EvalLoopMcpServer::call_tool(
           Some(Json::String("HigherIsBetter")) => HigherIsBetter
           _ => LowerIsBetter
         }
+        let null_model : @stat.SequentialNullModel = match
+          args.get("null_model") {
+          None | Some(Json::Null) => ZeroMedianSign
+          Some(Json::String(s)) =>
+            match s.trim().to_lower() {
+              "zero_median_sign" => ZeroMedianSign
+              "symmetric_difference" => SymmetricDifference
+              other =>
+                return tool_err(
+                  "invalid null_model '\{other}'; expected 'zero_median_sign' or 'symmetric_difference'",
+                )
+            }
+          Some(_) =>
+            return tool_err(
+              "null_model must be a string ('zero_median_sign' or 'symmetric_difference')",
+            )
+        }
         let min_rel = match args.get("min_rel_gain") {
           Some(Json::Number(d, ..)) => d
           _ => 0.0
@@ -1567,6 +1584,7 @@ fn EvalLoopMcpServer::call_tool(
           @stat.evaluate_sequential_paired(
             blocks,
             direction~,
+            null_model~,
             alpha~,
             futility_beta=fut_beta,
             min_abs_gain=min_abs,
@@ -1948,7 +1966,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.6.0"),
+          "version": Json::string("0.6.1"),
         }),
       })
       Some(encode_result(id, result))

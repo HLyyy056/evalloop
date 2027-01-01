@@ -83,6 +83,12 @@ pub fn ExperimentEngine::evaluate_holdout(
   guard self.pending_holdout_promotion is Some(pending) else {
     raise EngineError::NoActiveCandidate
   }
+  if self.pending_holdout_settlement is Some((prev_job, _, _, _, _, _)) {
+    raise EngineError::InvalidPhase(
+      expected="RecoverHoldoutSettlement(job_id='\{prev_job}')",
+      actual="AwaitingHoldout(unsettled HoldoutEvaluated)",
+    )
+  }
   guard self.config.holdout is Some(hp) && hp.enabled else {
     raise EngineError::ConfigMismatch("holdout policy is not enabled")
   }
@@ -325,7 +331,7 @@ pub fn ExperimentEngine::evaluate_holdout(
       }
     }
     let mut has_agg_regress = false
-    if !has_insufficient {
+    if !has_insufficient && !has_drift {
       let agg_mode = hp.scoring_mode.unwrap_or(@stat.ScoringMode::GeometricMean)
       let agg_ci = @stat.bootstrap_pooled_multi_case_ci(
         holdout_cases,
@@ -391,6 +397,7 @@ pub fn ExperimentEngine::evaluate_holdout(
   }
   let _ = verdict_severity(verdict)
   self.completed_job_ids[job_id] = true
+  self.pending_holdout_settlement = None
   let _ = self.wal.append(
     @ledger.LedgerEventKind::HoldoutEvaluated(
       job_id~,
