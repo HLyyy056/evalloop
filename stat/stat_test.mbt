@@ -1828,3 +1828,194 @@ test "v0.6.3: bootstrap_mean_ci, bootstrap_quantile_ci, all 7 ConstraintStat mod
   assert_true(res_dep.diff_autocorr_lag1.unwrap_or(0.0) > 0.8)
   assert_true(res_dep.assumption_note.unwrap_or("").contains("WARNING"))
 }
+
+///|
+test "v0.7.0: neumaier_sorted_sum order invariance, exact Sum boundaries, wilson CI, unified MO, and sequential confirmation_recommended" {
+  // 1. Permutation-invariant Neumaier sorted sum
+  let c42 = Array::make(42, 0.02)
+  let (s42, sa42) = @stat.neumaier_sorted_sum(c42)
+  assert_true((s42 - 0.84).abs() < 1.0e-12)
+  assert_true((sa42 - 0.84).abs() < 1.0e-12)
+
+  let ab : Array[Double] = []
+  let ba : Array[Double] = []
+  for _ in 0..<21 {
+    ab.push(0.01)
+  }
+  for _ in 0..<21 {
+    ab.push(0.09)
+  }
+  for _ in 0..<21 {
+    ba.push(0.09)
+  }
+  for _ in 0..<21 {
+    ba.push(0.01)
+  }
+  let (s_ab, _) = @stat.neumaier_sorted_sum(ab)
+  let (s_ba, _) = @stat.neumaier_sorted_sum(ba)
+  assert_eq(s_ab, s_ba)
+  assert_true((s_ab - 2.10).abs() < 1.0e-12)
+
+  // Exact Sum boundary checks
+  for
+    row in [
+      (0.83, "Violated"),
+      (0.839999, "Violated"),
+      (0.84, "Satisfied"),
+      (0.85, "Satisfied"),
+    ] {
+    let (lim, exp) = row
+    let (st, _) = @stat.evaluate_hard_constraint(
+      c42,
+      LowerIsBetter,
+      lim,
+      stat=Sum,
+    )
+    debug_inspect(st, content=exp)
+  }
+  let (st_ab_ok, _) = @stat.evaluate_hard_constraint(
+    ab,
+    LowerIsBetter,
+    2.10,
+    stat=Sum,
+  )
+  let (st_ba_ok, _) = @stat.evaluate_hard_constraint(
+    ba,
+    LowerIsBetter,
+    2.10,
+    stat=Sum,
+  )
+  let (st_ab_bad, _) = @stat.evaluate_hard_constraint(
+    ab,
+    LowerIsBetter,
+    2.099999,
+    stat=Sum,
+  )
+  let (st_ba_bad, _) = @stat.evaluate_hard_constraint(
+    ba,
+    LowerIsBetter,
+    2.099999,
+    stat=Sum,
+  )
+  debug_inspect(st_ab_ok, content="Satisfied")
+  debug_inspect(st_ba_ok, content="Satisfied")
+  debug_inspect(st_ab_bad, content="Violated")
+  debug_inspect(st_ba_bad, content="Violated")
+
+  // 2. Wilson proportion CI
+  let wci = @stat.wilson_proportion_ci(68, 100, confidence=0.95)
+  assert_true((wci.point - 0.68).abs() < 1.0e-12)
+  assert_true(wci.low > 0.57 && wci.low < 0.60)
+  assert_true(wci.high > 0.76 && wci.high < 0.77)
+
+  // 3. Unified paired-binary + continuous guard + scalar deterministic n=1 HardConstraint
+  let mk_specs = (cap : Double) => {
+    (
+      [
+        {
+          metric_id: "hit_at_5",
+          unit: "ratio",
+          direction: HigherIsBetter,
+          role: Objective,
+          min_abs_gain: 0.01,
+          min_rel_gain: 0.01,
+          constraint_stat: None,
+        },
+        {
+          metric_id: "query_latency_ms",
+          unit: "ms",
+          direction: LowerIsBetter,
+          role: GuardConstraint(max_regression_ratio=0.10),
+          min_abs_gain: 0.0,
+          min_rel_gain: 0.0,
+          constraint_stat: None,
+        },
+        {
+          metric_id: "index_bytes",
+          unit: "bytes",
+          direction: LowerIsBetter,
+          role: HardConstraint(limit=cap),
+          min_abs_gain: 0.0,
+          min_rel_gain: 0.0,
+          constraint_stat: Some(Max),
+        },
+      ] : Array[@stat.MetricSpec])
+  }
+  let cont_meas : Array[@stat.MetricMeasurement] = [
+    {
+      metric_id: "query_latency_ms",
+      a1: Array::make(10, 10.0),
+      b: Array::make(10, 10.1),
+      a2: Array::make(10, 10.0),
+    },
+    {
+      metric_id: "index_bytes",
+      a1: [800_000.0],
+      b: [5_000_000.0],
+      a2: [800_000.0],
+    },
+  ]
+  let pb_meas : Array[@stat.PairedBinaryMetricMeasurement] = [
+    {
+      metric_id: "hit_at_5",
+      counts: {
+        both_pass: 129,
+        base_only_pass: 11,
+        cand_only_pass: 73,
+        both_fail: 87,
+      },
+      union_items: None,
+      missing_in_candidate: None,
+      missing_in_baseline: None,
+      min_coverage: None,
+    },
+  ]
+  let mo_tight = @stat.evaluate_multi_objective(
+    mk_specs(2_000_000.0),
+    cont_meas,
+    paired_binary_measurements=pb_meas,
+    accuracy_status=Passed,
+  )
+  debug_inspect(
+    mo_tight.verdict,
+    content="ConstraintViolated([\"index_bytes\"])",
+  )
+  let mo_loose = @stat.evaluate_multi_objective(
+    mk_specs(8_000_000.0),
+    cont_meas,
+    paired_binary_measurements=pb_meas,
+    accuracy_status=Passed,
+  )
+  debug_inspect(mo_loose.verdict, content="PromoteDominant")
+  assert_true(mo_loose.objective_holm_p_values.contains("hit_at_5"))
+  assert_eq(mo_loose.metrics[0].metric_id, "hit_at_5")
+  assert_true(mo_loose.metrics[0].paired_binary_detail is Some(_))
+  assert_true(mo_loose.metrics[0].aba is None)
+  assert_eq(mo_loose.metrics[1].metric_id, "index_bytes")
+  assert_true(mo_loose.metrics[1].aba is None)
+  assert_eq(mo_loose.metrics[1].constraint_observed, Some(5_000_000.0))
+  assert_eq(mo_loose.metrics[2].metric_id, "query_latency_ms")
+  assert_true(mo_loose.metrics[2].aba is Some(_))
+
+  // 4. Sequential confirmation_recommended on early stop with n < 10
+  let fast_blocks : Array[@stat.InterleavedBlock] = []
+  for i in 0..<8 {
+    fast_blocks.push({
+      block_id: i + 1,
+      order: if i % 4 == 1 || i % 4 == 2 {
+        "BA"
+      } else {
+        "AB"
+      },
+      baseline_value: 100.0,
+      candidate_value: 90.0,
+    })
+  }
+  let res_fast = @stat.evaluate_sequential_paired(
+    fast_blocks,
+    min_blocks=5,
+    alpha=0.10,
+  )
+  debug_inspect(res_fast.verdict, content="EarlyStopPromote")
+  debug_inspect(res_fast.confirmation_recommended, content="Some(true)")
+}

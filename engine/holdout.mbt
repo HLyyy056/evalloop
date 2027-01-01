@@ -500,6 +500,7 @@ pub(all) struct MultiObjectiveHoldoutCase {
   weight : Double
   accuracy_status : @stat.AccuracyStatus?
   measurements : Array[@stat.MetricMeasurement]
+  paired_binary_measurements : Array[@stat.PairedBinaryMetricMeasurement]?
 }
 
 ///|
@@ -583,6 +584,13 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
   let case_meas_maps : Array[Map[String, @stat.MetricMeasurement]] = Array(
     capacity=holdout_cases.length(),
   )
+  let case_pb_maps : Array[Map[String, @stat.PairedBinaryMetricMeasurement]] = Array(
+    capacity=holdout_cases.length(),
+  )
+  let spec_by_id : Map[String, @stat.MetricSpec] = Map([])
+  for s in specs {
+    spec_by_id[s.metric_id] = s
+  }
   for hc in holdout_cases {
     if @gate.is_blank(hc.case_id) {
       raise EngineError::ConfigMismatch("holdout case_id must be non-empty")
@@ -612,14 +620,61 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
       }
       mmap[m.metric_id] = m
     }
+    let pmap : Map[String, @stat.PairedBinaryMetricMeasurement] = Map([])
+    for pm in hc.paired_binary_measurements.unwrap_or([]) {
+      guard spec_by_id.get(pm.metric_id) is Some(sp) else {
+        raise EngineError::ConfigMismatch(
+          "holdout case references unknown paired binary metric_id '\{pm.metric_id}' not in frozen ExperimentConfig.metrics",
+        )
+      }
+      if mmap.contains(pm.metric_id) || pmap.contains(pm.metric_id) {
+        raise EngineError::ConfigMismatch(
+          "holdout case contains duplicate measurements for metric_id '\{pm.metric_id}'",
+        )
+      }
+      if !(sp.direction is HigherIsBetter) {
+        raise EngineError::ConfigMismatch(
+          "paired binary holdout metric '\{pm.metric_id}' requires direction=HigherIsBetter",
+        )
+      }
+      if sp.role is HardConstraint(..) {
+        match sp.constraint_stat {
+          None | Some(Median) | Some(Mean) => ()
+          Some(other) =>
+            raise EngineError::ConfigMismatch(
+              "paired binary holdout HardConstraint metric '\{pm.metric_id}' does not support constraint_stat=\{other.label()}",
+            )
+        }
+      }
+      pmap[pm.metric_id] = pm
+    }
     for s in specs {
-      if !mmap.contains(s.metric_id) {
+      if !mmap.contains(s.metric_id) && !pmap.contains(s.metric_id) {
         raise EngineError::ConfigMismatch(
           "holdout case is missing measurements for configured metric_id '\{s.metric_id}'",
         )
       }
     }
     case_meas_maps.push(mmap)
+    case_pb_maps.push(pmap)
+  }
+  // Reject mixing continuous and paired-binary modalities for the same metric across holdout cases.
+  for s in specs {
+    let mut saw_cont = false
+    let mut saw_pb = false
+    for i in 0..<holdout_cases.length() {
+      if case_meas_maps[i].contains(s.metric_id) {
+        saw_cont = true
+      }
+      if case_pb_maps[i].contains(s.metric_id) {
+        saw_pb = true
+      }
+    }
+    if saw_cont && saw_pb {
+      raise EngineError::ConfigMismatch(
+        "holdout cases mix continuous and paired binary measurements for metric_id '\{s.metric_id}'",
+      )
+    }
   }
   let suite_hash = compute_mo_holdout_suite_hash(holdout_cases)
   // Environment fingerprint check BEFORE evaluating holdout samples.
@@ -737,10 +792,27 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
     let mut has_uncertain = false
     let warmup = self.config.aba.effective_warmup_drop()
     let confidence = 1.0 - self.config.aba.alpha
+    let min_eff = self.config.aba.effective_min_samples()
     let obj_w_sq : Map[String, Double] = Map([])
     let obj_w_infl_sq : Map[String, Double] = Map([])
     let sum_samples_by_metric : Map[String, Array[Double]] = Map([])
-    for i, hc in holdout_cases {
+    let pb_pooled_by_metric : Map[
+      String,
+      (Int32, Int32, Int32, Int32, Int32, Int32, Int32, Double),
+    ] = Map([])
+    // Canonical lexicographical case order for 100% order-invariant Sum & pooling.
+    let order_idx : Array[Int32] = Array(capacity=holdout_cases.length())
+    for i in 0..<holdout_cases.length() {
+      order_idx.push(i)
+    }
+    order_idx.sort_by((a, b) => {
+      String::lexical_compare(
+        holdout_cases[a].case_id,
+        holdout_cases[b].case_id,
+      )
+    })
+    for i in order_idx {
+      let hc = holdout_cases[i]
       let acc = hc.accuracy_status.unwrap_or(Unverified)
       match acc {
         Failed => has_acc_fail = true
@@ -748,8 +820,173 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
         Passed => ()
       }
       let mmap = case_meas_maps[i]
+      let pmap = case_pb_maps[i]
       for s in specs {
+        if pmap.get(s.metric_id) is Some(pm) {
+          let pb_max_reg = match s.role {
+            GuardConstraint(max_regression_ratio~) => max_regression_ratio
+            _ => hp.max_case_regression_ratio
+          }
+          let pb_res = match pm.union_items {
+            Some(u) =>
+              @stat.evaluate_paired_binary_counts(
+                pm.counts,
+                alpha=self.config.aba.alpha,
+                min_abs_gain=s.min_abs_gain,
+                max_regression=pb_max_reg,
+                union_items=u,
+                missing_in_candidate=pm.missing_in_candidate.unwrap_or(0),
+                missing_in_baseline=pm.missing_in_baseline.unwrap_or(0),
+                min_coverage=pm.min_coverage.unwrap_or(1.0),
+              ) catch {
+                err => raise EngineError::StatFailure(err)
+              }
+            None =>
+              @stat.evaluate_paired_binary_counts(
+                pm.counts,
+                alpha=self.config.aba.alpha,
+                min_abs_gain=s.min_abs_gain,
+                max_regression=pb_max_reg,
+                missing_in_candidate=pm.missing_in_candidate.unwrap_or(0),
+                missing_in_baseline=pm.missing_in_baseline.unwrap_or(0),
+                min_coverage=pm.min_coverage.unwrap_or(1.0),
+              ) catch {
+                err => raise EngineError::StatFailure(err)
+              }
+          }
+          if pb_res.verdict is InsufficientEvidence ||
+            pb_res.verdict is IncompleteDataset {
+            has_insufficient = true
+          } else {
+            let base_denom = Double::max(pb_res.baseline_pass_rate, 1.0e-12)
+            let reg_low = -pb_res.ci_high / base_denom
+            let reg_high = -pb_res.ci_low / base_denom
+            match s.role {
+              HardConstraint(limit~) => {
+                let cand_pass = pb_res.counts.both_pass +
+                  pb_res.counts.cand_only_pass
+                let ci = @stat.wilson_proportion_ci(
+                  cand_pass,
+                  pb_res.total,
+                  confidence~,
+                ) catch {
+                  err => raise EngineError::StatFailure(err)
+                }
+                if ci.high < limit {
+                  has_case_regress = true
+                } else if ci.low < limit {
+                  has_uncertain = true
+                }
+              }
+              GuardConstraint(max_regression_ratio~) =>
+                if reg_low > max_regression_ratio {
+                  has_case_regress = true
+                } else if reg_high > max_regression_ratio {
+                  has_uncertain = true
+                }
+              Objective => {
+                if reg_low > hp.max_case_regression_ratio {
+                  has_case_regress = true
+                } else if reg_high > hp.max_case_regression_ratio {
+                  has_uncertain = true
+                }
+                let prev = pb_pooled_by_metric
+                  .get(s.metric_id)
+                  .unwrap_or((0, 0, 0, 0, 0, 0, 0, 1.0))
+                let cov_min = Double::min(
+                  prev.7,
+                  pm.min_coverage.unwrap_or(1.0),
+                )
+                pb_pooled_by_metric[s.metric_id] = (
+                  prev.0 + pm.counts.both_pass,
+                  prev.1 + pm.counts.base_only_pass,
+                  prev.2 + pm.counts.cand_only_pass,
+                  prev.3 + pm.counts.both_fail,
+                  prev.4 + pb_res.union_items,
+                  prev.5 + pb_res.missing_in_candidate,
+                  prev.6 + pb_res.missing_in_baseline,
+                  cov_min,
+                )
+              }
+            }
+          }
+          continue
+        }
         let m = mmap[s.metric_id]
+        let is_scalar_det = match s.role {
+          HardConstraint(..) =>
+            match s.effective_constraint_stat() {
+              Max | Min | Sum => true
+              _ => false
+            }
+          _ => false
+        }
+        let use_scalar = is_scalar_det &&
+          m.a1.length() > warmup &&
+          m.b.length() > warmup &&
+          m.a2.length() > warmup &&
+          (
+            m.a1.length() - warmup < min_eff ||
+            m.b.length() - warmup < min_eff ||
+            m.a2.length() - warmup < min_eff
+          )
+        if use_scalar {
+          let t1 = @stat.drop_warmup(m.a1, warmup) catch {
+            err => raise EngineError::StatFailure(err)
+          }
+          let tb = @stat.drop_warmup(m.b, warmup) catch {
+            err => raise EngineError::StatFailure(err)
+          }
+          let t2 = @stat.drop_warmup(m.a2, warmup) catch {
+            err => raise EngineError::StatFailure(err)
+          }
+          let m1 = @stat.median(t1) catch {
+            err => raise EngineError::StatFailure(err)
+          }
+          let m2 = @stat.median(t2) catch {
+            err => raise EngineError::StatFailure(err)
+          }
+          let denom = Double::max(m1.abs(), 1.0e-12)
+          if (m2 - m1).abs() / denom > self.config.aba.max_drift_ratio {
+            has_drift = true
+          } else {
+            guard s.role is HardConstraint(limit~) else { continue }
+            let eff_stat = s.effective_constraint_stat()
+            if eff_stat is Sum {
+              let bucket = match sum_samples_by_metric.get(s.metric_id) {
+                Some(xs) => xs
+                None => {
+                  let xs : Array[Double] = []
+                  sum_samples_by_metric[s.metric_id] = xs
+                  xs
+                }
+              }
+              for v in tb {
+                bucket.push(v)
+              }
+            } else {
+              let (st, _) = @stat.evaluate_hard_constraint(
+                tb,
+                s.direction,
+                limit,
+                stat=eff_stat,
+                confidence~,
+                seed=@stat.derive_seed(
+                  self.config.aba.seed,
+                  "mo-ho-hard-scalar:\{hc.case_id}:\{s.metric_id}",
+                ),
+              ) catch {
+                err => raise EngineError::StatFailure(err)
+              }
+              match st {
+                Violated => has_case_regress = true
+                Uncertain => has_uncertain = true
+                _ => ()
+              }
+            }
+          }
+          continue
+        }
         let m_cfg : @stat.AbaConfig = {
           ..self.config.aba,
           direction: s.direction,
@@ -974,10 +1211,45 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
         if !(s.role is Objective) {
           continue
         }
+        if pb_pooled_by_metric.get(s.metric_id)
+          is Some((n11, n10, n01, n00, u_tot, miss_c, miss_b, cov_min)) {
+          let pooled_pb = @stat.evaluate_paired_binary_counts(
+            {
+              both_pass: n11,
+              base_only_pass: n10,
+              cand_only_pass: n01,
+              both_fail: n00,
+            },
+            alpha=self.config.aba.alpha,
+            min_abs_gain=s.min_abs_gain,
+            max_regression=hp.max_aggregate_regression_ratio,
+            union_items=u_tot,
+            missing_in_candidate=miss_c,
+            missing_in_baseline=miss_b,
+            min_coverage=cov_min,
+          ) catch {
+            err => raise EngineError::StatFailure(err)
+          }
+          if pooled_pb.verdict is InsufficientEvidence ||
+            pooled_pb.verdict is IncompleteDataset {
+            has_insufficient = true
+          } else {
+            let base_denom = Double::max(pooled_pb.baseline_pass_rate, 1.0e-12)
+            let agg_reg_low = -pooled_pb.ci_high / base_denom
+            let agg_reg_high = -pooled_pb.ci_low / base_denom
+            if agg_reg_low > hp.max_aggregate_regression_ratio {
+              has_agg_regress = true
+            } else if agg_reg_high > hp.max_aggregate_regression_ratio {
+              has_uncertain = true
+            }
+          }
+          continue
+        }
         let obj_cases : Array[@stat.CaseMeasurement] = Array(
           capacity=holdout_cases.length(),
         )
-        for i, hc in holdout_cases {
+        for i in order_idx {
+          let hc = holdout_cases[i]
           let m = case_meas_maps[i][s.metric_id]
           obj_cases.push({
             case_id: hc.case_id,

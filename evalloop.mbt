@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.6.3"
+pub const VERSION : String = "0.7.0"
 
 ///|
 pub using @stat {
@@ -31,6 +31,7 @@ pub using @stat {
   type ConstraintStatus,
   type PairedBinaryCounts,
   type PairedBinaryItem,
+  type PairedBinaryMetricMeasurement,
   type PairedBinaryResult,
   type PairedBinaryVerdict,
   type ParetoEntry,
@@ -74,11 +75,13 @@ pub using @stat {
   mann_whitney_u,
   mcnemar_exact_p,
   median,
+  neumaier_sorted_sum,
   pareto_dominates,
   plan_statistical_evaluation,
   summarize,
   update_pareto_frontier,
   wilcoxon_min_two_sided_p,
+  wilson_proportion_ci,
   wilcoxon_signed_rank,
 }
 

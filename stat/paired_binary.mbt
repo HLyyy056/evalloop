@@ -161,6 +161,30 @@ fn normal_quantile(p : Double) -> Double {
 }
 
 ///|
+/// Compute a deterministic Wilson score confidence interval for a single
+/// binomial proportion `k / n` (used for paired-binary `HardConstraint` checks).
+pub fn wilson_proportion_ci(
+  k : Int32,
+  n : Int32,
+  confidence~ : Double = 0.95,
+) -> ConfidenceInterval raise StatError {
+  if n <= 0 {
+    raise StatError::InvalidParameter("binomial sample size n must be > 0")
+  }
+  if k < 0 || k > n {
+    raise StatError::InvalidParameter("binomial successes k must lie in [0, n]")
+  }
+  if !confidence.is_finite() || confidence <= 0.0 || confidence >= 1.0 {
+    raise StatError::InvalidParameter("confidence must lie strictly in (0, 1)")
+  }
+  let alpha = 1.0 - confidence
+  let z = normal_quantile(1.0 - alpha / 2.0)
+  let (low, high) = wilson_interval(k, n, z)
+  let point = k.to_double() / n.to_double()
+  { point, low, high, confidence, resamples: 0, seed: 0UL, }
+}
+
+///|
 /// Evaluate paired 2x2 binary counts using **Exact McNemar Test** and
 /// **Newcombe-Wilson Method 10 Paired Difference CI**, enforcing optional
 /// dataset coverage (`min_coverage`, default `1.0`).

@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.6.3"
+  "0.7.0"
 }
 
 ///|
@@ -2657,6 +2657,11 @@ pub fn evalloop_evaluate_multi_objective_web(req_json : String) -> String {
     let measurements : Array[@stat.MetricMeasurement] = @json.from_json(
       obj.get("measurements").unwrap_or(Json::array([])),
     )
+    let pb_measurements : Array[@stat.PairedBinaryMetricMeasurement] = match
+      obj.get("paired_binary_measurements") {
+      Some(pbj) => @json.from_json(pbj)
+      None => []
+    }
     let base_cfg : @stat.AbaConfig = match obj.get("config") {
       Some(cj) => @json.from_json(cj)
       None => @stat.AbaConfig::default(require_significance=true)
@@ -2677,6 +2682,7 @@ pub fn evalloop_evaluate_multi_objective_web(req_json : String) -> String {
     let res = @stat.evaluate_multi_objective(
       specs,
       measurements,
+      paired_binary_measurements=pb_measurements,
       base_config=base_cfg,
       accuracy_status=acc,
       allow_unverified=allow_unv,

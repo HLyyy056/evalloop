@@ -193,6 +193,10 @@ pub(all) struct EngineStatus {
   awaiting_holdout : Bool?
   pinned_holdout_suite_hash : String?
   baseline_environment_digest : String?
+  baseline_feasible : Bool?
+  best_snapshot_feasible : Bool?
+  baseline_constraint_values : Map[String, Double]?
+  baseline_constraint_statuses : Map[String, @stat.ConstraintStatus]?
   pareto_frontier : Array[@stat.ParetoEntry]?
 }
 
@@ -261,6 +265,10 @@ pub struct ExperimentEngine {
   completed_job_ids : Map[String, Bool]
   mut eval_counter : Int32
   mut baseline_environment : @ledger.EnvironmentFingerprint?
+  mut baseline_feasible : Bool?
+  mut best_snapshot_feasible : Bool
+  baseline_constraint_values : Map[String, Double]
+  baseline_constraint_statuses : Map[String, @stat.ConstraintStatus]
   mut pending_holdout_promotion : (
     String,
     String,
@@ -422,6 +430,10 @@ pub fn ExperimentEngine::new(
     completed_job_ids: Map([]),
     eval_counter: 0,
     baseline_environment: None,
+    baseline_feasible: None,
+    best_snapshot_feasible: true,
+    baseline_constraint_values: Map([]),
+    baseline_constraint_statuses: Map([]),
     pending_holdout_promotion: None,
     pending_holdout_settlement: None,
     holdout_retests_used: 0,
@@ -512,6 +524,22 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     baseline_environment_digest: match self.baseline_environment {
       Some(env) => Some(env.digest())
       None => None
+    },
+    baseline_feasible: self.baseline_feasible,
+    best_snapshot_feasible: if self.config.metrics is Some(_) {
+      Some(self.best_snapshot_feasible)
+    } else {
+      None
+    },
+    baseline_constraint_values: if self.baseline_constraint_values.is_empty() {
+      None
+    } else {
+      Some(self.baseline_constraint_values.copy())
+    },
+    baseline_constraint_statuses: if self.baseline_constraint_statuses.is_empty() {
+      None
+    } else {
+      Some(self.baseline_constraint_statuses.copy())
     },
     pareto_frontier: if self.pareto_frontier.is_empty() {
       None

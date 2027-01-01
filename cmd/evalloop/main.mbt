@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.6.3"
+const CLI_VERSION : String = "0.7.0"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,10 +41,10 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.6.3 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.7.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
-    #|  evalloop preset <perf-bench|llm-eval|multi-objective|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]
+    #|  evalloop preset <perf-bench|llm-eval|multi-objective|rag-eval|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]
     #|  evalloop init --run-dir <dir> (--config <config.json> | --preset <name>) [--session-id <id>] [--title <t>] [--goal <num>]
     #|  evalloop calibrate --run-dir <dir> --snapshot <id> --samples <samples.json> [--bottlenecks a,b] [--env-file <env.json>]
     #|  evalloop propose --run-dir <dir> --hypothesis <hypothesis.json>
@@ -57,7 +57,7 @@ fn usage_text() -> String {
     #|  evalloop eval-paired-binary --run-dir <dir> --base <base.jsonl> --cand <cand.jsonl> [--job-id <id>] \
     #|                              [--min-coverage 1.0] [--env-file <env.json>] [--mechanisms <mech.json>] \
     #|                              [--domain <d>] [--tags a,b]
-    #|  evalloop eval-multi-objective --run-dir <dir> --measurements <meas.json> --accuracy-status <Passed|Failed|Unverified> \
+    #|  evalloop eval-multi-objective --run-dir <dir> --measurements <meas.json> [--paired-binary <pb.json>] --accuracy-status <Passed|Failed|Unverified> \
     #|                                [--job-id <id>] [--allow-unverified] [--env-file <env.json>] \
     #|                                [--mechanisms <mech.json>] [--domain <d>] [--tags a,b]
     #|  evalloop sequential (--blocks <blocks.json> | --items <items.json>) [--mode paired_abba|paired_binary] \
@@ -909,6 +909,11 @@ async fn run_stat_cmd(json_payload : String) -> Unit {
       let meas : Array[@stat.MetricMeasurement] = @json.from_json(
         obj.get("measurements").unwrap_or(Json::array([])),
       )
+      let pb_meas : Array[@stat.PairedBinaryMetricMeasurement] = match
+        obj.get("paired_binary_measurements") {
+        Some(pbj) => @json.from_json(pbj)
+        None => []
+      }
       let cfg : @stat.AbaConfig = match obj.get("config") {
         Some(cj) => @json.from_json(cj)
         None => @stat.AbaConfig::default(direction~)
@@ -929,6 +934,7 @@ async fn run_stat_cmd(json_payload : String) -> Unit {
       let res = @stat.evaluate_multi_objective(
         specs,
         meas,
+        paired_binary_measurements=pb_meas,
         base_config=cfg,
         accuracy_status=acc,
         allow_unverified=allow_unv,
@@ -1540,6 +1546,123 @@ fn build_preset_config(
           },
         ]),
         allow_pareto_tradeoff: Some(true),
+      }
+    "rag-eval" =>
+      {
+        session_id: session_id_opt.unwrap_or("rag-eval-session"),
+        title: title_opt.unwrap_or(
+          "Unified RAG Retrieval Quality, Latency & Resource Evaluation",
+        ),
+        description: "Maximize Hit@5 (Exact McNemar) under query latency guard, exact CSR index byte cap (Max), and cost budget (Sum in integer micro-USD)",
+        direction: HigherIsBetter,
+        goal_metric: goal_opt,
+        max_evals: 24,
+        max_fix_attempts: 1,
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          max_drift_ratio=0.05,
+          noise_multiplier=2.0,
+          min_rel_gain=0.01,
+          max_regression_ratio=0.02,
+          alpha=0.05,
+          require_significance=true,
+          bootstrap_resamples=1000,
+        ),
+        gate: {
+          tracks: [
+            { name: "lexical", max_proposals: 6, max_consecutive_failures: 2, },
+            { name: "rerank", max_proposals: 6, max_consecutive_failures: 2, },
+            { name: "compact", max_proposals: 6, max_consecutive_failures: 2, },
+          ],
+          global_proposal_budget: 18,
+          top_bottlenecks: ["hit_at_5", "index_bytes"],
+          allowed_files: ["retriever.py", "config/rag.json"],
+          param_schemas: [
+            { name: "variant", required: true, spec: FreeText(max_len=64), },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "hit_at_5",
+            weight: 0.5,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "query_latency_ms",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.15,
+          },
+          {
+            case_id: "index_bytes",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.0,
+          },
+          {
+            case_id: "cost_micro_usd",
+            weight: 0.1,
+            role: Guard,
+            max_regression_ratio: 0.0,
+          },
+        ],
+        require_confirmation_run: None,
+        scoring_mode: Some(GeometricMean),
+        min_guard_weight_fraction: None,
+        holdout: Some({
+          enabled: true,
+          suite_hash: None,
+          manifest_sha256: None,
+          min_cases: 1,
+          max_case_regression_ratio: 0.02,
+          max_aggregate_regression_ratio: 0.02,
+          max_tail_regression_ratio: 0.20,
+          scoring_mode: Some(GeometricMean),
+          max_retests: 1,
+        }),
+        enforce_environment_match: Some(true),
+        metrics: Some([
+          {
+            metric_id: "hit_at_5",
+            unit: "ratio",
+            direction: HigherIsBetter,
+            role: Objective,
+            min_abs_gain: 0.01,
+            min_rel_gain: 0.0,
+            constraint_stat: None,
+          },
+          {
+            metric_id: "query_latency_ms",
+            unit: "ms",
+            direction: LowerIsBetter,
+            role: GuardConstraint(max_regression_ratio=0.15),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+            constraint_stat: None,
+          },
+          {
+            metric_id: "index_bytes",
+            unit: "bytes",
+            direction: LowerIsBetter,
+            role: HardConstraint(limit=4000000.0),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+            constraint_stat: Some(Max),
+          },
+          {
+            metric_id: "cost_micro_usd",
+            unit: "micro_usd",
+            direction: LowerIsBetter,
+            role: HardConstraint(limit=1000000.0),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+            constraint_stat: Some(Sum),
+          },
+        ]),
+        allow_pareto_tradeoff: Some(false),
       }
     "npu-kernel" =>
       {
@@ -3378,14 +3501,36 @@ async fn run_eval_multi_objective_cmd(args : Array[String]) -> Unit {
   }
   let domain = find_flag_value(args, "--domain").unwrap_or("general")
   let tags = split_csv_arg(find_flag_value(args, "--tags"))
-  let measurements : Array[@stat.MetricMeasurement] = @json.from_json(
-    @json.parse(@fs.read_text(meas_path)),
-  )
+  let raw_meas_j = @json.parse(@fs.read_text(meas_path))
+  let (measurements, embedded_pb) : (
+    Array[@stat.MetricMeasurement],
+    Array[@stat.PairedBinaryMetricMeasurement],
+  ) = match raw_meas_j {
+    Object(o) => {
+      let ms : Array[@stat.MetricMeasurement] = match o.get("measurements") {
+        Some(mj) => @json.from_json(mj)
+        None => []
+      }
+      let pbs : Array[@stat.PairedBinaryMetricMeasurement] = match
+        o.get("paired_binary_measurements") {
+        Some(pj) => @json.from_json(pj)
+        None => []
+      }
+      (ms, pbs)
+    }
+    _ => (@json.from_json(raw_meas_j), [])
+  }
+  let pb_measurements : Array[@stat.PairedBinaryMetricMeasurement] = match
+    find_flag_value(args, "--paired-binary") {
+    Some(p) => @json.from_json(@json.parse(@fs.read_text(p)))
+    None => embedded_pb
+  }
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
     let ts = next_logical_ts(eng)
     let dec = eng.evaluate_multi_objective(
       measurements,
+      paired_binary_measurements=pb_measurements,
       job_id?=job_id_opt,
       accuracy_status=acc,
       allow_unverified=allow_unv,
@@ -3508,7 +3653,7 @@ fn main {
     "preset" => {
       if args.length() < 3 {
         fail(
-          "evalloop preset requires <perf-bench|llm-eval|multi-objective|npu-kernel>",
+          "evalloop preset requires <perf-bench|llm-eval|multi-objective|rag-eval|npu-kernel>",
         )
       }
       let goal_opt : Double? = match find_flag_value(args, "--goal") {
@@ -3543,7 +3688,7 @@ fn main {
       let preset_opt = find_flag_value(args, "--preset")
       if run_dir.is_empty() || (cfg_path.is_empty() && preset_opt is None) {
         fail(
-          "evalloop init requires --run-dir <dir> (--config <config.json> | --preset <perf-bench|llm-eval|multi-objective|npu-kernel>)",
+          "evalloop init requires --run-dir <dir> (--config <config.json> | --preset <perf-bench|llm-eval|multi-objective|rag-eval|npu-kernel>)",
         )
       }
       let cfg : @engine.ExperimentConfig = match preset_opt {

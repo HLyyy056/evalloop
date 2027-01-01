@@ -1,0 +1,164 @@
+{
+  "dataset": "BEIR NFCorpus",
+  "source_url": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nfcorpus.zip",
+  "archive_size_bytes": 2448432,
+  "manifest_sha256": "efe5be03f8c5b86a5870102d0599d227c8c6e2484328e68c6522560385671b0b",
+  "corpus_docs": 3633,
+  "dev_queries": 2590,
+  "test_queries": 323,
+  "query_id_overlap": 0,
+  "query_text_overlap_count": 4,
+  "baseline": {
+    "id": "v0-tfidf-title",
+    "index_bytes": 368608,
+    "dev_hit_at_5": 0.496139,
+    "dev_recall_at_5": 0.068944,
+    "dev_latency_ms": 5.4974,
+    "test_hit_at_5": 0.504644,
+    "test_recall_at_5": 0.081284,
+    "test_latency_ms": 0.7461
+  },
+  "tight_cap_bytes": 3000000,
+  "loose_cap_bytes": 10000000,
+  "tight_session": {
+    "calibrate_baseline_feasible": true,
+    "rounds": [
+      {
+        "id": "h-01-tfidf-fulltext-bigrams",
+        "title": "TF-IDF title+text (1,2)-grams",
+        "index_bytes": 9495760,
+        "dev_hit_at_5": 0.612741,
+        "dev_recall_at_5": 0.103522,
+        "dev_latency_ms": 20.0635,
+        "dev_counts": {
+          "both_pass": 1188,
+          "base_only_pass": 97,
+          "cand_only_pass": 399,
+          "both_fail": 906
+        },
+        "dev_mo_verdict": "ConstraintViolated",
+        "dev_mo_verdict_full": [
+          "ConstraintViolated",
+          [
+            "index_bytes"
+          ]
+        ],
+        "dev_final_decision": "Revert",
+        "holdout": null
+      },
+      {
+        "id": "h-02-title-stopwords-noop",
+        "title": "Title-only English stopwords",
+        "index_bytes": 278600,
+        "dev_hit_at_5": 0.500772,
+        "dev_recall_at_5": 0.070711,
+        "dev_latency_ms": 1.0236,
+        "dev_counts": {
+          "both_pass": 1259,
+          "base_only_pass": 26,
+          "cand_only_pass": 38,
+          "both_fail": 1267
+        },
+        "dev_mo_verdict": "NoGain",
+        "dev_mo_verdict_full": "NoGain",
+        "dev_final_decision": "Revert",
+        "holdout": null
+      },
+      {
+        "id": "h-03-bm25-compact",
+        "title": "Compact Okapi BM25 (k1=1.5, b=0.75, min_df=2)",
+        "index_bytes": 2715312,
+        "dev_hit_at_5": 0.599228,
+        "dev_recall_at_5": 0.098135,
+        "dev_latency_ms": 4.5582,
+        "dev_counts": {
+          "both_pass": 1167,
+          "base_only_pass": 118,
+          "cand_only_pass": 385,
+          "both_fail": 920
+        },
+        "dev_mo_verdict": "PromoteDominant",
+        "dev_mo_verdict_full": "PromoteDominant",
+        "dev_final_decision": "PendingHoldout",
+        "holdout": {
+          "verdict": "Pass",
+          "category": "Passed",
+          "final_decision": "Promote",
+          "summary": "Multi-objective Holdout passed (1 private cases); candidate promoted."
+        },
+        "test_counts": {
+          "both_pass": 147,
+          "base_only_pass": 16,
+          "cand_only_pass": 47,
+          "both_fail": 113
+        },
+        "test_hit_at_5": 0.600619,
+        "test_recall_at_5": 0.108675
+      }
+    ],
+    "recovery": "Clean",
+    "promotions_count": 1,
+    "reversions_count": 2,
+    "best_snapshot_id": "best-1",
+    "wal_entries": 18,
+    "wal_integrity_ok": true
+  },
+  "loose_session": {
+    "calibrate_baseline_feasible": true,
+    "rounds": [
+      {
+        "id": "h-01-tfidf-fulltext-bigrams",
+        "title": "TF-IDF title+text (1,2)-grams",
+        "index_bytes": 9495760,
+        "dev_hit_at_5": 0.612741,
+        "dev_recall_at_5": 0.103522,
+        "dev_latency_ms": 20.0635,
+        "dev_counts": {
+          "both_pass": 1188,
+          "base_only_pass": 97,
+          "cand_only_pass": 399,
+          "both_fail": 906
+        },
+        "dev_mo_verdict": "PromoteDominant",
+        "dev_mo_verdict_full": "PromoteDominant",
+        "dev_final_decision": "PendingHoldout",
+        "holdout": {
+          "verdict": "Pass",
+          "category": "Passed",
+          "final_decision": "Promote",
+          "summary": "Multi-objective Holdout passed (1 private cases); candidate promoted."
+        },
+        "test_counts": {
+          "both_pass": 151,
+          "base_only_pass": 12,
+          "cand_only_pass": 46,
+          "both_fail": 114
+        },
+        "test_hit_at_5": 0.609907,
+        "test_recall_at_5": 0.116231
+      }
+    ],
+    "recovery": "Clean",
+    "promotions_count": 1,
+    "reversions_count": 0,
+    "best_snapshot_id": "best-1",
+    "wal_entries": 10,
+    "wal_integrity_ok": true
+  },
+  "text_overlap_sensitivity": {
+    "dedup_test_queries": 319,
+    "bm25_compact_counts": {
+      "both_pass": 145,
+      "base_only_pass": 16,
+      "cand_only_pass": 47,
+      "both_fail": 111
+    },
+    "bm25_compact_exact_mcnemar_p": 0.00011705541630032304,
+    "tfidf_fulltext_bigrams_counts": {
+      "both_pass": 149,
+      "base_only_pass": 12,
+      "cand_only_pass": 45,
+      "both_fail": 113
+    }
+  }
+}

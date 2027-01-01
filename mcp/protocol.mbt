@@ -671,7 +671,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_multi_objective_holdout",
-      "Run the isolated, leak-free heterogeneous multi-objective private Holdout acceptance gate while the session is in AwaitingHoldout. Enforces each frozen MetricSpec's direction, HardConstraint limit & constraint_stat (Median|Mean|P95|P99|Max|Min|Sum; defaults to Median), GuardConstraint margin, and per-objective aggregate non-inferiority across 1..N private cases without leaking private case IDs, metric values, or timings. Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.",
+      "Run the isolated, leak-free heterogeneous multi-objective private Holdout acceptance gate while the session is in AwaitingHoldout. Enforces each frozen MetricSpec's direction, HardConstraint limit & constraint_stat (Median|Mean|P95|P99|Max|Min|Sum; defaults to Median; Sum uses permutation-invariant neumaier_sorted_sum with ULP boundary guard — use integer minor units for strict decimal accounting), GuardConstraint margin, scalar deterministic resource checks (n >= 1 for Max|Min|Sum), per-item paired binary metrics (Exact McNemar / Newcombe-Wilson CI / Wilson proportion HardConstraint), and per-objective aggregate non-inferiority across 1..N private cases without leaking private case IDs, metric values, or timings. Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
         "job_id": schema_prop(
@@ -679,7 +679,7 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "cases": schema_array(
           Json::object({ "type": Json::string("object") }),
-          "Private MultiObjectiveHoldoutCase[] ({case_id, weight, accuracy_status?, measurements: MetricMeasurement[]}).",
+          "Private MultiObjectiveHoldoutCase[] ({case_id, weight, accuracy_status?, measurements: MetricMeasurement[], paired_binary_measurements?: [{metric_id, counts | (baseline_items, candidate_items), min_coverage?}]}).",
         ),
         "allow_unverified": schema_prop(
           "boolean", "Optional: allow Unverified accuracy status on holdout cases (default false).",
@@ -836,12 +836,16 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_multi_objective",
-      "Submit heterogeneous multi-objective A-B-A measurements (Objective, HardConstraint with optional constraint_stat Median|Mean|P95|P99|Max|Min|Sum defaulting to Median, GuardConstraint) with Holm-Bonferroni FWER control, autocorrelation-inflated non-inferiority Bootstrap CIs, fail-closed default Unverified accuracy, and strict Pareto frontier antichain tracking.",
+      "Submit heterogeneous multi-objective measurements combining continuous A-B-A / scalar deterministic resource metrics (HardConstraint with optional constraint_stat Median|Mean|P95|P99|Max|Min|Sum defaulting to Median; Sum uses permutation-invariant neumaier_sorted_sum with ULP boundary guard — use integer minor units for strict decimal accounting; Max|Min|Sum accept n >= 1) AND per-item paired binary metrics (Exact McNemar / Newcombe-Wilson CI / Wilson proportion HardConstraint) in a single session with shared Holm-Bonferroni FWER control, baseline-feasible Pareto frontier antichain tracking, and fail-closed default Unverified accuracy.",
       {
         "session_id": schema_prop("string", "Optional session_id."),
         "measurements": schema_array(
           Json::object({ "type": Json::string("object") }),
-          "Array of MetricMeasurement objects ({metric_id, a1, b, a2}).",
+          "Array of MetricMeasurement objects ({metric_id, a1, b, a2}). May be [] when all metrics are supplied via paired_binary_measurements.",
+        ),
+        "paired_binary_measurements": schema_array(
+          Json::object({ "type": Json::string("object") }),
+          "Optional array of paired-binary metric entries ({metric_id, counts | (baseline_items, candidate_items), union_items?, missing_in_candidate?, missing_in_baseline?, min_coverage?}).",
         ),
         "accuracy_status": schema_enum(
           ["Passed", "Failed", "Unverified"],
@@ -870,7 +874,7 @@ pub fn mcp_tools_catalog() -> Json {
     ),
     tool_descriptor(
       "evalloop_evaluate_sequential",
-      "Stateless always-valid sequential betting martingale e-process check (Ville's inequality Type-I error <= alpha under continuous peeking) supporting paired AB/BA blocks or paired binary pass/fail streams. Requires conditional zero-median increments (independent sampling units suffice); emits diff_autocorr_lag1, dependence_warning, and assumption_note — pair early stops with independent confirmation when serial dependence is present.",
+      "Stateless always-valid sequential betting martingale e-process check (Ville's inequality Type-I error <= alpha under continuous peeking) supporting paired AB/BA blocks or paired binary pass/fail streams. Requires conditional zero-median increments (independent sampling units suffice); emits diff_autocorr_lag1, dependence_warning, confirmation_recommended (true for EarlyStopPromote before 10 blocks or under autocorrelation warning), and assumption_note.",
       {
         "mode": schema_enum(
           ["paired_abba", "paired_binary"],

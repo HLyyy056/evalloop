@@ -49,7 +49,7 @@ pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : Met
 
 pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig, allow_unverified? : Bool, scoring_mode? : ScoringMode) -> MultiCaseResult raise StatError
 
-pub fn evaluate_multi_objective(ArrayView[MetricSpec], ArrayView[MetricMeasurement], base_config? : AbaConfig, accuracy_status? : AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double) -> MultiObjectiveResult raise StatError
+pub fn evaluate_multi_objective(ArrayView[MetricSpec], ArrayView[MetricMeasurement], paired_binary_measurements? : ArrayView[PairedBinaryMetricMeasurement], base_config? : AbaConfig, accuracy_status? : AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double) -> MultiObjectiveResult raise StatError
 
 pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> PairedBinaryResult raise StatError
 
@@ -79,6 +79,8 @@ pub fn mean(ArrayView[Double]) -> Double raise StatError
 
 pub fn median(ArrayView[Double]) -> Double raise StatError
 
+pub fn neumaier_sorted_sum(ArrayView[Double]) -> (Double, Double) raise StatError
+
 pub fn normal_cdf(Double) -> Double
 
 pub fn normal_sf(Double) -> Double
@@ -102,6 +104,8 @@ pub fn update_pareto_frontier(ArrayView[ParetoEntry], ParetoEntry, ArrayView[Met
 pub fn wilcoxon_min_two_sided_p(Int32) -> Double
 
 pub fn wilcoxon_signed_rank(ArrayView[Double]) -> (Double, Double, Double) raise StatError
+
+pub fn wilson_proportion_ci(Int32, Int32, confidence? : Double) -> ConfidenceInterval raise StatError
 
 // Errors
 #derive(Eq, @debug.Debug, @json.ToJson)
@@ -336,7 +340,9 @@ pub(all) struct MetricEvaluation {
   pooled_diff_ci : DiffConfidenceInterval?
   constraint_stat : ConstraintStat?
   constraint_observed : Double?
-  aba : AbaResult
+  baseline_constraint_observed : Double?
+  paired_binary_detail : PairedBinaryResult?
+  aba : AbaResult?
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -447,6 +453,16 @@ pub(all) struct PairedBinaryItem {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct PairedBinaryMetricMeasurement {
+  metric_id : String
+  counts : PairedBinaryCounts
+  union_items : Int32?
+  missing_in_candidate : Int32?
+  missing_in_baseline : Int32?
+  min_coverage : Double?
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct PairedBinaryResult {
   verdict : PairedBinaryVerdict
   counts : PairedBinaryCounts
@@ -539,6 +555,7 @@ pub(all) struct SequentialResult {
   e_trajectory : Array[Double]
   diff_autocorr_lag1 : Double?
   dependence_warning : Bool?
+  confirmation_recommended : Bool?
   assumption_note : String?
   reason : String
 }

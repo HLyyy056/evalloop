@@ -1,0 +1,133 @@
+{
+  "session_id": "beir-nfcorpus-tight",
+  "title": "BEIR NFCorpus RAG Retrieval Study (cap=3000000 B)",
+  "description": "Maximize Hit@5 (Exact McNemar) under query_latency_ms batch SLA (<=30 ms) and exact float32 CSR index_bytes cap (Max)",
+  "direction": "HigherIsBetter",
+  "max_evals": 16,
+  "max_fix_attempts": 0,
+  "aba": {
+    "direction": "HigherIsBetter",
+    "max_drift_ratio": 0.35,
+    "noise_multiplier": 2.0,
+    "min_abs_gain": 0.0,
+    "min_rel_gain": 0.01,
+    "max_regression_ratio": 0.02,
+    "alpha": 0.05,
+    "require_significance": true,
+    "bootstrap_resamples": 400,
+    "seed": "202707"
+  },
+  "gate": {
+    "tracks": [
+      {
+        "name": "lexical",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      },
+      {
+        "name": "cleanup",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      },
+      {
+        "name": "compact",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      }
+    ],
+    "global_proposal_budget": 12,
+    "top_bottlenecks": [
+      "hit_at_5",
+      "index_bytes"
+    ],
+    "allowed_files": [
+      "retriever.py",
+      "config/rag.json"
+    ],
+    "param_schemas": [
+      {
+        "name": "variant",
+        "required": true,
+        "spec": [
+          "FreeText",
+          {
+            "max_len": 64
+          }
+        ]
+      }
+    ],
+    "strict_params": true,
+    "permanent_blacklist": []
+  },
+  "cases": [
+    {
+      "case_id": "hit_at_5",
+      "weight": 0.6,
+      "role": "Primary",
+      "max_regression_ratio": 0.02
+    },
+    {
+      "case_id": "query_latency_ms",
+      "weight": 0.2,
+      "role": "Guard",
+      "max_regression_ratio": 0.15
+    },
+    {
+      "case_id": "index_bytes",
+      "weight": 0.2,
+      "role": "Guard",
+      "max_regression_ratio": 0.0
+    }
+  ],
+  "scoring_mode": "GeometricMean",
+  "holdout": {
+    "enabled": true,
+    "manifest_sha256": "efe5be03f8c5b86a5870102d0599d227c8c6e2484328e68c6522560385671b0b",
+    "min_cases": 1,
+    "max_case_regression_ratio": 0.02,
+    "max_aggregate_regression_ratio": 0.02,
+    "max_tail_regression_ratio": 0.2,
+    "scoring_mode": "GeometricMean",
+    "max_retests": 1
+  },
+  "enforce_environment_match": false,
+  "metrics": [
+    {
+      "metric_id": "hit_at_5",
+      "unit": "ratio",
+      "direction": "HigherIsBetter",
+      "role": "Objective",
+      "min_abs_gain": 0.01,
+      "min_rel_gain": 0.0
+    },
+    {
+      "metric_id": "query_latency_ms",
+      "unit": "ms",
+      "direction": "LowerIsBetter",
+      "role": [
+        "HardConstraint",
+        {
+          "limit": 30.0
+        }
+      ],
+      "min_abs_gain": 0.0,
+      "min_rel_gain": 0.0,
+      "constraint_stat": "Median"
+    },
+    {
+      "metric_id": "index_bytes",
+      "unit": "bytes",
+      "direction": "LowerIsBetter",
+      "role": [
+        "HardConstraint",
+        {
+          "limit": 3000000.0
+        }
+      ],
+      "min_abs_gain": 0.0,
+      "min_rel_gain": 0.0,
+      "constraint_stat": "Max"
+    }
+  ],
+  "allow_pareto_tradeoff": false
+}

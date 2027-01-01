@@ -63,6 +63,7 @@ pub(all) struct SequentialResult {
   e_trajectory : Array[Double]
   diff_autocorr_lag1 : Double?
   dependence_warning : Bool?
+  confirmation_recommended : Bool?
   assumption_note : String?
   reason : String
 }
@@ -81,7 +82,7 @@ fn seq_dependence_diagnostics(
     1.0
   }
   let warn = n >= 10 && r1 > thr
-  let base_note = "Requires conditional zero-median increments (P(D_t > 0 | F_{t-1}) <= 1/2 for superiority, P(D_t < 0 | F_{t-1}) <= 1/2 for regression) — IID independent sampling units suffice; under serial correlation (e.g., shared cache/load), pair early stops with an independent confirmation run."
+  let base_note = "Requires conditional zero-median increments (P(D_t > 0 | F_{t-1}) <= 1/2 for superiority, P(D_t < 0 | F_{t-1}) <= 1/2 for regression) — IID independent sampling units suffice; early stops before 10 blocks cannot rule out serial dependence, so pair early stops with require_confirmation_run=true for serially correlated workloads."
   let note = if warn {
     "WARNING: positive lag-1 autocorrelation detected (r1=\{fmt_fixed(r1, 3)} > \{fmt_fixed(thr, 3)}, n=\{n}); conditional independence may be violated and anytime-valid Type-I bounds can inflate — verify with independent samples. \{base_note}"
   } else {
@@ -478,6 +479,7 @@ pub fn evaluate_sequential_paired(
     SymmetricDifference => "symmetric_difference"
   }
   let (diff_r1, dep_warn, dep_note) = seq_dependence_diagnostics(gains)
+  let confirm_rec = verdict is EarlyStopPromote && (n < 10 || dep_warn)
   {
     verdict,
     null_model: null_model_label,
@@ -497,6 +499,7 @@ pub fn evaluate_sequential_paired(
     e_trajectory,
     diff_autocorr_lag1: Some(diff_r1),
     dependence_warning: Some(dep_warn),
+    confirmation_recommended: Some(confirm_rec),
     assumption_note: Some(dep_note),
     reason,
   }
@@ -624,6 +627,7 @@ pub fn evaluate_sequential_paired_binary(
     )
   }
   let (diff_r1, dep_warn, dep_note) = seq_dependence_diagnostics(ys)
+  let confirm_rec = verdict is EarlyStopPromote && (n < 10 || dep_warn)
   {
     verdict,
     null_model: "paired_binary_zero_diff",
@@ -643,6 +647,7 @@ pub fn evaluate_sequential_paired_binary(
     e_trajectory,
     diff_autocorr_lag1: Some(diff_r1),
     dependence_warning: Some(dep_warn),
+    confirmation_recommended: Some(confirm_rec),
     assumption_note: Some(dep_note),
     reason,
   }

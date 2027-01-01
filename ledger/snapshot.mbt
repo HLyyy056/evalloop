@@ -95,6 +95,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         weighted_metric~,
         case_medians~,
         bottlenecks~,
+        baseline_feasible=_,
       ) => {
         calibrated = true
         best_snapshot_id = Some(snapshot_id)

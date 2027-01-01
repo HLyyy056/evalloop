@@ -70,6 +70,19 @@ pub(all) struct MetricMeasurement {
 }
 
 ///|
+/// Paired per-item binary pass/fail contingency counts collected for one
+/// heterogeneous metric (e.g. `hit_at_5`, `recall_hit`, `exact_match`).
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct PairedBinaryMetricMeasurement {
+  metric_id : String
+  counts : PairedBinaryCounts
+  union_items : Int32?
+  missing_in_candidate : Int32?
+  missing_in_baseline : Int32?
+  min_coverage : Double?
+}
+
+///|
 /// Satisfaction status for `HardConstraint` and `GuardConstraint` metrics.
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) enum ConstraintStatus {
@@ -109,7 +122,9 @@ pub(all) struct MetricEvaluation {
   pooled_diff_ci : DiffConfidenceInterval?
   constraint_stat : ConstraintStat?
   constraint_observed : Double?
-  aba : AbaResult
+  baseline_constraint_observed : Double?
+  paired_binary_detail : PairedBinaryResult?
+  aba : AbaResult?
 }
 
 ///|
@@ -251,13 +266,43 @@ fn mo_validate_specs(
 }
 
 ///|
+/// Compute a permutation-invariant, numerically compensated sum via ascending
+/// sort + Neumaier summation. Returns `(sum, sum_abs)`.
+///
+/// Exact integer minor units (e.g., micro-USD, bytes) remain exact up to `10^13`,
+/// while decimal sums like `42 * 0.02 = 0.84` and `21 * 0.01 + 21 * 0.09 = 2.10`
+/// are 100% invariant to input ordering.
+pub fn neumaier_sorted_sum(
+  samples : ArrayView[Double],
+) -> (Double, Double) raise StatError {
+  let sorted = validated_sorted(samples)
+  let mut sum = 0.0
+  let mut comp = 0.0
+  let mut sum_abs = 0.0
+  for x in sorted {
+    sum_abs += x.abs()
+    let t = sum + x
+    if sum.abs() >= x.abs() {
+      comp += sum - t + x
+    } else {
+      comp += x - t + sum
+    }
+    sum = t
+  }
+  (sum + comp, sum_abs)
+}
+
+///|
 /// Evaluate one `HardConstraint(limit~)` statistic on post-warmup candidate
 /// observations with deterministic autocorrelation-inflated uncertainty bounds.
 ///
 /// - `Median`, `Mean`: 3-zone percentile Bootstrap CI (`Violated`/`Satisfied`/`Uncertain`).
 /// - `P95` (requires `n >= 20` to certify `Satisfied`), `P99` (requires `n >= 100`
 ///   to certify `Satisfied`): fail-closed tail quantile Bootstrap CI.
-/// - `Max`, `Min`, `Sum`: exact deterministic observed-batch bound (`resamples = 0`).
+/// - `Max`, `Min`: exact observed-batch bound (`resamples = 0`).
+/// - `Sum`: permutation-invariant `neumaier_sorted_sum` with explicit ULP
+///   boundary guard `256 * 2^-52 * max(1, |sum_abs|, |limit|)`. For strict
+///   decimal accounting, encode values as integer minor units (e.g., micro-USD, bytes).
 pub fn evaluate_hard_constraint(
   samples : ArrayView[Double],
   direction : MetricDirection,
@@ -348,7 +393,7 @@ pub fn evaluate_hard_constraint(
           raise StatError::NonFiniteValue(index=i)
         }
       }
-      let v = match stat {
+      let (v, eps) = match stat {
         Max => {
           let mut m = samples[0]
           for x in samples {
@@ -356,7 +401,7 @@ pub fn evaluate_hard_constraint(
               m = x
             }
           }
-          m
+          (m, 0.0)
         }
         Min => {
           let mut m = samples[0]
@@ -365,14 +410,14 @@ pub fn evaluate_hard_constraint(
               m = x
             }
           }
-          m
+          (m, 0.0)
         }
         _ => {
-          let mut s = 0.0
-          for x in samples {
-            s += x
-          }
-          s
+          let (s, sum_abs) = neumaier_sorted_sum(samples)
+          let tol = 256.0 *
+            2.220446049250313e-16 *
+            Double::max(1.0, Double::max(sum_abs, limit.abs()))
+          (s, tol)
         }
       }
       let ci : ConfidenceInterval = {
@@ -384,8 +429,8 @@ pub fn evaluate_hard_constraint(
         seed,
       }
       let status : ConstraintStatus = match direction {
-        LowerIsBetter => if v > limit { Violated } else { Satisfied }
-        HigherIsBetter => if v < limit { Violated } else { Satisfied }
+        LowerIsBetter => if v > limit + eps { Violated } else { Satisfied }
+        HigherIsBetter => if v + eps < limit { Violated } else { Satisfied }
       }
       (status, ci)
     }
@@ -394,11 +439,14 @@ pub fn evaluate_hard_constraint(
 
 ///|
 /// Evaluate heterogeneous objectives and statistical constraints together using
-/// Holm-Bonferroni FWER control on objectives and autocorrelation-inflated
-/// Bootstrap CIs for hard/guard constraints and objective non-inferiority.
+/// Holm-Bonferroni FWER control across both continuous A-B-A and paired-binary
+/// (`McNemar`) objectives, plus autocorrelation-inflated Bootstrap / Wilson CIs
+/// for hard/guard constraints and scalar deterministic (`Max|Min|Sum`, `n >= 1`)
+/// resource checks.
 pub fn evaluate_multi_objective(
   specs : ArrayView[MetricSpec],
   measurements : ArrayView[MetricMeasurement],
+  paired_binary_measurements~ : ArrayView[PairedBinaryMetricMeasurement] = [],
   base_config~ : AbaConfig = AbaConfig::default(),
   accuracy_status~ : AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
@@ -416,10 +464,19 @@ pub fn evaluate_multi_objective(
     }
     meas_map[m.metric_id] = m
   }
+  let pb_map : Map[String, PairedBinaryMetricMeasurement] = Map([])
+  for pm in paired_binary_measurements {
+    if pb_map.contains(pm.metric_id) || meas_map.contains(pm.metric_id) {
+      raise StatError::InvalidConfig(
+        "duplicate measurement for metric_id '\{pm.metric_id}'",
+      )
+    }
+    pb_map[pm.metric_id] = pm
+  }
   let spec_ids : Map[String, Bool] = Map([])
   for s in specs {
     spec_ids[s.metric_id] = true
-    if !meas_map.contains(s.metric_id) {
+    if !meas_map.contains(s.metric_id) && !pb_map.contains(s.metric_id) {
       raise StatError::InvalidConfig(
         "missing measurement for metric_id '\{s.metric_id}'",
       )
@@ -432,6 +489,13 @@ pub fn evaluate_multi_objective(
       )
     }
   }
+  for pm in paired_binary_measurements {
+    if !spec_ids.contains(pm.metric_id) {
+      raise StatError::InvalidConfig(
+        "unknown paired binary measurement metric_id '\{pm.metric_id}'",
+      )
+    }
+  }
   // Sort lexicographically for 100% input-order invariance.
   let ordered_specs : Array[MetricSpec] = specs.to_owned()
   ordered_specs.sort_by((a, b) => {
@@ -439,29 +503,138 @@ pub fn evaluate_multi_objective(
   })
   let warmup = base_config.effective_warmup_drop()
   let confidence = 1.0 - base_config.alpha
+  let min_eff = base_config.effective_min_samples()
   let abas : Map[String, AbaResult] = Map([])
+  let scalar_hc : Map[String, (Array[Double], Array[Double], Array[Double])] = Map([],
+  )
+  let pbs : Map[String, PairedBinaryResult] = Map([])
   let obj_p_pairs : Array[(String, Double)] = []
   let insufficient : Array[String] = []
   let drifted : Array[String] = []
   for s in ordered_specs {
-    let m = meas_map[s.metric_id]
-    let m_cfg : AbaConfig = {
-      ..base_config,
-      direction: s.direction,
-      min_abs_gain: s.min_abs_gain,
-      min_rel_gain: s.min_rel_gain,
-      seed: derive_seed(base_config.seed, "mo:" + s.metric_id),
-    }
-    let aba = evaluate_aba(m.a1, m.b, m.a2, config=m_cfg)
-    abas[s.metric_id] = aba
-    if aba.verdict is InsufficientEvidence {
-      insufficient.push(s.metric_id)
-    }
-    if aba.drift_exceeded {
-      drifted.push(s.metric_id)
-    }
-    if s.role is Objective {
-      obj_p_pairs.push((s.metric_id, aba.mann_whitney.effective_p_value))
+    match pb_map.get(s.metric_id) {
+      Some(pm) => {
+        if !(s.direction is HigherIsBetter) {
+          raise StatError::InvalidConfig(
+            "paired binary metric '\{s.metric_id}' requires direction=HigherIsBetter",
+          )
+        }
+        if s.role is HardConstraint(..) {
+          match s.constraint_stat {
+            None | Some(Median) | Some(Mean) => ()
+            Some(other) =>
+              raise StatError::InvalidConfig(
+                "paired binary HardConstraint metric '\{s.metric_id}' does not support constraint_stat=\{other.label()} (use Mean or Median)",
+              )
+          }
+        }
+        let tot = pm.counts.both_pass +
+          pm.counts.base_only_pass +
+          pm.counts.cand_only_pass +
+          pm.counts.both_fail
+        let base_pass = pm.counts.both_pass + pm.counts.base_only_pass
+        let base_rate = if tot > 0 {
+          base_pass.to_double() / tot.to_double()
+        } else {
+          0.0
+        }
+        let eff_min_abs = Double::max(
+          s.min_abs_gain,
+          base_rate * s.min_rel_gain,
+        )
+        let pb_max_reg = match s.role {
+          GuardConstraint(max_regression_ratio~) => max_regression_ratio
+          _ => base_config.max_regression_ratio
+        }
+        let pb_res = match pm.union_items {
+          Some(u) =>
+            evaluate_paired_binary_counts(
+              pm.counts,
+              alpha=base_config.alpha,
+              min_abs_gain=eff_min_abs,
+              max_regression=pb_max_reg,
+              union_items=u,
+              missing_in_candidate=pm.missing_in_candidate.unwrap_or(0),
+              missing_in_baseline=pm.missing_in_baseline.unwrap_or(0),
+              min_coverage=pm.min_coverage.unwrap_or(1.0),
+            )
+          None =>
+            evaluate_paired_binary_counts(
+              pm.counts,
+              alpha=base_config.alpha,
+              min_abs_gain=eff_min_abs,
+              max_regression=pb_max_reg,
+              missing_in_candidate=pm.missing_in_candidate.unwrap_or(0),
+              missing_in_baseline=pm.missing_in_baseline.unwrap_or(0),
+              min_coverage=pm.min_coverage.unwrap_or(1.0),
+            )
+        }
+        pbs[s.metric_id] = pb_res
+        if pb_res.verdict is InsufficientEvidence ||
+          pb_res.verdict is IncompleteDataset {
+          insufficient.push(s.metric_id)
+        }
+        if s.role is Objective {
+          obj_p_pairs.push((s.metric_id, pb_res.mcnemar_exact_p))
+        }
+      }
+      None => {
+        let m = meas_map[s.metric_id]
+        let is_scalar_det = match s.role {
+          HardConstraint(..) =>
+            match s.effective_constraint_stat() {
+              Max | Min | Sum => true
+              _ => false
+            }
+          _ => false
+        }
+        let use_scalar = if is_scalar_det {
+          let ok_b = m.b.length() > warmup
+          let ok_a1 = m.a1.length() > warmup
+          let ok_a2 = m.a2.length() > warmup
+          ok_b &&
+          ok_a1 &&
+          ok_a2 &&
+          (
+            m.a1.length() - warmup < min_eff ||
+            m.b.length() - warmup < min_eff ||
+            m.a2.length() - warmup < min_eff
+          )
+        } else {
+          false
+        }
+        if use_scalar {
+          let t1 = drop_warmup(m.a1, warmup)
+          let tb = drop_warmup(m.b, warmup)
+          let t2 = drop_warmup(m.a2, warmup)
+          scalar_hc[s.metric_id] = (t1, tb, t2)
+          let m1 = median(t1)
+          let m2 = median(t2)
+          let denom = Double::max(m1.abs(), 1.0e-12)
+          if (m2 - m1).abs() / denom > base_config.max_drift_ratio {
+            drifted.push(s.metric_id)
+          }
+        } else {
+          let m_cfg : AbaConfig = {
+            ..base_config,
+            direction: s.direction,
+            min_abs_gain: s.min_abs_gain,
+            min_rel_gain: s.min_rel_gain,
+            seed: derive_seed(base_config.seed, "mo:" + s.metric_id),
+          }
+          let aba = evaluate_aba(m.a1, m.b, m.a2, config=m_cfg)
+          abas[s.metric_id] = aba
+          if aba.verdict is InsufficientEvidence {
+            insufficient.push(s.metric_id)
+          }
+          if aba.drift_exceeded {
+            drifted.push(s.metric_id)
+          }
+          if s.role is Objective {
+            obj_p_pairs.push((s.metric_id, aba.mann_whitney.effective_p_value))
+          }
+        }
+      }
     }
   }
   let objective_holm_p_values = holm_bonferroni(obj_p_pairs)
@@ -477,9 +650,6 @@ pub fn evaluate_multi_objective(
   let mut anchor_candidate = 0.0
   let mut anchor_rel_gain = 0.0
   for s in ordered_specs {
-    let m = meas_map[s.metric_id]
-    let aba = abas[s.metric_id]
-    let infl = mo_autocorr_inflation(aba)
     let mut c_status : ConstraintStatus = NotApplicable
     let mut o_status : ObjectiveStatus = NotApplicable
     let mut cand_ci_opt : ConfidenceInterval? = None
@@ -487,155 +657,354 @@ pub fn evaluate_multi_objective(
     let mut holm_p_opt : Double? = None
     let mut c_stat_opt : ConstraintStat? = None
     let mut c_obs_opt : Double? = None
-    if !(aba.verdict is InsufficientEvidence) {
-      let t1 = drop_warmup(m.a1, warmup)
-      let tb = drop_warmup(m.b, warmup)
-      let t2 = drop_warmup(m.a2, warmup)
-      match s.role {
-        HardConstraint(limit~) => {
-          let eff_stat = s.effective_constraint_stat()
-          let (st, ci) = evaluate_hard_constraint(
-            tb,
-            s.direction,
-            limit,
-            stat=eff_stat,
-            autocorr_inflation=infl,
-            resamples=base_config.bootstrap_resamples,
-            confidence~,
-            seed=derive_seed(base_config.seed, "mo-hard:" + s.metric_id),
-          )
-          cand_ci_opt = Some(ci)
-          c_stat_opt = Some(eff_stat)
-          c_obs_opt = Some(ci.point)
-          c_status = st
-          let op = match s.direction {
-            LowerIsBetter => ">"
-            HigherIsBetter => "<"
+    let mut b_c_obs_opt : Double? = None
+    let mut pb_opt : PairedBinaryResult? = None
+    let mut aba_opt : AbaResult? = None
+    let mut base_med_out = 0.0
+    let mut cand_med_out = 0.0
+    let mut abs_gain_out = 0.0
+    let mut rel_gain_out = 0.0
+    if pbs.get(s.metric_id) is Some(pb) {
+      pb_opt = Some(pb)
+      base_med_out = pb.baseline_pass_rate
+      cand_med_out = pb.candidate_pass_rate
+      abs_gain_out = pb.pass_rate_diff
+      rel_gain_out = if pb.baseline_pass_rate > 1.0e-12 {
+        pb.pass_rate_diff / pb.baseline_pass_rate
+      } else {
+        0.0
+      }
+      if !(pb.verdict is InsufficientEvidence) &&
+        !(pb.verdict is IncompleteDataset) {
+        let base_denom = Double::max(pb.baseline_pass_rate, 1.0e-12)
+        let reg_low = -pb.ci_high / base_denom
+        let reg_high = -pb.ci_low / base_denom
+        match s.role {
+          HardConstraint(limit~) => {
+            let cand_pass = pb.counts.both_pass + pb.counts.cand_only_pass
+            let ci = wilson_proportion_ci(cand_pass, pb.total, confidence~)
+            cand_ci_opt = Some(ci)
+            c_stat_opt = Some(Mean)
+            c_obs_opt = Some(pb.candidate_pass_rate)
+            b_c_obs_opt = Some(pb.baseline_pass_rate)
+            c_status = if ci.high < limit {
+              Violated
+            } else if ci.low >= limit {
+              Satisfied
+            } else {
+              Uncertain
+            }
+            match c_status {
+              Violated => {
+                violated_constraints.push(s.metric_id)
+                violated_details.push(
+                  "\{s.metric_id}[Mean=\{fmt_fixed(pb.candidate_pass_rate, 4)} < \{fmt_fixed(limit, 4)}]",
+                )
+              }
+              Uncertain => {
+                uncertain_constraints.push(s.metric_id)
+                uncertain_details.push(
+                  "\{s.metric_id}[Mean=\{fmt_fixed(pb.candidate_pass_rate, 4)}, CI=[\{fmt_fixed(ci.low, 4)}, \{fmt_fixed(ci.high, 4)}], limit=\{fmt_fixed(limit, 4)}]",
+                )
+              }
+              _ => ()
+            }
           }
-          match c_status {
-            Violated => {
-              violated_constraints.push(s.metric_id)
-              violated_details.push(
-                "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)} \{op} \{fmt_fixed(limit, 4)}]",
-              )
+          GuardConstraint(max_regression_ratio~) => {
+            c_status = if reg_low > max_regression_ratio {
+              Violated
+            } else if reg_high <= max_regression_ratio {
+              Satisfied
+            } else {
+              Uncertain
             }
-            Uncertain => {
-              uncertain_constraints.push(s.metric_id)
-              uncertain_details.push(
-                "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)}, CI=[\{fmt_fixed(ci.low, 4)}, \{fmt_fixed(ci.high, 4)}], limit=\{fmt_fixed(limit, 4)}]",
-              )
+            match c_status {
+              Violated => {
+                violated_constraints.push(s.metric_id)
+                violated_details.push(s.metric_id)
+              }
+              Uncertain => {
+                uncertain_constraints.push(s.metric_id)
+                uncertain_details.push(s.metric_id)
+              }
+              _ => ()
             }
-            _ => ()
+          }
+          Objective => {
+            let hp = objective_holm_p_values.get(s.metric_id).unwrap_or(1.0)
+            holm_p_opt = Some(hp)
+            let is_improved = pb.verdict is Promote &&
+              (!base_config.require_significance || hp < base_config.alpha)
+            let is_regressed = reg_low > 0.0 || pb.verdict is Regress
+            if is_improved {
+              o_status = Improved
+              improved_objs.push(s.metric_id)
+            } else if is_regressed {
+              o_status = Regressed
+              regressed_objs.push(s.metric_id)
+            } else if reg_high <= objective_non_inferiority_margin {
+              o_status = NonInferior
+            } else {
+              o_status = Uncertain
+              uncertain_objs.push(s.metric_id)
+            }
           }
         }
-        GuardConstraint(max_regression_ratio~) => {
-          let pooled_a : Array[Double] = Array(
-            capacity=t1.length() + t2.length(),
+      }
+    } else if scalar_hc.get(s.metric_id) is Some((t1, tb, t2)) {
+      guard s.role is HardConstraint(limit~) else {
+        raise StatError::InvalidConfig(
+          "scalar fallback only valid on HardConstraint",
+        )
+      }
+      let eff_stat = s.effective_constraint_stat()
+      let (st, ci) = evaluate_hard_constraint(
+        tb,
+        s.direction,
+        limit,
+        stat=eff_stat,
+        confidence~,
+        seed=derive_seed(base_config.seed, "mo-hard-scalar:" + s.metric_id),
+      )
+      let (_, ci1) = evaluate_hard_constraint(
+        t1,
+        s.direction,
+        limit,
+        stat=eff_stat,
+        confidence~,
+        seed=derive_seed(base_config.seed, "mo-hard-s1:" + s.metric_id),
+      )
+      let (_, ci2) = evaluate_hard_constraint(
+        t2,
+        s.direction,
+        limit,
+        stat=eff_stat,
+        confidence~,
+        seed=derive_seed(base_config.seed, "mo-hard-s2:" + s.metric_id),
+      )
+      let cons_b = match s.direction {
+        LowerIsBetter => Double::max(ci1.point, ci2.point)
+        HigherIsBetter => Double::min(ci1.point, ci2.point)
+      }
+      cand_ci_opt = Some(ci)
+      c_stat_opt = Some(eff_stat)
+      c_obs_opt = Some(ci.point)
+      b_c_obs_opt = Some(cons_b)
+      c_status = st
+      base_med_out = cons_b
+      cand_med_out = ci.point
+      abs_gain_out = signed_gain(cons_b, ci.point, s.direction)
+      rel_gain_out = if cons_b.abs() > 1.0e-12 {
+        abs_gain_out / cons_b.abs()
+      } else {
+        0.0
+      }
+      let op = match s.direction {
+        LowerIsBetter => ">"
+        HigherIsBetter => "<"
+      }
+      match c_status {
+        Violated => {
+          violated_constraints.push(s.metric_id)
+          violated_details.push(
+            "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)} \{op} \{fmt_fixed(limit, 4)}]",
           )
-          for v in t1 {
-            pooled_a.push(v)
-          }
-          for v in t2 {
-            pooled_a.push(v)
-          }
-          let ci_pool = bootstrap_diff_ci(
-            pooled_a,
-            tb,
-            direction=s.direction,
-            resamples=base_config.bootstrap_resamples,
-            confidence~,
-            seed=derive_seed(base_config.seed, "mo-guard:" + s.metric_id),
-          )
-          pooled_ci_opt = Some(ci_pool)
-          let reg_point = -ci_pool.rel_gain.point
-          let reg_low = reg_point -
-            Double::max(0.0, ci_pool.rel_gain.high - ci_pool.rel_gain.point) *
-            infl
-          let reg_high = reg_point +
-            Double::max(0.0, ci_pool.rel_gain.point - ci_pool.rel_gain.low) *
-            infl
-          c_status = if reg_low > max_regression_ratio {
-            Violated
-          } else if reg_high <= max_regression_ratio {
-            Satisfied
-          } else {
-            Uncertain
-          }
-          match c_status {
-            Violated => {
-              violated_constraints.push(s.metric_id)
-              violated_details.push(s.metric_id)
-            }
-            Uncertain => {
-              uncertain_constraints.push(s.metric_id)
-              uncertain_details.push(s.metric_id)
-            }
-            _ => ()
-          }
         }
-        Objective => {
-          let pooled_a : Array[Double] = Array(
-            capacity=t1.length() + t2.length(),
+        Uncertain => {
+          uncertain_constraints.push(s.metric_id)
+          uncertain_details.push(
+            "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)}, CI=[\{fmt_fixed(ci.low, 4)}, \{fmt_fixed(ci.high, 4)}], limit=\{fmt_fixed(limit, 4)}]",
           )
-          for v in t1 {
-            pooled_a.push(v)
-          }
-          for v in t2 {
-            pooled_a.push(v)
-          }
-          let ci_pool = bootstrap_diff_ci(
-            pooled_a,
-            tb,
-            direction=s.direction,
-            resamples=base_config.bootstrap_resamples,
-            confidence~,
-            seed=derive_seed(base_config.seed, "mo-obj:" + s.metric_id),
-          )
-          pooled_ci_opt = Some(ci_pool)
-          let hp = objective_holm_p_values.get(s.metric_id).unwrap_or(1.0)
-          holm_p_opt = Some(hp)
-          let reg_point = -ci_pool.rel_gain.point
-          let reg_low = reg_point -
-            Double::max(0.0, ci_pool.rel_gain.high - ci_pool.rel_gain.point) *
-            infl
-          let reg_high = reg_point +
-            Double::max(0.0, ci_pool.rel_gain.point - ci_pool.rel_gain.low) *
-            infl
-          let is_improved = aba.verdict is Promote &&
-            (
-              !base_config.require_significance ||
-              (hp < base_config.alpha && aba.bootstrap_diff.abs_gain.low > 0.0)
+        }
+        _ => ()
+      }
+    } else {
+      let m = meas_map[s.metric_id]
+      let aba = abas[s.metric_id]
+      aba_opt = Some(aba)
+      base_med_out = aba.conservative_baseline
+      cand_med_out = aba.candidate_median
+      abs_gain_out = aba.abs_gain
+      rel_gain_out = aba.rel_gain
+      let infl = mo_autocorr_inflation(aba)
+      if !(aba.verdict is InsufficientEvidence) {
+        let t1 = drop_warmup(m.a1, warmup)
+        let tb = drop_warmup(m.b, warmup)
+        let t2 = drop_warmup(m.a2, warmup)
+        match s.role {
+          HardConstraint(limit~) => {
+            let eff_stat = s.effective_constraint_stat()
+            let (st, ci) = evaluate_hard_constraint(
+              tb,
+              s.direction,
+              limit,
+              stat=eff_stat,
+              autocorr_inflation=infl,
+              resamples=base_config.bootstrap_resamples,
+              confidence~,
+              seed=derive_seed(base_config.seed, "mo-hard:" + s.metric_id),
             )
-          let is_regressed = reg_low > 0.0 || aba.verdict is Regress
-          if is_improved {
-            o_status = Improved
-            improved_objs.push(s.metric_id)
-          } else if is_regressed {
-            o_status = Regressed
-            regressed_objs.push(s.metric_id)
-          } else if reg_high <= objective_non_inferiority_margin {
-            o_status = NonInferior
-          } else {
-            o_status = Uncertain
-            uncertain_objs.push(s.metric_id)
+            let (_, ci1) = evaluate_hard_constraint(
+              t1,
+              s.direction,
+              limit,
+              stat=eff_stat,
+              autocorr_inflation=infl,
+              resamples=base_config.bootstrap_resamples,
+              confidence~,
+              seed=derive_seed(base_config.seed, "mo-hard-a1:" + s.metric_id),
+            )
+            let (_, ci2) = evaluate_hard_constraint(
+              t2,
+              s.direction,
+              limit,
+              stat=eff_stat,
+              autocorr_inflation=infl,
+              resamples=base_config.bootstrap_resamples,
+              confidence~,
+              seed=derive_seed(base_config.seed, "mo-hard-a2:" + s.metric_id),
+            )
+            let cons_b = match s.direction {
+              LowerIsBetter => Double::max(ci1.point, ci2.point)
+              HigherIsBetter => Double::min(ci1.point, ci2.point)
+            }
+            cand_ci_opt = Some(ci)
+            c_stat_opt = Some(eff_stat)
+            c_obs_opt = Some(ci.point)
+            b_c_obs_opt = Some(cons_b)
+            c_status = st
+            let op = match s.direction {
+              LowerIsBetter => ">"
+              HigherIsBetter => "<"
+            }
+            match c_status {
+              Violated => {
+                violated_constraints.push(s.metric_id)
+                violated_details.push(
+                  "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)} \{op} \{fmt_fixed(limit, 4)}]",
+                )
+              }
+              Uncertain => {
+                uncertain_constraints.push(s.metric_id)
+                uncertain_details.push(
+                  "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)}, CI=[\{fmt_fixed(ci.low, 4)}, \{fmt_fixed(ci.high, 4)}], limit=\{fmt_fixed(limit, 4)}]",
+                )
+              }
+              _ => ()
+            }
+          }
+          GuardConstraint(max_regression_ratio~) => {
+            let pooled_a : Array[Double] = Array(
+              capacity=t1.length() + t2.length(),
+            )
+            for v in t1 {
+              pooled_a.push(v)
+            }
+            for v in t2 {
+              pooled_a.push(v)
+            }
+            let ci_pool = bootstrap_diff_ci(
+              pooled_a,
+              tb,
+              direction=s.direction,
+              resamples=base_config.bootstrap_resamples,
+              confidence~,
+              seed=derive_seed(base_config.seed, "mo-guard:" + s.metric_id),
+            )
+            pooled_ci_opt = Some(ci_pool)
+            let reg_point = -ci_pool.rel_gain.point
+            let reg_low = reg_point -
+              Double::max(0.0, ci_pool.rel_gain.high - ci_pool.rel_gain.point) *
+              infl
+            let reg_high = reg_point +
+              Double::max(0.0, ci_pool.rel_gain.point - ci_pool.rel_gain.low) *
+              infl
+            c_status = if reg_low > max_regression_ratio {
+              Violated
+            } else if reg_high <= max_regression_ratio {
+              Satisfied
+            } else {
+              Uncertain
+            }
+            match c_status {
+              Violated => {
+                violated_constraints.push(s.metric_id)
+                violated_details.push(s.metric_id)
+              }
+              Uncertain => {
+                uncertain_constraints.push(s.metric_id)
+                uncertain_details.push(s.metric_id)
+              }
+              _ => ()
+            }
+          }
+          Objective => {
+            let pooled_a : Array[Double] = Array(
+              capacity=t1.length() + t2.length(),
+            )
+            for v in t1 {
+              pooled_a.push(v)
+            }
+            for v in t2 {
+              pooled_a.push(v)
+            }
+            let ci_pool = bootstrap_diff_ci(
+              pooled_a,
+              tb,
+              direction=s.direction,
+              resamples=base_config.bootstrap_resamples,
+              confidence~,
+              seed=derive_seed(base_config.seed, "mo-obj:" + s.metric_id),
+            )
+            pooled_ci_opt = Some(ci_pool)
+            let hp = objective_holm_p_values.get(s.metric_id).unwrap_or(1.0)
+            holm_p_opt = Some(hp)
+            let reg_point = -ci_pool.rel_gain.point
+            let reg_low = reg_point -
+              Double::max(0.0, ci_pool.rel_gain.high - ci_pool.rel_gain.point) *
+              infl
+            let reg_high = reg_point +
+              Double::max(0.0, ci_pool.rel_gain.point - ci_pool.rel_gain.low) *
+              infl
+            let is_improved = aba.verdict is Promote &&
+              (
+                !base_config.require_significance ||
+                (
+                  hp < base_config.alpha &&
+                  aba.bootstrap_diff.abs_gain.low > 0.0
+                )
+              )
+            let is_regressed = reg_low > 0.0 || aba.verdict is Regress
+            if is_improved {
+              o_status = Improved
+              improved_objs.push(s.metric_id)
+            } else if is_regressed {
+              o_status = Regressed
+              regressed_objs.push(s.metric_id)
+            } else if reg_high <= objective_non_inferiority_margin {
+              o_status = NonInferior
+            } else {
+              o_status = Uncertain
+              uncertain_objs.push(s.metric_id)
+            }
           }
         }
       }
     }
     if s.metric_id == anchor_metric_id {
-      anchor_baseline = aba.conservative_baseline
-      anchor_candidate = aba.candidate_median
-      anchor_rel_gain = aba.rel_gain
+      anchor_baseline = base_med_out
+      anchor_candidate = cand_med_out
+      anchor_rel_gain = rel_gain_out
     }
     evals.push({
       metric_id: s.metric_id,
       unit: s.unit,
       direction: s.direction,
       role: s.role,
-      baseline_median: aba.conservative_baseline,
-      candidate_median: aba.candidate_median,
-      abs_gain: aba.abs_gain,
-      rel_gain: aba.rel_gain,
+      baseline_median: base_med_out,
+      candidate_median: cand_med_out,
+      abs_gain: abs_gain_out,
+      rel_gain: rel_gain_out,
       constraint_status: c_status,
       objective_status: o_status,
       holm_p_value: holm_p_opt,
@@ -643,7 +1012,9 @@ pub fn evaluate_multi_objective(
       pooled_diff_ci: pooled_ci_opt,
       constraint_stat: c_stat_opt,
       constraint_observed: c_obs_opt,
-      aba,
+      baseline_constraint_observed: b_c_obs_opt,
+      paired_binary_detail: pb_opt,
+      aba: aba_opt,
     })
   }
   let (verdict, reason) = match accuracy_status {

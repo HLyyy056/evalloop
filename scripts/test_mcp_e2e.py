@@ -314,9 +314,9 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.3"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.7.0"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.6.3"
+        assert init["result"]["serverInfo"]["version"] == "0.7.0"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
@@ -2387,7 +2387,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         assert r_seq.returncode == 0 and json.loads(r_seq.stdout)["verdict"] == "EarlyStopPromote"
         # Multi-objective MCP round-trip
         mc_mo = McpClient(binary, ["--run-dir", str(run_mo)])
-        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.3"}})
+        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.7.0"}})
         mc_mo.notify("notifications/initialized")
         mk = lambda v, s: [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v]
         call_tool(mc_mo, "evalloop_calibrate_baseline", {
@@ -2418,7 +2418,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb = d2 / "pb_run"
         assert ev2("init", "--run-dir", str(run_pb), "--preset", "llm-eval", "--session-id", "e2e-v060-pb").returncode == 0
         mc_pb = McpClient(binary, ["--run-dir", str(run_pb)])
-        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.3"}})
+        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.7.0"}})
         mc_pb.notify("notifications/initialized")
         call_tool(mc_pb, "evalloop_calibrate_baseline", {
             "snapshot_id": "b0", "case_samples": {"eval_suite": [0.70, 0.70, 0.70]}, "bottlenecks": ["accuracy"],
@@ -2492,7 +2492,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb2 = d2 / "pb2_run"
         assert ev2("init", "--run-dir", str(run_pb2), "--preset", "llm-eval", "--session-id", "e2e-v061-pb2", "--goal", "0.725").returncode == 0
         mc_pb2 = McpClient(binary, ["--run-dir", str(run_pb2)])
-        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.6.3"}})
+        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.7.0"}})
         mc_pb2.notify("notifications/initialized")
         call_tool(mc_pb2, "evalloop_calibrate_baseline", {"snapshot_id": "b0", "case_samples": {"eval_suite": [0.70] * 6}, "bottlenecks": ["accuracy"]})
         call_tool(mc_pb2, "evalloop_propose_hypothesis", {
@@ -2677,6 +2677,107 @@ def run_v050_governance_e2e(binary: str) -> None:
         r_seq_ar = ev2("sequential", "--blocks", str(seq_ar))
         seq_ar_j = json.loads(r_seq_ar.stdout)
         assert r_seq_ar.returncode == 0 and seq_ar_j["dependence_warning"] is True and seq_ar_j["diff_autocorr_lag1"] > 0.8 and "WARNING" in seq_ar_j["assumption_note"], seq_ar_j
+
+        # --- v0.7.0 E2E: rag-eval preset, infeasible baseline stays Ready, Sum order-invariance at 2.10, unified binary+continuous Dev + Holdout + WAL recovery ---
+        rag_p = ev2("preset", "rag-eval", "--session-id", "e2e-v070-rag")
+        assert rag_p.returncode == 0, rag_p.stderr
+        rag_cfg = json.loads(rag_p.stdout)
+        assert rag_cfg["direction"] == "HigherIsBetter" and len(rag_cfg["metrics"]) == 4, rag_cfg
+
+        # Infeasible baseline with max_base_goal stays Ready & frontier empty
+        run_ib = d2 / "v070_infeas_base"
+        ib_cfg = json.loads(ev2("preset", "multi-objective", "--session-id", "e2e-v070-ib").stdout)
+        ib_cfg["goal_metric"] = 0.75
+        ib_cfg["metrics"][2]["constraint_stat"] = "Max"
+        (d2 / "v070_ib_cfg.json").write_text(json.dumps(ib_cfg), encoding="utf-8")
+        assert ev2("init", "--run-dir", str(run_ib), "--config", str(d2 / "v070_ib_cfg.json")).returncode == 0
+        (d2 / "v070_ib_cal.json").write_text(json.dumps({
+            "accuracy": [0.80] * 10,
+            "p95_latency_ms": [100.0] * 10,
+            "cost_usd": [0.020] * 9 + [0.750],
+        }), encoding="utf-8")
+        ib_cal = ev2("calibrate", "--run-dir", str(run_ib), "--snapshot", "b0", "--samples", str(d2 / "v070_ib_cal.json"), "--bottlenecks", "cost_usd")
+        assert ib_cal.returncode == 0, ib_cal.stderr
+        ib_st = json.loads(ev2("status", "--run-dir", str(run_ib)).stdout)["status"]
+        assert ib_st["phase"] == "Ready" and ib_st.get("baseline_feasible") is False and (ib_st.get("pareto_frontier") or []) == [], ib_st
+
+        # Sum order-invariance at exact limit 2.10 (21*0.01 + 21*0.09)
+        for tag, vals in [("ab", [0.01] * 21 + [0.09] * 21), ("ba", [0.09] * 21 + [0.01] * 21)]:
+            run_sum = d2 / f"v070_sum_{tag}"
+            sc = json.loads(ev2("preset", "multi-objective", "--session-id", f"e2e-v070-sum-{tag}").stdout)
+            sc["metrics"][2]["constraint_stat"] = "Sum"
+            sc["metrics"][2]["role"] = ["HardConstraint", {"limit": 2.10}]
+            sc["holdout"] = {"enabled": True, "min_cases": 1, "max_case_regression_ratio": 0.02, "max_aggregate_regression_ratio": 0.01, "max_tail_regression_ratio": 0.15, "scoring_mode": "GeometricMean", "max_retests": 1}
+            (d2 / f"v070_sc_{tag}.json").write_text(json.dumps(sc), encoding="utf-8")
+            assert ev2("init", "--run-dir", str(run_sum), "--config", str(d2 / f"v070_sc_{tag}.json")).returncode == 0
+            assert ev2("calibrate", "--run-dir", str(run_sum), "--snapshot", "b0", "--samples", str(d2 / "moho_cal.json"), "--bottlenecks", "accuracy").returncode == 0
+            assert ev2("propose", "--run-dir", str(run_sum), "--hypothesis", str(d2 / "moho_hyp.json")).returncode == 0
+            dv = ev2("eval-multi-objective", "--run-dir", str(run_sum), "--measurements", str(d2 / "moho_dev.json"), "--accuracy-status", "Passed")
+            assert dv.returncode == 0 and json.loads(dv.stdout)["final_decision"] == "PendingHoldout", dv.stdout
+            (d2 / f"v070_sho_{tag}.json").write_text(json.dumps([{
+                "case_id": "priv_sum_1", "weight": 1.0, "accuracy_status": "Passed",
+                "measurements": [
+                    {"metric_id": "accuracy", "a1": [0.80] * 42, "b": [0.80] * 42, "a2": [0.80] * 42},
+                    {"metric_id": "p95_latency_ms", "a1": [100.0] * 42, "b": [100.0] * 42, "a2": [100.0] * 42},
+                    {"metric_id": "cost_usd", "a1": [0.02] * 42, "b": vals, "a2": [0.02] * 42},
+                ],
+            }]), encoding="utf-8")
+            hr = json.loads(ev2("holdout", "--run-dir", str(run_sum), "--job-id", f"s-{tag}", "--measurements", str(d2 / f"v070_sho_{tag}.json"), "--multi-objective").stdout)
+            assert hr["holdout"]["verdict"] == "Pass", (tag, hr)
+
+        # Unified paired-binary + continuous + scalar Max + integer Sum Dev + Holdout + WAL recovery over MCP
+        rag_dir = d2 / "v070_rag_mcp"
+        mc_rag = McpClient(binary, ["--run-dir", str(rag_dir)])
+        mc_rag.send("initialize", {"clientInfo": {"name": "e2e-v070-rag", "version": "0.7.0"}})
+        rag_cfg["enforce_environment_match"] = False
+        assert call_tool(mc_rag, "evalloop_init_session", {"config": rag_cfg}) is not None
+        assert call_tool(mc_rag, "evalloop_calibrate_baseline", {
+            "snapshot_id": "v0",
+            "case_samples": {"hit_at_5": [0.49] * 6, "query_latency_ms": [10.0] * 6, "index_bytes": [800000.0], "cost_micro_usd": [100000.0]},
+            "bottlenecks": ["hit_at_5"],
+        }) is not None
+        rag_hyp = {
+            "hypothesis_id": "h-rag-1", "track": rag_cfg["gate"]["tracks"][0]["name"], "title": "bm25", "mechanism": "bm25",
+            "target_metric": "hit_at_5", "params": {"variant": ["Text", "bm25"]},
+            "target_files": rag_cfg["gate"]["allowed_files"][:1], "patch_content": "bm25",
+            "falsification": {"expected_direction": "HigherIsBetter", "min_expected_rel_gain": 0.02, "falsify_if": "no gain", "guard_invariants": ["exact"]},
+        }
+        prop_r = call_tool(mc_rag, "evalloop_propose_hypothesis", {"hypothesis": rag_hyp})
+        assert "Admitted" in json.dumps(prop_r), prop_r
+        dev_j = call_tool(mc_rag, "evalloop_evaluate_multi_objective", {
+            "job_id": "rag-dev-1",
+            "accuracy_status": "Passed",
+            "measurements": [
+                {"metric_id": "query_latency_ms", "a1": [10.0] * 8, "b": [10.1] * 8, "a2": [10.0] * 8},
+                {"metric_id": "index_bytes", "a1": [800000.0], "b": [2500000.0], "a2": [800000.0]},
+                {"metric_id": "cost_micro_usd", "a1": [100000.0], "b": [250000.0], "a2": [100000.0]},
+            ],
+            "paired_binary_measurements": [
+                {"metric_id": "hit_at_5", "counts": {"both_pass": 120, "base_only_pass": 8, "cand_only_pass": 62, "both_fail": 90}},
+            ],
+        })
+        assert dev_j["final_decision"] == "PendingHoldout", dev_j
+        ho_j = call_tool(mc_rag, "evalloop_evaluate_multi_objective_holdout", {
+            "job_id": "rag-ho-1",
+            "cases": [{
+                "case_id": "secret_pubmed_split", "weight": 1.0, "accuracy_status": "Passed",
+                "measurements": [
+                    {"metric_id": "query_latency_ms", "a1": [10.0] * 8, "b": [10.0] * 8, "a2": [10.0] * 8},
+                    {"metric_id": "index_bytes", "a1": [800000.0], "b": [2500000.0], "a2": [800000.0]},
+                    {"metric_id": "cost_micro_usd", "a1": [100000.0], "b": [250000.0], "a2": [100000.0]},
+                ],
+                "paired_binary_measurements": [
+                    {"metric_id": "hit_at_5", "counts": {"both_pass": 129, "base_only_pass": 11, "cand_only_pass": 73, "both_fail": 87}},
+                ],
+            }],
+        })
+        ho_txt = json.dumps(ho_j)
+        ho_obj = ho_j.get("holdout", ho_j)
+        assert ho_obj["verdict"] == "Pass" and "secret_pubmed_split" not in ho_txt, ho_txt
+        rag_wal = (rag_dir / "session.wal.jsonl").read_text(encoding="utf-8")
+        rec_j = call_tool(mc_rag, "evalloop_recover_wal", {"config": rag_cfg, "wal_jsonl": rag_wal})
+        assert rec_j.get("recovery_outcome") == "Clean", rec_j
+        mc_rag.close()
 
 
 def main() -> int:

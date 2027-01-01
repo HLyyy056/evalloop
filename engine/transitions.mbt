@@ -35,7 +35,9 @@ fn ExperimentEngine::check_stop_conditions(
   self : ExperimentEngine,
   timestamp_ms : Int64,
 ) -> Unit {
-  if self.best_metric is Some(best) && self.config.goal_reached(best) {
+  if self.best_snapshot_feasible &&
+    self.best_metric is Some(best) &&
+    self.config.goal_reached(best) {
     let raw_reached = match self.last_raw_best_metric {
       Some(raw) => self.config.goal_reached(raw)
       None => true
@@ -102,16 +104,28 @@ pub fn ExperimentEngine::calibrate_baseline(
   // Pre-validate & compute optional multi-objective baseline Pareto entry BEFORE mutating state or WAL.
   // When `config.metrics` is configured, calibrate baseline strictly from the anchor Objective metric
   // (never aggregating across heterogeneous units like ratio, ms, s, usd).
-  let (weighted, medians, baseline_pareto_opt) : (
+  let (
+    weighted,
+    medians,
+    baseline_pareto_opt,
+    base_feasible_opt,
+    base_con_vals,
+    base_con_statuses,
+  ) : (
     Double,
     Map[String, Double],
     @stat.ParetoEntry?,
+    Bool?,
+    Map[String, Double],
+    Map[String, @stat.ConstraintStatus],
   ) = match self.config.metrics {
     Some(ms) => {
       let m_medians : Map[String, Double] = Map([])
       let obj_vals : Map[String, Double] = Map([])
       let con_vals : Map[String, Double] = Map([])
+      let con_statuses : Map[String, @stat.ConstraintStatus] = Map([])
       let mut anchor_id : String? = None
+      let mut is_feasible = true
       for m in ms {
         match case_samples.get(m.metric_id) {
           None =>
@@ -125,16 +139,41 @@ pub fn ExperimentEngine::calibrate_baseline(
             let summary = @stat.summarize(trimmed) catch {
               err => raise EngineError::StatFailure(err)
             }
-            m_medians[m.metric_id] = summary.median
             match m.role {
               Objective => {
                 if anchor_id is None {
                   anchor_id = Some(m.metric_id)
                 }
                 obj_vals[m.metric_id] = summary.median
+                m_medians[m.metric_id] = summary.median
               }
-              HardConstraint(..) | GuardConstraint(..) =>
+              HardConstraint(limit~) => {
+                let eff_stat = m.effective_constraint_stat()
+                let (c_status, ci) = @stat.evaluate_hard_constraint(
+                  trimmed,
+                  m.direction,
+                  limit,
+                  stat=eff_stat,
+                  resamples=self.config.aba.bootstrap_resamples,
+                  confidence=1.0 - self.config.aba.alpha,
+                  seed=@stat.derive_seed(
+                    self.config.aba.seed,
+                    "mo-base-hard:" + m.metric_id,
+                  ),
+                ) catch {
+                  err => raise EngineError::StatFailure(err)
+                }
+                con_vals[m.metric_id] = ci.point
+                con_statuses[m.metric_id] = c_status
+                m_medians[m.metric_id] = ci.point
+                if !(c_status is Satisfied) {
+                  is_feasible = false
+                }
+              }
+              GuardConstraint(..) => {
                 con_vals[m.metric_id] = summary.median
+                m_medians[m.metric_id] = summary.median
+              }
             }
           }
         }
@@ -146,17 +185,25 @@ pub fn ExperimentEngine::calibrate_baseline(
             "ExperimentConfig.metrics requires at least one Objective metric",
           )
       }
-      (
-        anchor_val,
-        m_medians,
+      let pareto_opt : @stat.ParetoEntry? = if is_feasible {
         Some({
           snapshot_id,
           hypothesis_id: "baseline",
           track: "baseline",
           objective_values: obj_vals,
-          constraint_values: con_vals,
+          constraint_values: con_vals.copy(),
           added_seq: (self.wal.length() + 1).to_int64(),
-        }),
+        })
+      } else {
+        None
+      }
+      (
+        anchor_val,
+        m_medians,
+        pareto_opt,
+        Some(is_feasible),
+        con_vals,
+        con_statuses,
       )
     }
     None => {
@@ -186,7 +233,7 @@ pub fn ExperimentEngine::calibrate_baseline(
       ) catch {
         err => raise EngineError::StatFailure(err)
       }
-      (w, c_medians, None)
+      (w, c_medians, None, None, Map([]), Map([]))
     }
   }
   if environment is Some(env) {
@@ -209,6 +256,14 @@ pub fn ExperimentEngine::calibrate_baseline(
   self.baseline_metric = Some(weighted)
   self.best_metric = Some(weighted)
   self.last_raw_best_metric = Some(weighted)
+  self.baseline_feasible = base_feasible_opt
+  self.best_snapshot_feasible = base_feasible_opt.unwrap_or(true)
+  for k, v in base_con_vals {
+    self.baseline_constraint_values[k] = v
+  }
+  for k, st in base_con_statuses {
+    self.baseline_constraint_statuses[k] = st
+  }
   for k, v in medians {
     self.best_case_medians[k] = v
   }
@@ -222,6 +277,7 @@ pub fn ExperimentEngine::calibrate_baseline(
       weighted_metric=weighted,
       case_medians=medians,
       bottlenecks=self.gate.top_bottlenecks.copy(),
+      baseline_feasible=base_feasible_opt,
     ),
     timestamp_ms~,
   )
@@ -603,6 +659,7 @@ fn ExperimentEngine::apply_promotion(
       }
     }
   }
+  self.best_snapshot_feasible = true
   self.active_hypothesis = None
   self.active_bucket_key = None
   self.active_fingerprint = None
@@ -1840,6 +1897,10 @@ fn replay_engine_from_entries(
     completed_job_ids: Map([]),
     eval_counter: 0,
     baseline_environment: None,
+    baseline_feasible: None,
+    best_snapshot_feasible: true,
+    baseline_constraint_values: Map([]),
+    baseline_constraint_statuses: Map([]),
     pending_holdout_promotion: None,
     pending_holdout_settlement: None,
     holdout_retests_used: 0,
@@ -1863,11 +1924,15 @@ fn replay_engine_from_entries(
         weighted_metric~,
         case_medians~,
         bottlenecks~,
+        baseline_feasible~,
       ) => {
+        let is_feas = baseline_feasible.unwrap_or(true)
         engine.best_snapshot_id = Some(snapshot_id)
         engine.baseline_metric = Some(weighted_metric)
         engine.best_metric = Some(weighted_metric)
         engine.last_raw_best_metric = Some(weighted_metric)
+        engine.baseline_feasible = baseline_feasible
+        engine.best_snapshot_feasible = is_feas
         for k, v in case_medians {
           engine.best_case_medians[k] = v
         }
@@ -1880,13 +1945,15 @@ fn replay_engine_from_entries(
               Some(v) =>
                 match m.role {
                   Objective => obj_vals[m.metric_id] = v
-                  HardConstraint(..) | GuardConstraint(..) =>
+                  HardConstraint(..) | GuardConstraint(..) => {
                     con_vals[m.metric_id] = v
+                    engine.baseline_constraint_values[m.metric_id] = v
+                  }
                 }
               None => all_present = false
             }
           }
-          if all_present {
+          if is_feas && all_present {
             engine.pending_pareto_sync = Some(
               (
                 "baseline",
@@ -2216,6 +2283,7 @@ fn replay_engine_from_entries(
         engine.compounded_gain_factor *= step_factor
         engine.promotions_count += 1
         engine.best_snapshot_id = Some(snapshot_id)
+        engine.best_snapshot_feasible = true
         engine.best_metric = Some(new_metric)
         engine.last_raw_best_metric = Some(raw_metric)
         engine.last_env_shift_ratio = Some(env_shift_ratio)

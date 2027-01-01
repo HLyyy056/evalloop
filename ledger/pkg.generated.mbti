@@ -88,7 +88,7 @@ pub(all) struct LedgerEntry {
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum LedgerEventKind {
   SessionInit(session_id~ : String, title~ : String, config_json~ : @json.Json)
-  BaselineCalibrated(snapshot_id~ : String, weighted_metric~ : Double, case_medians~ : Map[String, Double], bottlenecks~ : Array[String])
+  BaselineCalibrated(snapshot_id~ : String, weighted_metric~ : Double, case_medians~ : Map[String, Double], bottlenecks~ : Array[String], baseline_feasible~ : Bool?)
   ProposalAdmitted(hypothesis~ : @gate.Hypothesis, bucket_key~ : String, source_fingerprint~ : String)
   ProposalRejected(hypothesis_id~ : String, track~ : String, violations~ : Array[@gate.GateViolation], source_fingerprint~ : String)
   EvalStarted(job_id~ : String, hypothesis_id~ : String, track~ : String, attempt~ : Int32)
