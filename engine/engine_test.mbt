@@ -2480,7 +2480,7 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       "latency_ms": mk(100.0, 0.5),
       "cost_usd": mk(0.02, 0.0005),
     },
-    ["scan_ms"],
+    ["accuracy"],
     timestamp_ms=2L,
   )
   inspect(eng.status().pareto_frontier.unwrap().length(), content="1")
@@ -2488,6 +2488,7 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
     (
       {
         ..make_hyp(id, track, bs, id),
+        target_metric: "accuracy",
         falsification: {
           expected_direction: HigherIsBetter,
           min_expected_rel_gain: min_g,
@@ -2654,7 +2655,7 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       "latency_ms": mk(100.0, 0.5),
       "cost_usd": mk(0.02, 0.0005),
     },
-    ["scan_ms"],
+    ["accuracy"],
     timestamp_ms=2L,
   )
   assert_true(
@@ -3191,4 +3192,332 @@ test "v0.6.1: holdout drift-vs-aggregate symmetry and crash recovery after Holdo
   } noraise {
     _ => fail("expected evaluate_holdout rejection after recovery")
   }
+}
+
+///|
+test "v0.6.2: multi-objective holdout enforces per-metric directions and HardConstraint, rejects legacy holdout & unknown target_metric, and recovers Pareto frontier prefixes" {
+  let mk = (v : Double, s : Double) => {
+    [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v + s * 0.2, v - s * 0.2, v]
+  }
+  let specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "accuracy",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.01,
+      min_rel_gain: 0.01,
+    },
+    {
+      metric_id: "p95_latency_ms",
+      unit: "ms",
+      direction: LowerIsBetter,
+      role: Objective,
+      min_abs_gain: 1.0,
+      min_rel_gain: 0.02,
+    },
+    {
+      metric_id: "cost_usd",
+      unit: "usd",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=0.025),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+    },
+  ]
+  let cfg : @engine.ExperimentConfig = {
+    ..make_demo_config(),
+    session_id: "v062-mo-holdout",
+    direction: HigherIsBetter,
+    max_evals: 20,
+    aba: @stat.AbaConfig::default(
+      direction=HigherIsBetter,
+      require_significance=true,
+      bootstrap_resamples=100,
+    ),
+    cases: [
+      {
+        case_id: "accuracy",
+        weight: 0.5,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+      {
+        case_id: "p95_latency_ms",
+        weight: 0.3,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+      {
+        case_id: "cost_usd",
+        weight: 0.2,
+        role: Guard,
+        max_regression_ratio: 0.05,
+      },
+    ],
+    holdout: Some({
+      enabled: true,
+      suite_hash: None,
+      min_cases: 1,
+      max_case_regression_ratio: 0.02,
+      max_aggregate_regression_ratio: 0.01,
+      max_tail_regression_ratio: 0.15,
+      scoring_mode: Some(GeometricMean),
+      max_retests: 1,
+    }),
+    metrics: Some(specs),
+    allow_pareto_tradeoff: Some(false),
+  }
+  // 1. Unknown target_metric rejected cleanly with zero proposal budget mutation
+  let eng_unk = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+  let _ = eng_unk.calibrate_baseline(
+    "base-0",
+    {
+      "accuracy": mk(0.80, 0.004),
+      "p95_latency_ms": mk(100.0, 0.6),
+      "cost_usd": mk(0.020, 0.0004),
+    },
+    ["accuracy"],
+    timestamp_ms=2L,
+  )
+  let h_unk : @gate.Hypothesis = {
+    ..make_hyp("h-unk", "indexing", 16.0, "unk"),
+    target_metric: "recall_at_10",
+    cross_bottleneck_reason: Some("secondary domain metric"),
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.05,
+      falsify_if: "no gain",
+      guard_invariants: ["exact"],
+    },
+  }
+  let props_before = eng_unk.status().proposals_used
+  try eng_unk.propose(h_unk, timestamp_ms=3L) catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected unknown target_metric rejection")
+  }
+  assert_eq(eng_unk.status().proposals_used, props_before)
+  // 2. All 4 GPT table rows on heterogeneous multi-objective holdout + legacy block
+  let cases_info : Array[(String, Double, Double, Double, Bool)] = [
+    ("equal", 0.80, 100.0, 0.020, true),
+    ("cost_over", 0.80, 100.0, 0.031, false),
+    ("lat_and_cost_bad", 0.91, 160.0, 0.031, false),
+    ("all_good", 0.91, 86.0, 0.018, true),
+  ]
+  for idx, row in cases_info {
+    let (label, h_acc, h_lat, h_cost, expect_pass) = row
+    let eng = @engine.ExperimentEngine::new(
+      { ..cfg, session_id: "v062-mo-ho-\{label}", },
+      timestamp_ms=1L,
+    )
+    let _ = eng.calibrate_baseline(
+      "base-0",
+      {
+        "accuracy": mk(0.80, 0.004),
+        "p95_latency_ms": mk(100.0, 0.6),
+        "cost_usd": mk(0.020, 0.0004),
+      },
+      ["accuracy"],
+      timestamp_ms=2L,
+    )
+    let h_ok : @gate.Hypothesis = {
+      ..make_hyp("h-\{idx}", "indexing", 16.0, label),
+      target_metric: "accuracy",
+      falsification: {
+        expected_direction: HigherIsBetter,
+        min_expected_rel_gain: 0.05,
+        falsify_if: "no gain",
+        guard_invariants: ["exact"],
+      },
+    }
+    assert_true(eng.propose(h_ok, timestamp_ms=3L) is Admitted(..))
+    let dev = eng.evaluate_multi_objective(
+      [
+        {
+          metric_id: "accuracy",
+          a1: mk(0.80, 0.004),
+          b: mk(0.91, 0.004),
+          a2: mk(0.80, 0.004),
+        },
+        {
+          metric_id: "p95_latency_ms",
+          a1: mk(100.0, 0.6),
+          b: mk(86.0, 0.6),
+          a2: mk(100.0, 0.6),
+        },
+        {
+          metric_id: "cost_usd",
+          a1: mk(0.020, 0.0004),
+          b: mk(0.020, 0.0004),
+          a2: mk(0.020, 0.0004),
+        },
+      ],
+      job_id="dev-\{idx}",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+    debug_inspect(dev.final_decision, content="PendingHoldout")
+    // Legacy single-direction holdout must be rejected
+    try
+      eng.evaluate_holdout(
+        [
+          {
+            case_id: "priv_leak_name",
+            weight: 1.0,
+            role: Primary,
+            accuracy_passed: true,
+            accuracy_status: Some(Passed),
+            max_regression_ratio: 0.02,
+            a1: Array::make(21, 0.8),
+            b: Array::make(21, 0.9),
+            a2: Array::make(21, 0.8),
+          },
+        ],
+        job_id="legacy-ho-\{idx}",
+        timestamp_ms=5L,
+      )
+    catch {
+      @engine.EngineError::ConfigMismatch(_) => ()
+      other => fail("expected ConfigMismatch, got \{Repr(other)}")
+    } noraise {
+      _ => fail("expected legacy holdout rejection on MO session")
+    }
+    let ho_res = eng.evaluate_multi_objective_holdout(
+      [
+        {
+          case_id: "secret_tenant_suite",
+          weight: 1.0,
+          accuracy_status: Some(Passed),
+          measurements: [
+            {
+              metric_id: "accuracy",
+              a1: Array::make(21, 0.80),
+              b: Array::make(21, h_acc),
+              a2: Array::make(21, 0.80),
+            },
+            {
+              metric_id: "p95_latency_ms",
+              a1: Array::make(21, 100.0),
+              b: Array::make(21, h_lat),
+              a2: Array::make(21, 100.0),
+            },
+            {
+              metric_id: "cost_usd",
+              a1: Array::make(21, 0.020),
+              b: Array::make(21, h_cost),
+              a2: Array::make(21, 0.020),
+            },
+          ],
+        },
+      ],
+      job_id="mo-ho-\{idx}",
+      timestamp_ms=6L,
+    )
+    assert_true(!ho_res.summary.contains("secret_tenant_suite"))
+    assert_true(!eng.export_wal_jsonl().contains("secret_tenant_suite"))
+    if expect_pass {
+      debug_inspect(ho_res.verdict, content="Pass")
+      debug_inspect(ho_res.final_decision, content="Promote")
+    } else {
+      debug_inspect(ho_res.verdict, content="Reject")
+      assert_true(ho_res.final_decision is Revert(..))
+    }
+  }
+  // 3. WAL Pareto frontier prefix recovery at BaselineCalibrated and PromotionApplied
+  let no_ho_cfg : @engine.ExperimentConfig = {
+    ..cfg,
+    session_id: "v062-mo-frontier-rec",
+    holdout: None,
+  }
+  let f_eng = @engine.ExperimentEngine::new(no_ho_cfg, timestamp_ms=1L)
+  let _ = f_eng.calibrate_baseline(
+    "base-0",
+    {
+      "accuracy": mk(0.80, 0.004),
+      "p95_latency_ms": mk(100.0, 0.6),
+      "cost_usd": mk(0.020, 0.0004),
+    },
+    ["accuracy"],
+    timestamp_ms=2L,
+  )
+  let h_dom : @gate.Hypothesis = {
+    ..make_hyp("h-dom", "indexing", 16.0, "dom"),
+    target_metric: "accuracy",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.05,
+      falsify_if: "no gain",
+      guard_invariants: ["exact"],
+    },
+  }
+  assert_true(f_eng.propose(h_dom, timestamp_ms=3L) is Admitted(..))
+  let _ = f_eng.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.80, 0.004),
+        b: mk(0.91, 0.004),
+        a2: mk(0.80, 0.004),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: mk(100.0, 0.6),
+        b: mk(86.0, 0.6),
+        a2: mk(100.0, 0.6),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.020, 0.0004),
+        b: mk(0.020, 0.0004),
+        a2: mk(0.020, 0.0004),
+      },
+    ],
+    job_id="dom-1",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  let all_lines : Array[String] = []
+  for ln in f_eng.export_wal_jsonl().split("\n") {
+    let s = ln.to_owned()
+    if !s.is_empty() {
+      all_lines.push(s)
+    }
+  }
+  // Truncate right after BaselineCalibrated (2 entries)
+  let (r2, out2) = @engine.ExperimentEngine::recover_from_wal(
+    no_ho_cfg,
+    all_lines[:2].to_owned().join("\n") + "\n",
+    timestamp_ms=50L,
+  )
+  debug_inspect(
+    out2,
+    content=(
+      #|SettledCompletedEval(
+      #|  job_id="base-0",
+      #|  verdict="pareto_frontier_synced",
+      #|)
+    ),
+  )
+  inspect(r2.status().pareto_frontier.unwrap().length(), content="1")
+  assert_eq(r2.status().pareto_frontier.unwrap()[0].snapshot_id, "base-0")
+  // Truncate right after PromotionApplied (len - 1 entries, before ParetoFrontierUpdated)
+  let (rp, outp) = @engine.ExperimentEngine::recover_from_wal(
+    no_ho_cfg,
+    all_lines[:all_lines.length() - 1].to_owned().join("\n") + "\n",
+    timestamp_ms=51L,
+  )
+  debug_inspect(
+    outp,
+    content=(
+      #|SettledCompletedEval(
+      #|  job_id="best-1",
+      #|  verdict="pareto_frontier_synced",
+      #|)
+    ),
+  )
+  assert_eq(rp.status().best_snapshot_id, Some("best-1"))
+  inspect(rp.status().pareto_frontier.unwrap().length(), content="1")
+  assert_eq(rp.status().pareto_frontier.unwrap()[0].snapshot_id, "best-1")
 }

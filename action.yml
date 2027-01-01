@@ -47,6 +47,10 @@ inputs:
     description: "Fail the workflow step when verdict is Regress or accuracy fails (default: true)."
     required: false
     default: "true"
+  fail-on-drift:
+    description: "Fail the workflow step when verdict is DriftHalt (default: false)."
+    required: false
+    default: "false"
   evalloop-bin:
     description: "Optional path to a prebuilt evalloop binary (skips toolchain install)."
     required: false
@@ -107,6 +111,7 @@ runs:
         MIN_REL: ${{ inputs.min-rel-gain }}
         MAX_REG: ${{ inputs.max-regression }}
         FAIL_ON_REGRESS: ${{ inputs.fail-on-regress }}
+        FAIL_ON_DRIFT: ${{ inputs.fail-on-drift }}
       run: |
         set -euo pipefail
         ARGS=(
@@ -131,10 +136,12 @@ runs:
         fi
         OUT_JSON="$(mktemp)"
         "$EVALLOOP_BIN" "${ARGS[@]}" > "$OUT_JSON"
-        python3 - "$OUT_JSON" "$FAIL_ON_REGRESS" <<'PY'
+        python3 - "$OUT_JSON" "$FAIL_ON_REGRESS" "$FAIL_ON_DRIFT" <<'PY'
         import json, os, sys
 
-        out_path, fail_on_regress = sys.argv[1], sys.argv[2].lower() == "true"
+        out_path = sys.argv[1]
+        fail_on_regress = sys.argv[2].lower() == "true"
+        fail_on_drift = (sys.argv[3].lower() == "true") if len(sys.argv) > 3 else False
         with open(out_path, encoding="utf-8") as f:
             data = json.load(f)
 
@@ -198,5 +205,7 @@ runs:
                     f.write(f"\n{reason}\n")
 
         if fail_on_regress and verdict in ("Regress", "AccuracyFailed", "UnverifiedAccuracy"):
+            sys.exit(1)
+        if fail_on_drift and verdict == "DriftHalt":
             sys.exit(1)
         PY

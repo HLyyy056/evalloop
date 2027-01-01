@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.6.1"
+pub const VERSION : String = "0.6.2"
 
 ///|
 pub using @stat {
@@ -127,6 +127,7 @@ pub using @engine {
   type FinalDecision,
   type HaltKind,
   type HoldoutPolicy,
+  type MultiObjectiveHoldoutCase,
   type RecoveryOutcome,
   type SanitizedHoldoutResult,
   type SessionDiagnostics,
@@ -135,6 +136,7 @@ pub using @engine {
   alpha_for_test,
   classify_halt_kind,
   compute_holdout_suite_hash,
+  compute_mo_holdout_suite_hash,
   diagnose_session,
 }
 

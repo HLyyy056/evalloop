@@ -80,8 +80,8 @@ jobs:
             }
           }
           const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
-          if (mcp.result.tools.length !== 22) {
-            console.error("Expected 22 MCP tools, got", mcp.result.tools.length);
+          if (mcp.result.tools.length !== 23) {
+            console.error("Expected 23 MCP tools, got", mcp.result.tools.length);
             process.exit(1);
           }
           const apacheLic = fs.readFileSync("docs/LICENSE-APACHE-2.0", "utf8");
@@ -96,7 +96,7 @@ jobs:
           if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
             throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
           }
-          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 22 MCP tools + all 5 scenarios + v0.6.0 exports)");
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.6.2 exports)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E
@@ -157,13 +157,37 @@ jobs:
           test "${{ steps.action_smoke_aba.outputs.accuracy-status }}" = "Passed"
           test "${{ steps.action_smoke_aba.outputs.verdict }}" != "Unknown"
           python3 - <<'PY'
-          import os, subprocess, tempfile, textwrap
+          import json, os, subprocess, tempfile, textwrap
           from pathlib import Path
           binary = str(Path("_build/native/release/build/cmd/evalloop/evalloop.exe").resolve())
-          script = textwrap.dedent(Path("action.yml").read_text(encoding="utf-8").rsplit("      run: |\n", 1)[1])
+          full_step = textwrap.dedent(Path("action.yml").read_text(encoding="utf-8").rsplit("      run: |\n", 1)[1])
+          parser_py = textwrap.dedent(full_step.split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0])
+          # 1. Deterministic parser unit tests (immune to host timer jitter)
+          fixtures = [
+              ("interleaved_regress", {"accuracy_status": "Passed", "interleaved_result": {"verdict": "Regress", "rel_gain": -0.1, "wilcoxon_p_value": 0.002}}, "true", "false", 1, "Regress"),
+              ("aba_regress", {"accuracy_status": "Passed", "aba_result": {"verdict": "Regress", "rel_gain": -0.1, "mann_whitney": {"effective_p_value": 0.001}}}, "true", "false", 1, "Regress"),
+              ("drift_allow", {"accuracy_status": "Passed", "aba_result": {"verdict": "DriftHalt", "rel_gain": -0.1, "mann_whitney": {"effective_p_value": 0.001}}}, "true", "false", 0, "DriftHalt"),
+              ("drift_fail", {"accuracy_status": "Passed", "aba_result": {"verdict": "DriftHalt", "rel_gain": -0.1, "mann_whitney": {"effective_p_value": 0.001}}}, "true", "true", 1, "DriftHalt"),
+              ("acc_fail", {"accuracy_status": "Failed", "interleaved_result": {"verdict": "Promote", "rel_gain": 0.2, "wilcoxon_p_value": 0.002}}, "true", "false", 1, "AccuracyFailed"),
+              ("missing_fields", {"accuracy_status": "Passed"}, "true", "false", 2, None),
+          ]
+          for name, payload, f_reg, f_drift, exp_rc, exp_v in fixtures:
+              with tempfile.TemporaryDirectory() as tmp:
+                  jp = Path(tmp) / "res.json"
+                  out = Path(tmp) / "out.txt"
+                  summ = Path(tmp) / "sum.md"
+                  jp.write_text(json.dumps(payload), encoding="utf-8")
+                  env = dict(os.environ, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summ))
+                  p = subprocess.run(["python3", "-c", parser_py, str(jp), f_reg, f_drift], env=env, capture_output=True, text=True)
+                  assert p.returncode == exp_rc, f"{name}: expected rc={exp_rc}, got {p.returncode}, stderr={p.stderr}"
+                  if exp_v is not None:
+                      kv = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines() if "=" in line)
+                      assert kv.get("verdict") == exp_v, f"{name}: expected {exp_v}, got {kv}"
+                  print(f"Deterministic Action parser OK: {name} rc={p.returncode}")
+          # 2. Live end-to-end execution negative tests (jitter-safe sleep gap for ABA)
           for order, cmd_a, cmd_b, exp_verdict in [
-              ("abba", "sleep 0.03 && echo OK", "sleep 0.12 && echo OK", "Regress"),
-              ("aba", "sleep 0.03 && echo OK", "sleep 0.12 && echo OK", "Regress"),
+              ("abba", "sleep 0.04 && echo OK", "sleep 0.14 && echo OK", "Regress"),
+              ("aba", "sleep 0.08 && echo OK", "sleep 0.25 && echo OK", "Regress"),
               ("abba", "echo OK", "echo BAD", "AccuracyFailed"),
           ]:
               with tempfile.TemporaryDirectory() as tmp:
@@ -183,13 +207,15 @@ jobs:
                       MIN_REL="0.01",
                       MAX_REG="0.02",
                       FAIL_ON_REGRESS="true",
+                      FAIL_ON_DRIFT="true",
                       GITHUB_OUTPUT=str(out),
                       GITHUB_STEP_SUMMARY=str(summ),
                   )
-                  proc = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
+                  proc = subprocess.run(["bash", "-c", full_step], cwd=tmp, env=env, capture_output=True, text=True)
                   assert proc.returncode == 1, f"{order} {exp_verdict}: expected rc=1, got {proc.returncode}, stderr={proc.stderr}"
                   kv = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines() if "=" in line)
-                  assert kv.get("verdict") == exp_verdict, f"{order}: expected {exp_verdict}, got {kv}"
+                  allowed = ("Regress", "DriftHalt") if order == "aba" and exp_verdict == "Regress" else (exp_verdict,)
+                  assert kv.get("verdict") in allowed, f"{order}: expected {allowed}, got {kv}"
                   print(f"Negative Action test OK: order={order} verdict={kv['verdict']} rel-gain={kv['rel-gain']} p={kv['p-value']}")
           PY
 

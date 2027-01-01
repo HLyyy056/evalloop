@@ -324,7 +324,11 @@ def verify_cli(cli_path: str) -> None:
         for b in blocks:
             d = (b["baseline_value"] - b["candidate_value"]) if direction == "LowerIsBetter" else (b["candidate_value"] - b["baseline_value"])
             if null_model == "zero_median_sign":
-                u = 1.0 if d > 0 else (-1.0 if d < 0 else 0.0)
+                u_sup = 1.0 if d > 0 else -1.0
+                u_reg = 1.0 if d < 0 else -1.0
+                for k, lam in enumerate(lambdas):
+                    log_sup[k] += math.log(1.0 + lam * u_sup)
+                    log_reg[k] += math.log(1.0 + lam * u_reg)
             else:
                 if not prior_abs:
                     u = 1.0 if d > 0 else (-1.0 if d < 0 else 0.0)
@@ -334,9 +338,9 @@ def verify_cli(cli_path: str) -> None:
                 if d != 0.0:
                     prior_abs.append(abs(d))
                 u = max(-0.999999999999, min(0.999999999999, u))
-            for k, lam in enumerate(lambdas):
-                log_sup[k] += math.log(1.0 + lam * u)
-                log_reg[k] += math.log(1.0 - lam * u)
+                for k, lam in enumerate(lambdas):
+                    log_sup[k] += math.log(1.0 + lam * u)
+                    log_reg[k] += math.log(1.0 - lam * u)
             if min_rel_gain > 0.0:
                 gap_r = (b["candidate_value"] - (1.0 - min_rel_gain) * b["baseline_value"]) if direction == "LowerIsBetter" else ((1.0 + min_rel_gain) * b["baseline_value"] - b["candidate_value"])
                 if null_model == "zero_median_sign":
@@ -357,7 +361,7 @@ def verify_cli(cli_path: str) -> None:
 
     seq_blocks = [
         {"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 100.0 + i * 0.5, "candidate_value": 100.0 + i * 0.5 - g}
-        for i, g in enumerate([4.0, -0.5, 5.2, 3.1, 6.0, 2.4, 4.8, 3.7, 5.5, 2.9])
+        for i, g in enumerate([4.0, 0.0, -0.5, 5.2, 0.0, 3.1, 6.0, 2.4, 4.8, 3.7, 5.5, 2.9])
     ]
     for nm in ("zero_median_sign", "symmetric_difference"):
         exp_es, exp_er, exp_ef, exp_pav = py_seq_paired(seq_blocks, null_model=nm, min_rel_gain=0.05)

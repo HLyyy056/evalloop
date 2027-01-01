@@ -663,6 +663,44 @@ test "quickcheck: ZeroMedianSign sequential e-values are strictly skew-invariant
 }
 
 ///|
+test "quickcheck: ZeroMedianSign never emits EarlyStopPromote when sample median <= 0" {
+  let gen = @qc_gen.int_range(0, 5, inclusive=true).flat_map(wins => {
+    @qc_gen.int_range(0, 5, inclusive=true).map(losses => (wins, losses))
+  })
+  let prop = @qc.forall(gen, pair => {
+    let (wins, losses) = pair
+    let blocks : Array[@stat.InterleavedBlock] = []
+    for i in 0..<10 {
+      let d = if i < wins {
+        1.0
+      } else if i < wins + losses {
+        -10.0
+      } else {
+        0.0
+      }
+      blocks.push({
+        block_id: i + 1,
+        order: if i % 2 == 0 {
+          "AB"
+        } else {
+          "BA"
+        },
+        baseline_value: 200.0,
+        candidate_value: 200.0 - d,
+      })
+    }
+    try {
+      let res = @stat.evaluate_sequential_paired(blocks)
+      !(res.verdict is EarlyStopPromote) &&
+      (if wins <= 4 { res.point_gain <= 0.0 } else { true })
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=60, seed=1416UL)
+}
+
+///|
 test "quickcheck: sequential paired binary threshold monotonicity" {
   let gen = @qc_gen.int_range(0, 20, inclusive=true).flat_map(fixes => {
     @qc_gen.int_range(0, 25, inclusive=true).map(thr => (fixes, thr))

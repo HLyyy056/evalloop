@@ -17,7 +17,7 @@ pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
 pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
-pub const VERSION : String = "0.6.1"
+pub const VERSION : String = "0.6.2"
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
@@ -42,6 +42,8 @@ pub fn classify_mcp_request(String) -> @mcp.McpAccessKind
 pub fn compute_holdout_suite_hash(ArrayView[@stat.CaseMeasurement]) -> String
 
 pub fn compute_json_hash(@json.Json) -> String
+
+pub fn compute_mo_holdout_suite_hash(ArrayView[@engine.MultiObjectiveHoldoutCase]) -> String
 
 pub fn compute_raw_bytes_sha256(Bytes) -> String
 
@@ -263,6 +265,8 @@ pub using @stat {type MetricSpec}
 pub using @stat {type MultiCaseResult}
 
 pub using @stat {type MultiCaseVerdict}
+
+pub using @engine {type MultiObjectiveHoldoutCase}
 
 pub using @stat {type MultiObjectiveResult}
 

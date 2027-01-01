@@ -664,6 +664,34 @@ pub fn mcp_tools_catalog() -> Json {
       ["job_id", "measurements"],
     ),
     tool_descriptor(
+      "evalloop_evaluate_multi_objective_holdout",
+      "Run the isolated, leak-free heterogeneous multi-objective private Holdout acceptance gate while the session is in AwaitingHoldout. Enforces each frozen MetricSpec's direction, HardConstraint limit, GuardConstraint margin, and per-objective aggregate non-inferiority across private cases without leaking private case IDs, metric values, or timings.",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "job_id": schema_prop(
+          "string", "Required fresh unique job_id for this multi-objective holdout evaluation.",
+        ),
+        "cases": schema_array(
+          Json::object({ "type": Json::string("object") }),
+          "Private MultiObjectiveHoldoutCase[] ({case_id, weight, accuracy_status?, measurements: MetricMeasurement[]}).",
+        ),
+        "allow_unverified": schema_prop(
+          "boolean", "Optional: allow Unverified accuracy status on holdout cases (default false).",
+        ),
+        "environment": schema_prop(
+          "object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).",
+        ),
+        "domain": schema_prop(
+          "string", "Optional KB domain label for automatic experience harvesting.",
+        ),
+        "tags": str_arr("Optional KB context tags."),
+        "timestamp_ms": schema_prop(
+          "integer", "Optional logical timestamp in ms.",
+        ),
+      },
+      ["job_id", "cases"],
+    ),
+    tool_descriptor(
       "evalloop_cancel_candidate",
       "Cancel the current pending or fixing candidate without running another benchmark.",
       {

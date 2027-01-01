@@ -244,6 +244,7 @@ pub struct ExperimentEngine {
     Array[String],
   )?
   mut pending_pareto_entry : @stat.ParetoEntry?
+  mut pending_pareto_sync : (String, String, String, @stat.ParetoEntry)?
   mut pareto_frontier : Array[@stat.ParetoEntry]
   mut fix_attempts : Int32
   mut evals_used : Int32
@@ -403,6 +404,7 @@ pub fn ExperimentEngine::new(
     pending_completed_paired_binary: None,
     pending_completed_multi_objective: None,
     pending_pareto_entry: None,
+    pending_pareto_sync: None,
     pareto_frontier: [],
     fix_attempts: 0,
     evals_used: 0,

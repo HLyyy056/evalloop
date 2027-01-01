@@ -1,6 +1,6 @@
 # Heterogeneous Multi-Objective LLM/Agent Pareto Case Study (Controlled Synthetic Protocol Study)
 
-> **Provenance**: Controlled synthetic protocol study (distinct from real-workload CPU CSV, `moonbitlang/x` JSON5, and Ascend 910B3 NPU replay studies). Executed end-to-end by compiled native **`evalloop 0.6.1`** (`evalloop mcp` + `evalloop_evaluate_multi_objective`) with **Objectives** `accuracy ↑` & `p95_latency_ms ↓` and **HardConstraint** `cost_usd <= $0.025` (unit-invariant anchor baseline calibration `0.80`, Holm-Bonferroni FWER control on objectives, autocorrelation-inflated Bootstrap CI on hard constraint, strict Pareto antichain).
+> **Provenance**: Controlled synthetic protocol study (distinct from real-workload CPU CSV, `moonbitlang/x` JSON5, and Ascend 910B3 NPU replay studies). Executed end-to-end by compiled native **`evalloop 0.6.2`** (`evalloop mcp` + `evalloop_evaluate_multi_objective`) with **Objectives** `accuracy ↑` & `p95_latency_ms ↓` and **HardConstraint** `cost_usd <= $0.025` (unit-invariant anchor baseline calibration `0.80`, Holm-Bonferroni FWER control on objectives, autocorrelation-inflated Bootstrap CI on hard constraint, strict Pareto antichain).
 
 | Round | Candidate (`track`) | Accuracy ↑ | P95 Latency ↓ | Cost ↓ (`≤ $0.025`) | Multi-Objective Verdict | Final Decision | Pareto Frontier |
 |---:|---|---:|---:|---:|---|---|---:|

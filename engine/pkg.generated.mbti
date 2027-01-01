@@ -16,6 +16,8 @@ pub fn classify_halt_kind(String) -> HaltKind
 
 pub fn compute_holdout_suite_hash(ArrayView[@stat.CaseMeasurement]) -> String
 
+pub fn compute_mo_holdout_suite_hash(ArrayView[MultiObjectiveHoldoutCase]) -> String
+
 pub fn diagnose_session(ExperimentEngine) -> SessionDiagnostics
 
 // Errors
@@ -162,6 +164,7 @@ pub struct ExperimentEngine {
   mut pending_completed_paired_binary : (String, String, @stat.PairedBinaryResult, Array[String])?
   mut pending_completed_multi_objective : (String, @stat.MultiObjectiveResult, @stat.AccuracyStatus, Bool, Array[String])?
   mut pending_pareto_entry : @stat.ParetoEntry?
+  mut pending_pareto_sync : (String, String, String, @stat.ParetoEntry)?
   mut pareto_frontier : Array[@stat.ParetoEntry]
   mut fix_attempts : Int32
   mut evals_used : Int32
@@ -188,6 +191,7 @@ pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id
 pub fn ExperimentEngine::evaluate_abba(Self, Array[@stat.InterleavedBlock], case_id? : String, job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, min_blocks? : Int32, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::evaluate_holdout(Self, Array[@stat.CaseMeasurement], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
 pub fn ExperimentEngine::evaluate_multi_objective(Self, Array[@stat.MetricMeasurement], job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
+pub fn ExperimentEngine::evaluate_multi_objective_holdout(Self, Array[MultiObjectiveHoldoutCase], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
 pub fn ExperimentEngine::evaluate_paired_binary(Self, @stat.PairedBinaryCounts, case_id? : String, job_id? : String, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
 pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
@@ -249,6 +253,14 @@ pub(all) struct HoldoutPolicy {
   max_tail_regression_ratio : Double
   scoring_mode : @stat.ScoringMode?
   max_retests : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct MultiObjectiveHoldoutCase {
+  case_id : String
+  weight : Double
+  accuracy_status : @stat.AccuracyStatus?
+  measurements : Array[@stat.MetricMeasurement]
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

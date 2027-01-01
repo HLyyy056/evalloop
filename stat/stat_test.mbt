@@ -1317,6 +1317,22 @@ test "v0.6.0: evaluate_sequential_paired covers early promote, regress, futility
   )
   assert_true(r_tgt.e_value_futility < 1.0)
   debug_inspect(r_tgt.verdict, content="Continue")
+  // 1e. Tie-safe directional ZeroMedianSign: 10 wins, 14 ties, 0 losses -> median=0, e_sup < 1, Continue
+  let tied_deltas : Array[Double] = [
+    1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0,
+    1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+  ]
+  let r_tied = @stat.evaluate_sequential_paired(mk_blocks(tied_deltas, alt_ord))
+  debug_inspect(r_tied.verdict, content="Continue")
+  assert_eq(r_tied.point_gain, 0.0)
+  assert_true(r_tied.e_value_superiority < 1.0)
+  // 1f. Heavy-tie skewed stream (+1:49%, 0:50%, -49:1% realization) does not falsely stop when ties dominate
+  let skew_ties : Array[Double] = [
+    1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -49.0, 1.0, 0.0, 1.0, 0.0, 0.0,
+    1.0, 0.0, 1.0, 0.0, 0.0,
+  ]
+  let r_st = @stat.evaluate_sequential_paired(mk_blocks(skew_ties, alt_ord))
+  debug_inspect(r_st.verdict, content="Continue")
   // 2. Regression stops early for regression
   let reg = @stat.evaluate_sequential_paired(
     mk_blocks(

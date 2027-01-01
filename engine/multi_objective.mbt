@@ -83,8 +83,26 @@ fn ExperimentEngine::settle_multi_objective(
       match metric_by_id.get(hyp.target_metric) {
         Some(target_eval) =>
           (target_eval.rel_gain, target_eval.metric_id, target_eval.direction)
-        None =>
-          (res.anchor_rel_gain, res.anchor_metric_id, self.config.direction)
+        None => {
+          let f_reason = "hypothesis falsified: declared target_metric '\{hyp.target_metric}' was not measured in multi-objective evaluation"
+          self.revert_active_candidate(
+            hyp_id, hyp_track, "falsified", f_reason, timestamp_ms,
+          )
+          return {
+            statistical_verdict: StatisticalVerdict::NoGain,
+            contract_outcome: ContractOutcome::Falsified(reason=f_reason),
+            final_decision: FinalDecision::Revert(reason=f_reason),
+            weighted_baseline: res.anchor_baseline,
+            weighted_candidate: res.anchor_candidate,
+            weighted_rel_gain: res.anchor_rel_gain,
+            accuracy_status,
+            aba_detail: None,
+            abba_detail: None,
+            paired_binary_detail: None,
+            multi_objective_detail: Some(res),
+            reason: f_reason,
+          }
+        }
       }
     None => (res.anchor_rel_gain, res.anchor_metric_id, self.config.direction)
   }
