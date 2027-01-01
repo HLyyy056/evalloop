@@ -1475,6 +1475,7 @@ test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, t
       role: Objective,
       min_abs_gain: 0.01,
       min_rel_gain: 0.01,
+      constraint_stat: None,
     },
     {
       metric_id: "p95_latency_ms",
@@ -1483,6 +1484,7 @@ test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, t
       role: Objective,
       min_abs_gain: 1.0,
       min_rel_gain: 0.02,
+      constraint_stat: None,
     },
     {
       metric_id: "cost_usd",
@@ -1491,6 +1493,7 @@ test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, t
       role: HardConstraint(limit=0.025),
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
+      constraint_stat: None,
     },
   ]
   let mk = (v : Double, spread : Double) => {
@@ -1648,4 +1651,180 @@ test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, t
   let (f2, k2) = @stat.update_pareto_frontier(f1, e2, specs)
   debug_inspect(k2, content="DominatedAndPruned([\"b0\", \"p1\"])")
   inspect(f2.length(), content="1")
+}
+
+///|
+test "v0.6.3: bootstrap_mean_ci, bootstrap_quantile_ci, all 7 ConstraintStat modes, tail min_n, validation, and sequential lag-1 diagnostics" {
+  // Exact spike example: 20x 0.020 + 1x 0.750 (median=0.020, mean=0.05476, max=0.750, sum=1.150)
+  let spike = Array::make(21, 0.020)
+  spike[20] = 0.750
+  let mean_ci = @stat.bootstrap_mean_ci(
+    spike,
+    resamples=400,
+    confidence=0.95,
+    seed=202612UL,
+  )
+  assert_true((mean_ci.point - (20.0 * 0.020 + 0.750) / 21.0).abs() < 1.0e-12)
+  let p95_ci = @stat.bootstrap_quantile_ci(
+    spike,
+    0.95,
+    resamples=400,
+    confidence=0.95,
+    seed=202612UL,
+  )
+  assert_true((p95_ci.point - 0.020).abs() < 1.0e-12)
+
+  // Median passes (0.020 <= 0.025), Mean/P95/P99 fail-closed or uncertain, Max/Sum violated
+  let (st_med, _) = @stat.evaluate_hard_constraint(
+    spike,
+    LowerIsBetter,
+    0.025,
+    stat=Median,
+    resamples=400,
+  )
+  debug_inspect(st_med, content="Satisfied")
+  let (st_mean, _) = @stat.evaluate_hard_constraint(
+    spike,
+    LowerIsBetter,
+    0.025,
+    stat=Mean,
+    resamples=400,
+  )
+  assert_true(st_mean is Violated || st_mean is Uncertain)
+  let (st_p95, _) = @stat.evaluate_hard_constraint(
+    spike,
+    LowerIsBetter,
+    0.025,
+    stat=P95,
+    resamples=400,
+  )
+  debug_inspect(st_p95, content="Uncertain")
+  let (st_p99, _) = @stat.evaluate_hard_constraint(
+    spike,
+    LowerIsBetter,
+    0.025,
+    stat=P99,
+    resamples=400,
+  )
+  debug_inspect(st_p99, content="Uncertain")
+  let (st_max, ci_max) = @stat.evaluate_hard_constraint(
+    spike,
+    LowerIsBetter,
+    0.025,
+    stat=Max,
+  )
+  debug_inspect(st_max, content="Violated")
+  inspect(ci_max.point, content="0.75")
+  inspect(ci_max.resamples, content="0")
+  let (st_sum, ci_sum) = @stat.evaluate_hard_constraint(
+    spike,
+    LowerIsBetter,
+    0.525,
+    stat=Sum,
+  )
+  debug_inspect(st_sum, content="Violated")
+  assert_true((ci_sum.point - 1.150).abs() < 1.0e-12)
+  let (st_min, ci_min) = @stat.evaluate_hard_constraint(
+    [0.82, 0.85, 0.90],
+    HigherIsBetter,
+    0.84,
+    stat=Min,
+  )
+  debug_inspect(st_min, content="Violated")
+  inspect(ci_min.point, content="0.82")
+
+  // P95 n<20 and P99 n<100 cannot certify Satisfied even on clean constant data
+  let (st_p95_small, _) = @stat.evaluate_hard_constraint(
+    Array::make(19, 0.010),
+    LowerIsBetter,
+    0.025,
+    stat=P95,
+    resamples=100,
+  )
+  debug_inspect(st_p95_small, content="Uncertain")
+  let (st_p95_ok, _) = @stat.evaluate_hard_constraint(
+    Array::make(20, 0.010),
+    LowerIsBetter,
+    0.025,
+    stat=P95,
+    resamples=100,
+  )
+  debug_inspect(st_p95_ok, content="Satisfied")
+  let (st_p99_small, _) = @stat.evaluate_hard_constraint(
+    Array::make(99, 0.010),
+    LowerIsBetter,
+    0.025,
+    stat=P99,
+    resamples=100,
+  )
+  debug_inspect(st_p99_small, content="Uncertain")
+  let (st_p99_ok, _) = @stat.evaluate_hard_constraint(
+    Array::make(100, 0.010),
+    LowerIsBetter,
+    0.025,
+    stat=P99,
+    resamples=100,
+  )
+  debug_inspect(st_p99_ok, content="Satisfied")
+
+  // Reject constraint_stat on Objective or GuardConstraint
+  let bad_specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "accuracy",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.01,
+      min_rel_gain: 0.01,
+      constraint_stat: Some(Mean),
+    },
+  ]
+  try {
+    let _ = @stat.evaluate_multi_objective(
+      bad_specs,
+      [
+        {
+          metric_id: "accuracy",
+          a1: Array::make(6, 0.8),
+          b: Array::make(6, 0.9),
+          a2: Array::make(6, 0.8),
+        },
+      ],
+      accuracy_status=Passed,
+    )
+    fail("expected InvalidConfig for constraint_stat on Objective")
+  } catch {
+    @stat.StatError::InvalidConfig(msg) =>
+      assert_true(msg.contains("HardConstraint"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+
+  // Sequential lag-1 autocorrelation diagnostic: alternating vs persistent trend
+  let alt_blocks : Array[@stat.InterleavedBlock] = []
+  let dep_blocks : Array[@stat.InterleavedBlock] = []
+  for i in 0..<24 {
+    let ord = if i % 4 == 1 || i % 4 == 2 { "BA" } else { "AB" }
+    let d_alt = if i % 2 == 0 { 1.0 } else { -1.0 }
+    let d_dep = if i < 12 { 2.0 } else { -2.0 }
+    alt_blocks.push({
+      block_id: i + 1,
+      order: ord,
+      baseline_value: 100.0,
+      candidate_value: 100.0 - d_alt,
+    })
+    dep_blocks.push({
+      block_id: i + 1,
+      order: ord,
+      baseline_value: 100.0,
+      candidate_value: 100.0 - d_dep,
+    })
+  }
+  let res_alt = @stat.evaluate_sequential_paired(alt_blocks)
+  debug_inspect(res_alt.dependence_warning, content="Some(false)")
+  assert_true(res_alt.diff_autocorr_lag1.unwrap_or(1.0) < 0.0)
+  assert_true(res_alt.assumption_note.unwrap_or("").contains("conditional"))
+  let res_dep = @stat.evaluate_sequential_paired(dep_blocks)
+  debug_inspect(res_dep.dependence_warning, content="Some(true)")
+  assert_true(res_dep.diff_autocorr_lag1.unwrap_or(0.0) > 0.8)
+  assert_true(res_dep.assumption_note.unwrap_or("").contains("WARNING"))
 }

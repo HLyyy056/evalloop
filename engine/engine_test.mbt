@@ -1411,6 +1411,7 @@ test "v0.5.0: leak-free Holdout Gate lifecycle, zero leakage, bounded retests, a
     holdout: Some({
       enabled: true,
       suite_hash: Some(expected_hash),
+      manifest_sha256: None,
       min_cases: 2,
       max_case_regression_ratio: 0.02,
       max_aggregate_regression_ratio: 0.01,
@@ -1893,6 +1894,7 @@ test "v0.5.1: 3-zone pooled non-inferiority Holdout Gate resolves sigma=1% false
         holdout: Some({
           enabled: true,
           suite_hash: None,
+          manifest_sha256: None,
           min_cases: 2,
           max_case_regression_ratio: margin,
           max_aggregate_regression_ratio: 0.01,
@@ -2401,6 +2403,7 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       role: Objective,
       min_abs_gain: 0.01,
       min_rel_gain: 0.01,
+      constraint_stat: None,
     },
     {
       metric_id: "latency_ms",
@@ -2409,6 +2412,7 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       role: Objective,
       min_abs_gain: 1.0,
       min_rel_gain: 0.02,
+      constraint_stat: None,
     },
     {
       metric_id: "cost_usd",
@@ -2417,6 +2421,7 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
       role: HardConstraint(limit=0.025),
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
+      constraint_stat: None,
     },
   ]
   let mk = (v : Double, s : Double) => {
@@ -2639,6 +2644,7 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
     holdout: Some({
       enabled: true,
       suite_hash: None,
+      manifest_sha256: None,
       min_cases: 1,
       max_case_regression_ratio: 0.02,
       max_aggregate_regression_ratio: 0.01,
@@ -2711,6 +2717,7 @@ test "v0.6.1: multi-objective blocks legacy evaluators, calibrates unit-invarian
         role: Objective,
         min_abs_gain: 0.01,
         min_rel_gain: 0.01,
+        constraint_stat: None,
       },
       {
         metric_id: lat_id,
@@ -2719,6 +2726,7 @@ test "v0.6.1: multi-objective blocks legacy evaluators, calibrates unit-invarian
         role: Objective,
         min_abs_gain: lat_min_abs,
         min_rel_gain: 0.02,
+        constraint_stat: None,
       },
       {
         metric_id: "cost_usd",
@@ -2727,6 +2735,7 @@ test "v0.6.1: multi-objective blocks legacy evaluators, calibrates unit-invarian
         role: HardConstraint(limit=0.025),
         min_abs_gain: 0.0,
         min_rel_gain: 0.0,
+        constraint_stat: None,
       },
     ]
     (
@@ -3097,6 +3106,7 @@ test "v0.6.1: holdout drift-vs-aggregate symmetry and crash recovery after Holdo
         holdout: Some({
           enabled: true,
           suite_hash: None,
+          manifest_sha256: None,
           min_cases: 2,
           max_case_regression_ratio: 0.02,
           max_aggregate_regression_ratio: 0.01,
@@ -3207,6 +3217,7 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
       role: Objective,
       min_abs_gain: 0.01,
       min_rel_gain: 0.01,
+      constraint_stat: None,
     },
     {
       metric_id: "p95_latency_ms",
@@ -3215,6 +3226,7 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
       role: Objective,
       min_abs_gain: 1.0,
       min_rel_gain: 0.02,
+      constraint_stat: None,
     },
     {
       metric_id: "cost_usd",
@@ -3223,6 +3235,7 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
       role: HardConstraint(limit=0.025),
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
+      constraint_stat: None,
     },
   ]
   let cfg : @engine.ExperimentConfig = {
@@ -3258,6 +3271,7 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
     holdout: Some({
       enabled: true,
       suite_hash: None,
+      manifest_sha256: None,
       min_cases: 1,
       max_case_regression_ratio: 0.02,
       max_aggregate_regression_ratio: 0.01,
@@ -3520,4 +3534,270 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
   assert_eq(rp.status().best_snapshot_id, Some("best-1"))
   inspect(rp.status().pareto_frontier.unwrap().length(), content="1")
   assert_eq(rp.status().pareto_frontier.unwrap()[0].snapshot_id, "best-1")
+}
+
+///|
+test "v0.6.3: single-case MO holdout enforces aggregate gate, TOFU pins suite_hash across WAL reload, manifest_sha256 enforced, and ConstraintStat Max/Mean/Sum work in MO holdout" {
+  let mk = (v : Double, s : Double) => {
+    [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v + s * 0.2, v - s * 0.2, v]
+  }
+  let mk_specs = (cost_stat : @stat.ConstraintStat, cost_limit : Double) => {
+    (
+      [
+        {
+          metric_id: "accuracy",
+          unit: "ratio",
+          direction: HigherIsBetter,
+          role: Objective,
+          min_abs_gain: 0.01,
+          min_rel_gain: 0.01,
+          constraint_stat: None,
+        },
+        {
+          metric_id: "p95_latency_ms",
+          unit: "ms",
+          direction: LowerIsBetter,
+          role: Objective,
+          min_abs_gain: 1.0,
+          min_rel_gain: 0.02,
+          constraint_stat: None,
+        },
+        {
+          metric_id: "cost_usd",
+          unit: "usd",
+          direction: LowerIsBetter,
+          role: HardConstraint(limit=cost_limit),
+          min_abs_gain: 0.0,
+          min_rel_gain: 0.0,
+          constraint_stat: Some(cost_stat),
+        },
+      ] : Array[@stat.MetricSpec])
+  }
+  let mk_mo_cfg = (
+    sid : String,
+    cost_stat : @stat.ConstraintStat,
+    cost_limit : Double,
+    manifest_opt : String?,
+  ) => {
+    let specs = mk_specs(cost_stat, cost_limit)
+    (
+      {
+        ..make_demo_config(),
+        session_id: sid,
+        direction: HigherIsBetter,
+        max_evals: 20,
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          require_significance=true,
+          bootstrap_resamples=100,
+        ),
+        cases: [
+          {
+            case_id: "accuracy",
+            weight: 0.5,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "p95_latency_ms",
+            weight: 0.3,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "cost_usd",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.05,
+          },
+        ],
+        holdout: Some({
+          enabled: true,
+          suite_hash: None,
+          manifest_sha256: manifest_opt,
+          min_cases: 1,
+          max_case_regression_ratio: 0.02,
+          max_aggregate_regression_ratio: 0.01,
+          max_tail_regression_ratio: 0.15,
+          scoring_mode: Some(GeometricMean),
+          max_retests: 1,
+        }),
+        metrics: Some(specs),
+        allow_pareto_tradeoff: Some(false),
+      } : @engine.ExperimentConfig)
+  }
+  let setup_pending_mo = (cfg : @engine.ExperimentConfig) => {
+    let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+    let _ = eng.calibrate_baseline(
+      "base-0",
+      {
+        "accuracy": mk(0.80, 0.004),
+        "p95_latency_ms": mk(100.0, 0.6),
+        "cost_usd": mk(0.020, 0.0004),
+      },
+      ["accuracy"],
+      timestamp_ms=2L,
+    )
+    let hyp : @gate.Hypothesis = {
+      ..make_hyp("h-mo", "indexing", 16.0, "mo"),
+      target_metric: "accuracy",
+      falsification: {
+        expected_direction: HigherIsBetter,
+        min_expected_rel_gain: 0.02,
+        falsify_if: "no gain",
+        guard_invariants: ["ok"],
+      },
+    }
+    assert_true(eng.propose(hyp, timestamp_ms=3L) is Admitted(..))
+    let dev = eng.evaluate_multi_objective(
+      [
+        {
+          metric_id: "accuracy",
+          a1: mk(0.80, 0.004),
+          b: mk(0.91, 0.004),
+          a2: mk(0.80, 0.004),
+        },
+        {
+          metric_id: "p95_latency_ms",
+          a1: mk(100.0, 0.6),
+          b: mk(86.0, 0.6),
+          a2: mk(100.0, 0.6),
+        },
+        {
+          metric_id: "cost_usd",
+          a1: mk(0.020, 0.0004),
+          b: mk(0.020, 0.0004),
+          a2: mk(0.020, 0.0004),
+        },
+      ],
+      job_id="dev-mo",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+    debug_inspect(dev.final_decision, content="PendingHoldout")
+    eng
+  }
+  let mk_cases = (
+    n : Int32,
+    prefix : String,
+    acc_b : Double,
+    cost_b_arr : Array[Double],
+    lat_a2 : Double,
+  ) => {
+    let per = 42 / n
+    let xs : Array[@engine.MultiObjectiveHoldoutCase] = []
+    for i in 0..<n {
+      let cb = if i == n - 1 { cost_b_arr } else { Array::make(per, 0.020) }
+      xs.push({
+        case_id: "\{prefix}\{i}",
+        weight: 1.0,
+        accuracy_status: Some(Passed),
+        measurements: [
+          {
+            metric_id: "accuracy",
+            a1: Array::make(per, 0.800),
+            b: Array::make(per, acc_b),
+            a2: Array::make(per, 0.800),
+          },
+          {
+            metric_id: "p95_latency_ms",
+            a1: Array::make(per, 100.0),
+            b: Array::make(per, 100.0),
+            a2: Array::make(per, lat_a2),
+          },
+          {
+            metric_id: "cost_usd",
+            a1: Array::make(cb.length(), 0.020),
+            b: cb,
+            a2: Array::make(cb.length(), 0.020),
+          },
+        ],
+      })
+    }
+    xs
+  }
+  // 1. P1-1 partition invariance: 1x42, 2x21, 3x14 MUST all Reject with AggregateRegression
+  for n in [1, 2, 3] {
+    let eng = setup_pending_mo(mk_mo_cfg("v063-part-\{n}", Median, 0.025, None))
+    let cs = mk_cases(n, "HO_p_", 0.788, Array::make(42 / n, 0.020), 100.0)
+    let res = eng.evaluate_multi_objective_holdout(
+      cs,
+      job_id="ho-p-\{n}",
+      timestamp_ms=5L,
+    )
+    debug_inspect(res.verdict, content="Reject")
+    debug_inspect(res.category, content="AggregateRegression")
+  }
+  // 2. TOFU default suite_hash auto-pinning persists across WAL reload
+  let tofu_cfg = mk_mo_cfg("v063-tofu", Median, 0.025, None)
+  let tofu_eng = setup_pending_mo(tofu_cfg)
+  let first_cs = mk_cases(2, "HO_orig_", 0.800, Array::make(21, 0.020), 135.0)
+  let r_drift = tofu_eng.evaluate_multi_objective_holdout(
+    first_cs,
+    job_id="ho-t1",
+    timestamp_ms=5L,
+  )
+  debug_inspect(r_drift.verdict, content="Retest")
+  debug_inspect(r_drift.category, content="ControlDrift")
+  assert_eq(
+    tofu_eng.status().pinned_holdout_suite_hash,
+    Some(@engine.compute_mo_holdout_suite_hash(first_cs)),
+  )
+  let reloaded = @engine.ExperimentEngine::load_from_wal(
+    tofu_cfg,
+    tofu_eng.export_wal_jsonl(),
+  )
+  assert_eq(
+    reloaded.status().pinned_holdout_suite_hash,
+    Some(@engine.compute_mo_holdout_suite_hash(first_cs)),
+  )
+  let swap_cs = mk_cases(2, "HO_swap_", 0.800, Array::make(21, 0.020), 100.0)
+  let r_swap = reloaded.evaluate_multi_objective_holdout(
+    swap_cs,
+    job_id="ho-t2",
+    timestamp_ms=6L,
+  )
+  debug_inspect(r_swap.verdict, content="Reject")
+  debug_inspect(r_swap.category, content="SuiteHashMismatch")
+  // 3. Optional manifest_sha256 rejects missing/mismatched manifest and accepts matching manifest
+  let m_cfg = mk_mo_cfg("v063-manifest", Median, 0.025, Some("deadbeef-v1"))
+  let m_eng1 = setup_pending_mo(m_cfg)
+  let m_cs = mk_cases(2, "HO_m_", 0.800, Array::make(21, 0.020), 100.0)
+  let r_no_m = m_eng1.evaluate_multi_objective_holdout(
+    m_cs,
+    job_id="ho-m1",
+    timestamp_ms=5L,
+  )
+  debug_inspect(r_no_m.verdict, content="Reject")
+  debug_inspect(r_no_m.category, content="SuiteHashMismatch")
+  let m_eng2 = setup_pending_mo(m_cfg)
+  let r_ok_m = m_eng2.evaluate_multi_objective_holdout(
+    m_cs,
+    job_id="ho-m2",
+    manifest_sha256="deadbeef-v1",
+    timestamp_ms=5L,
+  )
+  debug_inspect(r_ok_m.verdict, content="Pass")
+  // 4. ConstraintStat Max rejects single $0.75 spike, Mean rejects spike, Sum is partition-invariant (1x42 & 3x14 both Reject)
+  let spike_arr = Array::make(21, 0.020)
+  spike_arr[20] = 0.750
+  let max_eng = setup_pending_mo(mk_mo_cfg("v063-max", Max, 0.025, None))
+  let r_max = max_eng.evaluate_multi_objective_holdout(
+    mk_cases(2, "HO_sp_", 0.800, spike_arr, 100.0),
+    job_id="ho-max",
+    timestamp_ms=5L,
+  )
+  debug_inspect(r_max.verdict, content="Reject")
+  debug_inspect(r_max.category, content="CaseRegression")
+  for n in [1, 3] {
+    let sum_eng = setup_pending_mo(mk_mo_cfg("v063-sum-\{n}", Sum, 0.80, None))
+    let r_sum = sum_eng.evaluate_multi_objective_holdout(
+      mk_cases(n, "HO_sum_", 0.800, Array::make(42 / n, 0.020), 100.0),
+      job_id="ho-sum-\{n}",
+      timestamp_ms=5L,
+    )
+    // 42 * 0.020 = 0.840 > 0.80 regardless of 1x42 vs 3x14 partition
+    debug_inspect(r_sum.verdict, content="Reject")
+    debug_inspect(r_sum.category, content="CaseRegression")
+  }
 }

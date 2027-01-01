@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Reproducible 4,400-session Operating-Characteristic benchmark for EvalLoop v0.6.2
+"""Reproducible 6,000-session Operating-Characteristic benchmark for EvalLoop v0.6.3
 always-valid sequential betting martingale e-processes (`evalloop mcp`, default
 `null_model=zero_median_sign`).
 
-11 regimes × 400 sessions = 4,400 sessions (fixed seed 20270601+):
+11 IID / heavy-tie / power / LLM regimes × 400 sessions = 4,400 sessions
++ 4 AR(1) serial-dependence applicability-boundary regimes × 400 = 1,600 sessions
+(fixed seeds 20270601+ and 20281601+):
   1. Gaussian Null (0% gain, continuous peeking vs naive fixed-t peeking)
   2. Heavy-Tail Cauchy Null (0% gain, continuous peeking)
   3. Skewed Zero-Median Null D (P(+1)=49%, P(0)=2%, P(-0.01)=48%, P(-48.52)=1%; E[D]=0, median=0)
@@ -45,7 +47,7 @@ class SeqWorker:
             bufsize=1,
         )
         self._id = 1
-        init = self.send("initialize", {"clientInfo": {"name": "bench-seq-oc", "version": "0.6.2"}})
+        init = self.send("initialize", {"clientInfo": {"name": "bench-seq-oc", "version": "0.6.3"}})
         self.version = init["result"]["serverInfo"]["version"]
 
     def send(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -304,6 +306,68 @@ def run_chunk(args: tuple[str, str, int, int, int]) -> dict[str, Any]:
         w.close()
 
 
+def run_ar1_chunk(args: tuple[str, float, int, int, int]) -> dict[str, Any]:
+    binary, rho, start_idx, count, base_seed = args
+    w = SeqWorker(binary)
+    ckpts = list(range(4, 41, 2))
+    prom = 0
+    reg = 0
+    warn_any = 0
+    warn_at_stop = 0
+    try:
+        for i in range(start_idx, start_idx + count):
+            rng = np.random.default_rng(base_seed + i)
+            d = rng.standard_normal(40)
+            for j in range(1, 40):
+                d[j] = rho * d[j - 1] + math.sqrt(1.0 - rho * rho) * d[j]
+            blocks = [
+                {
+                    "block_id": j + 1,
+                    "order": "BA" if j % 4 in (1, 2) else "AB",
+                    "baseline_value": 100.0,
+                    "candidate_value": float(100.0 - d[j]),
+                }
+                for j in range(40)
+            ]
+            verdict = "Continue"
+            saw_warn = False
+            stopped_warn = False
+            for t in ckpts:
+                res = w.call_seq(
+                    {
+                        "mode": "paired_abba",
+                        "blocks": blocks[:t],
+                        "alpha": 0.05,
+                        "futility_beta": 0.05,
+                        "min_rel_gain": 0.0,
+                        "min_blocks": 4,
+                    }
+                )
+                if res.get("dependence_warning") is True:
+                    saw_warn = True
+                if res["verdict"] != "Continue":
+                    verdict = res["verdict"]
+                    stopped_warn = res.get("dependence_warning") is True
+                    break
+            if verdict == "EarlyStopPromote":
+                prom += 1
+            elif verdict == "EarlyStopRegress":
+                reg += 1
+            if saw_warn:
+                warn_any += 1
+            if verdict != "Continue" and stopped_warn:
+                warn_at_stop += 1
+        return {
+            "count": count,
+            "promote": prom,
+            "regress": reg,
+            "warn_any": warn_any,
+            "warn_at_stop": warn_at_stop,
+        }
+    finally:
+        w.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", required=True)
@@ -348,12 +412,31 @@ def main() -> int:
                 f"futility={fut/total:.3f} naive_fp={naive/total:.3f} avg_n={avg_n:.1f}/{max_n} (save {savings:.1f}%)"
             )
 
+    ar1_rows = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=n_workers) as ex:
+        for idx_rho, rho in enumerate([0.0, 0.25, 0.50, 0.80]):
+            tasks = [
+                (args.binary, rho, s, min(chunk, args.sessions - s), 20281601 + idx_rho * 1000)
+                for s in range(0, args.sessions, chunk)
+            ]
+            parts = list(ex.map(run_ar1_chunk, tasks))
+            tot = sum(p["count"] for p in parts)
+            pr = sum(p["promote"] for p in parts)
+            rg = sum(p["regress"] for p in parts)
+            wa = sum(p["warn_any"] for p in parts)
+            ws = sum(p["warn_at_stop"] for p in parts)
+            ar1_rows.append((rho, tot, pr, rg, wa, ws))
+            print(
+                f"ar1_rho={rho:.2f}: total={tot} promote={pr/tot:.3f} regress={rg/tot:.3f} "
+                f"two_sided={(pr+rg)/tot:.3f} warn_any={wa/tot:.3f}"
+            )
+
     elapsed = time.time() - t0
     lines = [
-        "# EvalLoop v0.6.2 — Always-Valid Sequential Testing Operating-Characteristic Report",
+        "# EvalLoop v0.6.3 — Always-Valid Sequential Testing Operating-Characteristic Report",
         "",
         "> **Reproducibility**: Generated directly by `scripts/benchmark_sequential_oc.py` invoking the real compiled native **`evalloop mcp`** stdio binary (`evalloop_evaluate_sequential`, default `null_model=zero_median_sign`, zero Python simulation of EvalLoop logic).",
-        f"> **Design**: **{args.sessions}** independent synthetic sessions per regime (**{args.sessions * len(regimes):,}** total sessions), continuous peeking every 2 blocks (`4..40`) or every 20 questions (`40..500`), `alpha=0.05`, `futility_beta=0.05`, fixed seeds `20270601+` · **Wall Time**: `{elapsed:.2f}s`.",
+        f"> **Design**: **{args.sessions}** independent synthetic sessions per regime (**{args.sessions * (len(rows) + len(ar1_rows)):,}** total sessions), continuous peeking every 2 blocks (`4..40`) or every 20 questions (`40..500`), `alpha=0.05`, `futility_beta=0.05`, fixed seeds `20270601+` / `20281601+` · **Wall Time**: `{elapsed:.2f}s`.",
         "",
         "## Results",
         "",
@@ -377,10 +460,28 @@ def main() -> int:
     lines.extend(
         [
             "",
+            "## Serial-Dependence Applicability Boundary (Stationary Gaussian AR(1) Null, Marginal N(0, 1))",
+            "",
+            "When adjacent blocks are positively correlated (`d_t = rho * d_{t-1} + sqrt(1 - rho^2) * e_t`), the conditional zero-median assumption `P(D_t > 0 | F_{t-1}) <= 1/2` is violated even though every marginal distribution has median `0`. The table below documents early-stop trigger inflation alongside `dependence_warning` (`n >= 10 && r1 > max(0.25, 1.96 / sqrt(n))`):",
+            "",
+            "| AR(1) `rho` | Promote | Regress | Two-Sided Early-Stop | `dependence_warning` (any checkpoint) | Flagged at Stop |",
+            "|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for rho, tot, pr, rg, wa, ws in ar1_rows:
+        ts_pct = (pr + rg) / tot * 100.0
+        flagged = f"{ws / (pr + rg) * 100.0:.1f}%" if (pr + rg) > 0 else "—"
+        lines.append(
+            f"| `{rho:.2f}` | {pr / tot * 100.0:.2f}% | {rg / tot * 100.0:.2f}% | {ts_pct:.2f}% ({pr + rg}/{tot}) | {wa / tot * 100.0:.1f}% ({wa}/{tot}) | {flagged} |"
+        )
+    lines.extend(
+        [
+            "",
             "### Scope & Key Findings",
             "- **Strict anytime-valid Type-I error control (`<= 5%`) across ALL discrete & continuous zero-median distributions (including 50%–70% ties)**: Default `null_model=zero_median_sign` uses separate **directional** sign martingales (`d > 0 -> +1, else -1` for superiority; `d < 0 -> +1, else -1` for regression), matching the exact discrete median definition (`P(D > 0) <= 1/2` and `P(D < 0) <= 1/2`). Both skewed 2%-tie `D`/`-D` and heavy-tie 50%/70% distributions stay strictly below `alpha=0.05` (whereas `v0.6.1` mapped ties to `0`, reaching `99.9%` early-promotion trigger rate on the 50%-tie skewed synthetic distribution).",
+            "- **Conditional independence & serial-dependence boundary**: Per Howard & Ramdas (arXiv:1906.09712), the martingale guarantee requires `P(D_t > 0 | F_{t-1}) <= 1/2` (and analogously for regression); IID independent sampling units suffice. Under strong positive AR(1) correlation (e.g., shared cache, batch, or sustained thermal/load drift), the table above shows early-stop rates inflating past `alpha=0.05` (not a counterexample when assumptions hold, but a concrete usage boundary). EvalLoop emits `diff_autocorr_lag1`, `dependence_warning`, and `assumption_note` so callers know to pair early stops with an independent confirmation run.",
             "- **Explicit assumption boundary**: `zero_median_sign` tests the directional **zero-median** null (`P(D > 0) <= 1/2` and `P(D < 0) <= 1/2`), NOT asymmetric zero-mean distributions whose median is strictly non-zero (e.g. `P(+1)=0.90, P(-9)=0.10`). Opt-in `null_model=symmetric_difference` is valid only for conditionally symmetric paired differences around `0`.",
-            "- **Evidence class**: These operating-characteristic curves are controlled synthetic Monte Carlo simulations validating statistical guarantees (trigger rates on synthetic distributions must not be conflated with production false-promotion rates); real-workload evidence lives in `benchmarks/real_case_study/`, `benchmarks/external_moonbitlang_x/`, and `benchmarks/npu_replay_case_study/`.",
+            "- **Evidence class**: These operating-characteristic curves are controlled synthetic Monte Carlo simulations validating statistical guarantees and applicability boundaries (trigger rates on synthetic distributions must not be conflated with production false-promotion rates); real-workload evidence lives in `benchmarks/real_case_study/`, `benchmarks/external_moonbitlang_x/`, and `benchmarks/npu_replay_case_study/`.",
         ]
     )
     out_path = Path(args.out)

@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.6.2"
+const CLI_VERSION : String = "0.6.3"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,7 +41,7 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.6.2 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.6.3 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop preset <perf-bench|llm-eval|multi-objective|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]
@@ -64,8 +64,9 @@ fn usage_text() -> String {
     #|                      [--direction LowerIsBetter|HigherIsBetter] [--null-model zero_median_sign|symmetric_difference] \
     #|                      [--alpha 0.05] [--futility-beta 0.05] \
     #|                      [--min-abs-gain 0.0] [--min-rel-gain 0.0] [--min-blocks 4] [--min-items 20]
+    #|                      (Note: requires conditional zero-median increments / independent sampling units; confirm early stops when r1 warning fires)
     #|  evalloop holdout --run-dir <dir> --job-id <id> --measurements <holdout_meas.json> [--multi-objective] [--env-file <env.json>] \
-    #|                   [--allow-unverified] [--private-out <private_audit.json>] [--domain <d>] [--tags a,b]
+    #|                   [--manifest-sha256 <hex>] [--allow-unverified] [--private-out <private_audit.json>] [--domain <d>] [--tags a,b]
     #|  evalloop status --run-dir <dir>
     #|  evalloop plan [--run-dir <dir>] [--protocol abba|aba] [--blocks N | --samples N] [--min-blocks N] \
     #|                [--warmup 1] [--warmup-drop 0] [--primary-cases 1] [--alpha 0.05] \
@@ -1517,6 +1518,7 @@ fn build_preset_config(
             role: Objective,
             min_abs_gain: 0.01,
             min_rel_gain: 0.01,
+            constraint_stat: None,
           },
           {
             metric_id: "p95_latency_ms",
@@ -1525,6 +1527,7 @@ fn build_preset_config(
             role: HardConstraint(limit=120.0),
             min_abs_gain: 0.0,
             min_rel_gain: 0.0,
+            constraint_stat: Some(Median),
           },
           {
             metric_id: "cost_usd",
@@ -1533,6 +1536,7 @@ fn build_preset_config(
             role: HardConstraint(limit=0.025),
             min_abs_gain: 0.0,
             min_rel_gain: 0.0,
+            constraint_stat: Some(Median),
           },
         ]),
         allow_pareto_tradeoff: Some(true),
@@ -1913,6 +1917,7 @@ async fn run_holdout_cmd(
   multi_objective : Bool,
   allow_unverified : Bool,
   env_path : String?,
+  manifest_sha256 : String?,
   private_out : String?,
   domain : String,
   tags : Array[String],
@@ -1938,6 +1943,7 @@ async fn run_holdout_cmd(
           job_id~,
           allow_unverified~,
           environment?=env_opt,
+          manifest_sha256?,
           timestamp_ms=next_logical_ts(eng),
         ),
         mo_cases.length(),
@@ -1952,6 +1958,7 @@ async fn run_holdout_cmd(
           job_id~,
           allow_unverified~,
           environment?=env_opt,
+          manifest_sha256?,
           timestamp_ms=next_logical_ts(eng),
         ),
         measurements.length(),
@@ -2578,8 +2585,17 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     _ => None
   }
   let cand_mech_runs : Array[Map[String, Array[String]]] = []
+  let mut last_valid_mech_text : String? = None
   let mut verify_mech_opt : Map[String, Array[String]]? = None
   let mut mech_provenance : String = "none"
+  let restore_mech_file = async fn() {
+    if mech_path_opt is Some(p) {
+      match preexisting_mech_text {
+        Some(orig) => @fs.write_text(p, orig)
+        None => @fs.remove(p, allow_missing=true)
+      }
+    }
+  }
   let clear_mech_file = async fn() {
     if mech_path_opt is Some(p) {
       @fs.remove(p, allow_missing=true)
@@ -2587,10 +2603,13 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   }
   let capture_cand_mech = async fn() {
     if mech_path_opt is Some(p) && @fs.exists(p) {
+      let raw = @fs.read_text(p)
       let parsed : Map[String, Array[String]] = @json.from_json(
-        @json.parse(@fs.read_text(p)),
+        @json.parse(raw),
       )
       cand_mech_runs.push(parsed)
+      last_valid_mech_text = Some(raw)
+      @fs.remove(p, allow_missing=true)
     }
   }
   let check_out = fn(label : String, raw_out : Bytes) {
@@ -2628,8 +2647,11 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     }
   }
   {
-    errdefer (if reservation is Some(res) {
-      @async.protect_from_cancel(() => release_exec_runner(res))
+    errdefer @async.protect_from_cancel(() => {
+      restore_mech_file()
+      if reservation is Some(res) {
+        release_exec_runner(res)
+      }
     })
     // Unrecorded warmups for both commands
     for _ in 0..<warmup_n {
@@ -2723,18 +2745,21 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     }
     // Attribute mechanism telemetry strictly to fresh candidate (or fallback
     // verify_cmd) runs — never pre-existing files or baseline cmd_a writes.
+    // On missing/partial/stale observations, unconditionally restore the
+    // preexisting file verbatim (or remove scratch file if none existed).
     if mech_path_opt is Some(p) {
       if cand_mech_runs.length() == blocks_n {
         mech_provenance = "candidate_observed"
+        if last_valid_mech_text is Some(txt) {
+          @fs.write_text(p, txt)
+        }
       } else if cand_mech_runs.is_empty() && verify_mech_opt is Some(_) {
         mech_provenance = "verify_cmd_observed"
         mech_opt = verify_mech_opt
       } else {
         mech_provenance = "missing_or_stale"
         mech_opt = None
-        if preexisting_mech_text is Some(orig) && !@fs.exists(p) {
-          @fs.write_text(p, orig)
-        }
+        restore_mech_file()
       }
     }
   }
@@ -2819,6 +2844,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
         _ => false
       }
       if !cas_ok || runner_taken_over {
+        restore_mech_file()
         release_exec_runner_unlocked(res)
         fail(
           "settlement rejected: reserved evaluation (job_id='\{res.job_id}', hypothesis='\{res.hypothesis_id}', attempt=\{res.attempt}) is no longer active or was superseded (current phase='\{eng.phase.label()}'); refusing to apply stale measurements",
@@ -3640,6 +3666,7 @@ fn main {
         has_flag(args, "--multi-objective"),
         has_flag(args, "--allow-unverified"),
         find_flag_value(args, "--env-file"),
+        find_flag_value(args, "--manifest-sha256"),
         find_flag_value(args, "--private-out"),
         find_flag_value(args, "--domain").unwrap_or("general"),
         split_csv_arg(find_flag_value(args, "--tags")),

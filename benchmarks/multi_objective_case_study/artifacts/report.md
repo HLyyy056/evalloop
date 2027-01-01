@@ -14,7 +14,7 @@
 | Evaluation Budget | `5` used / `11` remaining |
 | Proposal Budget | `4` used / `8` remaining |
 | Promotions / Gate Rejections / Eval Reversions | `2` promoted / `0` gate-rejected / `2` reverted |
-| WAL Integrity | VERIFIED (SHA-256 chain intact) (`21` entries, tip `39b201c8cc9a`) |
+| WAL Integrity | VERIFIED (SHA-256 chain intact) (`21` entries, tip `c48bc37f6d6e`) |
 
 ## Track Status & Diagnostics
 
@@ -32,6 +32,14 @@
 | #11 | `h-02-cost-overrun` | `prompt` | **constraint_violated** | 0.900 | +12.50% | constraints violated: cost_usd |
 | #16 | `h-03-heavy-rag` | `rag` | **pareto_tradeoff** | 0.880 | +10.00% | accepted Pareto trade-off snapshot pareto-1 |
 | #20 | `h-04-distilled-rag` | `distill` | **promoted** | 0.910 | +13.75% | promoted snapshot best-2 |
+
+## Latest Multi-Objective Breakdown
+
+| Metric | Role | Stat | Baseline | Observed | Rel Gain | CI | Status |
+|---|---|---|---|---|---|---|---|
+| `accuracy` | Objective | `Median` | 0.8000 | 0.9100 | +13.75% | [13.39%, 14.11%] | **Improved** |
+| `cost_usd` | HardConstraint (0.0250) | `Median` | 0.0200 | 0.0200 | 0.00% | [0.0197, 0.0203] | **Satisfied** |
+| `p95_latency_ms` | Objective | `Median` | 100.0000 | 86.0000 | +14.00% | [13.59%, 14.30%] | **Improved** |
 
 ## Relevant Knowledge Base Guidance
 

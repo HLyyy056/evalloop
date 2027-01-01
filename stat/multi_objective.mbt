@@ -8,6 +8,35 @@ pub(all) enum MetricRole {
 }
 
 ///|
+/// Statistic enforced by a `HardConstraint(limit~)` metric.
+/// Defaults to `Median` when omitted on `MetricSpec` for backwards
+/// compatibility with `v0.6.0`–`v0.6.2` configs and WAL archives.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum ConstraintStat {
+  Median
+  Mean
+  P95
+  P99
+  Max
+  Min
+  Sum
+}
+
+///|
+/// Human-readable label for a `ConstraintStat`.
+pub fn ConstraintStat::label(self : ConstraintStat) -> String {
+  match self {
+    Median => "Median"
+    Mean => "Mean"
+    P95 => "P95"
+    P99 => "P99"
+    Max => "Max"
+    Min => "Min"
+    Sum => "Sum"
+  }
+}
+
+///|
 /// Specification of one heterogeneous metric (e.g. `accuracy ↑`,
 /// `p95_latency_ms ↓ <= 120`, `cost_usd ↓ <= 0.025`).
 #derive(Debug, Eq, ToJson, FromJson)
@@ -18,6 +47,16 @@ pub(all) struct MetricSpec {
   role : MetricRole
   min_abs_gain : Double
   min_rel_gain : Double
+  constraint_stat : ConstraintStat?
+}
+
+///|
+/// Return the effective statistic enforced for a `HardConstraint` metric
+/// (defaults to `Median` when omitted).
+pub fn MetricSpec::effective_constraint_stat(
+  self : MetricSpec,
+) -> ConstraintStat {
+  self.constraint_stat.unwrap_or(Median)
 }
 
 ///|
@@ -68,6 +107,8 @@ pub(all) struct MetricEvaluation {
   holm_p_value : Double?
   candidate_ci : ConfidenceInterval?
   pooled_diff_ci : DiffConfidenceInterval?
+  constraint_stat : ConstraintStat?
+  constraint_observed : Double?
   aba : AbaResult
 }
 
@@ -170,19 +211,34 @@ fn mo_validate_specs(
       )
     }
     match s.role {
-      Objective => if anchor_id is None { anchor_id = Some(s.metric_id) }
+      Objective => {
+        if s.constraint_stat is Some(_) {
+          raise StatError::InvalidConfig(
+            "metric '\{s.metric_id}' constraint_stat is only valid on HardConstraint metrics",
+          )
+        }
+        if anchor_id is None {
+          anchor_id = Some(s.metric_id)
+        }
+      }
       HardConstraint(limit~) =>
         if !limit.is_finite() {
           raise StatError::InvalidConfig(
             "metric '\{s.metric_id}' HardConstraint limit must be finite",
           )
         }
-      GuardConstraint(max_regression_ratio~) =>
+      GuardConstraint(max_regression_ratio~) => {
+        if s.constraint_stat is Some(_) {
+          raise StatError::InvalidConfig(
+            "metric '\{s.metric_id}' constraint_stat is only valid on HardConstraint metrics",
+          )
+        }
         if !max_regression_ratio.is_finite() || max_regression_ratio < 0.0 {
           raise StatError::InvalidConfig(
             "metric '\{s.metric_id}' GuardConstraint max_regression_ratio must be finite and >= 0",
           )
         }
+      }
     }
   }
   match anchor_id {
@@ -191,6 +247,148 @@ fn mo_validate_specs(
       raise StatError::InvalidConfig(
         "at least one Objective MetricSpec is required",
       )
+  }
+}
+
+///|
+/// Evaluate one `HardConstraint(limit~)` statistic on post-warmup candidate
+/// observations with deterministic autocorrelation-inflated uncertainty bounds.
+///
+/// - `Median`, `Mean`: 3-zone percentile Bootstrap CI (`Violated`/`Satisfied`/`Uncertain`).
+/// - `P95` (requires `n >= 20` to certify `Satisfied`), `P99` (requires `n >= 100`
+///   to certify `Satisfied`): fail-closed tail quantile Bootstrap CI.
+/// - `Max`, `Min`, `Sum`: exact deterministic observed-batch bound (`resamples = 0`).
+pub fn evaluate_hard_constraint(
+  samples : ArrayView[Double],
+  direction : MetricDirection,
+  limit : Double,
+  stat~ : ConstraintStat = Median,
+  autocorr_inflation~ : Double = 1.0,
+  resamples~ : Int32 = 2000,
+  confidence~ : Double = 0.95,
+  seed~ : UInt64 = 202612UL,
+) -> (ConstraintStatus, ConfidenceInterval) raise StatError {
+  if samples.is_empty() {
+    raise StatError::EmptySamples
+  }
+  if !limit.is_finite() {
+    raise StatError::InvalidParameter("limit must be finite")
+  }
+  let infl = if autocorr_inflation.is_finite() && autocorr_inflation >= 1.0 {
+    autocorr_inflation
+  } else {
+    1.0
+  }
+  let check_ci = (raw_ci : ConfidenceInterval, min_tail_n : Int32) => {
+    let low_inf = raw_ci.point -
+      Double::max(0.0, raw_ci.point - raw_ci.low) * infl
+    let high_inf = raw_ci.point +
+      Double::max(0.0, raw_ci.high - raw_ci.point) * infl
+    let ci : ConfidenceInterval = { ..raw_ci, low: low_inf, high: high_inf, }
+    let status : ConstraintStatus = match direction {
+      LowerIsBetter =>
+        if low_inf > limit {
+          Violated
+        } else if high_inf <= limit {
+          if samples.length() < min_tail_n {
+            Uncertain
+          } else {
+            Satisfied
+          }
+        } else {
+          Uncertain
+        }
+      HigherIsBetter =>
+        if high_inf < limit {
+          Violated
+        } else if low_inf >= limit {
+          if samples.length() < min_tail_n {
+            Uncertain
+          } else {
+            Satisfied
+          }
+        } else {
+          Uncertain
+        }
+    }
+    (status, ci)
+  }
+  match stat {
+    Median => {
+      let raw_ci = bootstrap_median_ci(samples, resamples~, confidence~, seed~)
+      check_ci(raw_ci, 1)
+    }
+    Mean => {
+      let raw_ci = bootstrap_mean_ci(samples, resamples~, confidence~, seed~)
+      check_ci(raw_ci, 1)
+    }
+    P95 => {
+      let raw_ci = bootstrap_quantile_ci(
+        samples,
+        0.95,
+        resamples~,
+        confidence~,
+        seed~,
+      )
+      check_ci(raw_ci, 20)
+    }
+    P99 => {
+      let raw_ci = bootstrap_quantile_ci(
+        samples,
+        0.99,
+        resamples~,
+        confidence~,
+        seed~,
+      )
+      check_ci(raw_ci, 100)
+    }
+    Max | Min | Sum => {
+      for i, x in samples {
+        if !x.is_finite() {
+          raise StatError::NonFiniteValue(index=i)
+        }
+      }
+      let v = match stat {
+        Max => {
+          let mut m = samples[0]
+          for x in samples {
+            if x > m {
+              m = x
+            }
+          }
+          m
+        }
+        Min => {
+          let mut m = samples[0]
+          for x in samples {
+            if x < m {
+              m = x
+            }
+          }
+          m
+        }
+        _ => {
+          let mut s = 0.0
+          for x in samples {
+            s += x
+          }
+          s
+        }
+      }
+      let ci : ConfidenceInterval = {
+        point: v,
+        low: v,
+        high: v,
+        confidence,
+        resamples: 0,
+        seed,
+      }
+      let status : ConstraintStatus = match direction {
+        LowerIsBetter => if v > limit { Violated } else { Satisfied }
+        HigherIsBetter => if v < limit { Violated } else { Satisfied }
+      }
+      (status, ci)
+    }
   }
 }
 
@@ -270,6 +468,8 @@ pub fn evaluate_multi_objective(
   let evals : Array[MetricEvaluation] = Array(capacity=ordered_specs.length())
   let violated_constraints : Array[String] = []
   let uncertain_constraints : Array[String] = []
+  let violated_details : Array[String] = []
+  let uncertain_details : Array[String] = []
   let improved_objs : Array[String] = []
   let regressed_objs : Array[String] = []
   let uncertain_objs : Array[String] = []
@@ -285,44 +485,46 @@ pub fn evaluate_multi_objective(
     let mut cand_ci_opt : ConfidenceInterval? = None
     let mut pooled_ci_opt : DiffConfidenceInterval? = None
     let mut holm_p_opt : Double? = None
+    let mut c_stat_opt : ConstraintStat? = None
+    let mut c_obs_opt : Double? = None
     if !(aba.verdict is InsufficientEvidence) {
       let t1 = drop_warmup(m.a1, warmup)
       let tb = drop_warmup(m.b, warmup)
       let t2 = drop_warmup(m.a2, warmup)
       match s.role {
         HardConstraint(limit~) => {
-          let raw_ci = bootstrap_median_ci(
+          let eff_stat = s.effective_constraint_stat()
+          let (st, ci) = evaluate_hard_constraint(
             tb,
+            s.direction,
+            limit,
+            stat=eff_stat,
+            autocorr_inflation=infl,
             resamples=base_config.bootstrap_resamples,
             confidence~,
             seed=derive_seed(base_config.seed, "mo-hard:" + s.metric_id),
           )
-          let low_inf = raw_ci.point -
-            Double::max(0.0, raw_ci.point - raw_ci.low) * infl
-          let high_inf = raw_ci.point +
-            Double::max(0.0, raw_ci.high - raw_ci.point) * infl
-          cand_ci_opt = Some({ ..raw_ci, low: low_inf, high: high_inf, })
-          c_status = match s.direction {
-            LowerIsBetter =>
-              if low_inf > limit {
-                Violated
-              } else if high_inf <= limit {
-                Satisfied
-              } else {
-                Uncertain
-              }
-            HigherIsBetter =>
-              if high_inf < limit {
-                Violated
-              } else if low_inf >= limit {
-                Satisfied
-              } else {
-                Uncertain
-              }
+          cand_ci_opt = Some(ci)
+          c_stat_opt = Some(eff_stat)
+          c_obs_opt = Some(ci.point)
+          c_status = st
+          let op = match s.direction {
+            LowerIsBetter => ">"
+            HigherIsBetter => "<"
           }
           match c_status {
-            Violated => violated_constraints.push(s.metric_id)
-            Uncertain => uncertain_constraints.push(s.metric_id)
+            Violated => {
+              violated_constraints.push(s.metric_id)
+              violated_details.push(
+                "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)} \{op} \{fmt_fixed(limit, 4)}]",
+              )
+            }
+            Uncertain => {
+              uncertain_constraints.push(s.metric_id)
+              uncertain_details.push(
+                "\{s.metric_id}[\{eff_stat.label()}=\{fmt_fixed(ci.point, 4)}, CI=[\{fmt_fixed(ci.low, 4)}, \{fmt_fixed(ci.high, 4)}], limit=\{fmt_fixed(limit, 4)}]",
+              )
+            }
             _ => ()
           }
         }
@@ -360,8 +562,14 @@ pub fn evaluate_multi_objective(
             Uncertain
           }
           match c_status {
-            Violated => violated_constraints.push(s.metric_id)
-            Uncertain => uncertain_constraints.push(s.metric_id)
+            Violated => {
+              violated_constraints.push(s.metric_id)
+              violated_details.push(s.metric_id)
+            }
+            Uncertain => {
+              uncertain_constraints.push(s.metric_id)
+              uncertain_details.push(s.metric_id)
+            }
             _ => ()
           }
         }
@@ -433,6 +641,8 @@ pub fn evaluate_multi_objective(
       holm_p_value: holm_p_opt,
       candidate_ci: cand_ci_opt,
       pooled_diff_ci: pooled_ci_opt,
+      constraint_stat: c_stat_opt,
+      constraint_observed: c_obs_opt,
       aba,
     })
   }
@@ -461,12 +671,12 @@ pub fn evaluate_multi_objective(
       } else if !violated_constraints.is_empty() {
         (
           MultiObjectiveVerdict::ConstraintViolated(violated_constraints),
-          "constraints violated: \{violated_constraints.join(", ")}",
+          "constraints violated: \{violated_details.join(", ")}",
         )
       } else if !uncertain_constraints.is_empty() {
         (
           MultiObjectiveVerdict::ConstraintUncertain(uncertain_constraints),
-          "constraints uncertain under bootstrap CI: \{uncertain_constraints.join(", ")}",
+          "constraints uncertain: \{uncertain_details.join(", ")}",
         )
       } else if !improved_objs.is_empty() &&
         regressed_objs.is_empty() &&

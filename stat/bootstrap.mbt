@@ -113,6 +113,82 @@ pub fn bootstrap_median_ci(
 }
 
 ///|
+/// Compute a deterministic percentile bootstrap confidence interval for the
+/// sample arithmetic mean.
+pub fn bootstrap_mean_ci(
+  samples : ArrayView[Double],
+  resamples~ : Int32 = 2000,
+  confidence~ : Double = 0.95,
+  seed~ : UInt64 = 202612UL,
+) -> ConfidenceInterval raise StatError {
+  validate_bootstrap_params(resamples, confidence)
+  if samples.is_empty() {
+    raise StatError::EmptySamples
+  }
+  let clean : Array[Double] = Array(capacity=samples.length())
+  let mut total = 0.0
+  for i, x in samples {
+    if !x.is_finite() {
+      raise StatError::NonFiniteValue(index=i)
+    }
+    clean.push(x)
+    total += x
+  }
+  let n = clean.length()
+  let nd = n.to_double()
+  let point = total / nd
+  let rng = SplitMix64::new(seed)
+  let boot : Array[Double] = Array(capacity=resamples)
+  for _ in 0..<resamples {
+    let mut sum = 0.0
+    for _ in 0..<n {
+      sum += clean[rng.next_index(n)]
+    }
+    boot.push(sum / nd)
+  }
+  boot.sort()
+  let alpha = 1.0 - confidence
+  let low = quantile_sorted(boot, alpha / 2.0)
+  let high = quantile_sorted(boot, 1.0 - alpha / 2.0)
+  { point, low, high, confidence, resamples, seed, }
+}
+
+///|
+/// Compute a deterministic percentile bootstrap confidence interval for an
+/// arbitrary linear-interpolated quantile `q` in `[0.0, 1.0]` (matching
+/// `numpy.quantile(..., method="linear")` / R type 7).
+pub fn bootstrap_quantile_ci(
+  samples : ArrayView[Double],
+  q : Double,
+  resamples~ : Int32 = 2000,
+  confidence~ : Double = 0.95,
+  seed~ : UInt64 = 202612UL,
+) -> ConfidenceInterval raise StatError {
+  if !q.is_finite() || q < 0.0 || q > 1.0 {
+    raise StatError::InvalidParameter("quantile q must lie in [0.0, 1.0]")
+  }
+  validate_bootstrap_params(resamples, confidence)
+  let clean = validated_sorted(samples)
+  let n = clean.length()
+  let point = quantile_sorted(clean, q)
+  let rng = SplitMix64::new(seed)
+  let boot : Array[Double] = Array(capacity=resamples)
+  let draw : Array[Double] = Array::make(n, 0.0)
+  for _ in 0..<resamples {
+    for j in 0..<n {
+      draw[j] = clean[rng.next_index(n)]
+    }
+    draw.sort()
+    boot.push(quantile_sorted(draw, q))
+  }
+  boot.sort()
+  let alpha = 1.0 - confidence
+  let low = quantile_sorted(boot, alpha / 2.0)
+  let high = quantile_sorted(boot, 1.0 - alpha / 2.0)
+  { point, low, high, confidence, resamples, seed, }
+}
+
+///|
 /// Compute deterministic percentile bootstrap confidence intervals for the
 /// absolute and relative median improvement of `candidate` over `baseline`.
 pub fn bootstrap_diff_ci(

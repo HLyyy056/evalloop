@@ -1146,6 +1146,10 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => []
       }
+      let manifest_opt : String? = match args.get("manifest_sha256") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let hold_res = match env_opt {
         Some(env) =>
@@ -1155,6 +1159,7 @@ fn EvalLoopMcpServer::call_tool(
               job_id~,
               allow_unverified~,
               environment=env,
+              manifest_sha256?=manifest_opt,
               timestamp_ms=ts,
             ),
           ) catch {
@@ -1166,6 +1171,7 @@ fn EvalLoopMcpServer::call_tool(
               measurements,
               job_id~,
               allow_unverified~,
+              manifest_sha256?=manifest_opt,
               timestamp_ms=ts,
             ),
           ) catch {
@@ -1234,6 +1240,10 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => []
       }
+      let manifest_opt : String? = match args.get("manifest_sha256") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let hold_res = match env_opt {
         Some(env) =>
@@ -1243,6 +1253,7 @@ fn EvalLoopMcpServer::call_tool(
               job_id~,
               allow_unverified~,
               environment=env,
+              manifest_sha256?=manifest_opt,
               timestamp_ms=ts,
             ),
           ) catch {
@@ -1254,6 +1265,7 @@ fn EvalLoopMcpServer::call_tool(
               holdout_cases,
               job_id~,
               allow_unverified~,
+              manifest_sha256?=manifest_opt,
               timestamp_ms=ts,
             ),
           ) catch {
@@ -2055,7 +2067,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.6.2"),
+          "version": Json::string("0.6.3"),
         }),
       })
       Some(encode_result(id, result))

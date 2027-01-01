@@ -12,8 +12,11 @@ fn build_pareto_entry_from_mo(
   for m in result.metrics {
     match m.role {
       Objective => obj_vals[m.metric_id] = m.candidate_median
-      HardConstraint(..) | GuardConstraint(..) =>
-        con_vals[m.metric_id] = m.candidate_median
+      HardConstraint(..) =>
+        con_vals[m.metric_id] = m.constraint_observed.unwrap_or(
+          m.candidate_median,
+        )
+      GuardConstraint(..) => con_vals[m.metric_id] = m.candidate_median
     }
   }
   {

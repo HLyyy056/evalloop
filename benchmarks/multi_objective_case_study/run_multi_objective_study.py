@@ -35,7 +35,7 @@ class McpClient:
             bufsize=1,
         )
         self._id = 1
-        self.send("initialize", {"clientInfo": {"name": "mo-case-study", "version": "0.6.2"}})
+        self.send("initialize", {"clientInfo": {"name": "mo-case-study", "version": "0.6.3"}})
 
     def send(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         assert self.proc.stdin is not None and self.proc.stdout is not None
