@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Reproducible 3,200-session Operating-Characteristic benchmark for EvalLoop v0.6.1
+"""Reproducible 4,400-session Operating-Characteristic benchmark for EvalLoop v0.6.2
 always-valid sequential betting martingale e-processes (`evalloop mcp`, default
 `null_model=zero_median_sign`).
 
-8 regimes × 400 sessions = 3,200 sessions (fixed seed 20270601+):
+11 regimes × 400 sessions = 4,400 sessions (fixed seed 20270601+):
   1. Gaussian Null (0% gain, continuous peeking vs naive fixed-t peeking)
   2. Heavy-Tail Cauchy Null (0% gain, continuous peeking)
   3. Skewed Zero-Median Null D (P(+1)=49%, P(0)=2%, P(-0.01)=48%, P(-48.52)=1%; E[D]=0, median=0)
   4. Skewed Zero-Median Mirror -D (flipped tail)
-  5. Strong +10% Speedup (early-stopping compute savings vs fixed N=40)
-  6. Zero-Gain Futility (vs min_rel_gain=5%, early rejection savings)
-  7. True +5% Speedup vs min_rel_gain=5% (false-futility guard <= beta=5%)
-  8. Paired Binary LLM Stream (500 questions, +6pp gain early stopping)
+  5. Skewed Heavy-Tie Null (50% ties: P(+1)=49%, P(0)=50%, P(-49)=1%)
+  6. Skewed Heavy-Tie Mirror (50% ties, flipped tail)
+  7. Skewed Very-Heavy-Tie Null (70% ties: P(+1)=29%, P(0)=70%, P(-29)=1%)
+  8. Strong +10% Speedup (early-stopping compute savings vs fixed N=40)
+  9. Zero-Gain Futility (vs min_rel_gain=5%, early rejection savings)
+  10. True +5% Speedup vs min_rel_gain=5% (false-futility guard <= beta=5%)
+  11. Paired Binary LLM Stream (500 questions, +6pp gain early stopping)
 
 Writes `benchmarks/SEQUENTIAL_OC_REPORT.md`.
 """
@@ -42,7 +45,7 @@ class SeqWorker:
             bufsize=1,
         )
         self._id = 1
-        init = self.send("initialize", {"clientInfo": {"name": "bench-seq-oc", "version": "0.6.1"}})
+        init = self.send("initialize", {"clientInfo": {"name": "bench-seq-oc", "version": "0.6.2"}})
         self.version = init["result"]["serverInfo"]["version"]
 
     def send(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -177,6 +180,29 @@ def run_chunk(args: tuple[str, str, int, int, int]) -> dict[str, Any]:
                 if naive_peek_fpr(diffs, ckpts_cont):
                     naive_fp += 1
                 stop_n.append(t)
+            elif regime in ("skewed_ties_50pct", "skewed_ties_50pct_mirror", "skewed_ties_70pct"):
+                if regime == "skewed_ties_70pct":
+                    diffs = rng.choice([1.0, 0.0, -29.0], size=max_n, p=[0.29, 0.70, 0.01])
+                else:
+                    sign = 1.0 if regime == "skewed_ties_50pct" else -1.0
+                    diffs = sign * rng.choice([1.0, 0.0, -49.0], size=max_n, p=[0.49, 0.50, 0.01])
+                blocks = [
+                    {
+                        "block_id": j + 1,
+                        "order": "AB" if j % 2 == 0 else "BA",
+                        "baseline_value": 200.0,
+                        "candidate_value": float(200.0 - diffs[j]),
+                    }
+                    for j in range(max_n)
+                ]
+                v, t = eval_stream_stopping(w, blocks, ckpts_cont)
+                if v == "EarlyStopPromote":
+                    fp_prom += 1
+                elif v == "EarlyStopRegress":
+                    fp_reg += 1
+                if naive_peek_fpr(diffs, ckpts_cont):
+                    naive_fp += 1
+                stop_n.append(t)
             elif regime == "speedup_10pct":
                 diffs = rng.normal(10.0, 3.0, size=max_n)
                 blocks = [
@@ -291,6 +317,9 @@ def main() -> int:
         ("cauchy_null", "Heavy-Tail Cauchy Null (0%, N=40)", 20271601, 40),
         ("skewed_zero_median", "Skewed Zero-Median Null `D` (E[D]=0, Med=0, N=40)", 20276601, 40),
         ("skewed_zero_median_mirror", "Skewed Zero-Median Mirror `-D` (N=40)", 20277601, 40),
+        ("skewed_ties_50pct", "Skewed Heavy-Tie Null (50% ties: +1/0/-49, N=40)", 20278601, 40),
+        ("skewed_ties_50pct_mirror", "Skewed Heavy-Tie Mirror (50% ties, N=40)", 20279601, 40),
+        ("skewed_ties_70pct", "Skewed Very-Heavy-Tie Null (70% ties: +1/0/-29, N=40)", 20280601, 40),
         ("speedup_10pct", "Strong +10% Speedup (σ=3.0, N=40)", 20272601, 40),
         ("futility_null_vs_5pct", "Null vs min_rel_gain=5% Futility (N=40)", 20273601, 40),
         ("true_5pct_futility_guard", "True +5% vs min_rel_gain=5% Guard (N=40)", 20275601, 40),
@@ -321,7 +350,7 @@ def main() -> int:
 
     elapsed = time.time() - t0
     lines = [
-        "# EvalLoop v0.6.1 — Always-Valid Sequential Testing Operating-Characteristic Report",
+        "# EvalLoop v0.6.2 — Always-Valid Sequential Testing Operating-Characteristic Report",
         "",
         "> **Reproducibility**: Generated directly by `scripts/benchmark_sequential_oc.py` invoking the real compiled native **`evalloop mcp`** stdio binary (`evalloop_evaluate_sequential`, default `null_model=zero_median_sign`, zero Python simulation of EvalLoop logic).",
         f"> **Design**: **{args.sessions}** independent synthetic sessions per regime (**{args.sessions * len(regimes):,}** total sessions), continuous peeking every 2 blocks (`4..40`) or every 20 questions (`40..500`), `alpha=0.05`, `futility_beta=0.05`, fixed seeds `20270601+` · **Wall Time**: `{elapsed:.2f}s`.",
@@ -334,7 +363,7 @@ def main() -> int:
     for key, label, total, prom, reg, fut, naive, avg_n, max_n, savings in rows:
         two_sided = (prom + reg) / total * 100.0
         naive_str = f"{naive / total * 100.0:.1f}%" if "null" in key or "skewed" in key else "—"
-        if key in ("gaussian_null", "cauchy_null", "skewed_zero_median", "skewed_zero_median_mirror"):
+        if key in ("gaussian_null", "cauchy_null", "skewed_zero_median", "skewed_zero_median_mirror", "skewed_ties_50pct", "skewed_ties_50pct_mirror", "skewed_ties_70pct"):
             rate_str = f"**FPR {two_sided:.2f}%** ({prom + reg}/{total})"
         elif key == "futility_null_vs_5pct":
             rate_str = f"FPR {prom / total * 100.0:.2f}% · Fut {fut / total * 100.0:.1f}%"
@@ -349,9 +378,9 @@ def main() -> int:
         [
             "",
             "### Scope & Key Findings",
-            "- **Strict anytime-valid Type-I error control (`<= 5%`) across ALL zero-median distributions**: Default `null_model=zero_median_sign` uses exact sign betting (`sign(d_i)`), eliminating the symmetry assumption required by magnitude-compressed martingales. Both skewed zero-median `D` (`49% +1, 2% 0, 48% -0.01, 1% -48.52`) and its mirror `-D` stay strictly below `alpha=0.05` (whereas v0.6.0's `symmetric_difference` transform reached ~51% false early stopping on `D`/`-D`).",
-            "- **Explicit assumption boundary**: `zero_median_sign` tests the **zero-median** null (`P(D > 0) = P(D < 0)`), NOT asymmetric zero-mean distributions whose median is strictly non-zero (e.g. `P(+1)=0.90, P(-9)=0.10`). Opt-in `null_model=symmetric_difference` is valid only for conditionally symmetric paired differences around `0`.",
-            "- **Evidence class**: These operating-characteristic curves are controlled synthetic Monte Carlo simulations validating statistical guarantees; real-workload evidence lives in `benchmarks/real_case_study/`, `benchmarks/external_moonbitlang_x/`, and `benchmarks/npu_replay_case_study/`.",
+            "- **Strict anytime-valid Type-I error control (`<= 5%`) across ALL discrete & continuous zero-median distributions (including 50%–70% ties)**: Default `null_model=zero_median_sign` uses separate **directional** sign martingales (`d > 0 -> +1, else -1` for superiority; `d < 0 -> +1, else -1` for regression), matching the exact discrete median definition (`P(D > 0) <= 1/2` and `P(D < 0) <= 1/2`). Both skewed 2%-tie `D`/`-D` and heavy-tie 50%/70% distributions stay strictly below `alpha=0.05` (whereas `v0.6.1` mapped ties to `0`, reaching `99.9%` early-promotion trigger rate on the 50%-tie skewed synthetic distribution).",
+            "- **Explicit assumption boundary**: `zero_median_sign` tests the directional **zero-median** null (`P(D > 0) <= 1/2` and `P(D < 0) <= 1/2`), NOT asymmetric zero-mean distributions whose median is strictly non-zero (e.g. `P(+1)=0.90, P(-9)=0.10`). Opt-in `null_model=symmetric_difference` is valid only for conditionally symmetric paired differences around `0`.",
+            "- **Evidence class**: These operating-characteristic curves are controlled synthetic Monte Carlo simulations validating statistical guarantees (trigger rates on synthetic distributions must not be conflated with production false-promotion rates); real-workload evidence lives in `benchmarks/real_case_study/`, `benchmarks/external_moonbitlang_x/`, and `benchmarks/npu_replay_case_study/`.",
         ]
     )
     out_path = Path(args.out)

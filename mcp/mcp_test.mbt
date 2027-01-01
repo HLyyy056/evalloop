@@ -349,10 +349,17 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
     ) else {
     fail("expected tools/list array")
   }
-  inspect(tools.length(), content="22")
+  inspect(tools.length(), content="23")
   assert_true(list_raw.contains("evalloop_evaluate_paired_binary_session"))
   assert_true(list_raw.contains("evalloop_evaluate_multi_objective"))
+  assert_true(list_raw.contains("evalloop_evaluate_multi_objective_holdout"))
   assert_true(list_raw.contains("evalloop_evaluate_sequential"))
+  debug_inspect(
+    @mcp.classify_mcp_request(
+      "{\"jsonrpc\":\"2.0\",\"id\":45,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_evaluate_multi_objective_holdout\",\"arguments\":{}}}",
+    ),
+    content="SessionMutate",
+  )
   debug_inspect(
     @mcp.classify_mcp_request(
       "{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_evaluate_paired_binary_session\",\"arguments\":{}}}",

@@ -42,6 +42,7 @@ pub fn classify_mcp_request(line : String) -> McpAccessKind {
                 | "evalloop_evaluate_aba"
                 | "evalloop_evaluate_abba"
                 | "evalloop_evaluate_holdout"
+                | "evalloop_evaluate_multi_objective_holdout"
                 | "evalloop_evaluate_paired_binary_session"
                 | "evalloop_evaluate_multi_objective"
                 | "evalloop_cancel_candidate"
@@ -1185,6 +1186,94 @@ fn EvalLoopMcpServer::call_tool(
         }
       }
     }
+    "evalloop_evaluate_multi_objective_holdout" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let job_id = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => return tool_err("missing required non-empty string 'job_id'")
+      }
+      let cases_json = match args.get("cases") {
+        Some(j) => j
+        None => return tool_err("missing required array 'cases'")
+      }
+      let holdout_cases : Array[@engine.MultiObjectiveHoldoutCase] = try
+        @json.from_json(cases_json)
+      catch {
+        err =>
+          return tool_err("invalid MultiObjectiveHoldoutCase array: \{err}")
+      } noraise {
+        xs => xs
+      }
+      let allow_unverified = match args.get("allow_unverified") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let env_opt : @ledger.EnvironmentFingerprint? = match
+        args.get("environment") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'environment': \{err}")
+          } noraise {
+            e => e
+          }
+        None => None
+      }
+      let domain = match args.get("domain") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => "general"
+      }
+      let tags : Array[String] = match args.get("tags") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            t => t
+          }
+        None => []
+      }
+      let ts = self.next_ts(args)
+      let hold_res = match env_opt {
+        Some(env) =>
+          Ok(
+            eng.evaluate_multi_objective_holdout(
+              holdout_cases,
+              job_id~,
+              allow_unverified~,
+              environment=env,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("multi-objective holdout evaluation error: \{Repr(err)}")
+          }
+        None =>
+          Ok(
+            eng.evaluate_multi_objective_holdout(
+              holdout_cases,
+              job_id~,
+              allow_unverified~,
+              timestamp_ms=ts,
+            ),
+          ) catch {
+            err => Err("multi-objective holdout evaluation error: \{Repr(err)}")
+          }
+      }
+      match hold_res {
+        Err(msg) => tool_err(msg)
+        Ok(res) => {
+          let harvested = self.kb.harvest_from_engine(eng, domain~, tags~)
+          let payload = Json::object({
+            "holdout": @json.to_json(res),
+            "final_decision": @json.to_json(res.final_decision),
+            "harvested_kb_entries": Json::number(harvested.length().to_double()),
+            "status": @json.to_json(eng.status()),
+          })
+          tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
     "evalloop_evaluate_paired_binary_session" => {
       let eng = match self.resolve_engine(args) {
         Ok(e) => e
@@ -1966,7 +2055,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.6.1"),
+          "version": Json::string("0.6.2"),
         }),
       })
       Some(encode_result(id, result))

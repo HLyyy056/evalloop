@@ -19,6 +19,7 @@ fn ExperimentEngine::halt_with(
   self.pending_completed_paired_binary = None
   self.pending_completed_multi_objective = None
   self.pending_pareto_entry = None
+  self.pending_pareto_sync = None
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
   self.pending_holdout_settlement = None
@@ -257,6 +258,22 @@ pub fn ExperimentEngine::propose(
   guard self.phase is Ready else {
     raise EngineError::InvalidPhase(expected="Ready", actual=self.phase.label())
   }
+  // Enforce declared multi-objective target_metric before mutating gate budgets.
+  if self.config.metrics is Some(ms) {
+    let mut found = false
+    let ids : Array[String] = []
+    for m in ms {
+      ids.push(m.metric_id)
+      if m.metric_id == hypothesis.target_metric {
+        found = true
+      }
+    }
+    if !found {
+      raise EngineError::ConfigMismatch(
+        "multi-objective hypothesis target_metric '\{hypothesis.target_metric}' is not declared in ExperimentConfig.metrics (configured: [\{ids.join(", ")}])",
+      )
+    }
+  }
   // Validate optional expected_mechanism case IDs against frozen suite before mutating gate budgets.
   if hypothesis.expected_mechanism is Some(mc) {
     let known : Map[String, Bool] = Map([])
@@ -489,6 +506,7 @@ fn ExperimentEngine::revert_active_candidate(
   self.pending_completed_paired_binary = None
   self.pending_completed_multi_objective = None
   self.pending_pareto_entry = None
+  self.pending_pareto_sync = None
   self.fix_attempts = 0
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
@@ -594,6 +612,7 @@ fn ExperimentEngine::apply_promotion(
   self.pending_completed_paired_binary = None
   self.pending_completed_multi_objective = None
   self.pending_pareto_entry = None
+  self.pending_pareto_sync = None
   self.fix_attempts = 0
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
@@ -1744,6 +1763,7 @@ pub fn ExperimentEngine::cancel_candidate(
   self.pending_holdout_settlement = None
   self.holdout_retests_used = 0
   self.pending_pareto_entry = None
+  self.pending_pareto_sync = None
   self.last_mechanism_failure = None
   self.check_stop_conditions(timestamp_ms)
 }
@@ -1804,6 +1824,7 @@ fn replay_engine_from_entries(
     pending_completed_paired_binary: None,
     pending_completed_multi_objective: None,
     pending_pareto_entry: None,
+    pending_pareto_sync: None,
     pareto_frontier: [],
     fix_attempts: 0,
     evals_used: 0,
@@ -1841,6 +1862,39 @@ fn replay_engine_from_entries(
         engine.last_raw_best_metric = Some(weighted_metric)
         for k, v in case_medians {
           engine.best_case_medians[k] = v
+        }
+        if engine.config.metrics is Some(specs) {
+          let obj_vals : Map[String, Double] = Map([])
+          let con_vals : Map[String, Double] = Map([])
+          let mut all_present = true
+          for m in specs {
+            match case_medians.get(m.metric_id) {
+              Some(v) =>
+                match m.role {
+                  Objective => obj_vals[m.metric_id] = v
+                  HardConstraint(..) | GuardConstraint(..) =>
+                    con_vals[m.metric_id] = v
+                }
+              None => all_present = false
+            }
+          }
+          if all_present {
+            engine.pending_pareto_sync = Some(
+              (
+                "baseline",
+                "baseline",
+                snapshot_id,
+                {
+                  snapshot_id,
+                  hypothesis_id: "baseline",
+                  track: "baseline",
+                  objective_values: obj_vals,
+                  constraint_values: con_vals,
+                  added_seq: e.seq + 1L,
+                },
+              ),
+            )
+          }
         }
         if !bottlenecks.is_empty() {
           engine.gate.update_bottlenecks(bottlenecks)
@@ -2070,6 +2124,7 @@ fn replay_engine_from_entries(
         } else {
           engine.pareto_frontier.push(entry)
         }
+        engine.pending_pareto_sync = None
         if is_tradeoff {
           engine.promotions_count += 1
           if last_mo_bottlenecks.is_empty() {
@@ -2136,7 +2191,7 @@ fn replay_engine_from_entries(
         }
       }
       PromotionApplied(
-        hypothesis_id=_,
+        hypothesis_id~,
         track~,
         snapshot_id~,
         prev_metric=_,
@@ -2163,6 +2218,19 @@ fn replay_engine_from_entries(
           engine.gate.record_promotion(track)
         } else {
           engine.gate.record_promotion(track, new_bottlenecks~)
+        }
+        engine.pending_pareto_sync = match
+          (engine.config.metrics, engine.pending_pareto_entry) {
+          (Some(_), Some(pe)) =>
+            Some(
+              (
+                hypothesis_id,
+                track,
+                snapshot_id,
+                { ..pe, snapshot_id, added_seq: e.seq + 1L, },
+              ),
+            )
+          _ => None
         }
         engine.active_hypothesis = None
         engine.active_bucket_key = None
@@ -2195,6 +2263,7 @@ fn replay_engine_from_entries(
         engine.pending_completed_paired_binary = None
         engine.pending_completed_multi_objective = None
         engine.pending_pareto_entry = None
+        engine.pending_pareto_sync = None
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
@@ -2213,6 +2282,7 @@ fn replay_engine_from_entries(
         engine.pending_holdout_settlement = None
         engine.holdout_retests_used = 0
         engine.pending_pareto_entry = None
+        engine.pending_pareto_sync = None
         engine.last_mechanism_failure = None
         engine.phase = Ready
       }
@@ -2228,6 +2298,7 @@ fn replay_engine_from_entries(
         engine.pending_completed_paired_binary = None
         engine.pending_completed_multi_objective = None
         engine.pending_pareto_entry = None
+        engine.pending_pareto_sync = None
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
         engine.pending_holdout_settlement = None
@@ -2579,6 +2650,54 @@ pub fn ExperimentEngine::recover_from_wal(
         }
       Retest => ()
     }
+  }
+  // Case 1f: BaselineCalibrated or PromotionApplied persisted in a multi-objective
+  // session without its trailing ParetoFrontierUpdated event.
+  if engine.pending_pareto_sync is Some((hyp_id, track, snap_id, raw_entry)) &&
+    engine.config.metrics is Some(specs) {
+    let _ = engine.wal.append(
+      @ledger.LedgerEventKind::RecoveryApplied(
+        recovered_job_id=Some(snap_id),
+        action="completed missing ParetoFrontierUpdated for persisted snapshot",
+      ),
+      timestamp_ms~,
+    )
+    let entry : @stat.ParetoEntry = {
+      ..raw_entry,
+      added_seq: (engine.wal.length() + 1).to_int64(),
+    }
+    let (next_frontier, upd_kind) = @stat.update_pareto_frontier(
+      engine.pareto_frontier,
+      entry,
+      specs,
+    )
+    let pruned : Array[String] = match upd_kind {
+      DominatedAndPruned(ids) => ids
+      _ => []
+    }
+    match upd_kind {
+      DominatedByFrontier(_) => ()
+      _ => engine.pareto_frontier = next_frontier
+    }
+    let _ = engine.wal.append(
+      @ledger.LedgerEventKind::ParetoFrontierUpdated(
+        hypothesis_id=hyp_id,
+        track~,
+        snapshot_id=snap_id,
+        entry~,
+        pruned_snapshot_ids=pruned,
+        is_tradeoff=false,
+      ),
+      timestamp_ms~,
+    )
+    engine.pending_pareto_sync = None
+    return (
+      engine,
+      RecoveryOutcome::SettledCompletedEval(
+        job_id=snap_id,
+        verdict="pareto_frontier_synced",
+      ),
+    )
   }
   // Case 2: EvalStarted had no EvalCompleted -> interrupted inflight job; halt safely.
   if engine.inflight_job is Some(job) {

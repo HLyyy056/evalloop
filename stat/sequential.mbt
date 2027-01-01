@@ -1,11 +1,15 @@
 ///|
 /// Null-hypothesis model for sequential paired `AB` / `BA` betting martingales.
 ///
-/// - `ZeroMedianSign` (default): exact sign-based betting martingale valid for
-///   **all** distributions with zero median (`P(D > 0) = P(D < 0)`), including
-///   arbitrarily skewed and heavy-tailed distributions — no symmetry assumption.
-///   Note: this tests the zero-median null, NOT an asymmetric zero-mean
-///   distribution whose median is strictly non-zero (e.g. `P(D=+1)=0.90, P(D=-9)=0.10`).
+/// - `ZeroMedianSign` (default): exact **directional** sign-based betting
+///   martingales matching the discrete median definition
+///   (`P(D > 0) <= 1/2` on the superiority side and `P(D < 0) <= 1/2` on the
+///   regression side), valid for **all** zero-median distributions with
+///   arbitrary tie mass (`P(D = 0) ∈ [0, 1]`) and arbitrary skewness — no
+///   symmetry or no-ties assumption.
+///   Note: this tests the zero-**median** null (`P(D > 0) <= 1/2` and
+///   `P(D < 0) <= 1/2`), NOT asymmetric zero-mean distributions whose median
+///   is strictly non-zero (e.g. `P(D=+1)=0.90, P(D=-9)=0.10`).
 /// - `SymmetricDifference` (explicit opt-in): magnitude-aware odd transform
 ///   `d / (|d| + 0.25 * s_prev)` valid ONLY when paired differences are
 ///   conditionally symmetric around `0`.
@@ -176,16 +180,28 @@ fn seq_validate_common(
 }
 
 ///|
-/// Exact sign transform for `ZeroMedianSign` superiority/regression tests.
-/// Under `P(D > 0) <= P(D < 0)`, conditional on `D != 0`, `P(sign(D) = +1) <= 0.5`
-/// with zero symmetry assumption.
-fn seq_sign_unit(x : Double) -> Double {
+/// Exact directional sign transform for the `ZeroMedianSign` superiority e-process.
+/// Maps `d > 0.0` to `+1.0` and all non-positive outcomes (including ties `d == 0.0`)
+/// to `-1.0`, so `E[1 + lam * u_sup | F_{i-1}] = 1 + lam * (2 * P(D_i > 0) - 1) <= 1`
+/// under `P(D_i > 0 | F_{i-1}) <= 1/2` for arbitrary tie mass and skewness.
+fn seq_sign_sup_unit(x : Double) -> Double {
   if x > 0.0 {
     1.0
-  } else if x < 0.0 {
-    -1.0
   } else {
-    0.0
+    -1.0
+  }
+}
+
+///|
+/// Exact directional sign transform for the `ZeroMedianSign` regression e-process.
+/// Maps `d < 0.0` to `+1.0` and all non-negative outcomes (including ties `d == 0.0`)
+/// to `-1.0`, so `E[1 + lam * u_reg | F_{i-1}] = 1 + lam * (2 * P(D_i < 0) - 1) <= 1`
+/// under `P(D_i < 0 | F_{i-1}) <= 1/2` for arbitrary tie mass and skewness.
+fn seq_sign_reg_unit(x : Double) -> Double {
+  if x < 0.0 {
+    1.0
+  } else {
+    -1.0
   }
 }
 
@@ -288,14 +304,24 @@ pub fn evaluate_sequential_paired(
     if d_i != 0.0 {
       informative += 1
     }
-    let u_i = match null_model {
-      ZeroMedianSign => seq_sign_unit(d_i)
-      SymmetricDifference => seq_predictable_unit(d_i, prior_abs)
-    }
-    for k in 0..<k_len {
-      let lam = lambdas[k]
-      log_sup[k] += @math.ln(1.0 + lam * u_i)
-      log_reg[k] += @math.ln(1.0 - lam * u_i)
+    match null_model {
+      ZeroMedianSign => {
+        let u_sup = seq_sign_sup_unit(d_i)
+        let u_reg = seq_sign_reg_unit(d_i)
+        for k in 0..<k_len {
+          let lam = lambdas[k]
+          log_sup[k] += @math.ln(1.0 + lam * u_sup)
+          log_reg[k] += @math.ln(1.0 + lam * u_reg)
+        }
+      }
+      SymmetricDifference => {
+        let u_i = seq_predictable_unit(d_i, prior_abs)
+        for k in 0..<k_len {
+          let lam = lambdas[k]
+          log_sup[k] += @math.ln(1.0 + lam * u_i)
+          log_reg[k] += @math.ln(1.0 - lam * u_i)
+        }
+      }
     }
     if abs_active {
       let gap_abs = min_abs_gain - d_i
@@ -396,6 +422,7 @@ pub fn evaluate_sequential_paired(
       )
     } else if log_e_sup >= log_eff_thr &&
       !has_order_bias &&
+      median_gain > 0.0 &&
       median_gain >= min_effect {
       (
         SequentialVerdict::EarlyStopPromote,

@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.6.1"
+const CLI_VERSION : String = "0.6.2"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,7 +41,7 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.6.1 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.6.2 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop preset <perf-bench|llm-eval|multi-objective|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]
@@ -64,7 +64,7 @@ fn usage_text() -> String {
     #|                      [--direction LowerIsBetter|HigherIsBetter] [--null-model zero_median_sign|symmetric_difference] \
     #|                      [--alpha 0.05] [--futility-beta 0.05] \
     #|                      [--min-abs-gain 0.0] [--min-rel-gain 0.0] [--min-blocks 4] [--min-items 20]
-    #|  evalloop holdout --run-dir <dir> --job-id <id> --measurements <holdout_meas.json> [--env-file <env.json>] \
+    #|  evalloop holdout --run-dir <dir> --job-id <id> --measurements <holdout_meas.json> [--multi-objective] [--env-file <env.json>] \
     #|                   [--allow-unverified] [--private-out <private_audit.json>] [--domain <d>] [--tags a,b]
     #|  evalloop status --run-dir <dir>
     #|  evalloop plan [--run-dir <dir>] [--protocol abba|aba] [--blocks N | --samples N] [--min-blocks N] \
@@ -1910,6 +1910,7 @@ async fn run_holdout_cmd(
   run_dir : String,
   meas_path : String,
   job_id : String,
+  multi_objective : Bool,
   allow_unverified : Bool,
   env_path : String?,
   private_out : String?,
@@ -1920,32 +1921,50 @@ async fn run_holdout_cmd(
     fail("evalloop holdout requires non-empty --job-id <id>")
   }
   let owner_id = "cli-\{@async.now()}"
-  let measurements : Array[@stat.CaseMeasurement] = @json.from_json(
-    @json.parse(@fs.read_text(meas_path)),
-  )
+  let raw_meas_json = @json.parse(@fs.read_text(meas_path))
   let env_opt : @ledger.EnvironmentFingerprint? = match env_path {
     Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
     None => None
   }
   let out = with_run_dir_lock(run_dir, () => {
     let (eng, _, knowledge) = load_run_dir(run_dir)
-    let res = eng.evaluate_holdout(
-      measurements,
-      job_id~,
-      allow_unverified~,
-      environment?=env_opt,
-      timestamp_ms=next_logical_ts(eng),
-    )
+    let (res, raw_count) = if multi_objective {
+      let mo_cases : Array[@engine.MultiObjectiveHoldoutCase] = @json.from_json(
+        raw_meas_json,
+      )
+      (
+        eng.evaluate_multi_objective_holdout(
+          mo_cases,
+          job_id~,
+          allow_unverified~,
+          environment?=env_opt,
+          timestamp_ms=next_logical_ts(eng),
+        ),
+        mo_cases.length(),
+      )
+    } else {
+      let measurements : Array[@stat.CaseMeasurement] = @json.from_json(
+        raw_meas_json,
+      )
+      (
+        eng.evaluate_holdout(
+          measurements,
+          job_id~,
+          allow_unverified~,
+          environment?=env_opt,
+          timestamp_ms=next_logical_ts(eng),
+        ),
+        measurements.length(),
+      )
+    }
     let harvested = knowledge.harvest_from_engine(eng, domain~, tags~)
     persist_run_dir(run_dir, eng, Some(knowledge))
     sync_lease_after_mutation(run_dir, owner_id, eng, DEFAULT_LEASE_TTL_MS)
     if private_out is Some(pout) {
       let priv_doc = Json::object({
         "sanitized": @json.to_json(res),
-        "raw_holdout_case_count": Json::number(
-          measurements.length().to_double(),
-        ),
-        "raw_holdout_measurements": @json.to_json(measurements),
+        "raw_holdout_case_count": Json::number(raw_count.to_double()),
+        "raw_holdout_measurements": raw_meas_json,
       })
       atomic_write_text(pout, priv_doc.stringify(indent=2) + "\n")
     }
@@ -2554,6 +2573,26 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   let mut stdout_mismatch_detail : String? = None
   let mut verify_exit_code : Int32? = None
   let mut mech_opt : Map[String, Array[String]]? = None
+  let preexisting_mech_text : String? = match mech_path_opt {
+    Some(p) if @fs.exists(p) => Some(@fs.read_text(p))
+    _ => None
+  }
+  let cand_mech_runs : Array[Map[String, Array[String]]] = []
+  let mut verify_mech_opt : Map[String, Array[String]]? = None
+  let mut mech_provenance : String = "none"
+  let clear_mech_file = async fn() {
+    if mech_path_opt is Some(p) {
+      @fs.remove(p, allow_missing=true)
+    }
+  }
+  let capture_cand_mech = async fn() {
+    if mech_path_opt is Some(p) && @fs.exists(p) {
+      let parsed : Map[String, Array[String]] = @json.from_json(
+        @json.parse(@fs.read_text(p)),
+      )
+      cand_mech_runs.push(parsed)
+    }
+  }
   let check_out = fn(label : String, raw_out : Bytes) {
     if !check_stdout {
       return
@@ -2607,7 +2646,9 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
         renew_exec_runner_lease(res)
       }
       for _ in 0..<blocks_n {
+        clear_mech_file()
         let (t, out) = time_shell_command(cmd_b, capture_stdout=check_stdout)
+        capture_cand_mech()
         check_out("B", out)
         b_samples.push(t)
       }
@@ -2625,10 +2666,12 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
       for i in 0..<blocks_n {
         let is_ba = i % 4 == 1 || i % 4 == 2
         let (ta, tb, ord) = if is_ba {
+          clear_mech_file()
           let (tb0, ob0) = time_shell_command(
             cmd_b,
             capture_stdout=check_stdout,
           )
+          capture_cand_mech()
           let (ta0, oa0) = time_shell_command(
             cmd_a,
             capture_stdout=check_stdout,
@@ -2641,10 +2684,12 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
             cmd_a,
             capture_stdout=check_stdout,
           )
+          clear_mech_file()
           let (tb0, ob0) = time_shell_command(
             cmd_b,
             capture_stdout=check_stdout,
           )
+          capture_cand_mech()
           check_out("A", oa0)
           check_out("B", ob0)
           (ta0, tb0, "AB")
@@ -2668,13 +2713,29 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
       }
     }
     if verify_cmd is Some(vcmd) {
+      if cand_mech_runs.is_empty() {
+        clear_mech_file()
+      }
       verify_exit_code = Some(run_verify_command(vcmd))
+      if cand_mech_runs.is_empty() && mech_path_opt is Some(p) && @fs.exists(p) {
+        verify_mech_opt = Some(@json.from_json(@json.parse(@fs.read_text(p))))
+      }
     }
-    // Read mechanism telemetry AFTER candidate commands & verify_cmd finish
-    // so files emitted during execution are never read stale from before the run.
-    mech_opt = match mech_path_opt {
-      Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
-      None => None
+    // Attribute mechanism telemetry strictly to fresh candidate (or fallback
+    // verify_cmd) runs — never pre-existing files or baseline cmd_a writes.
+    if mech_path_opt is Some(p) {
+      if cand_mech_runs.length() == blocks_n {
+        mech_provenance = "candidate_observed"
+      } else if cand_mech_runs.is_empty() && verify_mech_opt is Some(_) {
+        mech_provenance = "verify_cmd_observed"
+        mech_opt = verify_mech_opt
+      } else {
+        mech_provenance = "missing_or_stale"
+        mech_opt = None
+        if preexisting_mech_text is Some(orig) && !@fs.exists(p) {
+          @fs.write_text(p, orig)
+        }
+      }
     }
   }
   let accuracy_status : @stat.AccuracyStatus = if !check_stdout &&
@@ -2705,6 +2766,10 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
       },
     ),
     "stdout_matched": Json::boolean(stdout_matched),
+    "mechanisms_provenance": Json::string(mech_provenance),
+    "mechanisms_observed_runs": Json::number(
+      cand_mech_runs.length().to_double(),
+    ),
     "a1_ms": @json.to_json(a1),
     "b_ms": @json.to_json(b_samples),
     "a2_ms": @json.to_json(a2),
@@ -2760,6 +2825,79 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
         )
       }
       let cid = res.case_id
+      // Merge per-run candidate mechanism observations fail-closed:
+      // any case missing from any candidate run is omitted (missing_telemetry);
+      // hit_cases take tag intersection across all runs; forbid_cases take union
+      // so intermittent leaks on any run are caught.
+      let settled_mech_opt : Map[String, Array[String]]? = if mech_provenance ==
+        "candidate_observed" {
+        match eng.active_hypothesis {
+          Some(hyp) =>
+            match hyp.expected_mechanism {
+              Some(mc) => {
+                let merged : Map[String, Array[String]] = Map([])
+                for hc_id in mc.hit_cases {
+                  let mut all_present = true
+                  let tag_counts : Map[String, Int32] = Map([])
+                  for obs in cand_mech_runs {
+                    match obs.get(hc_id) {
+                      None => {
+                        all_present = false
+                        break
+                      }
+                      Some(tags_list) => {
+                        let seen_t : Map[String, Bool] = Map([])
+                        for t in tags_list {
+                          if !seen_t.contains(t) {
+                            seen_t[t] = true
+                            tag_counts[t] = tag_counts.get(t).unwrap_or(0) + 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                  if all_present {
+                    let inter : Array[String] = []
+                    for t, cnt in tag_counts {
+                      if cnt == blocks_n {
+                        inter.push(t)
+                      }
+                    }
+                    merged[hc_id] = inter
+                  }
+                }
+                for fc_id in mc.forbid_cases {
+                  let mut all_present = true
+                  let seen_u : Map[String, Bool] = Map([])
+                  let uni : Array[String] = []
+                  for obs in cand_mech_runs {
+                    match obs.get(fc_id) {
+                      None => {
+                        all_present = false
+                        break
+                      }
+                      Some(tags_list) =>
+                        for t in tags_list {
+                          if !seen_u.contains(t) {
+                            seen_u[t] = true
+                            uni.push(t)
+                          }
+                        }
+                    }
+                  }
+                  if all_present {
+                    merged[fc_id] = uni
+                  }
+                }
+                Some(merged)
+              }
+              None => Some(cand_mech_runs[cand_mech_runs.length() - 1])
+            }
+          None => Some(cand_mech_runs[cand_mech_runs.length() - 1])
+        }
+      } else {
+        mech_opt
+      }
       let decision : @engine.EvaluationDecision = if order == "aba" {
         let spec = eng.config.cases[0]
         let meas : Array[@stat.CaseMeasurement] = [
@@ -2781,7 +2919,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
           allow_unverified~,
           new_bottlenecks~,
           environment?=env_opt,
-          observed_mechanisms?=mech_opt,
+          observed_mechanisms?=settled_mech_opt,
           timestamp_ms=next_logical_ts(eng),
         )
       } else {
@@ -2794,7 +2932,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
           min_blocks~,
           new_bottlenecks~,
           environment?=env_opt,
-          observed_mechanisms?=mech_opt,
+          observed_mechanisms?=settled_mech_opt,
           timestamp_ms=next_logical_ts(eng),
         )
       }
@@ -3499,6 +3637,7 @@ fn main {
         run_dir,
         meas,
         job_id,
+        has_flag(args, "--multi-objective"),
         has_flag(args, "--allow-unverified"),
         find_flag_value(args, "--env-file"),
         find_flag_value(args, "--private-out"),

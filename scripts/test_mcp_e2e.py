@@ -314,14 +314,15 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.1"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.2"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.6.1"
+        assert init["result"]["serverInfo"]["version"] == "0.6.2"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 22, f"Expected 22 tools, got {len(tools)}: {tool_names}"
+        assert len(tools) == 23, f"Expected 23 tools, got {len(tools)}: {tool_names}"
+        assert "evalloop_evaluate_multi_objective_holdout" in tool_names
         assert {
             "evalloop_start_eval",
             "evalloop_record_eval_failure",
@@ -511,7 +512,7 @@ def run_e2e(binary: str) -> None:
     run_v041_raw_stdout_and_plan_e2e(binary)
     run_v050_governance_e2e(binary)
     print(
-        "MCP stdio (22 tools, PairedBinary/MultiObjective Pareto/Sequential e-values, preset CLI, leak-free Holdout Gate, EnvironmentFingerprint, MechanismContract, GeometricMean, atomic exec-aba reservation/CAS, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
+        "MCP stdio (23 tools, MultiObjective Holdout, PairedBinary/MultiObjective Pareto/Sequential e-values, preset CLI, leak-free Holdout Gate, EnvironmentFingerprint, MechanismContract, GeometricMean, atomic exec-aba reservation/CAS, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
     )
 
 
@@ -2386,7 +2387,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         assert r_seq.returncode == 0 and json.loads(r_seq.stdout)["verdict"] == "EarlyStopPromote"
         # Multi-objective MCP round-trip
         mc_mo = McpClient(binary, ["--run-dir", str(run_mo)])
-        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.1"}})
+        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.2"}})
         mc_mo.notify("notifications/initialized")
         mk = lambda v, s: [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v]
         call_tool(mc_mo, "evalloop_calibrate_baseline", {
@@ -2417,7 +2418,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb = d2 / "pb_run"
         assert ev2("init", "--run-dir", str(run_pb), "--preset", "llm-eval", "--session-id", "e2e-v060-pb").returncode == 0
         mc_pb = McpClient(binary, ["--run-dir", str(run_pb)])
-        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.1"}})
+        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.2"}})
         mc_pb.notify("notifications/initialized")
         call_tool(mc_pb, "evalloop_calibrate_baseline", {
             "snapshot_id": "b0", "case_samples": {"eval_suite": [0.70, 0.70, 0.70]}, "bottlenecks": ["accuracy"],
@@ -2491,7 +2492,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb2 = d2 / "pb2_run"
         assert ev2("init", "--run-dir", str(run_pb2), "--preset", "llm-eval", "--session-id", "e2e-v061-pb2", "--goal", "0.725").returncode == 0
         mc_pb2 = McpClient(binary, ["--run-dir", str(run_pb2)])
-        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.6.1"}})
+        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.6.2"}})
         mc_pb2.notify("notifications/initialized")
         call_tool(mc_pb2, "evalloop_calibrate_baseline", {"snapshot_id": "b0", "case_samples": {"eval_suite": [0.70] * 6}, "bottlenecks": ["accuracy"]})
         call_tool(mc_pb2, "evalloop_propose_hypothesis", {
@@ -2507,6 +2508,71 @@ def run_v050_governance_e2e(binary: str) -> None:
         assert r_pb2["final_decision"] == "Promote" and abs(r_pb2["status"]["best_metric"] - 0.73) < 1e-9, r_pb2
         assert r_pb2["status"]["phase"][0] == "Halted", r_pb2["status"]["phase"]
         mc_pb2.close()
+
+        # --- v0.6.2 E2E: heavy-tie sequential, MO holdout CLI/MCP, exec-aba old_only/both_write isolation ---
+        tie_file = d2 / "ties_demo.json"
+        tie_deltas = [1.0, 1.0, 0.0, 0.0] * 5 + [0.0, 0.0, 0.0, 0.0]
+        tie_file.write_text(json.dumps([
+            {"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 200.0, "candidate_value": 200.0 - g}
+            for i, g in enumerate(tie_deltas)
+        ]), encoding="utf-8")
+        r_tie = ev2("sequential", "--blocks", str(tie_file))
+        tie_out = json.loads(r_tie.stdout)
+        assert r_tie.returncode == 0 and tie_out["verdict"] == "Continue" and tie_out["point_gain"] == 0.0 and tie_out["e_value_superiority"] < 1.0, tie_out
+        # exec-aba mechanism isolation: old_only and both_write (A writes hit, B writes miss) must Revert
+        for label, mode in [("old_only", "old_only"), ("both_write", "both_write")]:
+            hp = d2 / f"hyp_{label}.json"
+            hp.write_text(json.dumps({
+                "hypothesis_id": f"h-{label}", "track": "opt", "title": label, "mechanism": "m", "target_metric": "lat",
+                "params": {"w": ["Number", 64.0 if label == "old_only" else 80.0]}, "target_files": ["a.c"], "patch_content": label,
+                "falsification": {"expected_direction": "LowerIsBetter", "min_expected_rel_gain": 0.01, "falsify_if": "no gain", "guard_invariants": ["exact"]},
+                "expected_mechanism": {"mechanism_tag": "fast", "hit_cases": ["main"], "forbid_cases": []},
+            }), encoding="utf-8")
+            assert ev2("propose", "--run-dir", str(run_mech), "--hypothesis", str(hp)).returncode == 0
+            mp = d2 / f"paths_{label}.json"
+            if mode == "old_only":
+                mp.write_text(json.dumps({"main": ["fast"]}), encoding="utf-8")
+            sa = d2 / f"A_{label}.sh"
+            sb = d2 / f"B_{label}.sh"
+            sa.write_text("sleep 0.05\n" + (f"echo '{{\"main\":[\"fast\"]}}' > '{mp}'\n" if mode == "both_write" else "") + "echo OK\n", encoding="utf-8")
+            sb.write_text((f"echo '{{\"main\":[]}}' > '{mp}'\n" if mode == "both_write" else "") + "echo OK\n", encoding="utf-8")
+            rm = ev2("exec-aba", "--cmd-a", f"sh {sa}", "--cmd-b", f"sh {sb}", "--blocks", "6", "--warmup", "0", "--order", "abba", "--check-stdout-match", "--mechanisms", str(mp), "--run-dir", str(run_mech))
+            assert rm.returncode == 0, rm.stderr
+            rj = json.loads(rm.stdout)
+            fd_head = rj["final_decision"][0] if isinstance(rj["final_decision"], list) else rj["final_decision"]
+            assert fd_head == "Revert", (label, rj["final_decision"], rj.get("mechanisms_provenance"))
+        # MO holdout CLI (--multi-objective) rejects over-budget cost and passes good suite
+        run_moho = d2 / "moho_run"
+        mo_cfg_raw = json.loads(ev2("preset", "multi-objective", "--session-id", "e2e-v062-moho").stdout)
+        mo_cfg_raw["holdout"] = {"enabled": True, "min_cases": 1, "max_case_regression_ratio": 0.02, "max_aggregate_regression_ratio": 0.01, "max_tail_regression_ratio": 0.15, "scoring_mode": "GeometricMean", "max_retests": 1}
+        (d2 / "moho_cfg.json").write_text(json.dumps(mo_cfg_raw), encoding="utf-8")
+        assert ev2("init", "--run-dir", str(run_moho), "--config", str(d2 / "moho_cfg.json")).returncode == 0
+        mk_m = lambda v, s: [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v]
+        (d2 / "moho_cal.json").write_text(json.dumps({"accuracy": mk_m(0.80, 0.004), "p95_latency_ms": mk_m(100.0, 0.6), "cost_usd": mk_m(0.020, 0.0004)}), encoding="utf-8")
+        assert ev2("calibrate", "--run-dir", str(run_moho), "--snapshot", "b0", "--samples", str(d2 / "moho_cal.json"), "--bottlenecks", "accuracy").returncode == 0
+        (d2 / "moho_hyp.json").write_text(json.dumps({
+            "hypothesis_id": "h-moho-1", "track": "model", "title": "opt", "mechanism": "m", "target_metric": "accuracy",
+            "params": {"variant": ["Text", "opt1"]}, "target_files": ["config/agent.json"], "patch_content": "opt1",
+            "falsification": {"expected_direction": "HigherIsBetter", "min_expected_rel_gain": 0.05, "falsify_if": "low", "guard_invariants": ["exact"]},
+        }), encoding="utf-8")
+        assert ev2("propose", "--run-dir", str(run_moho), "--hypothesis", str(d2 / "moho_hyp.json")).returncode == 0
+        (d2 / "moho_dev.json").write_text(json.dumps([
+            {"metric_id": "accuracy", "a1": mk_m(0.80, 0.004), "b": mk_m(0.91, 0.004), "a2": mk_m(0.80, 0.004)},
+            {"metric_id": "p95_latency_ms", "a1": mk_m(100.0, 0.6), "b": mk_m(86.0, 0.6), "a2": mk_m(100.0, 0.6)},
+            {"metric_id": "cost_usd", "a1": mk_m(0.020, 0.0004), "b": mk_m(0.020, 0.0004), "a2": mk_m(0.020, 0.0004)},
+        ]), encoding="utf-8")
+        dev_mo = ev2("eval-multi-objective", "--run-dir", str(run_moho), "--measurements", str(d2 / "moho_dev.json"), "--accuracy-status", "Passed")
+        assert dev_mo.returncode == 0 and json.loads(dev_mo.stdout)["final_decision"] == "PendingHoldout", dev_mo.stdout
+        (d2 / "moho_priv_bad.json").write_text(json.dumps([{
+            "case_id": "priv_secret_case", "weight": 1.0, "accuracy_status": "Passed",
+            "measurements": [
+                {"metric_id": "accuracy", "a1": [0.80] * 21, "b": [0.91] * 21, "a2": [0.80] * 21},
+                {"metric_id": "p95_latency_ms", "a1": [100.0] * 21, "b": [160.0] * 21, "a2": [100.0] * 21},
+                {"metric_id": "cost_usd", "a1": [0.020] * 21, "b": [0.031] * 21, "a2": [0.020] * 21},
+            ],
+        }]), encoding="utf-8")
+        ho_bad = ev2("holdout", "--run-dir", str(run_moho), "--job-id", "mo-ho-bad", "--measurements", str(d2 / "moho_priv_bad.json"), "--multi-objective")
+        assert ho_bad.returncode == 0 and json.loads(ho_bad.stdout)["holdout"]["verdict"] == "Reject" and "priv_secret_case" not in ho_bad.stdout, ho_bad.stdout
 
 
 def main() -> int:
