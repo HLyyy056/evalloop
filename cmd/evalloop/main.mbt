@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.6.0"
+const CLI_VERSION : String = "0.6.1"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,7 +41,7 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.6.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.6.1 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop preset <perf-bench|llm-eval|multi-objective|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]
@@ -61,7 +61,8 @@ fn usage_text() -> String {
     #|                                [--job-id <id>] [--allow-unverified] [--env-file <env.json>] \
     #|                                [--mechanisms <mech.json>] [--domain <d>] [--tags a,b]
     #|  evalloop sequential (--blocks <blocks.json> | --items <items.json>) [--mode paired_abba|paired_binary] \
-    #|                      [--direction LowerIsBetter|HigherIsBetter] [--alpha 0.05] [--futility-beta 0.05] \
+    #|                      [--direction LowerIsBetter|HigherIsBetter] [--null-model zero_median_sign|symmetric_difference] \
+    #|                      [--alpha 0.05] [--futility-beta 0.05] \
     #|                      [--min-abs-gain 0.0] [--min-rel-gain 0.0] [--min-blocks 4] [--min-items 20]
     #|  evalloop holdout --run-dir <dir> --job-id <id> --measurements <holdout_meas.json> [--env-file <env.json>] \
     #|                   [--allow-unverified] [--private-out <private_audit.json>] [--domain <d>] [--tags a,b]
@@ -839,6 +840,22 @@ async fn run_stat_cmd(json_payload : String) -> Unit {
         Some(Json::Number(d, ..)) => d
         _ => 0.0
       }
+      let null_model : @stat.SequentialNullModel = match obj.get("null_model") {
+        None | Some(Json::Null) => ZeroMedianSign
+        Some(Json::String(s)) =>
+          match s.trim().to_lower() {
+            "zero_median_sign" => ZeroMedianSign
+            "symmetric_difference" => SymmetricDifference
+            other =>
+              fail(
+                "invalid null_model '\{other}'; expected 'zero_median_sign' or 'symmetric_difference'",
+              )
+          }
+        Some(_) =>
+          fail(
+            "null_model must be a string ('zero_median_sign' or 'symmetric_difference')",
+          )
+      }
       let min_blocks = match obj.get("min_blocks") {
         Some(Json::Number(d, ..)) => d.to_int()
         _ => 4
@@ -846,6 +863,7 @@ async fn run_stat_cmd(json_payload : String) -> Unit {
       let res = @stat.evaluate_sequential_paired(
         blocks,
         direction~,
+        null_model~,
         alpha~,
         futility_beta=fut_beta,
         min_abs_gain=min_abs,
@@ -2278,11 +2296,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
     None => None
   }
-  let mech_opt : Map[String, Array[String]]? = match
-    find_flag_value(args, "--mechanisms") {
-    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
-    None => None
-  }
+  let mech_path_opt = find_flag_value(args, "--mechanisms")
   let new_bottlenecks = split_csv_arg(
     find_flag_value(args, "--new-bottlenecks"),
   )
@@ -2309,6 +2323,11 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
       Some(
         with_run_dir_lock(run_dir, () => {
           let (eng, _, knowledge) = load_run_dir(run_dir)
+          if eng.config.metrics is Some(_) {
+            fail(
+              "preflight failed: session has ExperimentConfig.metrics configured for multi-objective evaluation; use 'evalloop eval-multi-objective' instead of exec-aba (0 commands executed)",
+            )
+          }
           if eng.config.cases.length() != 1 {
             let mode_lbl = if order == "aba" { "aba" } else { "abba" }
             fail(
@@ -2534,6 +2553,7 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
   let mut stdout_matched = true
   let mut stdout_mismatch_detail : String? = None
   let mut verify_exit_code : Int32? = None
+  let mut mech_opt : Map[String, Array[String]]? = None
   let check_out = fn(label : String, raw_out : Bytes) {
     if !check_stdout {
       return
@@ -2649,6 +2669,12 @@ async fn run_exec_aba_cmd(args : Array[String]) -> Unit {
     }
     if verify_cmd is Some(vcmd) {
       verify_exit_code = Some(run_verify_command(vcmd))
+    }
+    // Read mechanism telemetry AFTER candidate commands & verify_cmd finish
+    // so files emitted during execution are never read stale from before the run.
+    mech_opt = match mech_path_opt {
+      Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+      None => None
     }
   }
   let accuracy_status : @stat.AccuracyStatus = if !check_stdout &&
@@ -3066,6 +3092,19 @@ async fn run_sequential_cmd(args : Array[String]) -> Unit {
       Some(s) => @string.parse_double(s)
       None => 0.0
     }
+    let null_model : @stat.SequentialNullModel = match
+      find_flag_value(args, "--null-model") {
+      None => ZeroMedianSign
+      Some(s) =>
+        match s.trim().to_lower() {
+          "zero_median_sign" => ZeroMedianSign
+          "symmetric_difference" => SymmetricDifference
+          other =>
+            fail(
+              "invalid --null-model '\{other}'; expected 'zero_median_sign' or 'symmetric_difference'",
+            )
+        }
+    }
     let min_blocks = match find_flag_value(args, "--min-blocks") {
       Some(s) => @string.parse_int(s)
       None => 4
@@ -3073,6 +3112,7 @@ async fn run_sequential_cmd(args : Array[String]) -> Unit {
     @stat.evaluate_sequential_paired(
       blocks,
       direction~,
+      null_model~,
       alpha~,
       futility_beta=fut_beta,
       min_abs_gain=min_abs,

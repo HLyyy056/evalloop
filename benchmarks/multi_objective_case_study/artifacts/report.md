@@ -6,16 +6,15 @@
 |---|---|
 | Session ID | `mo-llm-agent-study` |
 | Phase | `Ready` |
-| Baseline Weighted Metric | `1.6284` |
-| Current Best Metric | `1.8523` (`best-2`) |
+| Baseline Weighted Metric | `0.8000` |
+| Current Best Metric | `0.9100` (`best-2`) |
 | Cumulative Improvement | **+13.75%** |
 | Scoring Mode | `GeometricMean` (scale-invariant across latencies) |
 | Session Alpha-Spending (FWER) | `0.0306` spent / `0.0500` budget (next `alpha=0.0042`) |
-| Environment Shift Observed | `-50.87%` (normalized via chained gain factor `1.1375`) |
 | Evaluation Budget | `5` used / `11` remaining |
 | Proposal Budget | `4` used / `8` remaining |
 | Promotions / Gate Rejections / Eval Reversions | `2` promoted / `0` gate-rejected / `2` reverted |
-| WAL Integrity | VERIFIED (SHA-256 chain intact) (`21` entries, tip `66ef6d7c55cc`) |
+| WAL Integrity | VERIFIED (SHA-256 chain intact) (`21` entries, tip `39b201c8cc9a`) |
 
 ## Track Status & Diagnostics
 
@@ -32,7 +31,7 @@
 | #7 | `h-01-naive-regress` | `prompt` | **regress** | 0.740 | -7.50% | objectives regressed without offsetting improvement: accuracy |
 | #11 | `h-02-cost-overrun` | `prompt` | **constraint_violated** | 0.900 | +12.50% | constraints violated: cost_usd |
 | #16 | `h-03-heavy-rag` | `rag` | **pareto_tradeoff** | 0.880 | +10.00% | accepted Pareto trade-off snapshot pareto-1 |
-| #20 | `h-04-distilled-rag` | `distill` | **promoted** | 1.852 | +13.75% | promoted snapshot best-2 |
+| #20 | `h-04-distilled-rag` | `distill` | **promoted** | 0.910 | +13.75% | promoted snapshot best-2 |
 
 ## Relevant Knowledge Base Guidance
 
@@ -42,6 +41,5 @@
 
 ## Recommended Next Actions
 
-- Cross-round host environment shift of -50.87% detected between rounds; effective best metric was normalized via chained local gains.
 - Available tracks for next hypothesis: prompt, rag, distill.
 

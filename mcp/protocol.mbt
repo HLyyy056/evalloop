@@ -851,6 +851,10 @@ pub fn mcp_tools_catalog() -> Json {
           ["LowerIsBetter", "HigherIsBetter"],
           "Optimization direction for mode='paired_abba'.",
         ),
+        "null_model": schema_enum(
+          ["zero_median_sign", "symmetric_difference"],
+          "Null-hypothesis model for paired_abba: 'zero_median_sign' (default, valid for all zero-median distributions including skewed noise) or 'symmetric_difference' (opt-in, requires conditionally symmetric paired differences around 0).",
+        ),
         "alpha": schema_prop(
           "number", "Two-sided always-valid Type-I error budget (default 0.05).",
         ),

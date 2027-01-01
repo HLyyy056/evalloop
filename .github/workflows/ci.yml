@@ -122,7 +122,7 @@ jobs:
       - name: Run heterogeneous multi-objective LLM/Agent case study
         run: python3 benchmarks/multi_objective_case_study/run_multi_objective_study.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe --out-dir /tmp/evalloop_ci_mo
 
-      - name: Smoke-test reusable composite GitHub Action
+      - name: Smoke-test reusable composite GitHub Action (abba)
         id: action_smoke
         uses: ./
         with:
@@ -135,10 +135,63 @@ jobs:
           fail-on-regress: "true"
           evalloop-bin: "_build/native/release/build/cmd/evalloop/evalloop.exe"
 
-      - name: Assert action outputs
+      - name: Smoke-test reusable composite GitHub Action (aba)
+        id: action_smoke_aba
+        uses: ./
+        with:
+          cmd-a: "python3 -c 'import sys; sys.stdout.write(\"OK\")'"
+          cmd-b: "python3 -c 'import sys; sys.stdout.write(\"OK\")'"
+          blocks: "4"
+          warmup: "0"
+          order: "aba"
+          check-stdout-match: "true"
+          fail-on-regress: "true"
+          evalloop-bin: "_build/native/release/build/cmd/evalloop/evalloop.exe"
+
+      - name: Assert action outputs & negative regression/accuracy gate tests
         run: |
-          echo "Action verdict=${{ steps.action_smoke.outputs.verdict }} acc=${{ steps.action_smoke.outputs.accuracy-status }}"
+          echo "ABBA verdict=${{ steps.action_smoke.outputs.verdict }} acc=${{ steps.action_smoke.outputs.accuracy-status }}"
+          echo "ABA  verdict=${{ steps.action_smoke_aba.outputs.verdict }} acc=${{ steps.action_smoke_aba.outputs.accuracy-status }}"
           test "${{ steps.action_smoke.outputs.accuracy-status }}" = "Passed"
+          test "${{ steps.action_smoke.outputs.verdict }}" != "Unknown"
+          test "${{ steps.action_smoke_aba.outputs.accuracy-status }}" = "Passed"
+          test "${{ steps.action_smoke_aba.outputs.verdict }}" != "Unknown"
+          python3 - <<'PY'
+          import os, subprocess, tempfile, textwrap
+          from pathlib import Path
+          binary = str(Path("_build/native/release/build/cmd/evalloop/evalloop.exe").resolve())
+          script = textwrap.dedent(Path("action.yml").read_text(encoding="utf-8").rsplit("      run: |\n", 1)[1])
+          for order, cmd_a, cmd_b, exp_verdict in [
+              ("abba", "sleep 0.03 && echo OK", "sleep 0.12 && echo OK", "Regress"),
+              ("aba", "sleep 0.03 && echo OK", "sleep 0.12 && echo OK", "Regress"),
+              ("abba", "echo OK", "echo BAD", "AccuracyFailed"),
+          ]:
+              with tempfile.TemporaryDirectory() as tmp:
+                  out = Path(tmp) / "out.txt"
+                  summ = Path(tmp) / "sum.md"
+                  env = dict(
+                      os.environ,
+                      EVALLOOP_BIN=binary,
+                      CMD_A=cmd_a,
+                      CMD_B=cmd_b,
+                      BLOCKS="8",
+                      WARMUP="0",
+                      ORDER=order,
+                      CHECK_STDOUT="true",
+                      VERIFY_CMD="",
+                      ALPHA="0.05",
+                      MIN_REL="0.01",
+                      MAX_REG="0.02",
+                      FAIL_ON_REGRESS="true",
+                      GITHUB_OUTPUT=str(out),
+                      GITHUB_STEP_SUMMARY=str(summ),
+                  )
+                  proc = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
+                  assert proc.returncode == 1, f"{order} {exp_verdict}: expected rc=1, got {proc.returncode}, stderr={proc.stderr}"
+                  kv = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines() if "=" in line)
+                  assert kv.get("verdict") == exp_verdict, f"{order}: expected {exp_verdict}, got {kv}"
+                  print(f"Negative Action test OK: order={order} verdict={kv['verdict']} rel-gain={kv['rel-gain']} p={kv['p-value']}")
+          PY
 
       - name: Verify native CLI demo execution
         run: _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir /tmp/evalloop_ci_demo

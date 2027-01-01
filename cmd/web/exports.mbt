@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.6.0"
+  "0.6.1"
 }
 
 ///|
@@ -2596,6 +2596,26 @@ pub fn evalloop_evaluate_sequential_web(req_json : String) -> String {
         Some(Json::String("HigherIsBetter")) => HigherIsBetter
         _ => LowerIsBetter
       }
+      let null_model : @stat.SequentialNullModel = match obj.get("null_model") {
+        None | Some(Json::Null) => ZeroMedianSign
+        Some(Json::String(s)) =>
+          match s.trim().to_lower() {
+            "zero_median_sign" => ZeroMedianSign
+            "symmetric_difference" => SymmetricDifference
+            other =>
+              return Json::object({
+                "error": Json::string(
+                  "invalid null_model '\{other}'; expected 'zero_median_sign' or 'symmetric_difference'",
+                ),
+              }).stringify()
+          }
+        Some(_) =>
+          return Json::object({
+            "error": Json::string(
+              "null_model must be a string ('zero_median_sign' or 'symmetric_difference')",
+            ),
+          }).stringify()
+      }
       let min_rel = match obj.get("min_rel_gain") {
         Some(Json::Number(d, ..)) => d
         _ => 0.0
@@ -2607,6 +2627,7 @@ pub fn evalloop_evaluate_sequential_web(req_json : String) -> String {
       @stat.evaluate_sequential_paired(
         blocks,
         direction~,
+        null_model~,
         alpha~,
         futility_beta=fut_beta,
         min_abs_gain=min_abs,

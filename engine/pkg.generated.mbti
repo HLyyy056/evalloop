@@ -178,6 +178,7 @@ pub struct ExperimentEngine {
   mut eval_counter : Int32
   mut baseline_environment : @ledger.EnvironmentFingerprint?
   mut pending_holdout_promotion : (String, String, Double, Double, Double, Array[(String, Double)], Array[String])?
+  mut pending_holdout_settlement : (String, String, String, @ledger.HoldoutVerdict, @ledger.HoldoutCategory, Int32)?
   mut holdout_retests_used : Int32
   mut last_mechanism_failure : String?
 }

@@ -2689,3 +2689,506 @@ test "v0.6.0: MultiObjective engine enforces Validate-Before-Mutate, falsificati
   assert_true(r_ho_blk.final_decision is Revert(..))
   assert_true(r_ho_blk.reason.contains("Holdout"))
 }
+
+///|
+test "v0.6.1: multi-objective blocks legacy evaluators, calibrates unit-invariantly, binds target_metric falsification, and requires confirmation on trade-offs" {
+  let mk = (v : Double, s : Double) => {
+    [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v + s * 0.2, v - s * 0.2, v]
+  }
+  let make_mo_cfg = (
+    lat_id : String,
+    unit : String,
+    lat_min_abs : Double,
+    goal : Double?,
+    req_conf : Bool,
+  ) => {
+    let specs : Array[@stat.MetricSpec] = [
+      {
+        metric_id: "accuracy",
+        unit: "ratio",
+        direction: HigherIsBetter,
+        role: Objective,
+        min_abs_gain: 0.01,
+        min_rel_gain: 0.01,
+      },
+      {
+        metric_id: lat_id,
+        unit,
+        direction: LowerIsBetter,
+        role: Objective,
+        min_abs_gain: lat_min_abs,
+        min_rel_gain: 0.02,
+      },
+      {
+        metric_id: "cost_usd",
+        unit: "usd",
+        direction: LowerIsBetter,
+        role: HardConstraint(limit=0.025),
+        min_abs_gain: 0.0,
+        min_rel_gain: 0.0,
+      },
+    ]
+    (
+      {
+        ..make_demo_config(),
+        session_id: "v061-mo-\{unit}",
+        direction: HigherIsBetter,
+        goal_metric: goal,
+        max_evals: 20,
+        require_confirmation_run: Some(req_conf),
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          require_significance=true,
+          bootstrap_resamples=100,
+        ),
+        cases: [
+          {
+            case_id: "accuracy",
+            weight: 0.5,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: lat_id,
+            weight: 0.3,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "cost_usd",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.05,
+          },
+        ],
+        metrics: Some(specs),
+        allow_pareto_tradeoff: Some(true),
+      } : @engine.ExperimentConfig)
+  }
+  // 1. Unit invariance: 100 ms vs 0.1 s yields identical anchor baseline 0.80 & Ready phase!
+  let cfg_ms = make_mo_cfg("p95_latency_ms", "ms", 1.0, Some(0.90), false)
+  let cfg_s = make_mo_cfg("p95_latency_s", "s", 0.001, Some(0.90), false)
+  let eng_ms = @engine.ExperimentEngine::new(cfg_ms, timestamp_ms=1L)
+  let eng_s = @engine.ExperimentEngine::new(cfg_s, timestamp_ms=1L)
+  let b_ms = eng_ms.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": mk(0.80, 0.004),
+      "p95_latency_ms": mk(100.0, 0.6),
+      "cost_usd": mk(0.020, 0.0004),
+    },
+    ["accuracy"],
+    timestamp_ms=2L,
+  )
+  let b_s = eng_s.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": mk(0.80, 0.004),
+      "p95_latency_s": mk(0.100, 0.0006),
+      "cost_usd": mk(0.020, 0.0004),
+    },
+    ["accuracy"],
+    timestamp_ms=2L,
+  )
+  assert_eq(b_ms, b_s)
+  assert_true((b_ms - 0.80).abs() < 1.0e-9)
+  debug_inspect(eng_ms.phase, content="Ready")
+  debug_inspect(eng_s.phase, content="Ready")
+  // 2. Legacy evaluate_aba / evaluate_abba / evaluate_paired_binary blocked with zero mutation
+  let h_blk : @gate.Hypothesis = {
+    ..make_hyp("h-blk", "indexing", 16.0, "blk"),
+    target_metric: "accuracy",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "gain < 2%",
+      guard_invariants: ["exact"],
+    },
+  }
+  assert_true(eng_ms.propose(h_blk, timestamp_ms=3L) is Admitted(..))
+  let evals_before = eng_ms.status().evals_used
+  let wal_before = eng_ms.wal.length()
+  try
+    eng_ms.evaluate_aba(
+      [
+        {
+          case_id: "accuracy",
+          weight: 0.5,
+          role: Primary,
+          accuracy_passed: true,
+          accuracy_status: Some(Passed),
+          max_regression_ratio: 0.02,
+          a1: mk(0.80, 0.004),
+          b: mk(0.90, 0.004),
+          a2: mk(0.80, 0.004),
+        },
+        {
+          case_id: "p95_latency_ms",
+          weight: 0.3,
+          role: Primary,
+          accuracy_passed: true,
+          accuracy_status: Some(Passed),
+          max_regression_ratio: 0.02,
+          a1: mk(100.0, 0.6),
+          b: mk(100.0, 0.6),
+          a2: mk(100.0, 0.6),
+        },
+        {
+          case_id: "cost_usd",
+          weight: 0.2,
+          role: Guard,
+          accuracy_passed: true,
+          accuracy_status: Some(Passed),
+          max_regression_ratio: 0.05,
+          a1: mk(0.020, 0.0004),
+          b: mk(0.031, 0.0004),
+          a2: mk(0.020, 0.0004),
+        },
+      ],
+      job_id="legacy-bypass",
+      timestamp_ms=4L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected legacy evaluate_aba rejection")
+  }
+  try
+    eng_ms.evaluate_abba([
+      {
+        block_id: 1,
+        order: "AB",
+        baseline_value: 100.0,
+        candidate_value: 90.0,
+      },
+    ])
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected legacy evaluate_abba rejection")
+  }
+  try
+    eng_ms.evaluate_paired_binary({
+      both_pass: 10,
+      base_only_pass: 0,
+      cand_only_pass: 5,
+      both_fail: 5,
+    })
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other => fail("expected ConfigMismatch, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected legacy evaluate_paired_binary rejection")
+  }
+  assert_eq(eng_ms.status().evals_used, evals_before)
+  assert_eq(eng_ms.wal.length(), wal_before)
+  // 3. Target-metric falsification: targeting accuracy (+0%) must falsify even if latency improved (+20%)
+  let h_tgt : @gate.Hypothesis = {
+    ..make_hyp("h-tgt", "caching", 32.0, "tgt"),
+    target_metric: "accuracy",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.10,
+      falsify_if: "accuracy gain < 10%",
+      guard_invariants: ["exact"],
+    },
+  }
+  eng_ms.cancel_candidate("switch to target check", timestamp_ms=5L)
+  assert_true(eng_ms.propose(h_tgt, timestamp_ms=6L) is Admitted(..))
+  let r_tgt = eng_ms.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.80, 0.004),
+        b: mk(0.80, 0.004),
+        a2: mk(0.80, 0.004),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: mk(100.0, 0.6),
+        b: mk(80.0, 0.6),
+        a2: mk(100.0, 0.6),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.020, 0.0004),
+        b: mk(0.020, 0.0004),
+        a2: mk(0.020, 0.0004),
+      },
+    ],
+    job_id="tgt-1",
+    accuracy_status=Passed,
+    timestamp_ms=7L,
+  )
+  assert_true(r_tgt.contract_outcome is Falsified(..))
+  assert_true(r_tgt.final_decision is Revert(..))
+  // 4. ParetoTradeOff obeys require_confirmation_run=true
+  let cfg_conf = make_mo_cfg("p95_latency_ms", "ms", 1.0, None, true)
+  let eng_conf = @engine.ExperimentEngine::new(cfg_conf, timestamp_ms=1L)
+  let _ = eng_conf.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": mk(0.80, 0.004),
+      "p95_latency_ms": mk(100.0, 0.6),
+      "cost_usd": mk(0.020, 0.0004),
+    },
+    ["accuracy"],
+    timestamp_ms=2L,
+  )
+  let h_trd : @gate.Hypothesis = {
+    ..make_hyp("h-trd-c", "caching", 16.0, "trd-c"),
+    target_metric: "accuracy",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "gain < 2%",
+      guard_invariants: ["exact"],
+    },
+  }
+  assert_true(eng_conf.propose(h_trd, timestamp_ms=3L) is Admitted(..))
+  let meas_trd : Array[@stat.MetricMeasurement] = [
+    {
+      metric_id: "accuracy",
+      a1: mk(0.80, 0.004),
+      b: mk(0.88, 0.004),
+      a2: mk(0.80, 0.004),
+    },
+    {
+      metric_id: "p95_latency_ms",
+      a1: mk(100.0, 0.6),
+      b: mk(112.0, 0.6),
+      a2: mk(100.0, 0.6),
+    },
+    {
+      metric_id: "cost_usd",
+      a1: mk(0.020, 0.0004),
+      b: mk(0.022, 0.0004),
+      a2: mk(0.020, 0.0004),
+    },
+  ]
+  let c1 = eng_conf.evaluate_multi_objective(
+    meas_trd,
+    job_id="trd-c-1",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  debug_inspect(c1.final_decision, content="PendingConfirmation")
+  inspect(eng_conf.status().pareto_frontier.unwrap().length(), content="1")
+  let conf_job = eng_conf.start_eval(job_id="trd-c-2", timestamp_ms=5L)
+  let c2 = eng_conf.evaluate_multi_objective(
+    meas_trd,
+    job_id=conf_job,
+    accuracy_status=Passed,
+    timestamp_ms=6L,
+  )
+  assert_true(c2.final_decision is AcceptParetoTradeOff(..))
+  inspect(eng_conf.status().pareto_frontier.unwrap().length(), content="2")
+}
+
+///|
+test "v0.6.1: paired binary uses true relative gain and enforces aba.min_rel_gain" {
+  let make_pb_cfg = (min_rel : Double, goal : Double?) => {
+    (
+      {
+        ..make_demo_config(),
+        session_id: "v061-pb-\{min_rel}",
+        direction: HigherIsBetter,
+        goal_metric: goal,
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          min_abs_gain=0.01,
+          min_rel_gain=min_rel,
+          require_significance=true,
+          bootstrap_resamples=80,
+        ),
+        cases: [
+          {
+            case_id: "eval_suite",
+            weight: 1.0,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+        ],
+      } : @engine.ExperimentConfig)
+  }
+  // 0.70 -> 0.73 = +3pp absolute, +4.286% relative; reaches goal 0.725 and passes 4% falsification
+  let cfg = make_pb_cfg(0.01, Some(0.725))
+  let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+  let _ = eng.calibrate_baseline(
+    "b0",
+    { "eval_suite": [0.70, 0.70, 0.70] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  let h : @gate.Hypothesis = {
+    ..make_hyp("h-pb", "indexing", 16.0, "pb"),
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.04,
+      falsify_if: "rel gain < 4%",
+      guard_invariants: ["exact"],
+    },
+  }
+  assert_true(eng.propose(h, timestamp_ms=3L) is Admitted(..))
+  let dec = eng.evaluate_paired_binary(
+    { both_pass: 695, base_only_pass: 5, cand_only_pass: 35, both_fail: 265, },
+    job_id="pb-rel-1",
+    timestamp_ms=4L,
+  )
+  debug_inspect(dec.final_decision, content="Promote")
+  assert_true((dec.weighted_rel_gain - 0.03 / 0.70).abs() < 1.0e-9)
+  assert_true((eng.status().best_metric.unwrap() - 0.73).abs() < 1.0e-9)
+  debug_inspect(eng.phase.semantic_label(), content="\"GoalReached\"")
+  // Enforces aba.min_rel_gain = 0.10 (requires +7pp on 0.70 baseline -> rejects +3pp)
+  let strict_cfg = make_pb_cfg(0.10, None)
+  let strict_eng = @engine.ExperimentEngine::new(strict_cfg, timestamp_ms=1L)
+  let _ = strict_eng.calibrate_baseline(
+    "b0",
+    { "eval_suite": [0.70, 0.70, 0.70] },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(strict_eng.propose(h, timestamp_ms=3L) is Admitted(..))
+  let d_strict = strict_eng.evaluate_paired_binary(
+    { both_pass: 695, base_only_pass: 5, cand_only_pass: 35, both_fail: 265, },
+    job_id="pb-rel-strict",
+    timestamp_ms=4L,
+  )
+  assert_true(d_strict.final_decision is Revert(..))
+}
+
+///|
+test "v0.6.1: holdout drift-vs-aggregate symmetry and crash recovery after HoldoutEvaluated" {
+  let mk_case = (id : String, a1 : Double, b : Double, a2 : Double) => {
+    (
+      {
+        case_id: id,
+        weight: 1.0,
+        role: Primary,
+        accuracy_passed: true,
+        accuracy_status: Some(Passed),
+        max_regression_ratio: 0.02,
+        a1: Array::make(21, a1),
+        b: Array::make(21, b),
+        a2: Array::make(21, a2),
+      } : @stat.CaseMeasurement)
+  }
+  let make_ho_cfg = (sid : String) => {
+    (
+      {
+        ..make_demo_config(),
+        session_id: sid,
+        aba: @stat.AbaConfig::default(
+          direction=LowerIsBetter,
+          max_drift_ratio=0.10,
+          bootstrap_resamples=120,
+        ),
+        cases: [
+          {
+            case_id: "main",
+            weight: 1.0,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+        ],
+        holdout: Some({
+          enabled: true,
+          suite_hash: None,
+          min_cases: 2,
+          max_case_regression_ratio: 0.02,
+          max_aggregate_regression_ratio: 0.01,
+          max_tail_regression_ratio: 0.15,
+          scoring_mode: Some(GeometricMean),
+          max_retests: 1,
+        }),
+      } : @engine.ExperimentConfig)
+  }
+  // Symmetric control drift: A2=80 and A2=120 MUST both emit Retest / ControlDrift
+  for a2_val in [80.0, 120.0] {
+    let eng = @engine.ExperimentEngine::new(
+      make_ho_cfg("ho-drift-\{a2_val}"),
+      timestamp_ms=1L,
+    )
+    let _ = eng.calibrate_baseline(
+      "b0",
+      { "main": Array::make(21, 100.0) },
+      ["scan_ms"],
+      timestamp_ms=2L,
+    )
+    assert_true(
+      eng.propose(make_hyp("h-d", "indexing", 16.0, "d"), timestamp_ms=3L)
+      is Admitted(..),
+    )
+    let dev = eng.evaluate_aba(
+      [mk_case("main", 100.0, 90.0, 100.0)],
+      job_id="dev-d",
+      timestamp_ms=4L,
+    )
+    debug_inspect(dev.final_decision, content="PendingHoldout")
+    let ho = eng.evaluate_holdout(
+      [mk_case("p1", 100.0, 100.0, a2_val), mk_case("p2", 100.0, 100.0, a2_val)],
+      job_id="ho-d",
+      timestamp_ms=5L,
+    )
+    debug_inspect(ho.verdict, content="Retest")
+    debug_inspect(ho.category, content="ControlDrift")
+  }
+  // Crash recovery idempotency right after HoldoutEvaluated(Reject)
+  let r_cfg = make_ho_cfg("ho-rec-rej")
+  let r_eng = @engine.ExperimentEngine::new(r_cfg, timestamp_ms=1L)
+  let _ = r_eng.calibrate_baseline(
+    "b0",
+    { "main": Array::make(21, 100.0) },
+    ["scan_ms"],
+    timestamp_ms=2L,
+  )
+  assert_true(
+    r_eng.propose(make_hyp("h-r", "indexing", 16.0, "r"), timestamp_ms=3L)
+    is Admitted(..),
+  )
+  let _ = r_eng.evaluate_aba(
+    [mk_case("main", 100.0, 90.0, 100.0)],
+    job_id="dev-r",
+    timestamp_ms=4L,
+  )
+  let _ = r_eng.evaluate_holdout(
+    [mk_case("p1", 100.0, 106.0, 100.0), mk_case("p2", 100.0, 106.0, 100.0)],
+    job_id="ho-r1",
+    timestamp_ms=5L,
+  )
+  let wal_lines : Array[String] = []
+  for ln in r_eng.export_wal_jsonl().split("\n") {
+    let s = ln.to_owned()
+    if !s.is_empty() {
+      wal_lines.push(s)
+      if s.contains("\"HoldoutEvaluated\"") {
+        break
+      }
+    }
+  }
+  let (rec_eng, rec_out) = @engine.ExperimentEngine::recover_from_wal(
+    r_cfg,
+    wal_lines.join("\n") + "\n",
+    timestamp_ms=99L,
+  )
+  debug_inspect(
+    rec_out,
+    content="SettledCompletedEval(job_id=\"ho-r1\", verdict=\"reverted\")",
+  )
+  debug_inspect(rec_eng.phase, content="Ready")
+  inspect(rec_eng.status().reversions_count, content="1")
+  try
+    rec_eng.evaluate_holdout(
+      [mk_case("p1", 100.0, 95.0, 100.0), mk_case("p2", 100.0, 95.0, 100.0)],
+      job_id="ho-r2",
+      timestamp_ms=100L,
+    )
+  catch {
+    @engine.EngineError::InvalidPhase(..) => ()
+    other => fail("expected InvalidPhase, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected evaluate_holdout rejection after recovery")
+  }
+}

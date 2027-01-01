@@ -314,9 +314,9 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.0"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.6.1"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.6.0"
+        assert init["result"]["serverInfo"]["version"] == "0.6.1"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
@@ -2386,7 +2386,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         assert r_seq.returncode == 0 and json.loads(r_seq.stdout)["verdict"] == "EarlyStopPromote"
         # Multi-objective MCP round-trip
         mc_mo = McpClient(binary, ["--run-dir", str(run_mo)])
-        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.0"}})
+        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.6.1"}})
         mc_mo.notify("notifications/initialized")
         mk = lambda v, s: [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v]
         call_tool(mc_mo, "evalloop_calibrate_baseline", {
@@ -2417,7 +2417,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb = d2 / "pb_run"
         assert ev2("init", "--run-dir", str(run_pb), "--preset", "llm-eval", "--session-id", "e2e-v060-pb").returncode == 0
         mc_pb = McpClient(binary, ["--run-dir", str(run_pb)])
-        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.0"}})
+        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.6.1"}})
         mc_pb.notify("notifications/initialized")
         call_tool(mc_pb, "evalloop_calibrate_baseline", {
             "snapshot_id": "b0", "case_samples": {"eval_suite": [0.70, 0.70, 0.70]}, "bottlenecks": ["accuracy"],
@@ -2437,6 +2437,76 @@ def run_v050_governance_e2e(binary: str) -> None:
         })
         assert pb_sess_res["final_decision"] == "Promote", pb_sess_res
         mc_pb.close()
+
+        # --- v0.6.1 E2E: exec-aba post-execution --mechanisms, skewed sequential default, MO legacy block, paired binary rel gain ---
+        run_mech = d2 / "mech_run"
+        cfg_mech = {
+            "session_id": "e2e-v061-mech", "title": "Mechanism post-read", "description": "test",
+            "direction": "LowerIsBetter", "max_evals": 10, "max_fix_attempts": 0,
+            "aba": {"direction": "LowerIsBetter", "max_drift_ratio": 0.1, "noise_multiplier": 2.0, "min_abs_gain": 0.0, "min_rel_gain": 0.01, "max_regression_ratio": 0.02, "alpha": 0.05, "require_significance": False, "bootstrap_resamples": 100, "seed": "1"},
+            "gate": {"tracks": [{"name": "opt", "max_proposals": 4, "max_consecutive_failures": 2}], "global_proposal_budget": 4, "top_bottlenecks": ["lat"], "allowed_files": ["a.c"], "param_schemas": [{"name": "w", "required": True, "spec": ["NumericStep", {"step": 16.0, "origin": 0.0}]}], "strict_params": True, "permanent_blacklist": []},
+            "cases": [{"case_id": "main", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}],
+        }
+        (d2 / "cfg_mech.json").write_text(json.dumps(cfg_mech), encoding="utf-8")
+        (d2 / "cal_mech.json").write_text(json.dumps({"main": [100.0] * 6}), encoding="utf-8")
+        assert ev2("init", "--run-dir", str(run_mech), "--config", str(d2 / "cfg_mech.json")).returncode == 0
+        assert ev2("calibrate", "--run-dir", str(run_mech), "--snapshot", "b0", "--samples", str(d2 / "cal_mech.json"), "--bottlenecks", "lat").returncode == 0
+        for label, before_m, after_m, exp_fd in [("stale_pos", {"main": ["fast"]}, {"main": []}, "Revert"), ("stale_neg", {"main": []}, {"main": ["fast"]}, "Promote")]:
+            hp = d2 / f"hyp_{label}.json"
+            hp.write_text(json.dumps({
+                "hypothesis_id": f"h-{label}", "track": "opt", "title": label, "mechanism": "m", "target_metric": "lat",
+                "params": {"w": ["Number", 16.0 if label == "stale_pos" else 32.0]}, "target_files": ["a.c"], "patch_content": label,
+                "falsification": {"expected_direction": "LowerIsBetter", "min_expected_rel_gain": 0.01, "falsify_if": "no gain", "guard_invariants": ["exact"]},
+                "expected_mechanism": {"mechanism_tag": "fast", "hit_cases": ["main"], "forbid_cases": []},
+            }), encoding="utf-8")
+            assert ev2("propose", "--run-dir", str(run_mech), "--hypothesis", str(hp)).returncode == 0
+            mp = d2 / f"paths_{label}.json"
+            mp.write_text(json.dumps(before_m), encoding="utf-8")
+            sa = d2 / f"A_{label}.sh"
+            sb = d2 / f"B_{label}.sh"
+            sa.write_text("sleep 0.05\necho OK\n", encoding="utf-8")
+            sb.write_text(f"echo '{json.dumps(after_m)}' > '{mp}'\necho OK\n", encoding="utf-8")
+            rm = ev2("exec-aba", "--cmd-a", f"sh {sa}", "--cmd-b", f"sh {sb}", "--blocks", "6", "--warmup", "0", "--order", "abba", "--check-stdout-match", "--mechanisms", str(mp), "--run-dir", str(run_mech))
+            assert rm.returncode == 0, rm.stderr
+            fd = json.loads(rm.stdout)["final_decision"]
+            fd_head = fd[0] if isinstance(fd, list) else fd
+            assert fd_head == exp_fd, (label, fd)
+        # Skewed zero-median default null_model check via CLI
+        sk_file = d2 / "skew.json"
+        sk_file.write_text(json.dumps([
+            {"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 200.0, "candidate_value": 200.0 - g}
+            for i, g in enumerate([1.0, 1.0, -0.01, -48.52, 1.0, -0.01, 1.0, -0.01, 1.0, -0.01])
+        ]), encoding="utf-8")
+        r_sk = ev2("sequential", "--blocks", str(sk_file))
+        assert r_sk.returncode == 0 and json.loads(r_sk.stdout)["null_model"] == "zero_median_sign" and json.loads(r_sk.stdout)["verdict"] == "Continue", r_sk.stdout
+        r_sk_bad = ev2("sequential", "--blocks", str(sk_file), "--null-model", "bogus")
+        assert r_sk_bad.returncode != 0
+        # Multi-objective session blocks exec-aba with 0 commands executed
+        run_mo_blk = d2 / "mo_blk"
+        assert ev2("init", "--run-dir", str(run_mo_blk), "--preset", "multi-objective", "--session-id", "e2e-v061-moblk").returncode == 0
+        sent_mo = d2 / "mo_sentinel"
+        p_mo_blk = ev2("exec-aba", "--cmd-a", f"touch {sent_mo}", "--cmd-b", f"touch {sent_mo}", "--blocks", "4", "--warmup", "0", "--run-dir", str(run_mo_blk))
+        assert p_mo_blk.returncode != 0 and not sent_mo.exists()
+        # Paired binary 0.70 -> 0.73 gives relative gain 0.03/0.70 and reaches goal 0.725
+        run_pb2 = d2 / "pb2_run"
+        assert ev2("init", "--run-dir", str(run_pb2), "--preset", "llm-eval", "--session-id", "e2e-v061-pb2", "--goal", "0.725").returncode == 0
+        mc_pb2 = McpClient(binary, ["--run-dir", str(run_pb2)])
+        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.6.1"}})
+        mc_pb2.notify("notifications/initialized")
+        call_tool(mc_pb2, "evalloop_calibrate_baseline", {"snapshot_id": "b0", "case_samples": {"eval_suite": [0.70] * 6}, "bottlenecks": ["accuracy"]})
+        call_tool(mc_pb2, "evalloop_propose_hypothesis", {
+            "hypothesis": {
+                "hypothesis_id": "h-pb2", "track": "prompt", "title": "v2", "mechanism": "m", "target_metric": "accuracy",
+                "params": {"variant": ["Text", "v2"]}, "target_files": ["prompts/system.md"], "patch_content": "v2",
+                "falsification": {"expected_direction": "HigherIsBetter", "min_expected_rel_gain": 0.04, "falsify_if": "gain < 4%", "guard_invariants": ["exact"]},
+            }
+        })
+        a_items = [{"id": str(i), "passed": i < 700} for i in range(1000)]
+        b_items = [{"id": str(i), "passed": (i < 695 or 700 <= i < 735)} for i in range(1000)]
+        r_pb2 = call_tool(mc_pb2, "evalloop_evaluate_paired_binary_session", {"job_id": "pb2-1", "baseline_items": a_items, "candidate_items": b_items})
+        assert r_pb2["final_decision"] == "Promote" and abs(r_pb2["status"]["best_metric"] - 0.73) < 1e-9, r_pb2
+        assert r_pb2["status"]["phase"][0] == "Halted", r_pb2["status"]["phase"]
+        mc_pb2.close()
 
 
 def main() -> int:

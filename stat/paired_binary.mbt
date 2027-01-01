@@ -284,6 +284,11 @@ pub fn evaluate_paired_binary_counts(
       PairedBinaryVerdict::Promote,
       "pass rate improved \{fmt_pct(p_base)} -> \{fmt_pct(p_cand)} (\{fmt_pct(diff)}, fixes=\{counts.cand_only_pass}, regressions=\{counts.base_only_pass}, exact McNemar p=\{fmt_fixed(exact_p, 4)}, CI [\{fmt_pct(ci_low)}, \{fmt_pct(ci_high)}])",
     )
+  } else if exact_p < alpha && ci_low > 0.0 && diff <= min_abs_gain {
+    (
+      PairedBinaryVerdict::NoGain,
+      "pass rate delta \{fmt_pct(diff)} (fixes=\{counts.cand_only_pass}, regressions=\{counts.base_only_pass}) below required min_abs_gain \{fmt_pct(min_abs_gain)} (exact McNemar p=\{fmt_fixed(exact_p, 4)}, CI [\{fmt_pct(ci_low)}, \{fmt_pct(ci_high)}])",
+    )
   } else {
     (
       PairedBinaryVerdict::NoGain,

@@ -314,7 +314,7 @@ def verify_cli(cli_path: str) -> None:
         m = max(xs)
         return m + math.log(sum(math.exp(x - m) for x in xs)) - math.log(len(xs))
 
-    def py_seq_paired(blocks, direction="LowerIsBetter", min_abs_gain=0.0, min_rel_gain=0.0):
+    def py_seq_paired(blocks, direction="LowerIsBetter", null_model="zero_median_sign", min_abs_gain=0.0, min_rel_gain=0.0):
         lambdas = [0.15, 0.35, 0.55, 0.75, 0.88]
         log_sup = [0.0] * len(lambdas)
         log_reg = [0.0] * len(lambdas)
@@ -323,27 +323,33 @@ def verify_cli(cli_path: str) -> None:
         prior_fr = []
         for b in blocks:
             d = (b["baseline_value"] - b["candidate_value"]) if direction == "LowerIsBetter" else (b["candidate_value"] - b["baseline_value"])
-            if not prior_abs:
+            if null_model == "zero_median_sign":
                 u = 1.0 if d > 0 else (-1.0 if d < 0 else 0.0)
             else:
-                s_prev = max(float(np.median(prior_abs)), 1e-12)
-                u = d / (abs(d) + 0.25 * s_prev)
-            if d != 0.0:
-                prior_abs.append(abs(d))
-            u = max(-0.999999999999, min(0.999999999999, u))
+                if not prior_abs:
+                    u = 1.0 if d > 0 else (-1.0 if d < 0 else 0.0)
+                else:
+                    s_prev = max(float(np.median(prior_abs)), 1e-12)
+                    u = d / (abs(d) + 0.25 * s_prev)
+                if d != 0.0:
+                    prior_abs.append(abs(d))
+                u = max(-0.999999999999, min(0.999999999999, u))
             for k, lam in enumerate(lambdas):
                 log_sup[k] += math.log(1.0 + lam * u)
                 log_reg[k] += math.log(1.0 - lam * u)
             if min_rel_gain > 0.0:
                 gap_r = (b["candidate_value"] - (1.0 - min_rel_gain) * b["baseline_value"]) if direction == "LowerIsBetter" else ((1.0 + min_rel_gain) * b["baseline_value"] - b["candidate_value"])
-                if not prior_fr:
-                    uf = 1.0 if gap_r > 0 else (-1.0 if gap_r < 0 else 0.0)
+                if null_model == "zero_median_sign":
+                    uf = 1.0 if gap_r > 0 else -1.0
                 else:
-                    sf = max(float(np.median(prior_fr)), 1e-12)
-                    uf = gap_r / (abs(gap_r) + 0.25 * sf)
-                if gap_r != 0.0:
-                    prior_fr.append(abs(gap_r))
-                uf = max(-0.999999999999, min(0.999999999999, uf))
+                    if not prior_fr:
+                        uf = 1.0 if gap_r > 0 else (-1.0 if gap_r < 0 else 0.0)
+                    else:
+                        sf = max(float(np.median(prior_fr)), 1e-12)
+                        uf = gap_r / (abs(gap_r) + 0.25 * sf)
+                    if gap_r != 0.0:
+                        prior_fr.append(abs(gap_r))
+                    uf = max(-0.999999999999, min(0.999999999999, uf))
                 for k, lam in enumerate(lambdas):
                     log_fut_rel[k] += math.log(1.0 + lam * uf)
         ls, lr, lf = py_log_mix(log_sup), py_log_mix(log_reg), (py_log_mix(log_fut_rel) if min_rel_gain > 0 else 0.0)
@@ -353,18 +359,20 @@ def verify_cli(cli_path: str) -> None:
         {"block_id": i + 1, "order": "AB" if i % 2 == 0 else "BA", "baseline_value": 100.0 + i * 0.5, "candidate_value": 100.0 + i * 0.5 - g}
         for i, g in enumerate([4.0, -0.5, 5.2, 3.1, 6.0, 2.4, 4.8, 3.7, 5.5, 2.9])
     ]
-    exp_es, exp_er, exp_ef, exp_pav = py_seq_paired(seq_blocks, min_rel_gain=0.05)
-    proc_sq = subprocess.run(
-        [cli_path, "stat", "--json", json.dumps({"mode": "sequential_paired", "blocks": seq_blocks, "min_rel_gain": 0.05})],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    sq_out = json.loads(proc_sq.stdout)
-    assert_close("seq_paired.e_sup", sq_out["e_value_superiority"], exp_es, tol=1e-9)
-    assert_close("seq_paired.e_reg", sq_out["e_value_regression"], exp_er, tol=1e-9)
-    assert_close("seq_paired.e_fut", sq_out["e_value_futility"], exp_ef, tol=1e-9)
-    assert_close("seq_paired.p_av", sq_out["always_valid_p_superiority"], exp_pav, tol=1e-9)
+    for nm in ("zero_median_sign", "symmetric_difference"):
+        exp_es, exp_er, exp_ef, exp_pav = py_seq_paired(seq_blocks, null_model=nm, min_rel_gain=0.05)
+        proc_sq = subprocess.run(
+            [cli_path, "stat", "--json", json.dumps({"mode": "sequential_paired", "null_model": nm, "blocks": seq_blocks, "min_rel_gain": 0.05})],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        sq_out = json.loads(proc_sq.stdout)
+        assert sq_out["null_model"] == nm, sq_out
+        assert_close(f"seq_paired.{nm}.e_sup", sq_out["e_value_superiority"], exp_es, tol=1e-9)
+        assert_close(f"seq_paired.{nm}.e_reg", sq_out["e_value_regression"], exp_er, tol=1e-9)
+        assert_close(f"seq_paired.{nm}.e_fut", sq_out["e_value_futility"], exp_ef, tol=1e-9)
+        assert_close(f"seq_paired.{nm}.p_av", sq_out["always_valid_p_superiority"], exp_pav, tol=1e-9)
 
     seq_items = [{"item_id": f"q{i}", "baseline_passed": i < 15, "candidate_passed": i < 24} for i in range(40)]
     lambdas_b = [0.15, 0.35, 0.55, 0.75, 0.88]

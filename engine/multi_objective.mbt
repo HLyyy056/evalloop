@@ -73,23 +73,47 @@ fn ExperimentEngine::settle_multi_objective(
   self.pending_completed_paired_binary = None
   self.pending_completed_multi_objective = None
   let medians : Array[(String, Double)] = []
-  let mut max_improved_rel_gain = 0.0
-  let mut has_improved_obj = false
+  let metric_by_id : Map[String, @stat.MetricEvaluation] = Map([])
   for m in res.metrics {
     medians.push((m.metric_id, m.candidate_median))
-    if m.objective_status is Improved {
-      if !has_improved_obj || m.rel_gain > max_improved_rel_gain {
-        max_improved_rel_gain = m.rel_gain
-        has_improved_obj = true
+    metric_by_id[m.metric_id] = m
+  }
+  let (f_gain, f_label, f_dir) = match self.active_hypothesis {
+    Some(hyp) =>
+      match metric_by_id.get(hyp.target_metric) {
+        Some(target_eval) =>
+          (target_eval.rel_gain, target_eval.metric_id, target_eval.direction)
+        None =>
+          (res.anchor_rel_gain, res.anchor_metric_id, self.config.direction)
       }
-    }
+    None => (res.anchor_rel_gain, res.anchor_metric_id, self.config.direction)
   }
   match res.verdict {
     ParetoTradeOff(..) => {
       if self.active_hypothesis is Some(hyp) {
+        if hyp.falsification.expected_direction != f_dir {
+          let f_reason = "hypothesis falsified: expected_direction conflicts with target metric '\{f_label}' direction"
+          self.revert_active_candidate(
+            hyp_id, hyp_track, "falsified", f_reason, timestamp_ms,
+          )
+          return {
+            statistical_verdict: StatisticalVerdict::Promote,
+            contract_outcome: ContractOutcome::Falsified(reason=f_reason),
+            final_decision: FinalDecision::Revert(reason=f_reason),
+            weighted_baseline: res.anchor_baseline,
+            weighted_candidate: res.anchor_candidate,
+            weighted_rel_gain: res.anchor_rel_gain,
+            accuracy_status,
+            aba_detail: None,
+            abba_detail: None,
+            paired_binary_detail: None,
+            multi_objective_detail: Some(res),
+            reason: f_reason,
+          }
+        }
         if hyp.falsification.min_expected_rel_gain > 0.0 &&
-          max_improved_rel_gain < hyp.falsification.min_expected_rel_gain {
-          let f_reason = "hypothesis falsified: best improved objective gain \{@stat.fmt_pct(max_improved_rel_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
+          f_gain < hyp.falsification.min_expected_rel_gain {
+          let f_reason = "hypothesis falsified: target metric '\{f_label}' gain \{@stat.fmt_pct(f_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
           self.revert_active_candidate(
             hyp_id, hyp_track, "falsified", f_reason, timestamp_ms,
           )
@@ -201,6 +225,58 @@ fn ExperimentEngine::settle_multi_objective(
           }
         }
         AddedNonDominated | DominatedAndPruned(_) => {
+          if self.config.requires_confirmation() && !self.awaiting_confirmation {
+            if self.evals_used >= self.config.max_evals {
+              let b_reason = "cannot run required independent confirmation: evaluation budget exhausted"
+              self.revert_active_candidate(
+                hyp_id, hyp_track, "confirmation_budget_exhausted", b_reason, timestamp_ms,
+              )
+              return {
+                statistical_verdict: StatisticalVerdict::Promote,
+                contract_outcome: ContractOutcome::Satisfied,
+                final_decision: FinalDecision::Revert(reason=b_reason),
+                weighted_baseline: res.anchor_baseline,
+                weighted_candidate: res.anchor_candidate,
+                weighted_rel_gain: res.anchor_rel_gain,
+                accuracy_status,
+                aba_detail: None,
+                abba_detail: None,
+                paired_binary_detail: None,
+                multi_objective_detail: Some(res),
+                reason: b_reason,
+              }
+            }
+            let c_reason = "initial Pareto trade-off cleared falsification and constraint checks (\{@stat.fmt_pct(f_gain)} on '\{f_label}'); awaiting independent confirmation run"
+            let _ = self.wal.append(
+              @ledger.LedgerEventKind::ConfirmationRequested(
+                hypothesis_id=hyp_id,
+                track=hyp_track,
+                initial_rel_gain=f_gain,
+                reason=c_reason,
+              ),
+              timestamp_ms~,
+            )
+            self.awaiting_confirmation = true
+            self.phase = EnginePhase::AwaitingConfirmation(
+              hypothesis_id=hyp_id,
+              track=hyp_track,
+              initial_rel_gain=f_gain,
+            )
+            return {
+              statistical_verdict: StatisticalVerdict::Promote,
+              contract_outcome: ContractOutcome::Satisfied,
+              final_decision: FinalDecision::PendingConfirmation,
+              weighted_baseline: res.anchor_baseline,
+              weighted_candidate: res.anchor_candidate,
+              weighted_rel_gain: res.anchor_rel_gain,
+              accuracy_status,
+              aba_detail: None,
+              abba_detail: None,
+              paired_binary_detail: None,
+              multi_objective_detail: Some(res),
+              reason: c_reason,
+            }
+          }
           let pruned : Array[String] = match upd_kind {
             DominatedAndPruned(ids) => ids
             _ => []
@@ -229,6 +305,7 @@ fn ExperimentEngine::settle_multi_objective(
           self.fix_attempts = 0
           self.awaiting_confirmation = false
           self.pending_holdout_promotion = None
+          self.pending_holdout_settlement = None
           self.holdout_retests_used = 0
           self.pending_pareto_entry = None
           self.last_mechanism_failure = None
@@ -308,40 +385,24 @@ fn ExperimentEngine::settle_multi_objective(
         self.pending_pareto_entry = None
       }
       let (sv, stat_reason) = mo_to_stat_verdict(res)
-      let dec = if has_improved_obj {
-        self.settle_unified(
-          hyp_id,
-          hyp_track,
-          sv,
-          res.anchor_baseline,
-          res.anchor_candidate,
-          res.anchor_rel_gain,
-          medians,
-          accuracy_status,
-          None,
-          None,
-          stat_reason,
-          new_bottlenecks,
-          timestamp_ms,
-          falsification_gain_override=max_improved_rel_gain,
-        )
-      } else {
-        self.settle_unified(
-          hyp_id,
-          hyp_track,
-          sv,
-          res.anchor_baseline,
-          res.anchor_candidate,
-          res.anchor_rel_gain,
-          medians,
-          accuracy_status,
-          None,
-          None,
-          stat_reason,
-          new_bottlenecks,
-          timestamp_ms,
-        )
-      }
+      let dec = self.settle_unified(
+        hyp_id,
+        hyp_track,
+        sv,
+        res.anchor_baseline,
+        res.anchor_candidate,
+        res.anchor_rel_gain,
+        medians,
+        accuracy_status,
+        None,
+        None,
+        stat_reason,
+        new_bottlenecks,
+        timestamp_ms,
+        falsification_gain_override=f_gain,
+        falsification_expected_direction=f_dir,
+        falsification_metric_label=f_label,
+      )
       { ..dec, multi_objective_detail: Some(res), }
     }
   }

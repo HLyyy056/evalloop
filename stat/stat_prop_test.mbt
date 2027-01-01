@@ -575,6 +575,16 @@ test "quickcheck: sequential paired e-values are strictly positive finite, alway
     try {
       let r_lo = @stat.evaluate_sequential_paired(blocks, min_abs_gain=low_thr)
       let r_hi = @stat.evaluate_sequential_paired(blocks, min_abs_gain=high_thr)
+      let r_sym_lo = @stat.evaluate_sequential_paired(
+        blocks,
+        null_model=SymmetricDifference,
+        min_abs_gain=low_thr,
+      )
+      let r_sym_hi = @stat.evaluate_sequential_paired(
+        blocks,
+        null_model=SymmetricDifference,
+        min_abs_gain=high_thr,
+      )
       let ok_nums = r_lo.e_value_superiority.is_finite() &&
         r_lo.e_value_superiority > 0.0 &&
         r_lo.e_value_regression.is_finite() &&
@@ -592,12 +602,64 @@ test "quickcheck: sequential paired e-values are strictly positive finite, alway
       } else {
         true
       }
-      ok_nums && mono_ok
+      let sym_mono_ok = if !(r_sym_lo.verdict is EarlyStopPromote) {
+        !(r_sym_hi.verdict is EarlyStopPromote)
+      } else {
+        true
+      }
+      ok_nums && mono_ok && sym_mono_ok
     } catch {
       _ => false
     }
   })
   @qc.quick_check(prop, max_success=80, seed=1414UL)
+}
+
+///|
+test "quickcheck: ZeroMedianSign sequential e-values are strictly skew-invariant" {
+  let gen = @qc_gen.int_range(1, 20, inclusive=true).flat_map(k_pos => {
+    @qc_gen.int_range(1, 50, inclusive=true).map(k_neg => (k_pos, k_neg))
+  })
+  let prop = @qc.forall(gen, pair => {
+    let (k_pos, k_neg) = pair
+    let base_diffs : Array[Double] = [
+      1.0, -1.0, 0.0, 1.0, -1.0, 1.0, -1.0, 1.0, 0.0, -1.0,
+    ]
+    let b1 : Array[@stat.InterleavedBlock] = []
+    let b2 : Array[@stat.InterleavedBlock] = []
+    for i, d in base_diffs {
+      let scaled = if d > 0.0 {
+        d * k_pos.to_double()
+      } else if d < 0.0 {
+        d * k_neg.to_double()
+      } else {
+        0.0
+      }
+      let ord = if i % 2 == 0 { "AB" } else { "BA" }
+      b1.push({
+        block_id: i + 1,
+        order: ord,
+        baseline_value: 200.0,
+        candidate_value: 200.0 - d,
+      })
+      b2.push({
+        block_id: i + 1,
+        order: ord,
+        baseline_value: 200.0,
+        candidate_value: 200.0 - scaled,
+      })
+    }
+    try {
+      let r1 = @stat.evaluate_sequential_paired(b1)
+      let r2 = @stat.evaluate_sequential_paired(b2)
+      r1.e_value_superiority == r2.e_value_superiority &&
+      r1.e_value_regression == r2.e_value_regression &&
+      r1.verdict == r2.verdict
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=80, seed=1415UL)
 }
 
 ///|
