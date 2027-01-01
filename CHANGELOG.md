@@ -5,6 +5,20 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2027-01-01
+
+Targeted statistical and fail-closed governance hardening addressing independent v0.5.0 review findings plus 6 hidden issues caught during full source audit (zero changes to dev-side superiority `noise_floor` or v0.4/v0.5 WAL backwards compatibility).
+
+### Fixed
+- **3-Zone Pooled-Control Non-Inferiority Holdout Gate (`stat/multi_case.mbt`, `engine/holdout.mbt`)**: Replaced v0.5.0's sample-dispersion `noise_floor` check (which rejected 100% of zero-regression candidates at `σ=1%`, even at `n=101`) and brittle point-estimate hard `Reject` with autocorrelation-inflated **pooled-control (`A1 ++ A2` vs `B`) Bootstrap non-inferiority CIs** (`bootstrap_pooled_multi_case_ci`). Confirmed regressions (`reg_low > margin`) hard-`Reject`, confirmed non-inferior candidates (`reg_high <= margin`) `Pass`, and straddling/insufficient-sample cases return bounded `Retest / UncertainBoundary` (fixing the mislabelling of `InsufficientEvidence` as `ControlDrift`). Validated across **3,200 real native MCP sessions** (`scripts/benchmark_holdout_oc.py` → `benchmarks/HOLDOUT_OC_REPORT.md`): **100.0% Pass** at `0% / σ=1% / n=21` and `0% / σ=2% / n=101`, **0.0% false Pass** (`100.0%` confirmed reject) at `+5%` suite-wide or 1-of-10 single-case regressions, and `0` leaked IDs.
+- **Fail-Closed Execution-Path Telemetry (`gate/gate.mbt`, `ledger/event.mbt`, `engine/transitions.mbt`)**: Missing keys in `observed_mechanisms` for `forbid_cases` (previously silently treated as clean) now record `missing_telemetry` and reject promotion (`mechanism_mismatch`); duplicate IDs in `hit_cases`/`forbid_cases` are rejected by `AdmissionGate`; crash recovery between `EvalCompleted`/`AbbaEvalCompleted` and `MechanismVerified` now fails closed instead of bypassing the contract; legacy v0.5.0 `MechanismVerified` entries without `missing_telemetry` continue decoding cleanly. Clarified documentation wording from "causal mechanism" to "execution-path contract verification".
+- **Canonical `EnvironmentFingerprint::digest()` & `exec-aba` Preflight (`ledger/governance.mbt`, `engine/transitions.mbt`, `cmd/evalloop/main.mbt`)**: Canonicalized `extra` map keys in lexicographical order so `digest()` is invariant to `Map` insertion order; rejected blank `hardware`/`toolchain` at calibration; wired `--env-file` and `--mechanisms` into `evalloop exec-aba` with zero-command preflight enforcement when an environment is bound.
+- **Forensic Diagnostics & Replay Consistency (`engine/diagnostics.mbt`, `engine/transitions.mbt`)**: Activated `FailureCategory::HoldoutRejection`, `MechanismMismatch`, and dedicated `EnvironmentDrift` guidance inside `diagnose_session()`; restored `last_case_medians` on `HoldoutRequested` replay.
+
+### Updated
+- **Sanitized Ascend 910B3 NPU Replay (`benchmarks/npu_replay_case_study/`)**: Under the same uniform un-tuned strict defaults, `SyncBatchNormGatherStats` (`54 dev + 10 private holdout`) now classifies the high-noise `2 μs` boundary case as `Retest / UncertainBoundary` (remaining stable under the 1-sample `2.44 → 2.42 μs` perturbation) before escalating to `Reject / Revert` on exhausted `max_retests=1` with `0` leaked IDs.
+- **Expanded Verification**: **96/96 tests** across `wasm-gc`, `js`, and `native` (22 QuickCheck properties / 1,800 generated cases per backend) plus `v0.5.1` E2E coverage and `benchmarks/HOLDOUT_OC_REPORT.md`.
+
 ## [0.5.0] - 2027-01-01
 
 Substantive release turning lessons from real Ascend 910B3 NPU kernel tuning (`_autotune`) into domain-agnostic governance primitives, plus a real sanitized NPU replay case study and CI hardening.

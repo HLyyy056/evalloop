@@ -257,7 +257,7 @@ pub fn AdmissionGate::submit(
       ),
     )
   }
-  // 3b. Optional causal mechanism / route contract validation
+  // 3b. Optional execution-path contract validation
   if h.expected_mechanism is Some(mc) {
     if is_blank(mc.mechanism_tag) {
       violations.push(
@@ -281,14 +281,28 @@ pub fn AdmissionGate::submit(
             "expected_mechanism.hit_cases cannot contain blank case IDs",
           ),
         )
+      } else if hit_set.contains(cid) {
+        violations.push(
+          GateViolation::InvalidFalsification(
+            "expected_mechanism.hit_cases contains duplicate case_id '\{cid}'",
+          ),
+        )
+      } else {
+        hit_set[cid] = true
       }
-      hit_set[cid] = true
     }
+    let forbid_set : Map[String, Bool] = Map([])
     for cid in mc.forbid_cases {
       if is_blank(cid) {
         violations.push(
           GateViolation::InvalidFalsification(
             "expected_mechanism.forbid_cases cannot contain blank case IDs",
+          ),
+        )
+      } else if forbid_set.contains(cid) {
+        violations.push(
+          GateViolation::InvalidFalsification(
+            "expected_mechanism.forbid_cases contains duplicate case_id '\{cid}'",
           ),
         )
       } else if hit_set.contains(cid) {
@@ -297,6 +311,8 @@ pub fn AdmissionGate::submit(
             "expected_mechanism case '\{cid}' cannot appear in both hit_cases and forbid_cases",
           ),
         )
+      } else {
+        forbid_set[cid] = true
       }
     }
   }

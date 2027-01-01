@@ -219,7 +219,7 @@ pub fn mcp_tools_catalog() -> Json {
           ),
         },
         ["mechanism_tag", "hit_cases", "forbid_cases"],
-        "Optional causal mechanism / execution-path verification contract.",
+        "Optional execution-path contract (both hit_cases and forbid_cases must be explicitly reported in observed_mechanisms; missing keys fail closed).",
       ),
     },
     [
@@ -564,7 +564,7 @@ pub fn mcp_tools_catalog() -> Json {
           "object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).",
         ),
         "observed_mechanisms": schema_prop(
-          "object", "Optional map of case_id -> array of observed mechanism tags for expected_mechanism verification.",
+          "object", "Optional map of case_id -> array of observed path tags (every case in hit_cases and forbid_cases must appear explicitly; missing keys fail closed).",
         ),
         "domain": schema_prop(
           "string", "Optional KB domain label for automatic experience harvesting.",

@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.5.0"
+pub const VERSION : String = "0.5.1"
 
 ///|
 pub using @stat {
@@ -34,6 +34,7 @@ pub using @stat {
   bootstrap_aba_conservative_ci,
   bootstrap_diff_ci,
   bootstrap_median_ci,
+  bootstrap_pooled_multi_case_ci,
   consistent_mad,
   derive_seed,
   drop_warmup,

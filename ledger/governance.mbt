@@ -13,8 +13,27 @@ pub(all) struct EnvironmentFingerprint {
 
 ///|
 /// Compute the canonical SHA-256 digest of an `EnvironmentFingerprint`.
+/// Serializes `extra` as a lexicographically key-sorted array of `[key, value]`
+/// pairs so the digest is 100% invariant to `Map` insertion order.
 pub fn EnvironmentFingerprint::digest(self : EnvironmentFingerprint) -> String {
-  compute_json_hash(@json.to_json(self))
+  let keys : Array[String] = []
+  for k, _ in self.extra {
+    keys.push(k)
+  }
+  keys.sort_by(String::lexical_compare)
+  let sorted_extra : Array[Json] = []
+  for k in keys {
+    let v = self.extra.get(k).unwrap_or("")
+    sorted_extra.push(Json::array([Json::string(k), Json::string(v)]))
+  }
+  let canonical = Json::object({
+    "hardware": Json::string(self.hardware),
+    "toolchain": Json::string(self.toolchain),
+    "os_kernel": @json.to_json(self.os_kernel),
+    "runner_sha256": @json.to_json(self.runner_sha256),
+    "extra": Json::array(sorted_extra),
+  })
+  compute_json_hash(canonical)
 }
 
 ///|

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""End-to-end test for EvalLoop v0.5.0 native JSON-RPC 2.0 stdio MCP server
-(19 tools), leak-free private Holdout Gate, runtime EnvironmentFingerprint
-binding, MechanismContract verification, GeometricMean scoring, dual-MCP live
-task leases + heartbeat renewal, preflight exec-aba, raw-byte stdout SHA-256
-verification, sample-size feasibility planner, native ABBA verification, P0-1
-three-layer falsification, P0-4 coverage checks, and full `--run-dir` CLI."""
+"""End-to-end test for EvalLoop v0.5.1 native JSON-RPC 2.0 stdio MCP server
+(19 tools), 3-zone non-inferiority Holdout Gate, fail-closed execution-path
+telemetry, runtime EnvironmentFingerprint binding (canonical digest + exec-aba
+preflight), GeometricMean scoring, dual-MCP live task leases + heartbeat renewal,
+preflight exec-aba, raw-byte stdout SHA-256 verification, sample-size feasibility
+planner, native ABBA verification, P0-1 three-layer falsification, P0-4 coverage
+checks, and full `--run-dir` CLI."""
 
 from __future__ import annotations
 
@@ -313,9 +314,9 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.5.0"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.5.1"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.5.0"
+        assert init["result"]["serverInfo"]["version"] == "0.5.1"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
@@ -2231,6 +2232,142 @@ def run_v050_governance_e2e(binary: str) -> None:
         assert r3_j["final_decision"][0] == "EnvironmentDrift"
         assert r3_j["status"]["halt_kind"] == "EnvironmentDrift"
         assert [t["name"] for t in r3_j["status"]["tracks"] if t["locked"]] == []
+
+    # --- v0.5.1 E2E: missing forbid_cases key fails closed, reordered extra env matches,
+    #     zero-regression sigma=1% Holdout passes, and exec-aba --env-file preflight ---
+    with tempfile.TemporaryDirectory(prefix="evalloop_v051_e2e_") as tmp2:
+        d2 = Path(tmp2)
+        run2 = d2 / "v051_run"
+        cfg2 = json.loads(json.dumps(cfg))
+        cfg2["session_id"] = "e2e-v051-failclosed"
+        cfg2["aba"]["alpha"] = 0.05
+        cfg2_p = d2 / "cfg2.json"
+        cfg2_p.write_text(json.dumps(cfg2), encoding="utf-8")
+        env_ord1 = {
+            "hardware": "hw-canon",
+            "toolchain": "tc-canon",
+            "os_kernel": "darwin",
+            "extra": {"alpha": "1", "zeta": "9"},
+        }
+        env_ord2 = {
+            "hardware": "hw-canon",
+            "toolchain": "tc-canon",
+            "os_kernel": "darwin",
+            "extra": {"zeta": "9", "alpha": "1"},
+        }
+        e1_p = d2 / "env1.json"
+        e2_p = d2 / "env2.json"
+        e1_p.write_text(json.dumps(env_ord1), encoding="utf-8")
+        e2_p.write_text(json.dumps(env_ord2), encoding="utf-8")
+        cal2_p = d2 / "cal2.json"
+        cal2_p.write_text(json.dumps({"primary_case": [100.0] * 5, "guard_case": [50.0] * 5}), encoding="utf-8")
+
+        def ev2(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run([binary, *args], capture_output=True, text=True)
+
+        assert ev2("init", "--run-dir", str(run2), "--config", str(cfg2_p)).returncode == 0
+        assert ev2("calibrate", "--run-dir", str(run2), "--snapshot", "b0", "--samples", str(cal2_p), "--env-file", str(e1_p)).returncode == 0
+        hyp_fc = {
+            "hypothesis_id": "h-fc",
+            "track": "algo",
+            "title": "Fail-closed check",
+            "mechanism": "Primary only",
+            "target_metric": "latency_ms",
+            "params": {"tile": ["Number", 16.0]},
+            "target_files": ["src/core.mbt"],
+            "patch_content": "tile=fc",
+            "falsification": {
+                "expected_direction": "LowerIsBetter",
+                "min_expected_rel_gain": 0.03,
+                "falsify_if": "gain < 3%",
+                "guard_invariants": ["exact"],
+            },
+            "expected_mechanism": {
+                "mechanism_tag": "fast_path",
+                "hit_cases": ["primary_case"],
+                "forbid_cases": ["guard_case"],
+            },
+        }
+        hfc_p = d2 / "hfc.json"
+        hfc_p.write_text(json.dumps(hyp_fc), encoding="utf-8")
+        assert ev2("propose", "--run-dir", str(run2), "--hypothesis", str(hfc_p)).returncode == 0
+        dm_p = d2 / "dm.json"
+        dm_p.write_text(
+            json.dumps([
+                {"case_id": "primary_case", "weight": 7.0, "role": "Primary", "accuracy_passed": True, "accuracy_status": "Passed", "max_regression_ratio": 0.02, "a1": [100.0]*5, "b": [85.0]*5, "a2": [100.0]*5},
+                {"case_id": "guard_case", "weight": 3.0, "role": "Guard", "accuracy_passed": True, "accuracy_status": "Passed", "max_regression_ratio": 0.02, "a1": [50.0]*5, "b": [50.0]*5, "a2": [50.0]*5},
+            ]),
+            encoding="utf-8",
+        )
+        # Missing forbid_cases key `guard_case` MUST fail closed (Revert + missing_telemetry)!
+        miss_mech_p = d2 / "miss_mech.json"
+        miss_mech_p.write_text(json.dumps({"primary_case": ["fast_path"]}), encoding="utf-8")
+        rmiss = ev2("evaluate", "--run-dir", str(run2), "--measurements", str(dm_p), "--env-file", str(e2_p), "--mechanisms", str(miss_mech_p))
+        assert rmiss.returncode == 0, rmiss.stderr
+        rmiss_j = json.loads(rmiss.stdout)
+        assert rmiss_j["statistical_verdict"] == "Promote"
+        assert rmiss_j["contract_outcome"][0] == "Falsified"
+        assert rmiss_j["final_decision"][0] == "Revert"
+        assert "missing_telemetry" in (run2 / "session.wal.jsonl").read_text(encoding="utf-8")
+
+        # Zero-regression sigma=1% n=21 Holdout passes cleanly with explicit reordered env!
+        hfc2 = json.loads(json.dumps(hyp_fc))
+        hfc2["hypothesis_id"] = "h-fc-ok"
+        hfc2["params"] = {"tile": ["Number", 32.0]}
+        hfc2["patch_content"] = "tile=fc-ok"
+        hfc2_p = d2 / "hfc2.json"
+        hfc2_p.write_text(json.dumps(hfc2), encoding="utf-8")
+        assert ev2("propose", "--run-dir", str(run2), "--hypothesis", str(hfc2_p)).returncode == 0
+        ok_m_p = d2 / "okm.json"
+        ok_m_p.write_text(json.dumps({"primary_case": ["fast_path"], "guard_case": []}), encoding="utf-8")
+        rok = ev2("evaluate", "--run-dir", str(run2), "--measurements", str(dm_p), "--env-file", str(e2_p), "--mechanisms", str(ok_m_p))
+        assert rok.returncode == 0 and json.loads(rok.stdout)["final_decision"] == "PendingHoldout"
+        offs = [0.5,-1.1,0.9,-0.4,1.4,-0.9,0.2,-1.8,0.7,-0.2,1.8,-0.7,0.1,-1.4,1.1,-0.5,0.3,-0.3,0.4,-0.1,0.0]
+        zseq = lambda m: [m * (1.0 + o * 0.01) for o in offs]
+        ho_z_p = d2 / "ho_z.json"
+        ho_z_p.write_text(json.dumps([
+            {"case_id": "Z_PRIV_1", "weight": 1.0, "role": "Primary", "accuracy_passed": True, "accuracy_status": "Passed", "max_regression_ratio": 0.02, "a1": zseq(100.0), "b": zseq(100.0), "a2": zseq(100.0)},
+            {"case_id": "Z_PRIV_2", "weight": 1.0, "role": "Primary", "accuracy_passed": True, "accuracy_status": "Passed", "max_regression_ratio": 0.02, "a1": zseq(50.0), "b": zseq(50.0), "a2": zseq(50.0)},
+        ]), encoding="utf-8")
+        rho = ev2("holdout", "--run-dir", str(run2), "--job-id", "ho-z-1", "--measurements", str(ho_z_p), "--env-file", str(e2_p))
+        assert rho.returncode == 0, rho.stderr
+        assert json.loads(rho.stdout)["holdout"]["verdict"] == "Pass"
+        assert "Z_PRIV_1" not in rho.stdout
+
+        # Single-case exec-aba --run-dir env-file preflight (missing & mismatched execute 0 commands)
+        run3 = d2 / "exec_env_run"
+        cfg3 = make_config()
+        cfg3["session_id"] = "e2e-v051-exec-env"
+        cfg3["cases"] = [{"case_id": "primary_case", "weight": 1.0, "role": "Primary", "max_regression_ratio": 0.02}]
+        cfg3["enforce_environment_match"] = True
+        cfg3.pop("goal_metric", None)
+        cfg3_p = d2 / "cfg3.json"
+        cfg3_p.write_text(json.dumps(cfg3), encoding="utf-8")
+        cal3_p = d2 / "cal3.json"
+        cal3_p.write_text(json.dumps({"primary_case": [20.0] * 5}), encoding="utf-8")
+        assert ev2("init", "--run-dir", str(run3), "--config", str(cfg3_p)).returncode == 0
+        assert ev2("calibrate", "--run-dir", str(run3), "--snapshot", "b0", "--samples", str(cal3_p), "--env-file", str(e1_p)).returncode == 0
+        hyp3 = json.loads(json.dumps(hyp_fc))
+        hyp3.pop("expected_mechanism")
+        hyp3["hypothesis_id"] = "h-exec-env"
+        hyp3["patch_content"] = "exec-env"
+        h3_p = d2 / "h3.json"
+        h3_p.write_text(json.dumps(hyp3), encoding="utf-8")
+        assert ev2("propose", "--run-dir", str(run3), "--hypothesis", str(h3_p)).returncode == 0
+        sentinel = d2 / "should_not_exist_env.flag"
+        # Omitted --env-file -> preflight error, 0 commands executed
+        p_miss = ev2("exec-aba", "--cmd-a", f"touch {sentinel} && echo OK", "--cmd-b", f"touch {sentinel} && echo OK", "--blocks", "4", "--warmup", "0", "--order", "abba", "--check-stdout-match", "--run-dir", str(run3))
+        assert p_miss.returncode != 0 and "--env-file is required" in (p_miss.stderr + p_miss.stdout)
+        assert not sentinel.exists()
+        # Mismatched --env-file -> preflight error, 0 commands executed
+        bad_e_p = d2 / "bad_env.json"
+        bad_e_p.write_text(json.dumps({"hardware": "other-hw", "toolchain": "tc-canon", "os_kernel": "darwin", "extra": {}}), encoding="utf-8")
+        p_bad = ev2("exec-aba", "--cmd-a", f"touch {sentinel} && echo OK", "--cmd-b", f"touch {sentinel} && echo OK", "--blocks", "4", "--warmup", "0", "--order", "abba", "--check-stdout-match", "--run-dir", str(run3), "--env-file", str(bad_e_p))
+        assert p_bad.returncode != 0 and "environment fingerprint mismatch" in (p_bad.stderr + p_bad.stdout)
+        assert not sentinel.exists()
+        # Matching reordered --env-file succeeds cleanly!
+        p_ok = ev2("exec-aba", "--cmd-a", "python3 -c 'import sys; sys.stdout.write(\"OK\")'", "--cmd-b", "python3 -c 'import sys; sys.stdout.write(\"OK\")'", "--blocks", "4", "--warmup", "0", "--order", "abba", "--check-stdout-match", "--run-dir", str(run3), "--env-file", str(e2_p))
+        assert p_ok.returncode == 0, p_ok.stderr
 
 
 def main() -> int:

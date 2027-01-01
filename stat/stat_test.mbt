@@ -1177,3 +1177,76 @@ test "v0.5.0: geometric-mean scoring resists large-case hijacking and rejects no
     _ => fail("expected negative geometric mean rejection")
   }
 }
+
+///|
+test "v0.5.1: bootstrap_pooled_multi_case_ci checks Arithmetic, GeometricMean, order invariance, HigherIsBetter, and non-positive rejection" {
+  let c1 : @stat.CaseMeasurement = {
+    case_id: "alpha",
+    weight: 1.0,
+    role: Primary,
+    accuracy_passed: true,
+    accuracy_status: Some(Passed),
+    max_regression_ratio: 0.02,
+    a1: [100.0, 100.2, 99.8, 100.1, 99.9],
+    b: [95.0, 95.2, 94.8, 95.1, 94.9],
+    a2: [100.0, 99.9, 100.1, 100.0, 100.0],
+  }
+  let c2 : @stat.CaseMeasurement = {
+    case_id: "beta",
+    weight: 2.0,
+    role: Guard,
+    accuracy_passed: true,
+    accuracy_status: Some(Passed),
+    max_regression_ratio: 0.02,
+    a1: [50.0, 50.1, 49.9, 50.0, 50.0],
+    b: [50.0, 50.1, 49.9, 50.0, 50.0],
+    a2: [50.0, 50.0, 50.0, 50.1, 49.9],
+  }
+  let gm1 = @stat.bootstrap_pooled_multi_case_ci(
+    [c1, c2],
+    scoring_mode=GeometricMean,
+    resamples=120,
+    seed=202701UL,
+  )
+  let gm2 = @stat.bootstrap_pooled_multi_case_ci(
+    [c2, c1],
+    scoring_mode=GeometricMean,
+    resamples=120,
+    seed=202701UL,
+  )
+  assert_eq(gm1, gm2)
+  assert_true(gm1.rel_gain.point > 0.01)
+  assert_true(gm1.rel_gain.low > 0.0)
+  let ar = @stat.bootstrap_pooled_multi_case_ci(
+    [c1, c2],
+    scoring_mode=Arithmetic,
+    resamples=120,
+    seed=202701UL,
+  )
+  // Arithmetic: (1*100 + 2*50)/3 = 66.667 -> (1*95 + 2*50)/3 = 65.0 => +2.5%
+  assert_true(ar.rel_gain.point.is_close(0.025, relative_tolerance=1.0e-3))
+  // HigherIsBetter reverses gain sign cleanly
+  let hi = @stat.bootstrap_pooled_multi_case_ci(
+    [c1, c2],
+    direction=HigherIsBetter,
+    scoring_mode=Arithmetic,
+    resamples=120,
+    seed=202701UL,
+  )
+  assert_true(hi.rel_gain.point.is_close(-0.025, relative_tolerance=1.0e-3))
+  // Non-positive value rejected under GeometricMean
+  let bad : @stat.CaseMeasurement = { ..c1, b: [0.0, 1.0, 2.0, 3.0, 4.0], }
+  try
+    @stat.bootstrap_pooled_multi_case_ci(
+      [bad],
+      scoring_mode=GeometricMean,
+      resamples=40,
+    )
+  catch {
+    @stat.StatError::InvalidParameter(msg) =>
+      assert_true(msg.contains("strictly positive"))
+    other => fail("expected InvalidParameter, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected non-positive rejection")
+  }
+}

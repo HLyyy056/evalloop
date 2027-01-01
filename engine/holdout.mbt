@@ -210,10 +210,11 @@ pub fn ExperimentEngine::evaluate_holdout(
     let mut has_case_regress = false
     let mut has_tail_regress = false
     let mut has_drift = false
+    let mut has_insufficient = false
     let mut has_tail_spike = false
     let mut has_uncertain = false
-    let base_pairs : Array[(Double, Double)] = []
-    let cand_pairs : Array[(Double, Double)] = []
+    let mut w_sq_sum = 0.0
+    let mut w_infl_sq_sum = 0.0
     let warmup = self.config.aba.effective_warmup_drop()
     for hc in holdout_cases {
       let acc = hc.effective_accuracy()
@@ -231,19 +232,11 @@ pub fn ExperimentEngine::evaluate_holdout(
       let aba = @stat.evaluate_aba(hc.a1, hc.b, hc.a2, config=case_cfg) catch {
         err => raise EngineError::StatFailure(err)
       }
-      if aba.verdict is InsufficientEvidence || aba.drift_exceeded {
+      if aba.verdict is InsufficientEvidence {
+        has_insufficient = true
+      } else if aba.drift_exceeded {
         has_drift = true
       } else {
-        let rel_regress = -aba.rel_gain
-        if rel_regress > hp.max_case_regression_ratio {
-          has_case_regress = true
-        } else if aba.noise_floor > 0.0 &&
-          (-aba.abs_gain + aba.noise_floor) /
-          Double::max(aba.conservative_baseline.abs(), 1.0e-12) >
-          hp.max_case_regression_ratio {
-          has_uncertain = true
-        }
-        // Upper-tail mean & single-sample spike protection
         let t1 = @stat.drop_warmup(hc.a1, warmup) catch {
           err => raise EngineError::StatFailure(err)
         }
@@ -253,6 +246,48 @@ pub fn ExperimentEngine::evaluate_holdout(
         let t2 = @stat.drop_warmup(hc.a2, warmup) catch {
           err => raise EngineError::StatFailure(err)
         }
+        let pooled_a : Array[Double] = Array(capacity=t1.length() + t2.length())
+        for v in t1 {
+          pooled_a.push(v)
+        }
+        for v in t2 {
+          pooled_a.push(v)
+        }
+        // 3-zone pooled-control non-inferiority Bootstrap CI (shrinks with n!)
+        let ci_pool = @stat.bootstrap_diff_ci(
+          pooled_a,
+          tb,
+          direction=self.config.direction,
+          resamples=self.config.aba.bootstrap_resamples,
+          confidence=1.0 - self.config.aba.alpha,
+          seed=@stat.derive_seed(
+            self.config.aba.seed,
+            "holdout-ni:" + hc.case_id,
+          ),
+        ) catch {
+          err => raise EngineError::StatFailure(err)
+        }
+        let infl = if aba.autocorr_warning {
+          let rho = Double::min(aba.max_autocorr_lag1, 0.8)
+          Double::min(((1.0 + rho) / (1.0 - rho)).sqrt(), 3.0)
+        } else {
+          1.0
+        }
+        w_sq_sum += hc.weight * hc.weight
+        w_infl_sq_sum += hc.weight * hc.weight * infl * infl
+        // Positive values denote regression for both LowerIsBetter & HigherIsBetter.
+        let reg_point = -ci_pool.rel_gain.point
+        let reg_low = reg_point -
+          Double::max(0.0, ci_pool.rel_gain.high - ci_pool.rel_gain.point) *
+          infl
+        let reg_high = reg_point +
+          Double::max(0.0, ci_pool.rel_gain.point - ci_pool.rel_gain.low) * infl
+        if reg_low > hp.max_case_regression_ratio {
+          has_case_regress = true
+        } else if reg_high > hp.max_case_regression_ratio {
+          has_uncertain = true
+        }
+        // Upper-tail mean & single-sample spike protection
         let m1 = array_mean(t1)
         let mb = array_mean(tb)
         let m2 = array_mean(t2)
@@ -288,22 +323,38 @@ pub fn ExperimentEngine::evaluate_holdout(
           }
         }
       }
-      base_pairs.push((hc.weight, aba.conservative_baseline))
-      cand_pairs.push((hc.weight, aba.candidate_median))
     }
-    let agg_mode = hp.scoring_mode.unwrap_or(@stat.ScoringMode::GeometricMean)
-    let agg_base = @stat.aggregate_weighted(base_pairs, agg_mode) catch {
-      err => raise EngineError::StatFailure(err)
+    let mut has_agg_regress = false
+    if !has_insufficient {
+      let agg_mode = hp.scoring_mode.unwrap_or(@stat.ScoringMode::GeometricMean)
+      let agg_ci = @stat.bootstrap_pooled_multi_case_ci(
+        holdout_cases,
+        direction=self.config.direction,
+        scoring_mode=agg_mode,
+        warmup_drop=warmup,
+        resamples=self.config.aba.bootstrap_resamples,
+        confidence=1.0 - self.config.aba.alpha,
+        seed=@stat.derive_seed(self.config.aba.seed, "holdout-agg"),
+      ) catch {
+        err => raise EngineError::StatFailure(err)
+      }
+      let agg_infl = if w_sq_sum > 0.0 {
+        (w_infl_sq_sum / w_sq_sum).sqrt()
+      } else {
+        1.0
+      }
+      let agg_reg_point = -agg_ci.rel_gain.point
+      let agg_reg_low = agg_reg_point -
+        Double::max(0.0, agg_ci.rel_gain.high - agg_ci.rel_gain.point) *
+        agg_infl
+      let agg_reg_high = agg_reg_point +
+        Double::max(0.0, agg_ci.rel_gain.point - agg_ci.rel_gain.low) * agg_infl
+      if agg_reg_low > hp.max_aggregate_regression_ratio {
+        has_agg_regress = true
+      } else if agg_reg_high > hp.max_aggregate_regression_ratio {
+        has_uncertain = true
+      }
     }
-    let agg_cand = @stat.aggregate_weighted(cand_pairs, agg_mode) catch {
-      err => raise EngineError::StatFailure(err)
-    }
-    let agg_gain = match self.config.direction {
-      LowerIsBetter => agg_base - agg_cand
-      HigherIsBetter => agg_cand - agg_base
-    }
-    let agg_rel_regress = -agg_gain / Double::max(agg_base.abs(), 1.0e-12)
-    let has_agg_regress = agg_rel_regress > hp.max_aggregate_regression_ratio
     // Priority order (never leak case IDs or numeric values!)
     if has_acc_fail {
       verdict = Reject
@@ -326,7 +377,7 @@ pub fn ExperimentEngine::evaluate_holdout(
     } else if has_tail_spike {
       verdict = Retest
       category = TailSpike
-    } else if has_uncertain {
+    } else if has_insufficient || has_uncertain {
       verdict = Retest
       category = UncertainBoundary
     } else {

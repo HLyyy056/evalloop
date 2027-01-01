@@ -1,6 +1,6 @@
 {
-  "evalloop_version": "evalloop 0.5.0",
-  "elapsed_s": 0.63,
+  "evalloop_version": "evalloop 0.5.1",
+  "elapsed_s": 0.97,
   "scoring_comparisons": [
     {
       "run_id": "mlml_medium_batch",
@@ -201,12 +201,16 @@
     "guard_weight_share": 0.2407,
     "dev_rel_gain_pct": 13.4,
     "dev_final_decision": "PendingHoldout",
+    "holdout_attempt1_verdict": "Retest",
+    "holdout_attempt1_category": "UncertainBoundary",
     "holdout_verdict": "Reject",
-    "holdout_category": "CaseRegression",
+    "holdout_category": "UncertainBoundary",
     "holdout_final_decision": "Revert",
+    "perturbed_1sample_verdict": "Retest",
+    "perturbed_1sample_category": "UncertainBoundary",
     "holdout_suite_hash": "35a7bb763cf9f31dc7a564032e07098bb4ce88aacc80671c7ba87ddc772b0cda",
     "leaked_case_ids": [],
-    "wal_events": 9
+    "wal_events": 10
   },
   "environment_drift": {
     "run_id": "mlml_state_drift",

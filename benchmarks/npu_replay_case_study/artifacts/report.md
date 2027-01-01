@@ -10,12 +10,12 @@
 | Current Best Metric | `3.3200` (`sbng-base-0`) |
 | Cumulative Improvement | **0.00%** |
 | Scoring Mode | `GeometricMean` (scale-invariant across latencies) |
-| Bound Environment Digest | `0a19b565ceaa` |
+| Bound Environment Digest | `d1e12a619d5b` |
 | Session Alpha-Spending (FWER) | `0.0149` spent / `0.0500` budget (next `alpha=0.0119`) |
 | Evaluation Budget | `2` used / `4` remaining |
 | Proposal Budget | `1` used / `3` remaining |
 | Promotions / Gate Rejections / Eval Reversions | `0` promoted / `0` gate-rejected / `1` reverted |
-| WAL Integrity | VERIFIED (SHA-256 chain intact) (`9` entries, tip `9c3a55635c5a`) |
+| WAL Integrity | VERIFIED (SHA-256 chain intact) (`10` entries, tip `e06eb72b4909`) |
 
 ## Track Status & Diagnostics
 
@@ -27,7 +27,7 @@
 
 | Seq | Hypothesis | Track | Verdict | Weighted Metric | Rel Gain | Reason |
 |---|---|---|---|---|---|---|
-| #9 | `h-sbng-double-buffer` | `sync-bound` | **holdout_rejected** | 2.861 | +13.40% | Holdout rejected (CaseRegression, 10 private cases, retests=0). |
+| #10 | `h-sbng-double-buffer` | `sync-bound` | **holdout_rejected** | 2.861 | +13.40% | Holdout rejected (UncertainBoundary, 10 private cases, retests=1). |
 
 ## Latest A-B-A Case Breakdown
 
@@ -90,7 +90,7 @@
 
 ## Relevant Knowledge Base Guidance
 
-- **[ANTI-PATTERN · score 0.76]** `Double-buffer true overlap` (matched: domain, bottleneck, profile): [holdout_rejected] Holdout rejected (CaseRegression, 10 private cases, retests=0).
+- **[ANTI-PATTERN · score 0.76]** `Double-buffer true overlap` (matched: domain, bottleneck, profile): [holdout_rejected] Holdout rejected (UncertainBoundary, 10 private cases, retests=1).
 
 ## Recommended Next Actions
 
