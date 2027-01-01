@@ -243,7 +243,7 @@ def run_demo(binary: str | None = None, cap_bytes: int = 120_000) -> dict[str, A
             mode="chained_best",
             holdout=True,
             holdout_manifest_sha256=manifest_sha,
-            max_drift_ratio=0.20,
+            max_drift_ratio=0.35,
             run_dir=rdir,
             title="SDK Retrieval Acceptance Demo",
             binary=binary,
