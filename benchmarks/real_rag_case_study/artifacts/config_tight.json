@@ -1,7 +1,7 @@
 {
   "session_id": "beir-nfcorpus-tight",
   "title": "BEIR NFCorpus RAG Retrieval Study (cap=3000000 B)",
-  "description": "Maximize Hit@5 (Exact McNemar) under query_latency_ms batch SLA (<=30 ms) and exact float32 CSR index_bytes cap (Max)",
+  "description": "Maximize per-query Hit@5 (PairedBinary, Exact McNemar) under batch_sparse_score_ms <= 30.0 ms (ContinuousAba Median, independent A1/B/A2) and doc_csr_bytes <= 3000000 B (DeterministicScalar Max, float32 CSR data+indices+indptr)",
   "direction": "HigherIsBetter",
   "max_evals": 16,
   "max_fix_attempts": 0,
@@ -38,7 +38,7 @@
     "global_proposal_budget": 12,
     "top_bottlenecks": [
       "hit_at_5",
-      "index_bytes"
+      "doc_csr_bytes"
     ],
     "allowed_files": [
       "retriever.py",
@@ -67,13 +67,13 @@
       "max_regression_ratio": 0.02
     },
     {
-      "case_id": "query_latency_ms",
+      "case_id": "batch_sparse_score_ms",
       "weight": 0.2,
       "role": "Guard",
       "max_regression_ratio": 0.15
     },
     {
-      "case_id": "index_bytes",
+      "case_id": "doc_csr_bytes",
       "weight": 0.2,
       "role": "Guard",
       "max_regression_ratio": 0.0
@@ -98,10 +98,12 @@
       "direction": "HigherIsBetter",
       "role": "Objective",
       "min_abs_gain": 0.01,
-      "min_rel_gain": 0.0
+      "min_rel_gain": 0.0,
+      "modality": "PairedBinary",
+      "sample_unit": "per_query"
     },
     {
-      "metric_id": "query_latency_ms",
+      "metric_id": "batch_sparse_score_ms",
       "unit": "ms",
       "direction": "LowerIsBetter",
       "role": [
@@ -112,10 +114,12 @@
       ],
       "min_abs_gain": 0.0,
       "min_rel_gain": 0.0,
-      "constraint_stat": "Median"
+      "constraint_stat": "Median",
+      "modality": "ContinuousAba",
+      "sample_unit": "batch_sparse_matmul_pass"
     },
     {
-      "metric_id": "index_bytes",
+      "metric_id": "doc_csr_bytes",
       "unit": "bytes",
       "direction": "LowerIsBetter",
       "role": [
@@ -126,7 +130,9 @@
       ],
       "min_abs_gain": 0.0,
       "min_rel_gain": 0.0,
-      "constraint_stat": "Max"
+      "constraint_stat": "Max",
+      "modality": "DeterministicScalar",
+      "sample_unit": "doc_csr_snapshot"
     }
   ],
   "allow_pareto_tradeoff": false

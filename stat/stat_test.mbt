@@ -1476,6 +1476,8 @@ test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, t
       min_abs_gain: 0.01,
       min_rel_gain: 0.01,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
     {
       metric_id: "p95_latency_ms",
@@ -1485,6 +1487,8 @@ test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, t
       min_abs_gain: 1.0,
       min_rel_gain: 0.02,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
     {
       metric_id: "cost_usd",
@@ -1494,6 +1498,8 @@ test "v0.6.0: evaluate_multi_objective and Pareto frontier handle constraints, t
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
   ]
   let mk = (v : Double, spread : Double) => {
@@ -1777,6 +1783,8 @@ test "v0.6.3: bootstrap_mean_ci, bootstrap_quantile_ci, all 7 ConstraintStat mod
       min_abs_gain: 0.01,
       min_rel_gain: 0.01,
       constraint_stat: Some(Mean),
+      modality: None,
+      sample_unit: None,
     },
   ]
   try {
@@ -1920,6 +1928,8 @@ test "v0.7.0: neumaier_sorted_sum order invariance, exact Sum boundaries, wilson
           min_abs_gain: 0.01,
           min_rel_gain: 0.01,
           constraint_stat: None,
+          modality: None,
+          sample_unit: None,
         },
         {
           metric_id: "query_latency_ms",
@@ -1929,6 +1939,8 @@ test "v0.7.0: neumaier_sorted_sum order invariance, exact Sum boundaries, wilson
           min_abs_gain: 0.0,
           min_rel_gain: 0.0,
           constraint_stat: None,
+          modality: None,
+          sample_unit: None,
         },
         {
           metric_id: "index_bytes",
@@ -1938,6 +1950,8 @@ test "v0.7.0: neumaier_sorted_sum order invariance, exact Sum boundaries, wilson
           min_abs_gain: 0.0,
           min_rel_gain: 0.0,
           constraint_stat: Some(Max),
+          modality: None,
+          sample_unit: None,
         },
       ] : Array[@stat.MetricSpec])
   }
@@ -2018,4 +2032,240 @@ test "v0.7.0: neumaier_sorted_sum order invariance, exact Sum boundaries, wilson
   )
   debug_inspect(res_fast.verdict, content="EarlyStopPromote")
   debug_inspect(res_fast.confirmation_recommended, content="Some(true)")
+}
+
+///|
+test "v0.7.1: MetricModality validation, DeterministicScalar warmup immunity, and expected_modalities enforcement" {
+  // 1. Reject invalid MetricSpec.modality / sample_unit combinations
+  let bad_specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "m_pb_low",
+      unit: "ratio",
+      direction: LowerIsBetter,
+      role: Objective,
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: None,
+      modality: Some(PairedBinary),
+      sample_unit: Some("per_query"),
+    },
+    {
+      metric_id: "m_pb_max",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: HardConstraint(limit=0.5),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: Some(Max),
+      modality: Some(PairedBinary),
+      sample_unit: Some("per_query"),
+    },
+    {
+      metric_id: "m_sc_obj",
+      unit: "bytes",
+      direction: LowerIsBetter,
+      role: Objective,
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: None,
+      modality: Some(DeterministicScalar),
+      sample_unit: Some("snapshot"),
+    },
+    {
+      metric_id: "m_sc_med",
+      unit: "bytes",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=100.0),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: Some(Median),
+      modality: Some(DeterministicScalar),
+      sample_unit: Some("snapshot"),
+    },
+    {
+      metric_id: "m_blank_unit",
+      unit: "ms",
+      direction: LowerIsBetter,
+      role: Objective,
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: None,
+      modality: Some(ContinuousAba),
+      sample_unit: Some("   "),
+    },
+  ]
+  for bs in bad_specs {
+    try {
+      bs.validate_modality()
+      fail("expected InvalidConfig for \{bs.metric_id}")
+    } catch {
+      @stat.StatError::InvalidConfig(_) => ()
+      other => fail("unexpected error for \{bs.metric_id}: \{Repr(other)}")
+    }
+  }
+
+  // 2. DeterministicScalar n=1 is immune to aba.warmup_drop=2
+  let specs : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "hit_at_5",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.01,
+      min_rel_gain: 0.0,
+      constraint_stat: None,
+      modality: Some(PairedBinary),
+      sample_unit: Some("per_query"),
+    },
+    {
+      metric_id: "latency_ms",
+      unit: "ms",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=30.0),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: Some(Median),
+      modality: Some(ContinuousAba),
+      sample_unit: Some("batch_pass"),
+    },
+    {
+      metric_id: "csr_bytes",
+      unit: "bytes",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=3_000_000.0),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: Some(Max),
+      modality: Some(DeterministicScalar),
+      sample_unit: Some("doc_csr_snapshot"),
+    },
+  ]
+  let w_cfg = @stat.AbaConfig::default(
+    direction=HigherIsBetter,
+    warmup_drop=2,
+    bootstrap_resamples=80,
+  )
+  let ok = @stat.evaluate_multi_objective(
+    specs,
+    [
+      {
+        metric_id: "latency_ms",
+        a1: [9.0, 8.0, 5.0, 5.1, 4.9, 5.0],
+        b: [9.0, 8.0, 4.5, 4.6, 4.4, 4.5],
+        a2: [9.0, 8.0, 5.0, 5.1, 4.9, 5.0],
+      },
+      {
+        metric_id: "csr_bytes",
+        a1: [368_608.0],
+        b: [2_715_312.0],
+        a2: [368_608.0],
+      },
+    ],
+    paired_binary_measurements=[
+      {
+        metric_id: "hit_at_5",
+        counts: {
+          both_pass: 490,
+          base_only_pass: 10,
+          cand_only_pass: 110,
+          both_fail: 390,
+        },
+        union_items: None,
+        missing_in_candidate: None,
+        missing_in_baseline: None,
+        min_coverage: None,
+      },
+    ],
+    base_config=w_cfg,
+    accuracy_status=Passed,
+  )
+  debug_inspect(ok.verdict, content="PromoteDominant")
+  assert_eq(
+    ok.metrics[0].modality,
+    Some(@stat.MetricModality::DeterministicScalar),
+  )
+  assert_eq(ok.metrics[0].constraint_observed, Some(2_715_312.0))
+  assert_eq(ok.metrics[1].modality, Some(@stat.MetricModality::PairedBinary))
+  assert_eq(ok.metrics[2].modality, Some(@stat.MetricModality::ContinuousAba))
+
+  // 3. expected_modalities rejects PairedBinary <-> ContinuousAba and ContinuousAba -> scalar n=1
+  let unpinned : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "hit_at_5",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.01,
+      min_rel_gain: 0.0,
+      constraint_stat: None,
+      modality: None,
+      sample_unit: None,
+    },
+    {
+      metric_id: "cost_usd",
+      unit: "usd",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=1.0),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: Some(Sum),
+      modality: None,
+      sample_unit: None,
+    },
+  ]
+  try {
+    let _ = @stat.evaluate_multi_objective(
+      unpinned,
+      [
+        {
+          metric_id: "hit_at_5",
+          a1: Array::make(10, 0.9),
+          b: Array::make(10, 0.9),
+          a2: Array::make(10, 0.9),
+        },
+        { metric_id: "cost_usd", a1: [0.5], b: [0.5], a2: [0.5], },
+      ],
+      expected_modalities={
+        "hit_at_5": PairedBinary,
+        "cost_usd": ContinuousAba,
+      },
+      accuracy_status=Passed,
+    )
+    fail("expected InvalidConfig for PairedBinary -> continuous switch")
+  } catch {
+    @stat.StatError::InvalidConfig(msg) =>
+      assert_true(msg.contains("modality mismatch"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
+  try {
+    let _ = @stat.evaluate_multi_objective(
+      unpinned,
+      [{ metric_id: "cost_usd", a1: [0.5], b: [0.5], a2: [0.5], }],
+      paired_binary_measurements=[
+        {
+          metric_id: "hit_at_5",
+          counts: {
+            both_pass: 490,
+            base_only_pass: 10,
+            cand_only_pass: 110,
+            both_fail: 390,
+          },
+          union_items: None,
+          missing_in_candidate: None,
+          missing_in_baseline: None,
+          min_coverage: None,
+        },
+      ],
+      expected_modalities={
+        "hit_at_5": PairedBinary,
+        "cost_usd": ContinuousAba,
+      },
+      accuracy_status=Passed,
+    )
+    fail("expected InvalidConfig for ContinuousAba -> scalar switch")
+  } catch {
+    @stat.StatError::InvalidConfig(msg) =>
+      assert_true(msg.contains("modality mismatch"))
+    other => fail("unexpected error: \{Repr(other)}")
+  }
 }

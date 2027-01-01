@@ -17,7 +17,7 @@ pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
 pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
-pub const VERSION : String = "0.7.0"
+pub const VERSION : String = "0.7.1"
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 
@@ -73,7 +73,7 @@ pub fn evaluate_interleaved_blocks(ArrayView[@stat.InterleavedBlock], direction?
 
 pub fn evaluate_multi_case(ArrayView[@stat.CaseMeasurement], config? : @stat.AbaConfig, allow_unverified? : Bool, scoring_mode? : @stat.ScoringMode) -> @stat.MultiCaseResult raise @stat.StatError
 
-pub fn evaluate_multi_objective(ArrayView[@stat.MetricSpec], ArrayView[@stat.MetricMeasurement], paired_binary_measurements? : ArrayView[@stat.PairedBinaryMetricMeasurement], base_config? : @stat.AbaConfig, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double) -> @stat.MultiObjectiveResult raise @stat.StatError
+pub fn evaluate_multi_objective(ArrayView[@stat.MetricSpec], ArrayView[@stat.MetricMeasurement], paired_binary_measurements? : ArrayView[@stat.PairedBinaryMetricMeasurement], base_config? : @stat.AbaConfig, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double, expected_modalities? : Map[String, @stat.MetricModality]) -> @stat.MultiObjectiveResult raise @stat.StatError
 
 pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> @stat.PairedBinaryResult raise @stat.StatError
 
@@ -92,6 +92,8 @@ pub fn fmt_pct(Double, decimals? : Int32) -> String
 pub fn hodges_lehmann_shift(ArrayView[Double], ArrayView[Double]) -> Double raise @stat.StatError
 
 pub fn holm_bonferroni(ArrayView[(String, Double)]) -> Map[String, Double]
+
+pub fn infer_eval_modality(@stat.MetricEvaluation) -> @stat.MetricModality?
 
 pub fn ingest_csv_preset(String, String, target_name? : String, warmup_drop? : Int32) -> @ingest.IngestResult raise @ingest.IngestError
 
@@ -269,6 +271,8 @@ pub using @stat {type MetricDirection}
 pub using @stat {type MetricEvaluation}
 
 pub using @stat {type MetricMeasurement}
+
+pub using @stat {type MetricModality}
 
 pub using @stat {type MetricRole}
 

@@ -1912,6 +1912,8 @@ fn replay_engine_from_entries(
         }
       None => None
     },
+    pinned_metric_modalities: initial_pinned_metric_modalities(config),
+    legacy_untyped_mo_metrics: Map([]),
     last_mechanism_failure: None,
   }
   let mut last_case_medians : Array[(String, Double)] = []
@@ -2138,6 +2140,12 @@ fn replay_engine_from_entries(
         last_case_medians = []
         for m in result.metrics {
           last_case_medians.push((m.metric_id, m.candidate_median))
+          if !engine.pinned_metric_modalities.contains(m.metric_id) {
+            match @stat.infer_eval_modality(m) {
+              Some(mod) => engine.pinned_metric_modalities[m.metric_id] = mod
+              None => engine.legacy_untyped_mo_metrics[m.metric_id] = true
+            }
+          }
         }
         last_mo_bottlenecks = new_bottlenecks.copy()
         engine.inflight_job = None

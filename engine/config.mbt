@@ -223,6 +223,11 @@ pub fn ExperimentConfig::validate(
           }
         }
       }
+      m.validate_modality() catch {
+        @stat.StatError::InvalidConfig(msg) =>
+          raise EngineError::ConfigMismatch(msg)
+        err => raise EngineError::StatFailure(err)
+      }
     }
     match first_obj_dir {
       None =>

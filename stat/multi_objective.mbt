@@ -37,6 +37,28 @@ pub fn ConstraintStat::label(self : ConstraintStat) -> String {
 }
 
 ///|
+/// Statistical observation modality for one heterogeneous metric.
+/// Pinning a metric's modality prevents silently switching between per-item
+/// paired binary outcomes, continuous A-B-A sample windows, and deterministic
+/// scalars across dev, confirmation, holdout, retry, or WAL reload.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) enum MetricModality {
+  PairedBinary
+  ContinuousAba
+  DeterministicScalar
+}
+
+///|
+/// Human-readable label for a `MetricModality`.
+pub fn MetricModality::label(self : MetricModality) -> String {
+  match self {
+    PairedBinary => "PairedBinary"
+    ContinuousAba => "ContinuousAba"
+    DeterministicScalar => "DeterministicScalar"
+  }
+}
+
+///|
 /// Specification of one heterogeneous metric (e.g. `accuracy ↑`,
 /// `p95_latency_ms ↓ <= 120`, `cost_usd ↓ <= 0.025`).
 #derive(Debug, Eq, ToJson, FromJson)
@@ -48,6 +70,53 @@ pub(all) struct MetricSpec {
   min_abs_gain : Double
   min_rel_gain : Double
   constraint_stat : ConstraintStat?
+  modality : MetricModality?
+  sample_unit : String?
+}
+
+///|
+/// Validate static compatibility of optional `modality` and `sample_unit` on a
+/// `MetricSpec`.
+pub fn MetricSpec::validate_modality(self : MetricSpec) -> Unit raise StatError {
+  if self.sample_unit is Some(u) && u.trim().is_empty() {
+    raise StatError::InvalidConfig(
+      "metric '\{self.metric_id}' sample_unit must be non-blank when provided",
+    )
+  }
+  match self.modality {
+    None | Some(ContinuousAba) => ()
+    Some(PairedBinary) => {
+      if !(self.direction is HigherIsBetter) {
+        raise StatError::InvalidConfig(
+          "metric '\{self.metric_id}' with modality=PairedBinary requires direction=HigherIsBetter",
+        )
+      }
+      if self.role is HardConstraint(..) {
+        match self.constraint_stat {
+          None | Some(Median) | Some(Mean) => ()
+          Some(other) =>
+            raise StatError::InvalidConfig(
+              "metric '\{self.metric_id}' with modality=PairedBinary HardConstraint does not support constraint_stat=\{other.label()} (use Mean or Median)",
+            )
+        }
+      }
+    }
+    Some(DeterministicScalar) => {
+      let ok_scalar = match self.role {
+        HardConstraint(..) =>
+          match self.effective_constraint_stat() {
+            Max | Min | Sum => true
+            _ => false
+          }
+        _ => false
+      }
+      if !ok_scalar {
+        raise StatError::InvalidConfig(
+          "metric '\{self.metric_id}' with modality=DeterministicScalar requires role=HardConstraint with constraint_stat in {Max, Min, Sum}",
+        )
+      }
+    }
+  }
 }
 
 ///|
@@ -123,8 +192,29 @@ pub(all) struct MetricEvaluation {
   constraint_stat : ConstraintStat?
   constraint_observed : Double?
   baseline_constraint_observed : Double?
+  modality : MetricModality?
   paired_binary_detail : PairedBinaryResult?
   aba : AbaResult?
+}
+
+///|
+/// Recover the evaluated `MetricModality` of a `MetricEvaluation`, supporting
+/// both `v0.7.1+` explicit `modality` tags and legacy `v0.6.0`–`v0.7.0` WAL
+/// records.
+pub fn infer_eval_modality(m : MetricEvaluation) -> MetricModality? {
+  match m.modality {
+    Some(mod) => Some(mod)
+    None =>
+      if m.paired_binary_detail is Some(_) {
+        Some(PairedBinary)
+      } else if m.aba is Some(_) {
+        Some(ContinuousAba)
+      } else if m.constraint_stat is Some(Max | Min | Sum) {
+        Some(DeterministicScalar)
+      } else {
+        None
+      }
+  }
 }
 
 ///|
@@ -255,6 +345,7 @@ fn mo_validate_specs(
         }
       }
     }
+    s.validate_modality()
   }
   match anchor_id {
     Some(id) => id
@@ -451,6 +542,7 @@ pub fn evaluate_multi_objective(
   accuracy_status~ : AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   objective_non_inferiority_margin~ : Double = 0.01,
+  expected_modalities? : Map[String, MetricModality],
 ) -> MultiObjectiveResult raise StatError {
   let anchor_metric_id = mo_validate_specs(
     specs, objective_non_inferiority_margin,
@@ -508,12 +600,26 @@ pub fn evaluate_multi_objective(
   let scalar_hc : Map[String, (Array[Double], Array[Double], Array[Double])] = Map([],
   )
   let pbs : Map[String, PairedBinaryResult] = Map([])
+  let eval_modalities : Map[String, MetricModality] = Map([])
   let obj_p_pairs : Array[(String, Double)] = []
   let insufficient : Array[String] = []
   let drifted : Array[String] = []
   for s in ordered_specs {
+    let required_mod : MetricModality? = match s.modality {
+      Some(m) => Some(m)
+      None =>
+        match expected_modalities {
+          Some(mp) => mp.get(s.metric_id)
+          None => None
+        }
+    }
     match pb_map.get(s.metric_id) {
       Some(pm) => {
+        if required_mod is Some(ContinuousAba | DeterministicScalar as req) {
+          raise StatError::InvalidConfig(
+            "metric modality mismatch for '\{s.metric_id}': protocol requires \{req.label()}, got PairedBinary",
+          )
+        }
         if !(s.direction is HigherIsBetter) {
           raise StatError::InvalidConfig(
             "paired binary metric '\{s.metric_id}' requires direction=HigherIsBetter",
@@ -528,6 +634,7 @@ pub fn evaluate_multi_objective(
               )
           }
         }
+        eval_modalities[s.metric_id] = PairedBinary
         let tot = pm.counts.both_pass +
           pm.counts.base_only_pass +
           pm.counts.cand_only_pass +
@@ -579,6 +686,11 @@ pub fn evaluate_multi_objective(
         }
       }
       None => {
+        if required_mod is Some(PairedBinary) {
+          raise StatError::InvalidConfig(
+            "metric modality mismatch for '\{s.metric_id}': protocol requires PairedBinary, got continuous measurements",
+          )
+        }
         let m = meas_map[s.metric_id]
         let is_scalar_det = match s.role {
           HardConstraint(..) =>
@@ -588,25 +700,46 @@ pub fn evaluate_multi_objective(
             }
           _ => false
         }
-        let use_scalar = if is_scalar_det {
-          let ok_b = m.b.length() > warmup
-          let ok_a1 = m.a1.length() > warmup
-          let ok_a2 = m.a2.length() > warmup
-          ok_b &&
-          ok_a1 &&
-          ok_a2 &&
+        let has_post_warmup = m.b.length() > warmup &&
+          m.a1.length() > warmup &&
+          m.a2.length() > warmup
+        let below_min_eff = has_post_warmup &&
           (
             m.a1.length() - warmup < min_eff ||
             m.b.length() - warmup < min_eff ||
             m.a2.length() - warmup < min_eff
           )
-        } else {
-          false
+        let use_scalar = match required_mod {
+          Some(DeterministicScalar) => {
+            if !is_scalar_det {
+              raise StatError::InvalidConfig(
+                "metric '\{s.metric_id}' with modality=DeterministicScalar requires HardConstraint(Max|Min|Sum)",
+              )
+            }
+            !m.a1.is_empty() && !m.b.is_empty() && !m.a2.is_empty()
+          }
+          Some(ContinuousAba) => {
+            if is_scalar_det && below_min_eff {
+              raise StatError::InvalidConfig(
+                "metric modality mismatch for '\{s.metric_id}': protocol requires ContinuousAba (at least \{min_eff} post-warmup samples per window), got scalar measurement",
+              )
+            }
+            false
+          }
+          Some(PairedBinary) => false
+          None => is_scalar_det && below_min_eff
         }
         if use_scalar {
-          let t1 = drop_warmup(m.a1, warmup)
-          let tb = drop_warmup(m.b, warmup)
-          let t2 = drop_warmup(m.a2, warmup)
+          eval_modalities[s.metric_id] = DeterministicScalar
+          let (t1, tb, t2) = match required_mod {
+            Some(DeterministicScalar) => (m.a1.copy(), m.b.copy(), m.a2.copy())
+            _ =>
+              (
+                drop_warmup(m.a1, warmup),
+                drop_warmup(m.b, warmup),
+                drop_warmup(m.a2, warmup),
+              )
+          }
           scalar_hc[s.metric_id] = (t1, tb, t2)
           let m1 = median(t1)
           let m2 = median(t2)
@@ -615,6 +748,7 @@ pub fn evaluate_multi_objective(
             drifted.push(s.metric_id)
           }
         } else {
+          eval_modalities[s.metric_id] = ContinuousAba
           let m_cfg : AbaConfig = {
             ..base_config,
             direction: s.direction,
@@ -1013,6 +1147,7 @@ pub fn evaluate_multi_objective(
       constraint_stat: c_stat_opt,
       constraint_observed: c_obs_opt,
       baseline_constraint_observed: b_c_obs_opt,
+      modality: eval_modalities.get(s.metric_id),
       paired_binary_detail: pb_opt,
       aba: aba_opt,
     })

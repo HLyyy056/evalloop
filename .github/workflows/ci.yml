@@ -96,7 +96,7 @@ jobs:
           if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
             throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
           }
-          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.7.0 exports)");
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.7.1 exports)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E
@@ -112,6 +112,9 @@ jobs:
 
       - name: Run Native Stdio JSON-RPC 2.0 MCP E2E test
         run: python3 scripts/test_mcp_e2e.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+
+      - name: Verify cross-phase MetricModality contract (v0.7.1 regression gate)
+        run: python3 scripts/check_mode_contract.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 
       - name: Run external study runner adversarial control-flow tests
         run: python3 scripts/test_external_study_runner.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe

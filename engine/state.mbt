@@ -192,6 +192,7 @@ pub(all) struct EngineStatus {
   scoring_mode : @stat.ScoringMode?
   awaiting_holdout : Bool?
   pinned_holdout_suite_hash : String?
+  pinned_metric_modalities : Map[String, @stat.MetricModality]?
   baseline_environment_digest : String?
   baseline_feasible : Bool?
   best_snapshot_feasible : Bool?
@@ -288,7 +289,27 @@ pub struct ExperimentEngine {
   )?
   mut holdout_retests_used : Int32
   mut pinned_holdout_suite_hash : String?
+  pinned_metric_modalities : Map[String, @stat.MetricModality]
+  legacy_untyped_mo_metrics : Map[String, Bool]
   mut last_mechanism_failure : String?
+}
+
+///|
+/// Initialize `pinned_metric_modalities` strictly from explicit
+/// `MetricSpec.modality` declarations in `config.metrics` (never inferred from
+/// baseline calibration summaries).
+fn initial_pinned_metric_modalities(
+  config : ExperimentConfig,
+) -> Map[String, @stat.MetricModality] {
+  let pinned : Map[String, @stat.MetricModality] = Map([])
+  if config.metrics is Some(ms) {
+    for m in ms {
+      if m.modality is Some(mod) {
+        pinned[m.metric_id] = mod
+      }
+    }
+  }
+  pinned
 }
 
 ///|
@@ -445,6 +466,8 @@ pub fn ExperimentEngine::new(
         }
       None => None
     },
+    pinned_metric_modalities: initial_pinned_metric_modalities(config),
+    legacy_untyped_mo_metrics: Map([]),
     last_mechanism_failure: None,
   }
 }
@@ -521,6 +544,11 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
       None
     },
     pinned_holdout_suite_hash: self.pinned_holdout_suite_hash,
+    pinned_metric_modalities: if self.pinned_metric_modalities.is_empty() {
+      None
+    } else {
+      Some(self.pinned_metric_modalities.copy())
+    },
     baseline_environment_digest: match self.baseline_environment {
       Some(env) => Some(env.digest())
       None => None

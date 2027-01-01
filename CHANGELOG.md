@@ -5,6 +5,26 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2027-01-01
+
+Cross-phase metric statistical-protocol hardening and RAG benchmark rigor release addressing every finding from the independent `v0.7.0` review — pure MoonBit 1.0, zero new external dependencies, **23 backwards-compatible MCP tools**, and full replay compatibility with all `v0.4.x`–`v0.7.0` WAL archives.
+
+### Fixed
+- **Frozen Per-Metric Statistical Modality Contract Across All Phases (`stat/multi_objective.mbt`, `engine/config.mbt`, `engine/state.mbt`, `engine/multi_objective.mbt`, `engine/holdout.mbt`, `engine/transitions.mbt`)**: Added `MetricModality` (`PairedBinary | ContinuousAba | DeterministicScalar`), optional `MetricSpec.modality` and `MetricSpec.sample_unit`, `MetricSpec::validate_modality()`, `MetricEvaluation.modality`, `infer_eval_modality()`, and `EngineStatus.pinned_metric_modalities`.
+  - Baseline calibration never infers or pins modalities from repeated summary numbers.
+  - Unpinned legacy configs TOFU-bind each metric's modality from the first dev evaluation and persist it through WAL replay; confirmation runs, private holdouts, and holdout retries after WAL reload reject any modality switch (e.g., `hit_at_5` switched from `PairedBinary` to 100×10 batch means masking a `90% → 74%` drop, or retry `rates`) with `ConfigMismatch` **before** mutating state, pinning `suite_hash`, or consuming retry budget.
+  - Legacy WALs containing untyped `MultiObjectiveEvalCompleted` entries (`modality`, `paired_binary_detail`, `aba`, and `constraint_stat` all absent) still recover `Clean`, while tracking `legacy_untyped_mo_metrics` to refuse new evaluations until explicit `MetricSpec.modality` is declared.
+- **`DeterministicScalar` Warmup Immunity (`stat/multi_objective.mbt`, `engine/holdout.mbt`)**: Explicit `DeterministicScalar` hard-constraint metrics (`Max`/`Min`/`Sum`) bypass `aba.warmup_drop` trimming so single-snapshot values (`n = 1`, e.g., `doc_csr_bytes`) remain valid when timing metrics drop warmup passes.
+- **CI Regression Gate (`scripts/check_mode_contract.py`, `.github/workflows/ci.yml`)**: Added 6-case MCP contract gate testing both legacy unpinned TOFU configs (`paired_control`, `batch_holdout_swap`, `retest_after_wal`) and explicitly pinned configs (`dev_swap`, `batch_holdout_swap`, `retest_after_wal`).
+
+### Updated
+- **BEIR NFCorpus RAG Case Study (`benchmarks/real_rag_case_study/`)**: Upgraded to explicit `MetricSpec.modality` + `sample_unit`, pre-committed budgets (`3,000,000` B / `10,000,000` B, independent of candidate sizes), **lazy holdout reads** (opening `qrels/test.tsv` / `qrels/dev.tsv` only after `PendingHoldout`), genuinely **independent A1 → B → A2 wall-clock windows**, accurately scoped metric names (`batch_sparse_score_ms`, `doc_csr_bytes`), an exploratory `BM25` vs `bigrams` direct comparison (`+19/−16`, Exact McNemar `p = 0.7359`, `3.50×` CSR bytes), and a **pre-registered single-pass additional split (`qrels/dev.tsv`, 319 filtered queries)** showing all three outcomes side by side: `Revert`, `Promote`, and `Retest / PendingHoldout` (`UncertainBoundary`, `49.84% → 52.98%`, `+31/−21`, 0 promotions).
+- **Presets (`cmd/evalloop/main.mbt`)**: Annotated `multi-objective` and `rag-eval` presets with explicit `modality` and `sample_unit`.
+
+### Verified
+- **122/122 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck properties / 2,420 generated cases per backend**), 0 warnings.
+- `scripts/check_mode_contract.py` (6/6), GPT's untouched `v0.7.0` `check_mode_contract.py` (exit `0`), `old_logs.py` across all 32 archived WAL entries (`v0.4.0`–`v0.7.0`, all `Clean`), SciPy (`<= 1e-9`), 23-tool MCP/CLI E2E, external runner (4/4), NPU replay, Node 5-way `0.7.1` parity, and BEIR NFCorpus 3-outcome run.
+
 ## [0.7.0] - 2027-01-01
 
 Major cross-domain unification and consistency release addressing both `v0.6.3` independent review findings plus the sequential early-stop advisory, unifying paired-binary and continuous/deterministic-scalar multi-objective Dev + Private Holdout evaluation in a single session, adding a 5th zero-config preset (`rag-eval`), and shipping a real public **BEIR NFCorpus** RAG retrieval case study — pure MoonBit 1.0, zero new external dependencies, **23 backwards-compatible MCP tools**, and full replay compatibility with all `v0.4.x`–`v0.6.3` WAL archives.

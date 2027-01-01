@@ -754,6 +754,8 @@ test "quickcheck: update_pareto_frontier always maintains a strict antichain" {
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
     {
       metric_id: "lat",
@@ -763,6 +765,8 @@ test "quickcheck: update_pareto_frontier always maintains a strict antichain" {
       min_abs_gain: 0.0,
       min_rel_gain: 0.0,
       constraint_stat: None,
+      modality: None,
+      sample_unit: None,
     },
   ]
   let gen_pts = @qc_gen.int_range(1, 20, inclusive=true).flat_map(a => {
@@ -832,6 +836,8 @@ test "quickcheck: tightening HardConstraint limit never turns Violated or Uncert
             min_abs_gain: 0.01,
             min_rel_gain: 0.01,
             constraint_stat: None,
+            modality: None,
+            sample_unit: None,
           } : @stat.MetricSpec),
         {
           metric_id: "lat",
@@ -841,6 +847,8 @@ test "quickcheck: tightening HardConstraint limit never turns Violated or Uncert
           min_abs_gain: 0.0,
           min_rel_gain: 0.0,
           constraint_stat: None,
+          modality: None,
+          sample_unit: None,
         },
       ]
     }

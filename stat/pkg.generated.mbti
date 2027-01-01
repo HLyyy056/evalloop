@@ -49,7 +49,7 @@ pub fn evaluate_interleaved_blocks(ArrayView[InterleavedBlock], direction? : Met
 
 pub fn evaluate_multi_case(ArrayView[CaseMeasurement], config? : AbaConfig, allow_unverified? : Bool, scoring_mode? : ScoringMode) -> MultiCaseResult raise StatError
 
-pub fn evaluate_multi_objective(ArrayView[MetricSpec], ArrayView[MetricMeasurement], paired_binary_measurements? : ArrayView[PairedBinaryMetricMeasurement], base_config? : AbaConfig, accuracy_status? : AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double) -> MultiObjectiveResult raise StatError
+pub fn evaluate_multi_objective(ArrayView[MetricSpec], ArrayView[MetricMeasurement], paired_binary_measurements? : ArrayView[PairedBinaryMetricMeasurement], base_config? : AbaConfig, accuracy_status? : AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double, expected_modalities? : Map[String, MetricModality]) -> MultiObjectiveResult raise StatError
 
 pub fn evaluate_paired_binary(ArrayView[Bool], ArrayView[Bool], alpha? : Double, min_abs_gain? : Double, max_regression? : Double, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double) -> PairedBinaryResult raise StatError
 
@@ -66,6 +66,8 @@ pub fn fmt_pct(Double, decimals? : Int32) -> String
 pub fn hodges_lehmann_shift(ArrayView[Double], ArrayView[Double]) -> Double raise StatError
 
 pub fn holm_bonferroni(ArrayView[(String, Double)]) -> Map[String, Double]
+
+pub fn infer_eval_modality(MetricEvaluation) -> MetricModality?
 
 pub fn iqr(ArrayView[Double]) -> Double raise StatError
 
@@ -341,6 +343,7 @@ pub(all) struct MetricEvaluation {
   constraint_stat : ConstraintStat?
   constraint_observed : Double?
   baseline_constraint_observed : Double?
+  modality : MetricModality?
   paired_binary_detail : PairedBinaryResult?
   aba : AbaResult?
 }
@@ -352,6 +355,14 @@ pub(all) struct MetricMeasurement {
   b : Array[Double]
   a2 : Array[Double]
 }
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum MetricModality {
+  PairedBinary
+  ContinuousAba
+  DeterministicScalar
+}
+pub fn MetricModality::label(Self) -> String
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum MetricRole {
@@ -369,8 +380,11 @@ pub(all) struct MetricSpec {
   min_abs_gain : Double
   min_rel_gain : Double
   constraint_stat : ConstraintStat?
+  modality : MetricModality?
+  sample_unit : String?
 }
 pub fn MetricSpec::effective_constraint_stat(Self) -> ConstraintStat
+pub fn MetricSpec::validate_modality(Self) -> Unit raise StatError
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct MultiCaseResult {

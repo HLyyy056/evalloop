@@ -454,6 +454,72 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
     job_id,
   )
+  // Validate cross-phase metric modality consistency BEFORE environment checks,
+  // start_eval, WAL mutation, or budget spending.
+  let meas_by_id : Map[String, @stat.MetricMeasurement] = Map([])
+  for m in measurements {
+    meas_by_id[m.metric_id] = m
+  }
+  let pb_by_id : Map[String, @stat.PairedBinaryMetricMeasurement] = Map([])
+  for pm in paired_binary_measurements {
+    pb_by_id[pm.metric_id] = pm
+  }
+  let warmup_chk = self.config.aba.effective_warmup_drop()
+  let min_eff_chk = self.config.aba.effective_min_samples()
+  for s in specs {
+    if s.modality is None &&
+      !self.pinned_metric_modalities.contains(s.metric_id) &&
+      self.legacy_untyped_mo_metrics.contains(s.metric_id) {
+      raise EngineError::ConfigMismatch(
+        "metric '\{s.metric_id}' has historical evaluations in a legacy WAL without recoverable statistical modality; declare explicit MetricSpec.modality (PairedBinary | ContinuousAba | DeterministicScalar) before running new evaluations",
+      )
+    }
+    let required_mod : @stat.MetricModality? = match s.modality {
+      Some(m) => Some(m)
+      None => self.pinned_metric_modalities.get(s.metric_id)
+    }
+    if required_mod is Some(req) {
+      if pb_by_id.contains(s.metric_id) {
+        if !(req is PairedBinary) {
+          raise EngineError::ConfigMismatch(
+            "metric modality mismatch for '\{s.metric_id}': session protocol requires \{req.label()}, got PairedBinary",
+          )
+        }
+      } else if meas_by_id.get(s.metric_id) is Some(m) {
+        match req {
+          PairedBinary =>
+            raise EngineError::ConfigMismatch(
+              "metric modality mismatch for '\{s.metric_id}': session protocol requires PairedBinary, got continuous measurements",
+            )
+          ContinuousAba => {
+            let is_scalar_det = match s.role {
+              HardConstraint(..) =>
+                match s.effective_constraint_stat() {
+                  Max | Min | Sum => true
+                  _ => false
+                }
+              _ => false
+            }
+            let has_post = m.a1.length() > warmup_chk &&
+              m.b.length() > warmup_chk &&
+              m.a2.length() > warmup_chk
+            let below = has_post &&
+              (
+                m.a1.length() - warmup_chk < min_eff_chk ||
+                m.b.length() - warmup_chk < min_eff_chk ||
+                m.a2.length() - warmup_chk < min_eff_chk
+              )
+            if is_scalar_det && below {
+              raise EngineError::ConfigMismatch(
+                "metric modality mismatch for '\{s.metric_id}': session protocol requires ContinuousAba (at least \{min_eff_chk} post-warmup samples per window), got scalar measurement",
+              )
+            }
+          }
+          DeterministicScalar => ()
+        }
+      }
+    }
+  }
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
     )
@@ -474,6 +540,7 @@ pub fn ExperimentEngine::evaluate_multi_objective(
     accuracy_status~,
     allow_unverified~,
     objective_non_inferiority_margin~,
+    expected_modalities=self.pinned_metric_modalities,
   ) catch {
     err => raise EngineError::StatFailure(err)
   }
@@ -489,6 +556,13 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   self.stat_tests_conducted += 1
   self.last_multi_objective_result = Some(res)
   self.completed_job_ids[active_job] = true
+  for m in res.metrics {
+    if !self.pinned_metric_modalities.contains(m.metric_id) {
+      if @stat.infer_eval_modality(m) is Some(mod) {
+        self.pinned_metric_modalities[m.metric_id] = mod
+      }
+    }
+  }
   let _ = self.wal.append(
     @ledger.LedgerEventKind::MultiObjectiveEvalCompleted(
       job_id=active_job,

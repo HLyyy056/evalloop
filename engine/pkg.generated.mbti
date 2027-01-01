@@ -95,6 +95,7 @@ pub(all) struct EngineStatus {
   scoring_mode : @stat.ScoringMode?
   awaiting_holdout : Bool?
   pinned_holdout_suite_hash : String?
+  pinned_metric_modalities : Map[String, @stat.MetricModality]?
   baseline_environment_digest : String?
   baseline_feasible : Bool?
   best_snapshot_feasible : Bool?
@@ -193,6 +194,8 @@ pub struct ExperimentEngine {
   mut pending_holdout_settlement : (String, String, String, @ledger.HoldoutVerdict, @ledger.HoldoutCategory, Int32)?
   mut holdout_retests_used : Int32
   mut pinned_holdout_suite_hash : String?
+  pinned_metric_modalities : Map[String, @stat.MetricModality]
+  legacy_untyped_mo_metrics : Map[String, Bool]
   mut last_mechanism_failure : String?
 }
 pub fn ExperimentEngine::calibrate_baseline(Self, String, Map[String, Array[Double]], Array[String], environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> Double raise EngineError
