@@ -92,3 +92,60 @@ test "v0.5.1: EnvironmentFingerprint digest is invariant to extra map insertion 
     other => fail("unexpected decoded legacy event: \{Repr(other)}")
   }
 }
+
+///|
+test "v0.6.0: PairedBinaryEvalCompleted, MultiObjectiveEvalCompleted, and ParetoFrontierUpdated round-trip through WAL hash chain and replay" {
+  let wal = @ledger.WalLedger::new()
+  let _ = wal.append(
+    @ledger.LedgerEventKind::SessionInit(
+      session_id="s6",
+      title="v0.6",
+      config_json=Json::object({}),
+    ),
+    timestamp_ms=1L,
+  )
+  let pb = @stat.evaluate_paired_binary_counts({
+    both_pass: 50,
+    base_only_pass: 1,
+    cand_only_pass: 12,
+    both_fail: 17,
+  })
+  let _ = wal.append(
+    @ledger.LedgerEventKind::PairedBinaryEvalCompleted(
+      job_id="j-pb",
+      hypothesis_id="h1",
+      track="prompt",
+      case_id="eval_suite",
+      result=pb,
+      new_bottlenecks=[],
+    ),
+    timestamp_ms=2L,
+  )
+  let pe : @stat.ParetoEntry = {
+    snapshot_id: "pareto-1",
+    hypothesis_id: "h2",
+    track: "model",
+    objective_values: { "acc": 0.88, "lat": 95.0 },
+    constraint_values: { "cost": 0.02 },
+    added_seq: 3L,
+  }
+  let _ = wal.append(
+    @ledger.LedgerEventKind::ParetoFrontierUpdated(
+      hypothesis_id="h2",
+      track="model",
+      snapshot_id="pareto-1",
+      entry=pe,
+      pruned_snapshot_ids=["base"],
+      is_tradeoff=true,
+    ),
+    timestamp_ms=3L,
+  )
+  let jsonl = wal.to_jsonl()
+  let rep = @ledger.parse_jsonl(jsonl)
+  assert_true(rep.hash_chain_valid)
+  assert_true(@ledger.verify_integrity(rep.entries))
+  let sum = @ledger.replay_entries(rep.entries)
+  inspect(sum.promotions_count, content="1")
+  assert_eq(sum.trials.length(), 1)
+  inspect(sum.trials[0].verdict, content="pareto_tradeoff")
+}

@@ -177,6 +177,87 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
           inflight_job = None
         }
       }
+      PairedBinaryEvalCompleted(
+        job_id~,
+        hypothesis_id~,
+        track=_,
+        case_id~,
+        result~,
+        new_bottlenecks=_,
+      ) => {
+        last_eval_by_hyp[hypothesis_id] = (
+          result.candidate_pass_rate,
+          result.pass_rate_diff,
+        )
+        last_case_medians_by_hyp[hypothesis_id] = [
+          (case_id, result.candidate_pass_rate),
+        ]
+        if inflight_job is Some(job) && job.job_id == job_id {
+          inflight_job = None
+        }
+      }
+      MultiObjectiveEvalCompleted(
+        job_id~,
+        hypothesis_id~,
+        track=_,
+        result~,
+        accuracy_status=_,
+        allow_unverified=_,
+        new_bottlenecks=_,
+      ) => {
+        last_eval_by_hyp[hypothesis_id] = (
+          result.anchor_candidate,
+          result.anchor_rel_gain,
+        )
+        let cm : Array[(String, Double)] = []
+        for m in result.metrics {
+          cm.push((m.metric_id, m.candidate_median))
+        }
+        last_case_medians_by_hyp[hypothesis_id] = cm
+        if inflight_job is Some(job) && job.job_id == job_id {
+          inflight_job = None
+        }
+      }
+      ParetoFrontierUpdated(
+        hypothesis_id~,
+        track~,
+        snapshot_id~,
+        entry~,
+        pruned_snapshot_ids=_,
+        is_tradeoff~,
+      ) =>
+        if is_tradeoff {
+          promotions_count += 1
+          let h_title = match active_hypothesis {
+            Some(h) => h.title
+            None => hypothesis_id
+          }
+          let fp = active_fingerprint.unwrap_or("")
+          let (metric_opt, gain_opt) = match
+            last_eval_by_hyp.get(hypothesis_id) {
+            Some((cand, rg)) => (Some(cand), Some(rg))
+            None => (None, None)
+          }
+          let _ = entry
+          trials.push({
+            seq: e.seq,
+            hypothesis_id,
+            track,
+            title: h_title,
+            verdict: "pareto_tradeoff",
+            weighted_metric: metric_opt,
+            rel_gain: gain_opt,
+            bucket_key: active_bucket_key,
+            source_fingerprint: fp,
+            reason: "accepted Pareto trade-off snapshot \{snapshot_id}",
+          })
+          active_hypothesis = None
+          active_bucket_key = None
+          active_fingerprint = None
+          inflight_job = None
+          pending_completed_eval = None
+          fix_attempts = 0
+        }
       ConfirmationRequested(..) => {
         inflight_job = None
         pending_completed_eval = None

@@ -1,0 +1,426 @@
+///|
+/// Build a `ParetoEntry` snapshot from a `MultiObjectiveResult`.
+fn build_pareto_entry_from_mo(
+  snapshot_id : String,
+  hypothesis_id : String,
+  track : String,
+  result : @stat.MultiObjectiveResult,
+  added_seq : Int64,
+) -> @stat.ParetoEntry {
+  let obj_vals : Map[String, Double] = Map([])
+  let con_vals : Map[String, Double] = Map([])
+  for m in result.metrics {
+    match m.role {
+      Objective => obj_vals[m.metric_id] = m.candidate_median
+      HardConstraint(..) | GuardConstraint(..) =>
+        con_vals[m.metric_id] = m.candidate_median
+    }
+  }
+  {
+    snapshot_id,
+    hypothesis_id,
+    track,
+    objective_values: obj_vals,
+    constraint_values: con_vals,
+    added_seq,
+  }
+}
+
+///|
+/// Convert a `MultiObjectiveResult` into a unified `StatisticalVerdict` for
+/// branches settled through `settle_unified`.
+fn mo_to_stat_verdict(
+  res : @stat.MultiObjectiveResult,
+) -> (StatisticalVerdict, String) {
+  match res.verdict {
+    PromoteDominant => (StatisticalVerdict::Promote, res.reason)
+    NoGain => (StatisticalVerdict::NoGain, res.reason)
+    Regress(xs) => (StatisticalVerdict::Regress(xs), res.reason)
+    ConstraintViolated(xs) => (StatisticalVerdict::Regress(xs), res.reason)
+    ConstraintUncertain(xs) =>
+      (StatisticalVerdict::InsufficientEvidence(xs), res.reason)
+    DriftHalt(xs) => (StatisticalVerdict::DriftHalt(xs), res.reason)
+    AccuracyFailed => (StatisticalVerdict::AccuracyFailed([]), res.reason)
+    UnverifiedAccuracy =>
+      (StatisticalVerdict::UnverifiedAccuracy([]), res.reason)
+    InsufficientEvidence(xs) =>
+      (StatisticalVerdict::InsufficientEvidence(xs), res.reason)
+    ParetoTradeOff(..) => (StatisticalVerdict::NoGain, res.reason)
+  }
+}
+
+///|
+/// Settle a `MultiObjectiveResult` through the unified engine state machine,
+/// enforcing falsification, mechanism contracts, Pareto frontier dominance,
+/// optional Holdout fail-closed blocking on trade-offs, and WAL audit records.
+fn ExperimentEngine::settle_multi_objective(
+  self : ExperimentEngine,
+  hyp_id : String,
+  hyp_track : String,
+  res : @stat.MultiObjectiveResult,
+  accuracy_status : @stat.AccuracyStatus,
+  new_bottlenecks : Array[String],
+  timestamp_ms : Int64,
+) -> EvaluationDecision raise EngineError {
+  guard self.config.metrics is Some(specs) else {
+    raise EngineError::ConfigMismatch(
+      "ExperimentConfig.metrics must be configured for multi-objective evaluation",
+    )
+  }
+  self.inflight_job = None
+  self.pending_completed_eval = None
+  self.pending_completed_abba = None
+  self.pending_completed_paired_binary = None
+  self.pending_completed_multi_objective = None
+  let medians : Array[(String, Double)] = []
+  let mut max_improved_rel_gain = 0.0
+  let mut has_improved_obj = false
+  for m in res.metrics {
+    medians.push((m.metric_id, m.candidate_median))
+    if m.objective_status is Improved {
+      if !has_improved_obj || m.rel_gain > max_improved_rel_gain {
+        max_improved_rel_gain = m.rel_gain
+        has_improved_obj = true
+      }
+    }
+  }
+  match res.verdict {
+    ParetoTradeOff(..) => {
+      if self.active_hypothesis is Some(hyp) {
+        if hyp.falsification.min_expected_rel_gain > 0.0 &&
+          max_improved_rel_gain < hyp.falsification.min_expected_rel_gain {
+          let f_reason = "hypothesis falsified: best improved objective gain \{@stat.fmt_pct(max_improved_rel_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
+          self.revert_active_candidate(
+            hyp_id, hyp_track, "falsified", f_reason, timestamp_ms,
+          )
+          return {
+            statistical_verdict: StatisticalVerdict::Promote,
+            contract_outcome: ContractOutcome::Falsified(reason=f_reason),
+            final_decision: FinalDecision::Revert(reason=f_reason),
+            weighted_baseline: res.anchor_baseline,
+            weighted_candidate: res.anchor_candidate,
+            weighted_rel_gain: res.anchor_rel_gain,
+            accuracy_status,
+            aba_detail: None,
+            abba_detail: None,
+            paired_binary_detail: None,
+            multi_objective_detail: Some(res),
+            reason: f_reason,
+          }
+        }
+      }
+      if !self.config.allow_pareto_tradeoff.unwrap_or(false) {
+        let reason = "Pareto trade-off rejected because allow_pareto_tradeoff is false: \{res.reason}"
+        self.revert_active_candidate(
+          hyp_id, hyp_track, "pareto_tradeoff_disallowed", reason, timestamp_ms,
+        )
+        return {
+          statistical_verdict: StatisticalVerdict::NoGain,
+          contract_outcome: ContractOutcome::NotApplicable,
+          final_decision: FinalDecision::Revert(reason~),
+          weighted_baseline: res.anchor_baseline,
+          weighted_candidate: res.anchor_candidate,
+          weighted_rel_gain: res.anchor_rel_gain,
+          accuracy_status,
+          aba_detail: None,
+          abba_detail: None,
+          paired_binary_detail: None,
+          multi_objective_detail: Some(res),
+          reason,
+        }
+      }
+      if self.config.requires_holdout() {
+        let reason = "Pareto trade-off blocked by fail-closed Holdout policy; trade-off snapshots cannot bypass private Holdout verification"
+        self.revert_active_candidate(
+          hyp_id, hyp_track, "pareto_tradeoff_holdout_blocked", reason, timestamp_ms,
+        )
+        return {
+          statistical_verdict: StatisticalVerdict::NoGain,
+          contract_outcome: ContractOutcome::NotApplicable,
+          final_decision: FinalDecision::Revert(reason~),
+          weighted_baseline: res.anchor_baseline,
+          weighted_candidate: res.anchor_candidate,
+          weighted_rel_gain: res.anchor_rel_gain,
+          accuracy_status,
+          aba_detail: None,
+          abba_detail: None,
+          paired_binary_detail: None,
+          multi_objective_detail: Some(res),
+          reason,
+        }
+      }
+      if self.last_mechanism_failure is Some(m_reason) {
+        self.revert_active_candidate(
+          hyp_id, hyp_track, "mechanism_mismatch", m_reason, timestamp_ms,
+        )
+        return {
+          statistical_verdict: StatisticalVerdict::NoGain,
+          contract_outcome: ContractOutcome::Falsified(reason=m_reason),
+          final_decision: FinalDecision::Revert(reason=m_reason),
+          weighted_baseline: res.anchor_baseline,
+          weighted_candidate: res.anchor_candidate,
+          weighted_rel_gain: res.anchor_rel_gain,
+          accuracy_status,
+          aba_detail: None,
+          abba_detail: None,
+          paired_binary_detail: None,
+          multi_objective_detail: Some(res),
+          reason: m_reason,
+        }
+      }
+      let next_snap_num = self.promotions_count + 1
+      let snap_id = "pareto-\{next_snap_num}"
+      let next_seq = (self.wal.length() + 1).to_int64()
+      let cand_entry = build_pareto_entry_from_mo(
+        snap_id, hyp_id, hyp_track, res, next_seq,
+      )
+      let (next_frontier, upd_kind) = @stat.update_pareto_frontier(
+        self.pareto_frontier,
+        cand_entry,
+        specs,
+      )
+      match upd_kind {
+        DominatedByFrontier(dom_ids) => {
+          let reason = "candidate is Pareto-dominated by existing frontier snapshot(s): \{dom_ids.join(", ")}"
+          self.revert_active_candidate(
+            hyp_id, hyp_track, "pareto_dominated", reason, timestamp_ms,
+          )
+          {
+            statistical_verdict: StatisticalVerdict::NoGain,
+            contract_outcome: ContractOutcome::NotApplicable,
+            final_decision: FinalDecision::Revert(reason~),
+            weighted_baseline: res.anchor_baseline,
+            weighted_candidate: res.anchor_candidate,
+            weighted_rel_gain: res.anchor_rel_gain,
+            accuracy_status,
+            aba_detail: None,
+            abba_detail: None,
+            paired_binary_detail: None,
+            multi_objective_detail: Some(res),
+            reason,
+          }
+        }
+        AddedNonDominated | DominatedAndPruned(_) => {
+          let pruned : Array[String] = match upd_kind {
+            DominatedAndPruned(ids) => ids
+            _ => []
+          }
+          self.promotions_count += 1
+          self.pareto_frontier = next_frontier
+          let _ = self.wal.append(
+            @ledger.LedgerEventKind::ParetoFrontierUpdated(
+              hypothesis_id=hyp_id,
+              track=hyp_track,
+              snapshot_id=snap_id,
+              entry=cand_entry,
+              pruned_snapshot_ids=pruned,
+              is_tradeoff=true,
+            ),
+            timestamp_ms~,
+          )
+          if new_bottlenecks.is_empty() {
+            self.gate.record_promotion(hyp_track)
+          } else {
+            self.gate.record_promotion(hyp_track, new_bottlenecks~)
+          }
+          self.active_hypothesis = None
+          self.active_bucket_key = None
+          self.active_fingerprint = None
+          self.fix_attempts = 0
+          self.awaiting_confirmation = false
+          self.pending_holdout_promotion = None
+          self.holdout_retests_used = 0
+          self.pending_pareto_entry = None
+          self.last_mechanism_failure = None
+          self.check_stop_conditions(timestamp_ms)
+          {
+            statistical_verdict: StatisticalVerdict::Promote,
+            contract_outcome: ContractOutcome::Satisfied,
+            final_decision: FinalDecision::AcceptParetoTradeOff(
+              snapshot_id=snap_id,
+              reason=res.reason,
+            ),
+            weighted_baseline: res.anchor_baseline,
+            weighted_candidate: res.anchor_candidate,
+            weighted_rel_gain: res.anchor_rel_gain,
+            accuracy_status,
+            aba_detail: None,
+            abba_detail: None,
+            paired_binary_detail: None,
+            multi_objective_detail: Some(res),
+            reason: res.reason,
+          }
+        }
+      }
+    }
+    ConstraintViolated(ids) => {
+      let msg = "constraints violated: \{ids.join(", ")}"
+      self.revert_active_candidate(
+        hyp_id, hyp_track, "constraint_violated", msg, timestamp_ms,
+      )
+      {
+        statistical_verdict: StatisticalVerdict::Regress(ids),
+        contract_outcome: ContractOutcome::NotApplicable,
+        final_decision: FinalDecision::Revert(reason=msg),
+        weighted_baseline: res.anchor_baseline,
+        weighted_candidate: res.anchor_candidate,
+        weighted_rel_gain: res.anchor_rel_gain,
+        accuracy_status,
+        aba_detail: None,
+        abba_detail: None,
+        paired_binary_detail: None,
+        multi_objective_detail: Some(res),
+        reason: msg,
+      }
+    }
+    ConstraintUncertain(ids) => {
+      let msg = "constraints uncertain under bootstrap CI: \{ids.join(", ")}"
+      self.revert_active_candidate(
+        hyp_id, hyp_track, "constraint_uncertain", msg, timestamp_ms,
+      )
+      {
+        statistical_verdict: StatisticalVerdict::InsufficientEvidence(ids),
+        contract_outcome: ContractOutcome::NotApplicable,
+        final_decision: FinalDecision::Revert(reason=msg),
+        weighted_baseline: res.anchor_baseline,
+        weighted_candidate: res.anchor_candidate,
+        weighted_rel_gain: res.anchor_rel_gain,
+        accuracy_status,
+        aba_detail: None,
+        abba_detail: None,
+        paired_binary_detail: None,
+        multi_objective_detail: Some(res),
+        reason: msg,
+      }
+    }
+    _ => {
+      if res.verdict is PromoteDominant {
+        self.pending_pareto_entry = Some(
+          build_pareto_entry_from_mo(
+            "pending",
+            hyp_id,
+            hyp_track,
+            res,
+            (self.wal.length() + 1).to_int64(),
+          ),
+        )
+      } else {
+        self.pending_pareto_entry = None
+      }
+      let (sv, stat_reason) = mo_to_stat_verdict(res)
+      let dec = if has_improved_obj {
+        self.settle_unified(
+          hyp_id,
+          hyp_track,
+          sv,
+          res.anchor_baseline,
+          res.anchor_candidate,
+          res.anchor_rel_gain,
+          medians,
+          accuracy_status,
+          None,
+          None,
+          stat_reason,
+          new_bottlenecks,
+          timestamp_ms,
+          falsification_gain_override=max_improved_rel_gain,
+        )
+      } else {
+        self.settle_unified(
+          hyp_id,
+          hyp_track,
+          sv,
+          res.anchor_baseline,
+          res.anchor_candidate,
+          res.anchor_rel_gain,
+          medians,
+          accuracy_status,
+          None,
+          None,
+          stat_reason,
+          new_bottlenecks,
+          timestamp_ms,
+        )
+      }
+      { ..dec, multi_objective_detail: Some(res), }
+    }
+  }
+}
+
+///|
+/// Submit heterogeneous multi-objective A-B-A measurements (e.g. `accuracy ↑`,
+/// `p95_latency_ms ↓ <= 120`, `cost_usd ↓ <= 0.025`) natively into the
+/// `ExperimentEngine` with fail-closed default `accuracy_status = Unverified`.
+pub fn ExperimentEngine::evaluate_multi_objective(
+  self : ExperimentEngine,
+  measurements : Array[@stat.MetricMeasurement],
+  job_id? : String,
+  accuracy_status~ : @stat.AccuracyStatus = Unverified,
+  allow_unverified~ : Bool = false,
+  objective_non_inferiority_margin~ : Double = 0.01,
+  new_bottlenecks~ : Array[String] = [],
+  environment? : @ledger.EnvironmentFingerprint,
+  observed_mechanisms? : Map[String, Array[String]],
+  timestamp_ms~ : Int64 = 0L,
+) -> EvaluationDecision raise EngineError {
+  guard self.config.metrics is Some(specs) else {
+    raise EngineError::ConfigMismatch(
+      "ExperimentConfig.metrics must be configured before calling evaluate_multi_objective",
+    )
+  }
+  let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
+    job_id,
+  )
+  if self.check_eval_environment(
+      hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
+    )
+    is Some(env_dec) {
+    return env_dec
+  }
+  let step_alpha = self.next_eval_alpha()
+  let effective_cfg : @stat.AbaConfig = if self.config.aba.require_significance {
+    { ..self.config.aba, alpha: step_alpha, }
+  } else {
+    self.config.aba
+  }
+  let res = @stat.evaluate_multi_objective(
+    specs,
+    measurements,
+    base_config=effective_cfg,
+    accuracy_status~,
+    allow_unverified~,
+    objective_non_inferiority_margin~,
+  ) catch {
+    err => raise EngineError::StatFailure(err)
+  }
+  let active_job = if needs_start_eval {
+    match job_id {
+      Some(id) => self.start_eval(job_id=id, timestamp_ms~)
+      None => self.start_eval(timestamp_ms~)
+    }
+  } else {
+    active_job_opt.unwrap()
+  }
+  self.alpha_spent += step_alpha
+  self.stat_tests_conducted += 1
+  self.last_multi_objective_result = Some(res)
+  self.completed_job_ids[active_job] = true
+  let _ = self.wal.append(
+    @ledger.LedgerEventKind::MultiObjectiveEvalCompleted(
+      job_id=active_job,
+      hypothesis_id=hyp_id,
+      track=hyp_track,
+      result=res,
+      accuracy_status~,
+      allow_unverified~,
+      new_bottlenecks=new_bottlenecks.copy(),
+    ),
+    timestamp_ms~,
+  )
+  let _ = self.verify_mechanism_contract(
+    active_job, hyp_id, observed_mechanisms, timestamp_ms,
+  )
+  self.settle_multi_objective(
+    hyp_id, hyp_track, res, accuracy_status, new_bottlenecks, timestamp_ms,
+  )
+}

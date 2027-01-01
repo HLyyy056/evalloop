@@ -51,6 +51,7 @@ pub(all) enum ContractOutcome {
 #derive(Debug, Eq, ToJson, FromJson)
 pub(all) enum FinalDecision {
   Promote
+  AcceptParetoTradeOff(snapshot_id~ : String, reason~ : String)
   PendingConfirmation
   PendingHoldout
   Revert(reason~ : String)
@@ -88,6 +89,8 @@ pub(all) struct EvaluationDecision {
   accuracy_status : @stat.AccuracyStatus
   aba_detail : @stat.MultiCaseResult?
   abba_detail : @stat.InterleavedResult?
+  paired_binary_detail : @stat.PairedBinaryResult?
+  multi_objective_detail : @stat.MultiObjectiveResult?
   reason : String
 }
 
@@ -189,6 +192,7 @@ pub(all) struct EngineStatus {
   scoring_mode : @stat.ScoringMode?
   awaiting_holdout : Bool?
   baseline_environment_digest : String?
+  pareto_frontier : Array[@stat.ParetoEntry]?
 }
 
 ///|
@@ -226,6 +230,21 @@ pub struct ExperimentEngine {
     Bool,
     Array[String],
   )?
+  mut pending_completed_paired_binary : (
+    String,
+    String,
+    @stat.PairedBinaryResult,
+    Array[String],
+  )?
+  mut pending_completed_multi_objective : (
+    String,
+    @stat.MultiObjectiveResult,
+    @stat.AccuracyStatus,
+    Bool,
+    Array[String],
+  )?
+  mut pending_pareto_entry : @stat.ParetoEntry?
+  mut pareto_frontier : Array[@stat.ParetoEntry]
   mut fix_attempts : Int32
   mut evals_used : Int32
   mut stat_tests_conducted : Int32
@@ -235,6 +254,8 @@ pub struct ExperimentEngine {
   mut reversions_count : Int32
   mut last_eval_result : @stat.MultiCaseResult?
   mut last_abba_result : @stat.InterleavedResult?
+  mut last_paired_binary_result : @stat.PairedBinaryResult?
+  mut last_multi_objective_result : @stat.MultiObjectiveResult?
   completed_job_ids : Map[String, Bool]
   mut eval_counter : Int32
   mut baseline_environment : @ledger.EnvironmentFingerprint?
@@ -371,6 +392,10 @@ pub fn ExperimentEngine::new(
     inflight_job: None,
     pending_completed_eval: None,
     pending_completed_abba: None,
+    pending_completed_paired_binary: None,
+    pending_completed_multi_objective: None,
+    pending_pareto_entry: None,
+    pareto_frontier: [],
     fix_attempts: 0,
     evals_used: 0,
     stat_tests_conducted: 0,
@@ -380,6 +405,8 @@ pub fn ExperimentEngine::new(
     reversions_count: 0,
     last_eval_result: None,
     last_abba_result: None,
+    last_paired_binary_result: None,
+    last_multi_objective_result: None,
     completed_job_ids: Map([]),
     eval_counter: 0,
     baseline_environment: None,
@@ -463,6 +490,11 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     baseline_environment_digest: match self.baseline_environment {
       Some(env) => Some(env.digest())
       None => None
+    },
+    pareto_frontier: if self.pareto_frontier.is_empty() {
+      None
+    } else {
+      Some(self.pareto_frontier.copy())
     },
   }
 }

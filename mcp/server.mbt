@@ -42,6 +42,8 @@ pub fn classify_mcp_request(line : String) -> McpAccessKind {
                 | "evalloop_evaluate_aba"
                 | "evalloop_evaluate_abba"
                 | "evalloop_evaluate_holdout"
+                | "evalloop_evaluate_paired_binary_session"
+                | "evalloop_evaluate_multi_objective"
                 | "evalloop_cancel_candidate"
                 | "evalloop_recover_wal" => SessionMutate
                 "evalloop_heartbeat" => LeaseRenew
@@ -49,6 +51,7 @@ pub fn classify_mcp_request(line : String) -> McpAccessKind {
                 | "evalloop_plan_evaluation"
                 | "evalloop_query_kb"
                 | "evalloop_generate_report" => SessionRead
+                "evalloop_evaluate_sequential" => StatelessRead
                 _ => StatelessRead
               }
             _ => StatelessRead
@@ -1182,6 +1185,404 @@ fn EvalLoopMcpServer::call_tool(
         }
       }
     }
+    "evalloop_evaluate_paired_binary_session" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let (counts, union_opt, miss_c, miss_b) : (
+        @stat.PairedBinaryCounts,
+        Int32?,
+        Int32,
+        Int32,
+      ) = match args.get("counts") {
+        Some(cj) => {
+          let c : @stat.PairedBinaryCounts = try @json.from_json(cj) catch {
+            err => return tool_err("invalid 'counts': \{err}")
+          } noraise {
+            x => x
+          }
+          (c, None, 0, 0)
+        }
+        None => {
+          let base_arr : Array[Json] = match args.get("baseline_items") {
+            Some(Json::Array(a)) => a
+            _ =>
+              return tool_err(
+                "provide either 'counts' or ('baseline_items' and 'candidate_items')",
+              )
+          }
+          let cand_arr : Array[Json] = match args.get("candidate_items") {
+            Some(Json::Array(a)) => a
+            _ =>
+              return tool_err(
+                "missing required 'candidate_items' array when 'counts' is omitted",
+              )
+          }
+          let base_map : Map[String, Bool] = Map([])
+          let cand_map : Map[String, Bool] = Map([])
+          for j in base_arr {
+            guard j is Object(o) &&
+              o.get("id") is Some(Json::String(id)) &&
+              o.get("passed") is Some(Json::True | Json::False as p) else {
+              return tool_err(
+                "each baseline_items element must have string 'id' and boolean 'passed'",
+              )
+            }
+            if base_map.contains(id) {
+              return tool_err("duplicate baseline item id '\{id}'")
+            }
+            base_map[id] = p is True
+          }
+          for j in cand_arr {
+            guard j is Object(o) &&
+              o.get("id") is Some(Json::String(id)) &&
+              o.get("passed") is Some(Json::True | Json::False as p) else {
+              return tool_err(
+                "each candidate_items element must have string 'id' and boolean 'passed'",
+              )
+            }
+            if cand_map.contains(id) {
+              return tool_err("duplicate candidate item id '\{id}'")
+            }
+            cand_map[id] = p is True
+          }
+          let mut n11 = 0
+          let mut n10 = 0
+          let mut n01 = 0
+          let mut n00 = 0
+          let mut mc = 0
+          let mut mb = 0
+          for id, bp in base_map {
+            match cand_map.get(id) {
+              None => mc += 1
+              Some(cp) =>
+                match (bp, cp) {
+                  (true, true) => n11 += 1
+                  (true, false) => n10 += 1
+                  (false, true) => n01 += 1
+                  (false, false) => n00 += 1
+                }
+            }
+          }
+          for id, _ in cand_map {
+            if !base_map.contains(id) {
+              mb += 1
+            }
+          }
+          let union_n = n11 + n10 + n01 + n00 + mc + mb
+          (
+            {
+              both_pass: n11,
+              base_only_pass: n10,
+              cand_only_pass: n01,
+              both_fail: n00,
+            },
+            Some(union_n),
+            mc,
+            mb,
+          )
+        }
+      }
+      let min_cov = match args.get("min_coverage") {
+        Some(Json::Number(d, ..)) => d
+        _ => 1.0
+      }
+      let case_id_opt : String? = match args.get("case_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let job_id_opt : String? = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let new_bottlenecks : Array[String] = match args.get("new_bottlenecks") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            bs => bs
+          }
+        None => []
+      }
+      let domain = match args.get("domain") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => "general"
+      }
+      let tags : Array[String] = match args.get("tags") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            t => t
+          }
+        None => []
+      }
+      let env_opt : @ledger.EnvironmentFingerprint? = match
+        args.get("environment") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'environment': \{err}")
+          } noraise {
+            e => e
+          }
+        None => None
+      }
+      let mech_opt : Map[String, Array[String]]? = match
+        args.get("observed_mechanisms") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'observed_mechanisms': \{err}")
+          } noraise {
+            m => m
+          }
+        None => None
+      }
+      let ts = self.next_ts(args)
+      let eval_res = Ok(
+        eng.evaluate_paired_binary(
+          counts,
+          case_id?=case_id_opt,
+          job_id?=job_id_opt,
+          union_items?=union_opt,
+          missing_in_candidate=miss_c,
+          missing_in_baseline=miss_b,
+          min_coverage=min_cov,
+          new_bottlenecks~,
+          environment?=env_opt,
+          observed_mechanisms?=mech_opt,
+          timestamp_ms=ts,
+        ),
+      ) catch {
+        err => Err("paired binary evaluation error: \{Repr(err)}")
+      }
+      match eval_res {
+        Err(msg) => tool_err(msg)
+        Ok(res) => {
+          let harvested = self.kb.harvest_from_engine(eng, domain~, tags~)
+          let payload = Json::object({
+            "statistical_verdict": @json.to_json(res.statistical_verdict),
+            "contract_outcome": @json.to_json(res.contract_outcome),
+            "final_decision": @json.to_json(res.final_decision),
+            "decision": @json.to_json(res),
+            "harvested_kb_entries": Json::number(harvested.length().to_double()),
+            "status": @json.to_json(eng.status()),
+          })
+          tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
+    "evalloop_evaluate_multi_objective" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let meas_json = match args.get("measurements") {
+        Some(j) => j
+        None => return tool_err("missing required array 'measurements'")
+      }
+      let measurements : Array[@stat.MetricMeasurement] = try
+        @json.from_json(meas_json)
+      catch {
+        err => return tool_err("invalid MetricMeasurement array: \{err}")
+      } noraise {
+        m => m
+      }
+      let accuracy_status : @stat.AccuracyStatus = match
+        args.get("accuracy_status") {
+        Some(Json::String("Passed")) => Passed
+        Some(Json::String("Failed")) => Failed
+        Some(Json::String("Unverified")) | None => Unverified
+        Some(other) =>
+          return tool_err(
+            "invalid accuracy_status '\{other.stringify()}'; use Passed, Failed, or Unverified",
+          )
+      }
+      let allow_unverified = match args.get("allow_unverified") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let obj_margin = match args.get("objective_non_inferiority_margin") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.01
+      }
+      let job_id_opt : String? = match args.get("job_id") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let new_bottlenecks : Array[String] = match args.get("new_bottlenecks") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            bs => bs
+          }
+        None => []
+      }
+      let domain = match args.get("domain") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => s
+        _ => "general"
+      }
+      let tags : Array[String] = match args.get("tags") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            _ => []
+          } noraise {
+            t => t
+          }
+        None => []
+      }
+      let env_opt : @ledger.EnvironmentFingerprint? = match
+        args.get("environment") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'environment': \{err}")
+          } noraise {
+            e => e
+          }
+        None => None
+      }
+      let mech_opt : Map[String, Array[String]]? = match
+        args.get("observed_mechanisms") {
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'observed_mechanisms': \{err}")
+          } noraise {
+            m => m
+          }
+        None => None
+      }
+      let ts = self.next_ts(args)
+      let eval_res = Ok(
+        eng.evaluate_multi_objective(
+          measurements,
+          job_id?=job_id_opt,
+          accuracy_status~,
+          allow_unverified~,
+          objective_non_inferiority_margin=obj_margin,
+          new_bottlenecks~,
+          environment?=env_opt,
+          observed_mechanisms?=mech_opt,
+          timestamp_ms=ts,
+        ),
+      ) catch {
+        err => Err("multi-objective evaluation error: \{Repr(err)}")
+      }
+      match eval_res {
+        Err(msg) => tool_err(msg)
+        Ok(res) => {
+          let harvested = self.kb.harvest_from_engine(eng, domain~, tags~)
+          let payload = Json::object({
+            "statistical_verdict": @json.to_json(res.statistical_verdict),
+            "contract_outcome": @json.to_json(res.contract_outcome),
+            "final_decision": @json.to_json(res.final_decision),
+            "decision": @json.to_json(res),
+            "harvested_kb_entries": Json::number(harvested.length().to_double()),
+            "status": @json.to_json(eng.status()),
+          })
+          tool_ok(payload.stringify(indent=2), payload)
+        }
+      }
+    }
+    "evalloop_evaluate_sequential" => {
+      let mode = match args.get("mode") {
+        Some(Json::String(s)) => s.trim().to_lower().to_owned()
+        _ => "paired_abba"
+      }
+      let alpha = match args.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let fut_beta = match args.get("futility_beta") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let min_abs = match args.get("min_abs_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      if mode == "paired_binary" {
+        let items_json = match args.get("items") {
+          Some(j) => j
+          None =>
+            return tool_err(
+              "missing required array 'items' for mode='paired_binary'",
+            )
+        }
+        let items : Array[@stat.PairedBinaryItem] = try
+          @json.from_json(items_json)
+        catch {
+          err => return tool_err("invalid PairedBinaryItem array: \{err}")
+        } noraise {
+          xs => xs
+        }
+        let min_items = match args.get("min_items") {
+          Some(Json::Number(d, ..)) => d.to_int()
+          _ => 20
+        }
+        try
+          @stat.evaluate_sequential_paired_binary(
+            items,
+            alpha~,
+            futility_beta=fut_beta,
+            min_abs_gain=min_abs,
+            min_items~,
+          )
+        catch {
+          err => tool_err("sequential binary error: \{Repr(err)}")
+        } noraise {
+          res => {
+            let j = @json.to_json(res)
+            tool_ok(j.stringify(indent=2), j)
+          }
+        }
+      } else {
+        let blocks_json = match args.get("blocks") {
+          Some(j) => j
+          None =>
+            return tool_err(
+              "missing required array 'blocks' for mode='paired_abba'",
+            )
+        }
+        let blocks : Array[@stat.InterleavedBlock] = try
+          @json.from_json(blocks_json)
+        catch {
+          err => return tool_err("invalid InterleavedBlock array: \{err}")
+        } noraise {
+          xs => xs
+        }
+        let direction : @stat.MetricDirection = match args.get("direction") {
+          Some(Json::String("HigherIsBetter")) => HigherIsBetter
+          _ => LowerIsBetter
+        }
+        let min_rel = match args.get("min_rel_gain") {
+          Some(Json::Number(d, ..)) => d
+          _ => 0.0
+        }
+        let min_blocks = match args.get("min_blocks") {
+          Some(Json::Number(d, ..)) => d.to_int()
+          _ => 4
+        }
+        try
+          @stat.evaluate_sequential_paired(
+            blocks,
+            direction~,
+            alpha~,
+            futility_beta=fut_beta,
+            min_abs_gain=min_abs,
+            min_rel_gain=min_rel,
+            min_blocks~,
+          )
+        catch {
+          err => tool_err("sequential paired error: \{Repr(err)}")
+        } noraise {
+          res => {
+            let j = @json.to_json(res)
+            tool_ok(j.stringify(indent=2), j)
+          }
+        }
+      }
+    }
     "evalloop_cancel_candidate" => {
       let eng = match self.resolve_engine(args) {
         Ok(e) => e
@@ -1547,7 +1948,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.5.1"),
+          "version": Json::string("0.6.0"),
         }),
       })
       Some(encode_result(id, result))

@@ -1,0 +1,115 @@
+{
+  "session_id": "mo-llm-agent-study",
+  "title": "Heterogeneous LLM/Agent Multi-Objective Pareto Study",
+  "description": "Maximize accuracy and minimize p95 latency under hard cost_usd <= 0.025 constraint",
+  "direction": "HigherIsBetter",
+  "max_evals": 16,
+  "max_fix_attempts": 0,
+  "aba": {
+    "direction": "HigherIsBetter",
+    "max_drift_ratio": 0.05,
+    "noise_multiplier": 2.0,
+    "min_abs_gain": 0.0,
+    "min_rel_gain": 0.01,
+    "max_regression_ratio": 0.02,
+    "alpha": 0.05,
+    "require_significance": true,
+    "bootstrap_resamples": 200,
+    "seed": "202706"
+  },
+  "gate": {
+    "tracks": [
+      {
+        "name": "prompt",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      },
+      {
+        "name": "rag",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      },
+      {
+        "name": "distill",
+        "max_proposals": 4,
+        "max_consecutive_failures": 2
+      }
+    ],
+    "global_proposal_budget": 12,
+    "top_bottlenecks": [
+      "accuracy",
+      "p95_latency_ms"
+    ],
+    "allowed_files": [
+      "config/agent.json",
+      "prompts/system.md"
+    ],
+    "param_schemas": [
+      {
+        "name": "variant",
+        "required": true,
+        "spec": [
+          "FreeText",
+          {
+            "max_len": 64
+          }
+        ]
+      }
+    ],
+    "strict_params": true,
+    "permanent_blacklist": []
+  },
+  "cases": [
+    {
+      "case_id": "accuracy",
+      "weight": 0.5,
+      "role": "Primary",
+      "max_regression_ratio": 0.02
+    },
+    {
+      "case_id": "p95_latency_ms",
+      "weight": 0.3,
+      "role": "Primary",
+      "max_regression_ratio": 0.02
+    },
+    {
+      "case_id": "cost_usd",
+      "weight": 0.2,
+      "role": "Guard",
+      "max_regression_ratio": 0.05
+    }
+  ],
+  "scoring_mode": "GeometricMean",
+  "metrics": [
+    {
+      "metric_id": "accuracy",
+      "unit": "ratio",
+      "direction": "HigherIsBetter",
+      "role": "Objective",
+      "min_abs_gain": 0.01,
+      "min_rel_gain": 0.01
+    },
+    {
+      "metric_id": "p95_latency_ms",
+      "unit": "ms",
+      "direction": "LowerIsBetter",
+      "role": "Objective",
+      "min_abs_gain": 1.0,
+      "min_rel_gain": 0.02
+    },
+    {
+      "metric_id": "cost_usd",
+      "unit": "usd",
+      "direction": "LowerIsBetter",
+      "role": [
+        "HardConstraint",
+        {
+          "limit": 0.025
+        }
+      ],
+      "min_abs_gain": 0.0,
+      "min_rel_gain": 0.0
+    }
+  ],
+  "allow_pareto_tradeoff": true
+}

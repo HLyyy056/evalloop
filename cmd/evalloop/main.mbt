@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.5.1"
+const CLI_VERSION : String = "0.6.0"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,10 +41,11 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.5.1 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.6.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
-    #|  evalloop init --run-dir <dir> --config <config.json>
+    #|  evalloop preset <perf-bench|llm-eval|multi-objective|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]
+    #|  evalloop init --run-dir <dir> (--config <config.json> | --preset <name>) [--session-id <id>] [--title <t>] [--goal <num>]
     #|  evalloop calibrate --run-dir <dir> --snapshot <id> --samples <samples.json> [--bottlenecks a,b] [--env-file <env.json>]
     #|  evalloop propose --run-dir <dir> --hypothesis <hypothesis.json>
     #|  evalloop start-eval --run-dir <dir> [--job-id <id>] [--lease-ttl-ms N]
@@ -53,6 +54,15 @@ fn usage_text() -> String {
     #|  evalloop evaluate --run-dir <dir> --measurements <meas.json> [--job-id <id>] [--allow-unverified] \
     #|                    [--env-file <env.json>] [--mechanisms <mech.json>] \
     #|                    [--domain <d>] [--tags a,b] [--new-bottlenecks a,b]
+    #|  evalloop eval-paired-binary --run-dir <dir> --base <base.jsonl> --cand <cand.jsonl> [--job-id <id>] \
+    #|                              [--min-coverage 1.0] [--env-file <env.json>] [--mechanisms <mech.json>] \
+    #|                              [--domain <d>] [--tags a,b]
+    #|  evalloop eval-multi-objective --run-dir <dir> --measurements <meas.json> --accuracy-status <Passed|Failed|Unverified> \
+    #|                                [--job-id <id>] [--allow-unverified] [--env-file <env.json>] \
+    #|                                [--mechanisms <mech.json>] [--domain <d>] [--tags a,b]
+    #|  evalloop sequential (--blocks <blocks.json> | --items <items.json>) [--mode paired_abba|paired_binary] \
+    #|                      [--direction LowerIsBetter|HigherIsBetter] [--alpha 0.05] [--futility-beta 0.05] \
+    #|                      [--min-abs-gain 0.0] [--min-rel-gain 0.0] [--min-blocks 4] [--min-items 20]
     #|  evalloop holdout --run-dir <dir> --job-id <id> --measurements <holdout_meas.json> [--env-file <env.json>] \
     #|                   [--allow-unverified] [--private-out <private_audit.json>] [--domain <d>] [--tags a,b]
     #|  evalloop status --run-dir <dir>
@@ -82,7 +92,7 @@ fn usage_text() -> String {
     #|
     #|MCP SERVER & STANDALONE TOOLS:
     #|  evalloop mcp [--run-dir <dir>] [--force-recover] [--lease-ttl-ms N] [--wal <path>] [--kb <path>]
-    #|      Start standard JSON-RPC 2.0 stdio MCP Server (19 tools + 4 resources).
+    #|      Start standard JSON-RPC 2.0 stdio MCP Server (22 tools + 4 resources).
     #|      With --run-dir, uses cross-process lock, live task leases, and strict R/W separation.
     #|  evalloop stat (--json <payload> | --file <payload.json>)
     #|  evalloop demo [--out-dir <dir>]
@@ -460,6 +470,8 @@ fn demo_config() -> @engine.ExperimentConfig {
     min_guard_weight_fraction: None,
     holdout: None,
     enforce_environment_match: None,
+    metrics: None,
+    allow_pareto_tradeoff: None,
   }
 }
 
@@ -805,6 +817,104 @@ async fn run_stat_cmd(json_payload : String) -> Unit {
         None => @stat.AbaConfig::default(direction~)
       }
       let res = @stat.evaluate_multi_case(cases, config=cfg)
+      @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
+    }
+    "sequential_paired" => {
+      let blocks : Array[@stat.InterleavedBlock] = @json.from_json(
+        obj.get("blocks").unwrap_or(Json::array([])),
+      )
+      let alpha = match obj.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let fut_beta = match obj.get("futility_beta") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let min_abs = match obj.get("min_abs_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      let min_rel = match obj.get("min_rel_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      let min_blocks = match obj.get("min_blocks") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 4
+      }
+      let res = @stat.evaluate_sequential_paired(
+        blocks,
+        direction~,
+        alpha~,
+        futility_beta=fut_beta,
+        min_abs_gain=min_abs,
+        min_rel_gain=min_rel,
+        min_blocks~,
+      )
+      @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
+    }
+    "sequential_binary" => {
+      let items : Array[@stat.PairedBinaryItem] = @json.from_json(
+        obj.get("items").unwrap_or(Json::array([])),
+      )
+      let alpha = match obj.get("alpha") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let fut_beta = match obj.get("futility_beta") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.05
+      }
+      let min_abs = match obj.get("min_abs_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      let min_items = match obj.get("min_items") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 20
+      }
+      let res = @stat.evaluate_sequential_paired_binary(
+        items,
+        alpha~,
+        futility_beta=fut_beta,
+        min_abs_gain=min_abs,
+        min_items~,
+      )
+      @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
+    }
+    "multi_objective" => {
+      let specs : Array[@stat.MetricSpec] = @json.from_json(
+        obj.get("specs").unwrap_or(Json::array([])),
+      )
+      let meas : Array[@stat.MetricMeasurement] = @json.from_json(
+        obj.get("measurements").unwrap_or(Json::array([])),
+      )
+      let cfg : @stat.AbaConfig = match obj.get("config") {
+        Some(cj) => @json.from_json(cj)
+        None => @stat.AbaConfig::default(direction~)
+      }
+      let acc : @stat.AccuracyStatus = match obj.get("accuracy_status") {
+        Some(Json::String("Passed")) => Passed
+        Some(Json::String("Failed")) => Failed
+        _ => Unverified
+      }
+      let allow_unv = match obj.get("allow_unverified") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let non_inf = match obj.get("objective_non_inferiority_margin") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.01
+      }
+      let res = @stat.evaluate_multi_objective(
+        specs,
+        meas,
+        base_config=cfg,
+        accuracy_status=acc,
+        allow_unverified=allow_unv,
+        objective_non_inferiority_margin=non_inf,
+      )
       @stdio.stdout.text.write("\{@json.to_json(res).stringify()}\n")
     }
     _ => {
@@ -1261,9 +1371,284 @@ async fn run_mcp_stdio(
 }
 
 ///|
-async fn run_init_cmd(run_dir : String, config_path : String) -> Unit {
-  let cfg_raw = @fs.read_text(config_path)
-  let cfg : @engine.ExperimentConfig = @json.from_json(@json.parse(cfg_raw))
+fn build_preset_config(
+  preset : String,
+  session_id_opt : String?,
+  title_opt : String?,
+  goal_opt : Double?,
+) -> @engine.ExperimentConfig {
+  match preset.trim().to_lower() {
+    "llm-eval" =>
+      {
+        session_id: session_id_opt.unwrap_or("llm-eval-session"),
+        title: title_opt.unwrap_or("LLM / RAG Paired Pass-Rate Evaluation"),
+        description: "HigherIsBetter exact McNemar + Newcombe-Wilson CI evaluation with frozen budget and WAL",
+        direction: HigherIsBetter,
+        goal_metric: goal_opt,
+        max_evals: 20,
+        max_fix_attempts: 1,
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          min_abs_gain=0.01,
+          min_rel_gain=0.01,
+          max_regression_ratio=0.02,
+          alpha=0.05,
+          require_significance=true,
+          bootstrap_resamples=1000,
+        ),
+        gate: {
+          tracks: [
+            { name: "prompt", max_proposals: 6, max_consecutive_failures: 2, },
+            {
+              name: "retrieval",
+              max_proposals: 6,
+              max_consecutive_failures: 2,
+            },
+          ],
+          global_proposal_budget: 12,
+          top_bottlenecks: ["accuracy"],
+          allowed_files: ["prompts/system.md", "rag/config.json"],
+          param_schemas: [
+            { name: "variant", required: true, spec: FreeText(max_len=64), },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "eval_suite",
+            weight: 1.0,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+        ],
+        require_confirmation_run: None,
+        scoring_mode: None,
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: Some(true),
+        metrics: None,
+        allow_pareto_tradeoff: None,
+      }
+    "multi-objective" =>
+      {
+        session_id: session_id_opt.unwrap_or("multi-obj-session"),
+        title: title_opt.unwrap_or(
+          "Multi-Objective Constrained Pareto Optimization",
+        ),
+        description: "Optimize accuracy while enforcing latency and cost statistical hard constraints",
+        direction: HigherIsBetter,
+        goal_metric: goal_opt,
+        max_evals: 20,
+        max_fix_attempts: 1,
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          max_drift_ratio=0.05,
+          noise_multiplier=2.0,
+          min_rel_gain=0.01,
+          max_regression_ratio=0.02,
+          alpha=0.05,
+          require_significance=true,
+          bootstrap_resamples=1000,
+        ),
+        gate: {
+          tracks: [
+            { name: "model", max_proposals: 6, max_consecutive_failures: 2, },
+            { name: "prompt", max_proposals: 6, max_consecutive_failures: 2, },
+            { name: "routing", max_proposals: 6, max_consecutive_failures: 2, },
+          ],
+          global_proposal_budget: 18,
+          top_bottlenecks: ["accuracy", "p95_latency_ms", "cost_usd"],
+          allowed_files: ["config/agent.json", "prompts/system.md"],
+          param_schemas: [
+            { name: "variant", required: true, spec: FreeText(max_len=64), },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "accuracy",
+            weight: 0.6,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "p95_latency_ms",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.05,
+          },
+          {
+            case_id: "cost_usd",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.05,
+          },
+        ],
+        require_confirmation_run: None,
+        scoring_mode: Some(GeometricMean),
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: Some(true),
+        metrics: Some([
+          {
+            metric_id: "accuracy",
+            unit: "ratio",
+            direction: HigherIsBetter,
+            role: Objective,
+            min_abs_gain: 0.01,
+            min_rel_gain: 0.01,
+          },
+          {
+            metric_id: "p95_latency_ms",
+            unit: "ms",
+            direction: LowerIsBetter,
+            role: HardConstraint(limit=120.0),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+          },
+          {
+            metric_id: "cost_usd",
+            unit: "usd",
+            direction: LowerIsBetter,
+            role: HardConstraint(limit=0.025),
+            min_abs_gain: 0.0,
+            min_rel_gain: 0.0,
+          },
+        ]),
+        allow_pareto_tradeoff: Some(true),
+      }
+    "npu-kernel" =>
+      {
+        session_id: session_id_opt.unwrap_or("npu-kernel-session"),
+        title: title_opt.unwrap_or(
+          "NPU / GPU Kernel Geometric-Mean Optimization",
+        ),
+        description: "GeometricMean multi-shape tuning with strict guard share and environment binding",
+        direction: LowerIsBetter,
+        goal_metric: goal_opt,
+        max_evals: 24,
+        max_fix_attempts: 2,
+        aba: @stat.AbaConfig::default(
+          direction=LowerIsBetter,
+          max_drift_ratio=0.10,
+          noise_multiplier=2.0,
+          min_rel_gain=0.02,
+          max_regression_ratio=0.02,
+          alpha=0.05,
+          require_significance=true,
+          bootstrap_resamples=1000,
+        ),
+        gate: {
+          tracks: [
+            { name: "tiling", max_proposals: 6, max_consecutive_failures: 2, },
+            {
+              name: "pipelining",
+              max_proposals: 6,
+              max_consecutive_failures: 2,
+            },
+            {
+              name: "memory_layout",
+              max_proposals: 6,
+              max_consecutive_failures: 2,
+            },
+          ],
+          global_proposal_budget: 18,
+          top_bottlenecks: ["kernel_us", "mte2_stall"],
+          allowed_files: ["kernel/op.cpp", "kernel/tiling.h"],
+          param_schemas: [
+            { name: "variant", required: true, spec: FreeText(max_len=64), },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "shape_primary",
+            weight: 1.0,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "shape_boundary",
+            weight: 1.0,
+            role: Boundary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "shape_guard",
+            weight: 1.0,
+            role: Guard,
+            max_regression_ratio: 0.02,
+          },
+        ],
+        require_confirmation_run: None,
+        scoring_mode: Some(GeometricMean),
+        min_guard_weight_fraction: Some(0.20),
+        holdout: None,
+        enforce_environment_match: Some(true),
+        metrics: None,
+        allow_pareto_tradeoff: None,
+      }
+    _ =>
+      {
+        session_id: session_id_opt.unwrap_or("perf-bench-session"),
+        title: title_opt.unwrap_or("Performance Benchmark Optimization"),
+        description: "Single-case anti-noise latency optimization supporting ABBA and sequential early stopping",
+        direction: LowerIsBetter,
+        goal_metric: goal_opt,
+        max_evals: 20,
+        max_fix_attempts: 2,
+        aba: @stat.AbaConfig::default(
+          direction=LowerIsBetter,
+          max_drift_ratio=0.05,
+          noise_multiplier=2.0,
+          min_rel_gain=0.01,
+          max_regression_ratio=0.02,
+          alpha=0.05,
+          require_significance=true,
+          bootstrap_resamples=1000,
+        ),
+        gate: {
+          tracks: [
+            {
+              name: "algorithm",
+              max_proposals: 6,
+              max_consecutive_failures: 2,
+            },
+            { name: "memory", max_proposals: 6, max_consecutive_failures: 2, },
+          ],
+          global_proposal_budget: 12,
+          top_bottlenecks: ["latency_ms"],
+          allowed_files: ["src/main.mbt", "src/lib.mbt"],
+          param_schemas: [
+            { name: "variant", required: true, spec: FreeText(max_len=64), },
+          ],
+          strict_params: true,
+          permanent_blacklist: [],
+        },
+        cases: [
+          {
+            case_id: "main_bench",
+            weight: 1.0,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+        ],
+        require_confirmation_run: None,
+        scoring_mode: None,
+        min_guard_weight_fraction: None,
+        holdout: None,
+        enforce_environment_match: None,
+        metrics: None,
+        allow_pareto_tradeoff: None,
+      }
+  }
+}
+
+///|
+async fn run_init_cmd(run_dir : String, cfg : @engine.ExperimentConfig) -> Unit {
   let st = with_run_dir_lock(run_dir, () => {
     let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1000L)
     clear_task_lease(run_dir)
@@ -2622,6 +3007,201 @@ async fn run_paired_binary_cmd(args : Array[String]) -> Unit {
 }
 
 ///|
+async fn run_sequential_cmd(args : Array[String]) -> Unit {
+  let blocks_path = find_flag_value(args, "--blocks")
+  let items_path = find_flag_value(args, "--items")
+  let mode = match find_flag_value(args, "--mode") {
+    Some(s) => s.trim().to_lower().to_owned()
+    None => if items_path is Some(_) { "paired_binary" } else { "paired_abba" }
+  }
+  let alpha = match find_flag_value(args, "--alpha") {
+    Some(s) => @string.parse_double(s)
+    None => 0.05
+  }
+  let fut_beta = match find_flag_value(args, "--futility-beta") {
+    Some(s) => @string.parse_double(s)
+    None => 0.05
+  }
+  let min_abs = match find_flag_value(args, "--min-abs-gain") {
+    Some(s) => @string.parse_double(s)
+    None => 0.0
+  }
+  let res = if mode == "paired_binary" {
+    let p = items_path.unwrap_or("")
+    if p.is_empty() {
+      fail(
+        "evalloop sequential --mode paired_binary requires --items <file.json>",
+      )
+    }
+    let items : Array[@stat.PairedBinaryItem] = @json.from_json(
+      @json.parse(@fs.read_text(p)),
+    )
+    let min_items = match find_flag_value(args, "--min-items") {
+      Some(s) => @string.parse_int(s)
+      None => 20
+    }
+    @stat.evaluate_sequential_paired_binary(
+      items,
+      alpha~,
+      futility_beta=fut_beta,
+      min_abs_gain=min_abs,
+      min_items~,
+    )
+  } else {
+    let p = blocks_path.unwrap_or("")
+    if p.is_empty() {
+      fail(
+        "evalloop sequential --mode paired_abba requires --blocks <file.json>",
+      )
+    }
+    let blocks : Array[@stat.InterleavedBlock] = @json.from_json(
+      @json.parse(@fs.read_text(p)),
+    )
+    let direction : @stat.MetricDirection = match
+      find_flag_value(args, "--direction") {
+      Some("HigherIsBetter") => HigherIsBetter
+      _ => LowerIsBetter
+    }
+    let min_rel = match find_flag_value(args, "--min-rel-gain") {
+      Some(s) => @string.parse_double(s)
+      None => 0.0
+    }
+    let min_blocks = match find_flag_value(args, "--min-blocks") {
+      Some(s) => @string.parse_int(s)
+      None => 4
+    }
+    @stat.evaluate_sequential_paired(
+      blocks,
+      direction~,
+      alpha~,
+      futility_beta=fut_beta,
+      min_abs_gain=min_abs,
+      min_rel_gain=min_rel,
+      min_blocks~,
+    )
+  }
+  @stdio.stdout.text.write("\{@json.to_json(res).stringify(indent=2)}\n")
+}
+
+///|
+async fn run_eval_paired_binary_cmd(args : Array[String]) -> Unit {
+  let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
+  let base_path = find_flag_value(args, "--base").unwrap_or("")
+  let cand_path = find_flag_value(args, "--cand").unwrap_or("")
+  if run_dir.is_empty() || base_path.is_empty() || cand_path.is_empty() {
+    fail(
+      "evalloop eval-paired-binary requires --run-dir <dir> --base <base.jsonl> --cand <cand.jsonl>",
+    )
+  }
+  let min_cov = match find_flag_value(args, "--min-coverage") {
+    Some(s) => @string.parse_double(s)
+    None => 1.0
+  }
+  let job_id_opt = find_flag_value(args, "--job-id")
+  let env_opt : @ledger.EnvironmentFingerprint? = match
+    find_flag_value(args, "--env-file") {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
+  let mech_opt : Map[String, Array[String]]? = match
+    find_flag_value(args, "--mechanisms") {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
+  let domain = find_flag_value(args, "--domain").unwrap_or("general")
+  let tags = split_csv_arg(find_flag_value(args, "--tags"))
+  let parsed = @ingest.ingest_llm_paired_jsonl(
+    @fs.read_text(base_path),
+    @fs.read_text(cand_path),
+    min_coverage=min_cov,
+  )
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let ts = next_logical_ts(eng)
+    let dec = eng.evaluate_paired_binary(
+      parsed.counts,
+      job_id?=job_id_opt,
+      union_items=parsed.union_items,
+      missing_in_candidate=parsed.missing_in_candidate,
+      missing_in_baseline=parsed.missing_in_baseline,
+      min_coverage=min_cov,
+      environment?=env_opt,
+      observed_mechanisms?=mech_opt,
+      timestamp_ms=ts,
+    )
+    let _ = knowledge.harvest_from_engine(eng, domain~, tags~)
+    clear_task_lease(run_dir)
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    Json::object({
+      "final_decision": @json.to_json(dec.final_decision),
+      "decision": @json.to_json(dec),
+      "status": @json.to_json(eng.status()),
+    })
+  })
+  @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
+}
+
+///|
+async fn run_eval_multi_objective_cmd(args : Array[String]) -> Unit {
+  let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
+  let meas_path = find_flag_value(args, "--measurements").unwrap_or("")
+  if run_dir.is_empty() || meas_path.is_empty() {
+    fail(
+      "evalloop eval-multi-objective requires --run-dir <dir> --measurements <meas.json>",
+    )
+  }
+  let acc : @stat.AccuracyStatus = match
+    find_flag_value(args, "--accuracy-status") {
+    Some("Passed") => Passed
+    Some("Failed") => Failed
+    Some("Unverified") | None => Unverified
+    Some(other) =>
+      fail(
+        "invalid --accuracy-status '\{other}'; use Passed, Failed, or Unverified",
+      )
+  }
+  let allow_unv = has_flag(args, "--allow-unverified")
+  let job_id_opt = find_flag_value(args, "--job-id")
+  let env_opt : @ledger.EnvironmentFingerprint? = match
+    find_flag_value(args, "--env-file") {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
+  let mech_opt : Map[String, Array[String]]? = match
+    find_flag_value(args, "--mechanisms") {
+    Some(p) => Some(@json.from_json(@json.parse(@fs.read_text(p))))
+    None => None
+  }
+  let domain = find_flag_value(args, "--domain").unwrap_or("general")
+  let tags = split_csv_arg(find_flag_value(args, "--tags"))
+  let measurements : Array[@stat.MetricMeasurement] = @json.from_json(
+    @json.parse(@fs.read_text(meas_path)),
+  )
+  let out = with_run_dir_lock(run_dir, () => {
+    let (eng, _, knowledge) = load_run_dir(run_dir)
+    let ts = next_logical_ts(eng)
+    let dec = eng.evaluate_multi_objective(
+      measurements,
+      job_id?=job_id_opt,
+      accuracy_status=acc,
+      allow_unverified=allow_unv,
+      environment?=env_opt,
+      observed_mechanisms?=mech_opt,
+      timestamp_ms=ts,
+    )
+    let _ = knowledge.harvest_from_engine(eng, domain~, tags~)
+    clear_task_lease(run_dir)
+    persist_run_dir(run_dir, eng, Some(knowledge))
+    Json::object({
+      "final_decision": @json.to_json(dec.final_decision),
+      "decision": @json.to_json(dec),
+      "status": @json.to_json(eng.status()),
+    })
+  })
+  @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
+}
+
+///|
 async fn run_report_cmd(
   run_dir : String?,
   config_path : String,
@@ -2718,6 +3298,27 @@ fn main {
       }
     "exec-aba" => run_exec_aba_cmd(args)
     "paired-binary" => run_paired_binary_cmd(args)
+    "sequential" => run_sequential_cmd(args)
+    "eval-paired-binary" => run_eval_paired_binary_cmd(args)
+    "eval-multi-objective" => run_eval_multi_objective_cmd(args)
+    "preset" => {
+      if args.length() < 3 {
+        fail(
+          "evalloop preset requires <perf-bench|llm-eval|multi-objective|npu-kernel>",
+        )
+      }
+      let goal_opt : Double? = match find_flag_value(args, "--goal") {
+        Some(s) => Some(@string.parse_double(s))
+        None => None
+      }
+      let cfg = build_preset_config(
+        args[2],
+        find_flag_value(args, "--session-id"),
+        find_flag_value(args, "--title"),
+        goal_opt,
+      )
+      @stdio.stdout.text.write("\{@json.to_json(cfg).stringify(indent=2)}\n")
+    }
     "ingest" => run_ingest_cmd(args)
     "mcp" => {
       let ttl = match find_flag_value(args, "--lease-ttl-ms") {
@@ -2734,9 +3335,27 @@ fn main {
     }
     "init" => {
       let run_dir = find_flag_value(args, "--run-dir").unwrap_or("")
-      let cfg = find_flag_value(args, "--config").unwrap_or("")
-      if run_dir.is_empty() || cfg.is_empty() {
-        fail("evalloop init requires --run-dir <dir> --config <config.json>")
+      let cfg_path = find_flag_value(args, "--config").unwrap_or("")
+      let preset_opt = find_flag_value(args, "--preset")
+      if run_dir.is_empty() || (cfg_path.is_empty() && preset_opt is None) {
+        fail(
+          "evalloop init requires --run-dir <dir> (--config <config.json> | --preset <perf-bench|llm-eval|multi-objective|npu-kernel>)",
+        )
+      }
+      let cfg : @engine.ExperimentConfig = match preset_opt {
+        Some(p) => {
+          let goal_opt : Double? = match find_flag_value(args, "--goal") {
+            Some(s) => Some(@string.parse_double(s))
+            None => None
+          }
+          build_preset_config(
+            p,
+            find_flag_value(args, "--session-id"),
+            find_flag_value(args, "--title"),
+            goal_opt,
+          )
+        }
+        None => @json.from_json(@json.parse(@fs.read_text(cfg_path)))
       }
       run_init_cmd(run_dir, cfg)
     }

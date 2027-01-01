@@ -93,6 +93,7 @@ pub(all) struct EngineStatus {
   scoring_mode : @stat.ScoringMode?
   awaiting_holdout : Bool?
   baseline_environment_digest : String?
+  pareto_frontier : Array[@stat.ParetoEntry]?
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -106,6 +107,8 @@ pub(all) struct EvaluationDecision {
   accuracy_status : @stat.AccuracyStatus
   aba_detail : @stat.MultiCaseResult?
   abba_detail : @stat.InterleavedResult?
+  paired_binary_detail : @stat.PairedBinaryResult?
+  multi_objective_detail : @stat.MultiObjectiveResult?
   reason : String
 }
 
@@ -126,6 +129,8 @@ pub(all) struct ExperimentConfig {
   min_guard_weight_fraction : Double?
   holdout : HoldoutPolicy?
   enforce_environment_match : Bool?
+  metrics : Array[@stat.MetricSpec]?
+  allow_pareto_tradeoff : Bool?
 }
 pub fn ExperimentConfig::effective_scoring_mode(Self) -> @stat.ScoringMode
 pub fn ExperimentConfig::enforces_environment_match(Self) -> Bool
@@ -154,6 +159,10 @@ pub struct ExperimentEngine {
   mut inflight_job : @ledger.InflightJob?
   mut pending_completed_eval : (String, @stat.MultiCaseResult, Bool, Array[String])?
   mut pending_completed_abba : (String, String, @stat.InterleavedResult, @stat.AccuracyStatus, Bool, Array[String])?
+  mut pending_completed_paired_binary : (String, String, @stat.PairedBinaryResult, Array[String])?
+  mut pending_completed_multi_objective : (String, @stat.MultiObjectiveResult, @stat.AccuracyStatus, Bool, Array[String])?
+  mut pending_pareto_entry : @stat.ParetoEntry?
+  mut pareto_frontier : Array[@stat.ParetoEntry]
   mut fix_attempts : Int32
   mut evals_used : Int32
   mut stat_tests_conducted : Int32
@@ -163,6 +172,8 @@ pub struct ExperimentEngine {
   mut reversions_count : Int32
   mut last_eval_result : @stat.MultiCaseResult?
   mut last_abba_result : @stat.InterleavedResult?
+  mut last_paired_binary_result : @stat.PairedBinaryResult?
+  mut last_multi_objective_result : @stat.MultiObjectiveResult?
   completed_job_ids : Map[String, Bool]
   mut eval_counter : Int32
   mut baseline_environment : @ledger.EnvironmentFingerprint?
@@ -175,6 +186,8 @@ pub fn ExperimentEngine::cancel_candidate(Self, String, timestamp_ms? : Int64) -
 pub fn ExperimentEngine::evaluate_aba(Self, Array[@stat.CaseMeasurement], job_id? : String, allow_unverified? : Bool, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::evaluate_abba(Self, Array[@stat.InterleavedBlock], case_id? : String, job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, min_blocks? : Int32, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::evaluate_holdout(Self, Array[@stat.CaseMeasurement], job_id~ : String, allow_unverified? : Bool, environment? : @ledger.EnvironmentFingerprint, timestamp_ms? : Int64) -> SanitizedHoldoutResult raise EngineError
+pub fn ExperimentEngine::evaluate_multi_objective(Self, Array[@stat.MetricMeasurement], job_id? : String, accuracy_status? : @stat.AccuracyStatus, allow_unverified? : Bool, objective_non_inferiority_margin? : Double, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
+pub fn ExperimentEngine::evaluate_paired_binary(Self, @stat.PairedBinaryCounts, case_id? : String, job_id? : String, union_items? : Int32, missing_in_candidate? : Int32, missing_in_baseline? : Int32, min_coverage? : Double, new_bottlenecks? : Array[String], environment? : @ledger.EnvironmentFingerprint, observed_mechanisms? : Map[String, Array[String]], timestamp_ms? : Int64) -> EvaluationDecision raise EngineError
 pub fn ExperimentEngine::export_wal_jsonl(Self) -> String
 pub fn ExperimentEngine::load_from_wal(ExperimentConfig, String) -> Self raise EngineError
 pub fn ExperimentEngine::new(ExperimentConfig, timestamp_ms? : Int64) -> Self raise EngineError
@@ -203,6 +216,7 @@ pub(all) enum FailureCategory {
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum FinalDecision {
   Promote
+  AcceptParetoTradeOff(snapshot_id~ : String, reason~ : String)
   PendingConfirmation
   PendingHoldout
   Revert(reason~ : String)

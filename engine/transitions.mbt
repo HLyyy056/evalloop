@@ -16,6 +16,9 @@ fn ExperimentEngine::halt_with(
   self.inflight_job = None
   self.pending_completed_eval = None
   self.pending_completed_abba = None
+  self.pending_completed_paired_binary = None
+  self.pending_completed_multi_objective = None
+  self.pending_pareto_entry = None
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
   self.holdout_retests_used = 0
@@ -120,6 +123,43 @@ pub fn ExperimentEngine::calibrate_baseline(
   ) catch {
     err => raise EngineError::StatFailure(err)
   }
+  // Pre-validate & compute optional multi-objective baseline Pareto entry BEFORE mutating state or WAL.
+  let baseline_pareto_opt : @stat.ParetoEntry? = match self.config.metrics {
+    Some(ms) => {
+      let obj_vals : Map[String, Double] = Map([])
+      let con_vals : Map[String, Double] = Map([])
+      for m in ms {
+        match case_samples.get(m.metric_id) {
+          None =>
+            raise EngineError::ConfigMismatch(
+              "missing baseline samples for configured metric '\{m.metric_id}'",
+            )
+          Some(samples) => {
+            let trimmed = @stat.drop_warmup(samples, warmup) catch {
+              err => raise EngineError::StatFailure(err)
+            }
+            let summary = @stat.summarize(trimmed) catch {
+              err => raise EngineError::StatFailure(err)
+            }
+            match m.role {
+              Objective => obj_vals[m.metric_id] = summary.median
+              HardConstraint(..) | GuardConstraint(..) =>
+                con_vals[m.metric_id] = summary.median
+            }
+          }
+        }
+      }
+      Some({
+        snapshot_id,
+        hypothesis_id: "baseline",
+        track: "baseline",
+        objective_values: obj_vals,
+        constraint_values: con_vals,
+        added_seq: (self.wal.length() + 1).to_int64(),
+      })
+    }
+    None => None
+  }
   if environment is Some(env) {
     if @gate.is_blank(env.hardware) || @gate.is_blank(env.toolchain) {
       raise EngineError::ConfigMismatch(
@@ -156,6 +196,24 @@ pub fn ExperimentEngine::calibrate_baseline(
     ),
     timestamp_ms~,
   )
+  if baseline_pareto_opt is Some(base_pe) {
+    let entry : @stat.ParetoEntry = {
+      ..base_pe,
+      added_seq: (self.wal.length() + 1).to_int64(),
+    }
+    self.pareto_frontier = [entry]
+    let _ = self.wal.append(
+      @ledger.LedgerEventKind::ParetoFrontierUpdated(
+        hypothesis_id="baseline",
+        track="baseline",
+        snapshot_id~,
+        entry~,
+        pruned_snapshot_ids=[],
+        is_tradeoff=false,
+      ),
+      timestamp_ms~,
+    )
+  }
   self.check_stop_conditions(timestamp_ms)
   weighted
 }
@@ -400,6 +458,9 @@ fn ExperimentEngine::revert_active_candidate(
   self.inflight_job = None
   self.pending_completed_eval = None
   self.pending_completed_abba = None
+  self.pending_completed_paired_binary = None
+  self.pending_completed_multi_objective = None
+  self.pending_pareto_entry = None
   self.fix_attempts = 0
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
@@ -462,12 +523,48 @@ fn ExperimentEngine::apply_promotion(
     ),
     timestamp_ms~,
   )
+  if self.config.metrics is Some(specs) && self.pending_pareto_entry is Some(pe) {
+    let entry : @stat.ParetoEntry = {
+      ..pe,
+      snapshot_id: snap_id,
+      added_seq: (self.wal.length() + 1).to_int64(),
+    }
+    let (next_frontier, upd_kind) = @stat.update_pareto_frontier(
+      self.pareto_frontier,
+      entry,
+      specs,
+    )
+    match upd_kind {
+      DominatedByFrontier(_) => ()
+      AddedNonDominated | DominatedAndPruned(_) => {
+        let pruned : Array[String] = match upd_kind {
+          DominatedAndPruned(ids) => ids
+          _ => []
+        }
+        self.pareto_frontier = next_frontier
+        let _ = self.wal.append(
+          @ledger.LedgerEventKind::ParetoFrontierUpdated(
+            hypothesis_id~,
+            track~,
+            snapshot_id=snap_id,
+            entry~,
+            pruned_snapshot_ids=pruned,
+            is_tradeoff=false,
+          ),
+          timestamp_ms~,
+        )
+      }
+    }
+  }
   self.active_hypothesis = None
   self.active_bucket_key = None
   self.active_fingerprint = None
   self.inflight_job = None
   self.pending_completed_eval = None
   self.pending_completed_abba = None
+  self.pending_completed_paired_binary = None
+  self.pending_completed_multi_objective = None
+  self.pending_pareto_entry = None
   self.fix_attempts = 0
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
@@ -537,6 +634,8 @@ fn ExperimentEngine::check_eval_environment(
         accuracy_status: Unverified,
         aba_detail: None,
         abba_detail: None,
+        paired_binary_detail: None,
+        multi_objective_detail: None,
         reason: drift_reason,
       })
     }
@@ -697,10 +796,13 @@ fn ExperimentEngine::settle_unified(
   stat_reason : String,
   new_bottlenecks : Array[String],
   timestamp_ms : Int64,
+  falsification_gain_override? : Double,
 ) -> EvaluationDecision {
   self.inflight_job = None
   self.pending_completed_eval = None
   self.pending_completed_abba = None
+  self.pending_completed_paired_binary = None
+  self.pending_completed_multi_objective = None
   match statistical_verdict {
     Promote => {
       // P0-1: Enforce Hypothesis.falsification contract before promoting.
@@ -720,11 +822,16 @@ fn ExperimentEngine::settle_unified(
             accuracy_status,
             aba_detail,
             abba_detail,
+            paired_binary_detail: None,
+            multi_objective_detail: None,
             reason: f_reason,
           }
         }
-        if weighted_rel_gain < hyp.falsification.min_expected_rel_gain {
-          let f_reason = "hypothesis falsified: measured weighted gain \{@stat.fmt_pct(weighted_rel_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
+        let falsification_gain = falsification_gain_override.unwrap_or(
+          weighted_rel_gain,
+        )
+        if falsification_gain < hyp.falsification.min_expected_rel_gain {
+          let f_reason = "hypothesis falsified: measured weighted gain \{@stat.fmt_pct(falsification_gain)} fell below declared min_expected_rel_gain \{@stat.fmt_pct(hyp.falsification.min_expected_rel_gain)}"
           self.revert_active_candidate(
             hypothesis_id, track, "falsified", f_reason, timestamp_ms,
           )
@@ -738,6 +845,8 @@ fn ExperimentEngine::settle_unified(
             accuracy_status,
             aba_detail,
             abba_detail,
+            paired_binary_detail: None,
+            multi_objective_detail: None,
             reason: f_reason,
           }
         }
@@ -757,6 +866,8 @@ fn ExperimentEngine::settle_unified(
           accuracy_status,
           aba_detail,
           abba_detail,
+          paired_binary_detail: None,
+          multi_objective_detail: None,
           reason: m_reason,
         }
       }
@@ -777,6 +888,8 @@ fn ExperimentEngine::settle_unified(
             accuracy_status,
             aba_detail,
             abba_detail,
+            paired_binary_detail: None,
+            multi_objective_detail: None,
             reason: b_reason,
           }
         }
@@ -806,6 +919,8 @@ fn ExperimentEngine::settle_unified(
           accuracy_status,
           aba_detail,
           abba_detail,
+          paired_binary_detail: None,
+          multi_objective_detail: None,
           reason: c_reason,
         }
       }
@@ -853,6 +968,8 @@ fn ExperimentEngine::settle_unified(
           accuracy_status,
           aba_detail,
           abba_detail,
+          paired_binary_detail: None,
+          multi_objective_detail: None,
           reason: h_reason,
         }
       }
@@ -872,6 +989,8 @@ fn ExperimentEngine::settle_unified(
         accuracy_status,
         aba_detail,
         abba_detail,
+        paired_binary_detail: None,
+        multi_objective_detail: None,
         reason: stat_reason,
       }
     }
@@ -911,6 +1030,8 @@ fn ExperimentEngine::settle_unified(
           accuracy_status,
           aba_detail,
           abba_detail,
+          paired_binary_detail: None,
+          multi_objective_detail: None,
           reason: msg,
         }
       } else {
@@ -927,6 +1048,8 @@ fn ExperimentEngine::settle_unified(
           accuracy_status,
           aba_detail,
           abba_detail,
+          paired_binary_detail: None,
+          multi_objective_detail: None,
           reason: msg,
         }
       }
@@ -945,6 +1068,8 @@ fn ExperimentEngine::settle_unified(
         accuracy_status,
         aba_detail,
         abba_detail,
+        paired_binary_detail: None,
+        multi_objective_detail: None,
         reason: stat_reason,
       }
     }
@@ -971,6 +1096,8 @@ fn ExperimentEngine::settle_unified(
         accuracy_status,
         aba_detail,
         abba_detail,
+        paired_binary_detail: None,
+        multi_objective_detail: None,
         reason,
       }
     }
@@ -988,6 +1115,8 @@ fn ExperimentEngine::settle_unified(
         accuracy_status,
         aba_detail,
         abba_detail,
+        paired_binary_detail: None,
+        multi_objective_detail: None,
         reason: stat_reason,
       }
     }
@@ -1005,6 +1134,8 @@ fn ExperimentEngine::settle_unified(
         accuracy_status,
         aba_detail,
         abba_detail,
+        paired_binary_detail: None,
+        multi_objective_detail: None,
         reason: stat_reason,
       }
     }
@@ -1022,6 +1153,8 @@ fn ExperimentEngine::settle_unified(
         accuracy_status,
         aba_detail,
         abba_detail,
+        paired_binary_detail: None,
+        multi_objective_detail: None,
         reason: stat_reason,
       }
     }
@@ -1355,6 +1488,147 @@ pub fn ExperimentEngine::evaluate_abba(
 }
 
 ///|
+/// Map a `@stat.PairedBinaryResult` to a unified `StatisticalVerdict`.
+fn paired_binary_to_stat_verdict(
+  case_id : String,
+  res : @stat.PairedBinaryResult,
+) -> (StatisticalVerdict, String) {
+  match res.verdict {
+    Promote => (StatisticalVerdict::Promote, res.reason)
+    NoGain => (StatisticalVerdict::NoGain, res.reason)
+    Regress => (StatisticalVerdict::Regress([case_id]), res.reason)
+    InsufficientEvidence | IncompleteDataset =>
+      (StatisticalVerdict::InsufficientEvidence([case_id]), res.reason)
+  }
+}
+
+///|
+/// Submit paired binary pass/fail contingency counts (LLM/RAG/unit-test items)
+/// natively into `ExperimentEngine` using exact McNemar + Newcombe-Wilson CI,
+/// alpha-spending, falsification, mechanism contracts, and crash-safe WAL.
+pub fn ExperimentEngine::evaluate_paired_binary(
+  self : ExperimentEngine,
+  counts : @stat.PairedBinaryCounts,
+  case_id? : String,
+  job_id? : String,
+  union_items? : Int32,
+  missing_in_candidate~ : Int32 = 0,
+  missing_in_baseline~ : Int32 = 0,
+  min_coverage~ : Double = 1.0,
+  new_bottlenecks~ : Array[String] = [],
+  environment? : @ledger.EnvironmentFingerprint,
+  observed_mechanisms? : Map[String, Array[String]],
+  timestamp_ms~ : Int64 = 0L,
+) -> EvaluationDecision raise EngineError {
+  let (needs_start_eval, active_job_opt, hyp_id, hyp_track) = self.validate_eval_phase(
+    job_id,
+  )
+  if self.check_eval_environment(
+      hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
+    )
+    is Some(env_dec) {
+    return env_dec
+  }
+  if self.config.cases.length() != 1 {
+    raise EngineError::ConfigMismatch(
+      "evaluate_paired_binary only supports single-Primary-case sessions (configured \{self.config.cases.length()} cases)",
+    )
+  }
+  let spec = self.config.cases[0]
+  if !(spec.role is Primary) {
+    raise EngineError::ConfigMismatch(
+      "evaluate_paired_binary requires the sole configured case '\{spec.case_id}' to have role Primary",
+    )
+  }
+  if !(self.config.direction is HigherIsBetter) {
+    raise EngineError::ConfigMismatch(
+      "evaluate_paired_binary requires ExperimentConfig.direction == HigherIsBetter",
+    )
+  }
+  if case_id is Some(cid) && !@gate.is_blank(cid) && cid != spec.case_id {
+    raise EngineError::ConfigMismatch(
+      "unknown case_id '\{cid}' not matching sole configured Primary case '\{spec.case_id}'",
+    )
+  }
+  let step_alpha = self.next_eval_alpha()
+  let eff_alpha = if self.config.aba.require_significance {
+    step_alpha
+  } else {
+    self.config.aba.alpha
+  }
+  let res = match union_items {
+    Some(u) =>
+      @stat.evaluate_paired_binary_counts(
+        counts,
+        alpha=eff_alpha,
+        min_abs_gain=self.config.aba.min_abs_gain,
+        max_regression=spec.max_regression_ratio,
+        union_items=u,
+        missing_in_candidate~,
+        missing_in_baseline~,
+        min_coverage~,
+      ) catch {
+        err => raise EngineError::StatFailure(err)
+      }
+    None =>
+      @stat.evaluate_paired_binary_counts(
+        counts,
+        alpha=eff_alpha,
+        min_abs_gain=self.config.aba.min_abs_gain,
+        max_regression=spec.max_regression_ratio,
+        missing_in_candidate~,
+        missing_in_baseline~,
+        min_coverage~,
+      ) catch {
+        err => raise EngineError::StatFailure(err)
+      }
+  }
+  let active_job = if needs_start_eval {
+    match job_id {
+      Some(id) => self.start_eval(job_id=id, timestamp_ms~)
+      None => self.start_eval(timestamp_ms~)
+    }
+  } else {
+    active_job_opt.unwrap()
+  }
+  self.alpha_spent += step_alpha
+  self.stat_tests_conducted += 1
+  self.last_paired_binary_result = Some(res)
+  self.completed_job_ids[active_job] = true
+  let _ = self.wal.append(
+    @ledger.LedgerEventKind::PairedBinaryEvalCompleted(
+      job_id=active_job,
+      hypothesis_id=hyp_id,
+      track=hyp_track,
+      case_id=spec.case_id,
+      result=res,
+      new_bottlenecks=new_bottlenecks.copy(),
+    ),
+    timestamp_ms~,
+  )
+  let _ = self.verify_mechanism_contract(
+    active_job, hyp_id, observed_mechanisms, timestamp_ms,
+  )
+  let (sv, stat_reason) = paired_binary_to_stat_verdict(spec.case_id, res)
+  let dec = self.settle_unified(
+    hyp_id,
+    hyp_track,
+    sv,
+    res.baseline_pass_rate,
+    res.candidate_pass_rate,
+    res.pass_rate_diff,
+    [(spec.case_id, res.candidate_pass_rate)],
+    Passed,
+    None,
+    None,
+    stat_reason,
+    new_bottlenecks,
+    timestamp_ms,
+  )
+  { ..dec, paired_binary_detail: Some(res), }
+}
+
+///|
 /// Abandon a pending, fixing, or confirmation-pending candidate without running
 /// another evaluation.
 pub fn ExperimentEngine::cancel_candidate(
@@ -1383,6 +1657,7 @@ pub fn ExperimentEngine::cancel_candidate(
   self.awaiting_confirmation = false
   self.pending_holdout_promotion = None
   self.holdout_retests_used = 0
+  self.pending_pareto_entry = None
   self.last_mechanism_failure = None
   self.check_stop_conditions(timestamp_ms)
 }
@@ -1440,6 +1715,10 @@ fn replay_engine_from_entries(
     inflight_job: None,
     pending_completed_eval: None,
     pending_completed_abba: None,
+    pending_completed_paired_binary: None,
+    pending_completed_multi_objective: None,
+    pending_pareto_entry: None,
+    pareto_frontier: [],
     fix_attempts: 0,
     evals_used: 0,
     stat_tests_conducted: 0,
@@ -1449,6 +1728,8 @@ fn replay_engine_from_entries(
     reversions_count: 0,
     last_eval_result: None,
     last_abba_result: None,
+    last_paired_binary_result: None,
+    last_multi_objective_result: None,
     completed_job_ids: Map([]),
     eval_counter: 0,
     baseline_environment: None,
@@ -1457,6 +1738,7 @@ fn replay_engine_from_entries(
     last_mechanism_failure: None,
   }
   let mut last_case_medians : Array[(String, Double)] = []
+  let mut last_mo_bottlenecks : Array[String] = []
   for e in entries {
     match e.event {
       SessionInit(..) => ()
@@ -1491,6 +1773,7 @@ fn replay_engine_from_entries(
         engine.active_fingerprint = Some(source_fingerprint)
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
+        engine.pending_pareto_entry = None
         engine.phase = PendingCandidate(
           hypothesis_id=hypothesis.hypothesis_id,
           track=hypothesis.track,
@@ -1506,6 +1789,8 @@ fn replay_engine_from_entries(
         engine.inflight_job = Some({ job_id, hypothesis_id, track, attempt, })
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
         engine.phase = Evaluating(job_id~, hypothesis_id~, track~)
       }
       EvalCompleted(
@@ -1530,6 +1815,8 @@ fn replay_engine_from_entries(
           (job_id, result, allow_unverified, new_bottlenecks.copy()),
         )
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
         // Fail closed across crash between EvalCompleted and MechanismVerified.
         engine.last_mechanism_failure = match engine.active_hypothesis {
           Some(hyp) =>
@@ -1571,6 +1858,8 @@ fn replay_engine_from_entries(
             new_bottlenecks.copy(),
           ),
         )
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
         engine.last_mechanism_failure = match engine.active_hypothesis {
           Some(hyp) =>
             match hyp.expected_mechanism {
@@ -1583,10 +1872,151 @@ fn replay_engine_from_entries(
           None => None
         }
       }
+      PairedBinaryEvalCompleted(
+        job_id~,
+        hypothesis_id=_,
+        track=_,
+        case_id~,
+        result~,
+        new_bottlenecks~,
+      ) => {
+        let step_alpha = engine.next_eval_alpha()
+        engine.alpha_spent += step_alpha
+        engine.stat_tests_conducted += 1
+        engine.last_paired_binary_result = Some(result)
+        engine.completed_job_ids[job_id] = true
+        last_case_medians = [(case_id, result.candidate_pass_rate)]
+        engine.inflight_job = None
+        engine.pending_completed_eval = None
+        engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = Some(
+          (job_id, case_id, result, new_bottlenecks.copy()),
+        )
+        engine.pending_completed_multi_objective = None
+        engine.last_mechanism_failure = match engine.active_hypothesis {
+          Some(hyp) =>
+            match hyp.expected_mechanism {
+              Some(mc) =>
+                Some(
+                  "execution-path telemetry missing across crash recovery for '\{mc.mechanism_tag}'",
+                )
+              None => None
+            }
+          None => None
+        }
+      }
+      MultiObjectiveEvalCompleted(
+        job_id~,
+        hypothesis_id~,
+        track~,
+        result~,
+        accuracy_status~,
+        allow_unverified~,
+        new_bottlenecks~,
+      ) => {
+        let step_alpha = engine.next_eval_alpha()
+        engine.alpha_spent += step_alpha
+        engine.stat_tests_conducted += 1
+        engine.last_multi_objective_result = Some(result)
+        engine.completed_job_ids[job_id] = true
+        last_case_medians = []
+        for m in result.metrics {
+          last_case_medians.push((m.metric_id, m.candidate_median))
+        }
+        last_mo_bottlenecks = new_bottlenecks.copy()
+        engine.inflight_job = None
+        engine.pending_completed_eval = None
+        engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = Some(
+          (
+            job_id,
+            result,
+            accuracy_status,
+            allow_unverified,
+            new_bottlenecks.copy(),
+          ),
+        )
+        engine.pending_pareto_entry = if result.verdict is PromoteDominant {
+          Some(
+            build_pareto_entry_from_mo(
+              "pending",
+              hypothesis_id,
+              track,
+              result,
+              e.seq,
+            ),
+          )
+        } else {
+          None
+        }
+        engine.last_mechanism_failure = match engine.active_hypothesis {
+          Some(hyp) =>
+            match hyp.expected_mechanism {
+              Some(mc) =>
+                Some(
+                  "execution-path telemetry missing across crash recovery for '\{mc.mechanism_tag}'",
+                )
+              None => None
+            }
+          None => None
+        }
+      }
+      ParetoFrontierUpdated(
+        hypothesis_id=_,
+        track~,
+        snapshot_id=_,
+        entry~,
+        pruned_snapshot_ids=_,
+        is_tradeoff~,
+      ) => {
+        if engine.config.metrics is Some(specs) {
+          let (next_frontier, upd_kind) = @stat.update_pareto_frontier(
+            engine.pareto_frontier,
+            entry,
+            specs,
+          )
+          match upd_kind {
+            DominatedByFrontier(_) => ()
+            _ => engine.pareto_frontier = next_frontier
+          }
+        } else {
+          engine.pareto_frontier.push(entry)
+        }
+        if is_tradeoff {
+          engine.promotions_count += 1
+          if last_mo_bottlenecks.is_empty() {
+            engine.gate.record_promotion(track)
+          } else {
+            engine.gate.record_promotion(
+              track,
+              new_bottlenecks=last_mo_bottlenecks.copy(),
+            )
+          }
+          last_mo_bottlenecks = []
+          engine.active_hypothesis = None
+          engine.active_bucket_key = None
+          engine.active_fingerprint = None
+          engine.inflight_job = None
+          engine.pending_completed_eval = None
+          engine.pending_completed_abba = None
+          engine.pending_completed_paired_binary = None
+          engine.pending_completed_multi_objective = None
+          engine.pending_pareto_entry = None
+          engine.fix_attempts = 0
+          engine.awaiting_confirmation = false
+          engine.pending_holdout_promotion = None
+          engine.holdout_retests_used = 0
+          engine.last_mechanism_failure = None
+          engine.phase = Ready
+        }
+      }
       ConfirmationRequested(hypothesis_id~, track~, initial_rel_gain~, reason=_) => {
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
         engine.awaiting_confirmation = true
         engine.phase = AwaitingConfirmation(
           hypothesis_id~,
@@ -1606,6 +2036,8 @@ fn replay_engine_from_entries(
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
         if retryable {
           engine.fix_attempts += 1
           engine.phase = Fixing(
@@ -1650,6 +2082,9 @@ fn replay_engine_from_entries(
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
+        engine.pending_pareto_entry = None
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
@@ -1668,6 +2103,9 @@ fn replay_engine_from_entries(
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
+        engine.pending_pareto_entry = None
         engine.fix_attempts = 0
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
@@ -1683,6 +2121,7 @@ fn replay_engine_from_entries(
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
         engine.holdout_retests_used = 0
+        engine.pending_pareto_entry = None
         engine.last_mechanism_failure = None
         engine.phase = Ready
       }
@@ -1695,6 +2134,9 @@ fn replay_engine_from_entries(
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
+        engine.pending_pareto_entry = None
         engine.awaiting_confirmation = false
         engine.pending_holdout_promotion = None
         engine.holdout_retests_used = 0
@@ -1704,6 +2146,8 @@ fn replay_engine_from_entries(
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
       }
       EnvironmentBound(fingerprint~, digest=_) =>
         engine.baseline_environment = Some(fingerprint)
@@ -1738,6 +2182,8 @@ fn replay_engine_from_entries(
         engine.inflight_job = None
         engine.pending_completed_eval = None
         engine.pending_completed_abba = None
+        engine.pending_completed_paired_binary = None
+        engine.pending_completed_multi_objective = None
         last_case_medians = case_medians.copy()
         engine.pending_holdout_promotion = Some(
           (
@@ -1807,6 +2253,7 @@ pub fn ExperimentEngine::load_from_wal(
 fn final_decision_label(d : FinalDecision) -> String {
   match d {
     Promote => "promoted"
+    AcceptParetoTradeOff(..) => "pareto_tradeoff"
     PendingConfirmation => "pending_confirmation"
     PendingHoldout => "pending_holdout"
     Revert(..) => "reverted"
@@ -1892,6 +2339,68 @@ pub fn ExperimentEngine::recover_from_wal(
       None,
       Some(res),
       stat_reason,
+      pending_bn,
+      timestamp_ms,
+    )
+    return (
+      engine,
+      RecoveryOutcome::SettledCompletedEval(
+        job_id~,
+        verdict=final_decision_label(dec.final_decision),
+      ),
+    )
+  }
+  // Case 1c: PairedBinaryEvalCompleted was persisted, but process crashed before settlement.
+  if engine.pending_completed_paired_binary
+    is Some((job_id, cid, res, pending_bn)) &&
+    engine.active_hypothesis is Some(hyp) {
+    let _ = engine.wal.append(
+      @ledger.LedgerEventKind::RecoveryApplied(
+        recovered_job_id=Some(job_id),
+        action="settled persisted PairedBinaryEvalCompleted without re-running benchmark",
+      ),
+      timestamp_ms~,
+    )
+    let (sv, stat_reason) = paired_binary_to_stat_verdict(cid, res)
+    let dec = engine.settle_unified(
+      hyp.hypothesis_id,
+      hyp.track,
+      sv,
+      res.baseline_pass_rate,
+      res.candidate_pass_rate,
+      res.pass_rate_diff,
+      [(cid, res.candidate_pass_rate)],
+      Passed,
+      None,
+      None,
+      stat_reason,
+      pending_bn,
+      timestamp_ms,
+    )
+    return (
+      engine,
+      RecoveryOutcome::SettledCompletedEval(
+        job_id~,
+        verdict=final_decision_label(dec.final_decision),
+      ),
+    )
+  }
+  // Case 1d: MultiObjectiveEvalCompleted was persisted, but process crashed before settlement.
+  if engine.pending_completed_multi_objective
+    is Some((job_id, res, acc_st, _allow_unv, pending_bn)) &&
+    engine.active_hypothesis is Some(hyp) {
+    let _ = engine.wal.append(
+      @ledger.LedgerEventKind::RecoveryApplied(
+        recovered_job_id=Some(job_id),
+        action="settled persisted MultiObjectiveEvalCompleted without re-running benchmark",
+      ),
+      timestamp_ms~,
+    )
+    let dec = engine.settle_multi_objective(
+      hyp.hypothesis_id,
+      hyp.track,
+      res,
+      acc_st,
       pending_bn,
       timestamp_ms,
     )

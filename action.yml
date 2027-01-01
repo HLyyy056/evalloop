@@ -1,0 +1,172 @@
+name: "EvalLoop Benchmark & Regression Gate"
+description: "Run counterbalanced AB/BA benchmark verification with raw-byte correctness checking, anti-noise statistics, and Markdown summary output via pure MoonBit EvalLoop."
+branding:
+  icon: "activity"
+  color: "green"
+
+inputs:
+  cmd-a:
+    description: "Baseline benchmark command."
+    required: true
+  cmd-b:
+    description: "Candidate benchmark command."
+    required: true
+  blocks:
+    description: "Number of counterbalanced AB/BA blocks (default: 8)."
+    required: false
+    default: "8"
+  warmup:
+    description: "Unrecorded warmup iterations per side (default: 1)."
+    required: false
+    default: "1"
+  order:
+    description: "Interleaving order: abba or aba (default: abba)."
+    required: false
+    default: "abba"
+  check-stdout-match:
+    description: "Require exact raw-byte SHA-256 stdout equivalence between baseline and candidate (default: true)."
+    required: false
+    default: "true"
+  verify-cmd:
+    description: "Optional external correctness verification command."
+    required: false
+    default: ""
+  alpha:
+    description: "Significance threshold alpha (default: 0.05)."
+    required: false
+    default: "0.05"
+  min-rel-gain:
+    description: "Minimum required relative gain (default: 0.01)."
+    required: false
+    default: "0.01"
+  max-regression:
+    description: "Maximum tolerated relative regression ratio (default: 0.02)."
+    required: false
+    default: "0.02"
+  fail-on-regress:
+    description: "Fail the workflow step when verdict is Regress or accuracy fails (default: true)."
+    required: false
+    default: "true"
+  evalloop-bin:
+    description: "Optional path to a prebuilt evalloop binary (skips toolchain install)."
+    required: false
+    default: ""
+
+outputs:
+  verdict:
+    description: "EvalLoop verdict (Promote, NoGain, Regress, DriftHalt, InsufficientEvidence, AccuracyFailed)."
+    value: ${{ steps.run.outputs.verdict }}
+  rel-gain:
+    description: "Measured relative gain (fraction, positive means faster/better)."
+    value: ${{ steps.run.outputs.rel-gain }}
+  p-value:
+    description: "Statistical test p-value."
+    value: ${{ steps.run.outputs.p-value }}
+  accuracy-status:
+    description: "Three-state correctness verification status (Passed, Failed, Unverified)."
+    value: ${{ steps.run.outputs.accuracy-status }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Resolve or install EvalLoop binary
+      id: bin
+      shell: bash
+      env:
+        INPUT_BIN: ${{ inputs.evalloop-bin }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$INPUT_BIN" && -x "$INPUT_BIN" ]]; then
+          echo "path=$INPUT_BIN" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if ! command -v moon >/dev/null 2>&1; then
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          export PATH="$HOME/.moon/bin:$PATH"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+        fi
+        if [[ ! -x "$HOME/.moon/bin/evalloop" ]]; then
+          moon update
+          moon install HLyyy056/evalloop/cmd/evalloop
+        fi
+        echo "path=$HOME/.moon/bin/evalloop" >> "$GITHUB_OUTPUT"
+
+    - name: Execute EvalLoop exec-aba
+      id: run
+      shell: bash
+      env:
+        EVALLOOP_BIN: ${{ steps.bin.outputs.path }}
+        CMD_A: ${{ inputs.cmd-a }}
+        CMD_B: ${{ inputs.cmd-b }}
+        BLOCKS: ${{ inputs.blocks }}
+        WARMUP: ${{ inputs.warmup }}
+        ORDER: ${{ inputs.order }}
+        CHECK_STDOUT: ${{ inputs.check-stdout-match }}
+        VERIFY_CMD: ${{ inputs.verify-cmd }}
+        ALPHA: ${{ inputs.alpha }}
+        MIN_REL: ${{ inputs.min-rel-gain }}
+        MAX_REG: ${{ inputs.max-regression }}
+        FAIL_ON_REGRESS: ${{ inputs.fail-on-regress }}
+      run: |
+        set -euo pipefail
+        ARGS=(
+          exec-aba
+          --cmd-a "$CMD_A"
+          --cmd-b "$CMD_B"
+          --blocks "$BLOCKS"
+          --warmup "$WARMUP"
+          --order "$ORDER"
+          --alpha "$ALPHA"
+          --min-rel-gain "$MIN_REL"
+          --max-regression "$MAX_REG"
+        )
+        if [[ "$CHECK_STDOUT" == "true" ]]; then
+          ARGS+=(--check-stdout-match)
+        fi
+        if [[ -n "$VERIFY_CMD" ]]; then
+          ARGS+=(--verify-cmd "$VERIFY_CMD")
+        fi
+        if [[ "$CHECK_STDOUT" != "true" && -z "$VERIFY_CMD" ]]; then
+          ARGS+=(--allow-unverified)
+        fi
+        OUT_JSON="$(mktemp)"
+        "$EVALLOOP_BIN" "${ARGS[@]}" > "$OUT_JSON"
+        python3 - "$OUT_JSON" "$FAIL_ON_REGRESS" <<'PY'
+        import json, os, sys
+
+        out_path, fail_on_regress = sys.argv[1], sys.argv[2].lower() == "true"
+        with open(out_path, encoding="utf-8") as f:
+            data = json.load(f)
+
+        acc = data.get("accuracy_status", "Unverified")
+        res = data.get("abba_result") or data.get("result") or data
+        verdict = res.get("verdict", "Unknown")
+        if isinstance(verdict, list):
+            verdict = verdict[0]
+        if acc == "Failed":
+            verdict = "AccuracyFailed"
+        rel_gain = res.get("rel_gain", 0.0)
+        p_val = res.get("wilcoxon_p_value", res.get("mann_whitney", {}).get("effective_p_value", 1.0))
+        reason = res.get("reason", "")
+
+        gh_out = os.environ.get("GITHUB_OUTPUT")
+        if gh_out:
+            with open(gh_out, "a", encoding="utf-8") as f:
+                f.write(f"verdict={verdict}\n")
+                f.write(f"rel-gain={rel_gain:.6f}\n")
+                f.write(f"p-value={p_val:.6g}\n")
+                f.write(f"accuracy-status={acc}\n")
+
+        gh_sum = os.environ.get("GITHUB_STEP_SUMMARY")
+        if gh_sum:
+            with open(gh_sum, "a", encoding="utf-8") as f:
+                f.write("### EvalLoop Benchmark Gate\n\n")
+                f.write("| Verdict | Relative Gain | p-value | Accuracy |\n")
+                f.write("|---|---:|---:|---|\n")
+                f.write(f"| `{verdict}` | `{rel_gain * 100:+.2f}%` | `{p_val:.6g}` | `{acc}` |\n")
+                if reason:
+                    f.write(f"\n{reason}\n")
+
+        if fail_on_regress and verdict in ("Regress", "AccuracyFailed"):
+            sys.exit(1)
+        PY

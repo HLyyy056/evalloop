@@ -1,0 +1,64 @@
+{
+  "rows": [
+    {
+      "round": 1,
+      "hypothesis_id": "h-01-naive-regress",
+      "track": "prompt",
+      "accuracy": 0.74,
+      "p95_latency_ms": 100.0,
+      "cost_usd": 0.016,
+      "mo_verdict": "Regress",
+      "final_decision": "Revert",
+      "frontier_size": 1
+    },
+    {
+      "round": 2,
+      "hypothesis_id": "h-02-cost-overrun",
+      "track": "prompt",
+      "accuracy": 0.9,
+      "p95_latency_ms": 96.0,
+      "cost_usd": 0.031,
+      "mo_verdict": "ConstraintViolated",
+      "final_decision": "Revert",
+      "frontier_size": 1
+    },
+    {
+      "round": 3,
+      "hypothesis_id": "h-03-heavy-rag",
+      "track": "rag",
+      "accuracy": 0.88,
+      "p95_latency_ms": 112.0,
+      "cost_usd": 0.022,
+      "mo_verdict": "ParetoTradeOff",
+      "final_decision": "AcceptParetoTradeOff",
+      "frontier_size": 2
+    },
+    {
+      "round": 4,
+      "hypothesis_id": "h-04-distilled-rag",
+      "track": "distill",
+      "accuracy": 0.91,
+      "p95_latency_ms": 86.0,
+      "cost_usd": 0.02,
+      "mo_verdict": "PromoteDominant",
+      "final_decision": "Promote",
+      "frontier_size": 1
+    }
+  ],
+  "wal_integrity_ok": true,
+  "final_frontier": [
+    {
+      "snapshot_id": "best-2",
+      "hypothesis_id": "h-04-distilled-rag",
+      "track": "distill",
+      "objective_values": {
+        "accuracy": 0.91,
+        "p95_latency_ms": 86
+      },
+      "constraint_values": {
+        "cost_usd": 0.02
+      },
+      "added_seq": "21"
+    }
+  ]
+}

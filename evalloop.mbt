@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.5.1"
+pub const VERSION : String = "0.6.0"
 
 ///|
 pub using @stat {
@@ -18,13 +18,26 @@ pub using @stat {
   type InterleavedResult,
   type MannWhitneyResult,
   type MetricDirection,
+  type MetricEvaluation,
+  type MetricMeasurement,
+  type MetricRole,
+  type MetricSpec,
   type MultiCaseResult,
   type MultiCaseVerdict,
+  type MultiObjectiveResult,
+  type MultiObjectiveVerdict,
+  type ObjectiveStatus,
+  type ConstraintStatus,
   type PairedBinaryCounts,
+  type PairedBinaryItem,
   type PairedBinaryResult,
   type PairedBinaryVerdict,
+  type ParetoEntry,
+  type ParetoUpdateKind,
   type SampleSummary,
   type ScoringMode,
+  type SequentialResult,
+  type SequentialVerdict,
   type StatError,
   MIN_CASE_WEIGHT,
   MWU_EXACT_MAX_PRODUCT,
@@ -42,8 +55,11 @@ pub using @stat {
   evaluate_aba,
   evaluate_interleaved_blocks,
   evaluate_multi_case,
+  evaluate_multi_objective,
   evaluate_paired_binary,
   evaluate_paired_binary_counts,
+  evaluate_sequential_paired,
+  evaluate_sequential_paired_binary,
   fmt_fixed,
   fmt_pct,
   hodges_lehmann_shift,
@@ -53,8 +69,10 @@ pub using @stat {
   mann_whitney_u,
   mcnemar_exact_p,
   median,
+  pareto_dominates,
   plan_statistical_evaluation,
   summarize,
+  update_pareto_frontier,
   wilcoxon_min_two_sided_p,
   wilcoxon_signed_rank,
 }

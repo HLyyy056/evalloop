@@ -9,7 +9,7 @@ let web_kb : Ref[@kb.KnowledgeBase] = Ref::{ val: @kb.KnowledgeBase::new(), }
 ///|
 #export_name("evalloop_version")
 pub fn evalloop_version() -> String {
-  "0.5.1"
+  "0.6.0"
 }
 
 ///|
@@ -304,6 +304,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         min_guard_weight_fraction: None,
         holdout: None,
         enforce_environment_match: None,
+        metrics: None,
+        allow_pareto_tradeoff: None,
       }
     "llm_prompt" =>
       {
@@ -363,6 +365,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         min_guard_weight_fraction: None,
         holdout: None,
         enforce_environment_match: None,
+        metrics: None,
+        allow_pareto_tradeoff: None,
       }
     "drift_breaker" =>
       {
@@ -422,6 +426,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         min_guard_weight_fraction: None,
         holdout: None,
         enforce_environment_match: None,
+        metrics: None,
+        allow_pareto_tradeoff: None,
       }
     "hetero_kernel" =>
       {
@@ -487,6 +493,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         min_guard_weight_fraction: None,
         holdout: None,
         enforce_environment_match: None,
+        metrics: None,
+        allow_pareto_tradeoff: None,
       }
     _ =>
       {
@@ -551,6 +559,8 @@ fn build_scenario_config(name : String) -> @engine.ExperimentConfig {
         min_guard_weight_fraction: None,
         holdout: None,
         enforce_environment_match: None,
+        metrics: None,
+        allow_pareto_tradeoff: None,
       }
   }
 }
@@ -2299,6 +2309,21 @@ fn event_tag_and_summary(ev : @ledger.LedgerEventKind) -> (String, String) {
         "HoldoutEvaluated",
         "Job \{job_id}: \{Repr(verdict)} / \{Repr(category)} (\{case_count} private cases)",
       )
+    PairedBinaryEvalCompleted(job_id~, hypothesis_id~, result~, ..) =>
+      (
+        "PairedBinaryEvalCompleted",
+        "Job \{job_id} (\{hypothesis_id}) pass_rate=\{@report.fmt_fixed(result.candidate_pass_rate * 100.0, 2)}%",
+      )
+    MultiObjectiveEvalCompleted(job_id~, hypothesis_id~, result~, ..) =>
+      (
+        "MultiObjectiveEvalCompleted",
+        "Job \{job_id} (\{hypothesis_id}) verdict=\{Repr(result.verdict)} anchor=\{@report.fmt_fixed(result.anchor_candidate, 4)}",
+      )
+    ParetoFrontierUpdated(snapshot_id~, pruned_snapshot_ids~, is_tradeoff~, ..) =>
+      (
+        "ParetoFrontierUpdated",
+        "Snapshot \{snapshot_id} tradeoff=\{is_tradeoff} pruned=\{pruned_snapshot_ids.length()}",
+      )
   }
 }
 
@@ -2516,6 +2541,126 @@ pub fn evalloop_ingest_demo(req_json : String) -> String {
           "error": Json::string("unsupported format: \{other}"),
         }).stringify()
     }
+    @json.to_json(res).stringify()
+  } catch {
+    err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
+  }
+}
+
+///|
+#export_name("evalloop_evaluate_sequential_web")
+pub fn evalloop_evaluate_sequential_web(req_json : String) -> String {
+  try {
+    let parsed = @json.parse(req_json)
+    guard parsed is Object(obj) else {
+      return Json::object({
+        "error": Json::string("request must be JSON object"),
+      }).stringify()
+    }
+    let mode = match obj.get("mode") {
+      Some(Json::String(s)) => s.trim().to_lower().to_owned()
+      _ => "paired_abba"
+    }
+    let alpha = match obj.get("alpha") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.05
+    }
+    let fut_beta = match obj.get("futility_beta") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.05
+    }
+    let min_abs = match obj.get("min_abs_gain") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.0
+    }
+    let res = if mode == "paired_binary" {
+      let items : Array[@stat.PairedBinaryItem] = @json.from_json(
+        obj.get("items").unwrap_or(Json::array([])),
+      )
+      let min_items = match obj.get("min_items") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 20
+      }
+      @stat.evaluate_sequential_paired_binary(
+        items,
+        alpha~,
+        futility_beta=fut_beta,
+        min_abs_gain=min_abs,
+        min_items~,
+      )
+    } else {
+      let blocks : Array[@stat.InterleavedBlock] = @json.from_json(
+        obj.get("blocks").unwrap_or(Json::array([])),
+      )
+      let direction : @stat.MetricDirection = match obj.get("direction") {
+        Some(Json::String("HigherIsBetter")) => HigherIsBetter
+        _ => LowerIsBetter
+      }
+      let min_rel = match obj.get("min_rel_gain") {
+        Some(Json::Number(d, ..)) => d
+        _ => 0.0
+      }
+      let min_blocks = match obj.get("min_blocks") {
+        Some(Json::Number(d, ..)) => d.to_int()
+        _ => 4
+      }
+      @stat.evaluate_sequential_paired(
+        blocks,
+        direction~,
+        alpha~,
+        futility_beta=fut_beta,
+        min_abs_gain=min_abs,
+        min_rel_gain=min_rel,
+        min_blocks~,
+      )
+    }
+    @json.to_json(res).stringify()
+  } catch {
+    err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()
+  }
+}
+
+///|
+#export_name("evalloop_evaluate_multi_objective_web")
+pub fn evalloop_evaluate_multi_objective_web(req_json : String) -> String {
+  try {
+    let parsed = @json.parse(req_json)
+    guard parsed is Object(obj) else {
+      return Json::object({
+        "error": Json::string("request must be JSON object"),
+      }).stringify()
+    }
+    let specs : Array[@stat.MetricSpec] = @json.from_json(
+      obj.get("specs").unwrap_or(Json::array([])),
+    )
+    let measurements : Array[@stat.MetricMeasurement] = @json.from_json(
+      obj.get("measurements").unwrap_or(Json::array([])),
+    )
+    let base_cfg : @stat.AbaConfig = match obj.get("config") {
+      Some(cj) => @json.from_json(cj)
+      None => @stat.AbaConfig::default(require_significance=true)
+    }
+    let acc : @stat.AccuracyStatus = match obj.get("accuracy_status") {
+      Some(Json::String("Passed")) => Passed
+      Some(Json::String("Failed")) => Failed
+      _ => Unverified
+    }
+    let allow_unv = match obj.get("allow_unverified") {
+      Some(Json::True) => true
+      _ => false
+    }
+    let non_inf = match obj.get("objective_non_inferiority_margin") {
+      Some(Json::Number(d, ..)) => d
+      _ => 0.01
+    }
+    let res = @stat.evaluate_multi_objective(
+      specs,
+      measurements,
+      base_config=base_cfg,
+      accuracy_status=acc,
+      allow_unverified=allow_unv,
+      objective_non_inferiority_margin=non_inf,
+    )
     @json.to_json(res).stringify()
   } catch {
     err => Json::object({ "error": Json::string("\{Repr(err)}") }).stringify()

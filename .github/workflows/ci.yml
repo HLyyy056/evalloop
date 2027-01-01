@@ -67,6 +67,10 @@ jobs:
             console.error("Version mismatch:", { modVer, libVer, cliVer, webVer, mcpVer });
             process.exit(1);
           }
+          if (typeof globalThis.evalloop_evaluate_sequential_web !== "function" || typeof globalThis.evalloop_evaluate_multi_objective_web !== "function") {
+            console.error("Missing v0.6.0 web exports");
+            process.exit(1);
+          }
           const scenarios = ["sql_planner", "moonbit_csv_real", "llm_prompt", "drift_breaker", "hetero_kernel"];
           for (const sc of scenarios) {
             const s = JSON.parse(globalThis.evalloop_run_scenario(sc));
@@ -76,8 +80,8 @@ jobs:
             }
           }
           const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
-          if (mcp.result.tools.length !== 19) {
-            console.error("Expected 19 MCP tools, got", mcp.result.tools.length);
+          if (mcp.result.tools.length !== 22) {
+            console.error("Expected 22 MCP tools, got", mcp.result.tools.length);
             process.exit(1);
           }
           const apacheLic = fs.readFileSync("docs/LICENSE-APACHE-2.0", "utf8");
@@ -92,7 +96,7 @@ jobs:
           if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
             throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
           }
-          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 19 MCP tools + all 5 scenarios)");
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 22 MCP tools + all 5 scenarios + v0.6.0 exports)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E
@@ -114,6 +118,27 @@ jobs:
 
       - name: Run sanitized Ascend 910B3 NPU replay case study
         run: python3 benchmarks/npu_replay_case_study/run_npu_replay.py --evalloop-bin _build/native/release/build/cmd/evalloop/evalloop.exe --out-dir /tmp/evalloop_ci_npu
+
+      - name: Run heterogeneous multi-objective LLM/Agent case study
+        run: python3 benchmarks/multi_objective_case_study/run_multi_objective_study.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe --out-dir /tmp/evalloop_ci_mo
+
+      - name: Smoke-test reusable composite GitHub Action
+        id: action_smoke
+        uses: ./
+        with:
+          cmd-a: "python3 -c 'import sys; sys.stdout.write(\"OK\")'"
+          cmd-b: "python3 -c 'import sys; sys.stdout.write(\"OK\")'"
+          blocks: "4"
+          warmup: "0"
+          order: "abba"
+          check-stdout-match: "true"
+          fail-on-regress: "true"
+          evalloop-bin: "_build/native/release/build/cmd/evalloop/evalloop.exe"
+
+      - name: Assert action outputs
+        run: |
+          echo "Action verdict=${{ steps.action_smoke.outputs.verdict }} acc=${{ steps.action_smoke.outputs.accuracy-status }}"
+          test "${{ steps.action_smoke.outputs.accuracy-status }}" = "Passed"
 
       - name: Verify native CLI demo execution
         run: _build/native/release/build/cmd/evalloop/evalloop.exe demo --out-dir /tmp/evalloop_ci_demo

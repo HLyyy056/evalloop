@@ -42,6 +42,8 @@ pub(all) struct ExperimentConfig {
   min_guard_weight_fraction : Double?
   holdout : HoldoutPolicy?
   enforce_environment_match : Bool?
+  metrics : Array[@stat.MetricSpec]?
+  allow_pareto_tradeoff : Bool?
 }
 
 ///|
@@ -160,6 +162,66 @@ pub fn ExperimentConfig::validate(
     }
     if hp.max_retests < 0 {
       raise EngineError::ConfigMismatch("holdout.max_retests must be >= 0")
+    }
+  }
+  if self.metrics is Some(ms) {
+    if ms.is_empty() {
+      raise EngineError::ConfigMismatch(
+        "metrics must be non-empty when configured",
+      )
+    }
+    let seen_m : Map[String, Bool] = Map([])
+    let mut first_obj_dir : @stat.MetricDirection? = None
+    for m in ms {
+      if @gate.is_blank(m.metric_id) {
+        raise EngineError::ConfigMismatch("metric_id must be non-empty")
+      }
+      if seen_m.contains(m.metric_id) {
+        raise EngineError::ConfigMismatch(
+          "duplicate metric_id '\{m.metric_id}' in ExperimentConfig.metrics",
+        )
+      }
+      seen_m[m.metric_id] = true
+      if !m.min_abs_gain.is_finite() || m.min_abs_gain < 0.0 {
+        raise EngineError::ConfigMismatch(
+          "metric '\{m.metric_id}' min_abs_gain must be finite and >= 0",
+        )
+      }
+      if !m.min_rel_gain.is_finite() || m.min_rel_gain < 0.0 {
+        raise EngineError::ConfigMismatch(
+          "metric '\{m.metric_id}' min_rel_gain must be finite and >= 0",
+        )
+      }
+      match m.role {
+        Objective =>
+          if first_obj_dir is None {
+            first_obj_dir = Some(m.direction)
+          }
+        HardConstraint(limit~) =>
+          if !limit.is_finite() {
+            raise EngineError::ConfigMismatch(
+              "metric '\{m.metric_id}' HardConstraint limit must be finite",
+            )
+          }
+        GuardConstraint(max_regression_ratio~) =>
+          if !max_regression_ratio.is_finite() || max_regression_ratio < 0.0 {
+            raise EngineError::ConfigMismatch(
+              "metric '\{m.metric_id}' GuardConstraint max_regression_ratio must be finite and >= 0",
+            )
+          }
+      }
+    }
+    match first_obj_dir {
+      None =>
+        raise EngineError::ConfigMismatch(
+          "ExperimentConfig.metrics requires at least one Objective metric",
+        )
+      Some(d) =>
+        if d != self.direction {
+          raise EngineError::ConfigMismatch(
+            "ExperimentConfig.direction must match the first Objective metric's direction",
+          )
+        }
     }
   }
 }
