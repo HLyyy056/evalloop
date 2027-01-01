@@ -15,7 +15,7 @@
   </script>
   <style>
     /* =====================================================================
-       EVALLOOP v0.6.3 — MINIMAL WORKSPACE APP SHELL
+       EVALLOOP v0.7.0 — MINIMAL WORKSPACE APP SHELL
        Inspired by Codex / Antigravity / Linear: slim quiet sidebar + calm
        centered single-focus canvas. Zero marketing banners, zero nested
        box clutter, progressive disclosure, full desktop single-screen fit.
@@ -894,7 +894,7 @@
           <circle cx="10.5" cy="18.5" r="2.0" fill="#FB7185"/>
         </svg>
         <span class="sb-name">EvalLoop</span>
-        <span class="sb-ver" id="brandVer">v0.6.3</span>
+        <span class="sb-ver" id="brandVer">v0.7.0</span>
       </div>
 
       <!-- Primary Workspace Navigation (4 Crisp Items) -->
@@ -1279,7 +1279,7 @@
                     <th data-i18n="mc_c2">指标</th>
                     <th data-i18n="mc_c3">均值贪心</th>
                     <th data-i18n="mc_c4">简单中位数</th>
-                    <th>EvalLoop v0.6.3</th>
+                    <th>EvalLoop v0.7.0</th>
                   </tr>
                 </thead>
                 <tbody id="mcTableBody"></tbody>
@@ -2364,9 +2364,12 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
         const thr = 2 / req.alpha;
         const r1 = typeof res.diff_autocorr_lag1 === "number" ? res.diff_autocorr_lag1 : null;
         const depWarn = res.dependence_warning === true;
+        const confRec = res.confirmation_recommended === true;
         const depHtml = depWarn
           ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent);font-size:12px;color:var(--warn)">${isZh ? `检测到正向滞后自相关 r1=${fmtNum(r1, 3)}：条件独立假设可能受损，随时有效误判率可能膨胀，请配合独立样本复测。` : `Positive lag-1 autocorrelation detected (r1=${fmtNum(r1, 3)}): conditional independence may be violated; pair early stops with an independent confirmation run.`}</div>`
-          : "";
+          : (confRec
+            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--info) 45%,transparent);background:color-mix(in srgb,var(--info) 10%,transparent);font-size:12px;color:var(--muted)">${isZh ? `建议独立复测：早停发生于 10 组块之前，无法排除序列相关性；正式晋升请开启 require_confirmation_run=true。` : `Confirmation recommended: early stop occurred before 10 blocks, where serial correlation cannot be ruled out; enable require_confirmation_run=true for formal promotion.`}</div>`
+            : "");
         box.innerHTML = `
           <div class="verdict-card t-${tone}" style="padding:12px 14px;gap:6px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -2541,7 +2544,7 @@ let r = @evalloop.evaluate_aba(a1, b, a2)
     }, null, 2);
 
     const MCP_PRESETS = {
-      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.6.3" } } },
+      init: { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "workbench", version: "0.7.0" } } },
       list: { jsonrpc: "2.0", id: 2, method: "tools/list" },
       plan: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "evalloop_plan_evaluation", arguments: { protocol: "abba", planned_units: 6, alpha: 0.007392, warmup_runs: 1 } } },
       aba: { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evalloop_analyze_samples", arguments: { a1: [100.2, 100.4, 99.8, 100.1, 99.9, 100.0], b: [88.8, 89.1, 88.5, 89.0, 88.7, 88.9], a2: [100.1, 100.3, 99.9, 100.0, 100.2, 100.1], require_significance: true } } },

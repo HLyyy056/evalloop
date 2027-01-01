@@ -942,3 +942,56 @@ test "quickcheck: tightening limit across all 7 ConstraintStat modes never turns
   })
   @qc.quick_check(prop, max_success=80, seed=1818UL)
 }
+
+///|
+test "quickcheck: neumaier_sorted_sum and ConstraintStat::Sum are permutation-invariant" {
+  let gen_vals = @qc_gen.int_range(1, 30, inclusive=true).flat_map(len => {
+    @qc_gen.int_range(1, 200, inclusive=true)
+    .map(cents => cents.to_double() / 100.0)
+    .array_with_size(len)
+  })
+  let prop = @qc.forall(gen_vals, xs => {
+    let rev : Array[Double] = []
+    for i = xs.length() - 1; i >= 0; i = i - 1 {
+      rev.push(xs[i])
+    }
+    let rot : Array[Double] = []
+    let shift = xs.length() / 2
+    for i in 0..<xs.length() {
+      rot.push(xs[(i + shift) % xs.length()])
+    }
+    try {
+      let (s1, a1) = @stat.neumaier_sorted_sum(xs)
+      let (s2, a2) = @stat.neumaier_sorted_sum(rev)
+      let (s3, a3) = @stat.neumaier_sorted_sum(rot)
+      let (st1, _) = @stat.evaluate_hard_constraint(
+        xs,
+        LowerIsBetter,
+        s1,
+        stat=Sum,
+      )
+      let (st2, _) = @stat.evaluate_hard_constraint(
+        rev,
+        LowerIsBetter,
+        s1,
+        stat=Sum,
+      )
+      let (st3, _) = @stat.evaluate_hard_constraint(
+        rot,
+        LowerIsBetter,
+        s1,
+        stat=Sum,
+      )
+      s1 == s2 &&
+      s1 == s3 &&
+      a1 == a2 &&
+      a1 == a3 &&
+      st1 is Satisfied &&
+      st2 is Satisfied &&
+      st3 is Satisfied
+    } catch {
+      _ => false
+    }
+  })
+  @qc.quick_check(prop, max_success=100, seed=1919UL)
+}

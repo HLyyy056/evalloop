@@ -3404,6 +3404,7 @@ test "v0.6.2: multi-objective holdout enforces per-metric directions and HardCon
           case_id: "secret_tenant_suite",
           weight: 1.0,
           accuracy_status: Some(Passed),
+          paired_binary_measurements: None,
           measurements: [
             {
               metric_id: "accuracy",
@@ -3692,6 +3693,7 @@ test "v0.6.3: single-case MO holdout enforces aggregate gate, TOFU pins suite_ha
         case_id: "\{prefix}\{i}",
         weight: 1.0,
         accuracy_status: Some(Passed),
+        paired_binary_measurements: None,
         measurements: [
           {
             metric_id: "accuracy",
@@ -3800,4 +3802,726 @@ test "v0.6.3: single-case MO holdout enforces aggregate gate, TOFU pins suite_ha
     debug_inspect(r_sum.verdict, content="Reject")
     debug_inspect(r_sum.category, content="CaseRegression")
   }
+}
+
+///|
+test "v0.7.0: baseline ConstraintStat parity, infeasible baseline gating, order-invariant Sum holdout, and unified paired-binary+continuous Dev/Holdout/WAL" {
+  let mk = (v : Double, s : Double) => {
+    [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v + s * 0.2, v - s * 0.2, v]
+  }
+  let mk_specs = (cost_stat : @stat.ConstraintStat, cost_limit : Double) => {
+    (
+      [
+        {
+          metric_id: "accuracy",
+          unit: "ratio",
+          direction: HigherIsBetter,
+          role: Objective,
+          min_abs_gain: 0.01,
+          min_rel_gain: 0.01,
+          constraint_stat: None,
+        },
+        {
+          metric_id: "p95_latency_ms",
+          unit: "ms",
+          direction: LowerIsBetter,
+          role: Objective,
+          min_abs_gain: 1.0,
+          min_rel_gain: 0.02,
+          constraint_stat: None,
+        },
+        {
+          metric_id: "cost_usd",
+          unit: "usd",
+          direction: LowerIsBetter,
+          role: HardConstraint(limit=cost_limit),
+          min_abs_gain: 0.0,
+          min_rel_gain: 0.0,
+          constraint_stat: Some(cost_stat),
+        },
+      ] : Array[@stat.MetricSpec])
+  }
+  let mk_cfg = (
+    sid : String,
+    cost_stat : @stat.ConstraintStat,
+    cost_limit : Double,
+    goal : Double?,
+    ho : Bool,
+  ) => {
+    (
+      {
+        ..make_demo_config(),
+        session_id: sid,
+        direction: HigherIsBetter,
+        goal_metric: goal,
+        max_evals: 20,
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          require_significance=true,
+          bootstrap_resamples=100,
+        ),
+        cases: [
+          {
+            case_id: "accuracy",
+            weight: 0.5,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "p95_latency_ms",
+            weight: 0.3,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "cost_usd",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.05,
+          },
+        ],
+        holdout: if ho {
+          Some({
+            enabled: true,
+            suite_hash: None,
+            manifest_sha256: None,
+            min_cases: 1,
+            max_case_regression_ratio: 0.02,
+            max_aggregate_regression_ratio: 0.01,
+            max_tail_regression_ratio: 0.15,
+            scoring_mode: Some(GeometricMean),
+            max_retests: 1,
+          })
+        } else {
+          None
+        },
+        metrics: Some(mk_specs(cost_stat, cost_limit)),
+        allow_pareto_tradeoff: Some(true),
+      } : @engine.ExperimentConfig)
+  }
+
+  // 1. Baseline vs candidate ConstraintStat parity (Max 0.750 & Sum 0.420) + line-2 WAL prefix recovery
+  let spike21 = Array::make(21, 0.020)
+  spike21[20] = 0.750
+  let max_cfg = mk_cfg("v070-max-parity", Max, 0.025, None, false)
+  let max_eng = @engine.ExperimentEngine::new(max_cfg, timestamp_ms=1L)
+  let _ = max_eng.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": Array::make(21, 0.80),
+      "p95_latency_ms": Array::make(21, 100.0),
+      "cost_usd": spike21,
+    },
+    ["cost_usd"],
+    timestamp_ms=2L,
+  )
+  assert_eq(max_eng.status().baseline_feasible, Some(false))
+  assert_eq(max_eng.status().best_snapshot_feasible, Some(false))
+  assert_eq(
+    max_eng.status().baseline_constraint_values.unwrap()["cost_usd"],
+    0.750,
+  )
+  assert_eq(max_eng.status().pareto_frontier.unwrap_or([]).length(), 0)
+  let wal_lines = max_eng
+    .export_wal_jsonl()
+    .split("\n")
+    .map(v => v.to_owned())
+    .collect()
+  let prefix2 = wal_lines[0] + "\n" + wal_lines[1] + "\n"
+  let rec2 = @engine.ExperimentEngine::load_from_wal(max_cfg, prefix2)
+  assert_eq(rec2.status().baseline_feasible, Some(false))
+  assert_eq(rec2.status().pareto_frontier.unwrap_or([]).length(), 0)
+  assert_eq(
+    rec2.status().baseline_constraint_values.unwrap()["cost_usd"],
+    0.750,
+  )
+
+  let sum_cfg = mk_cfg("v070-sum-parity", Sum, 0.025, None, false)
+  let sum_eng = @engine.ExperimentEngine::new(sum_cfg, timestamp_ms=1L)
+  let _ = sum_eng.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": Array::make(21, 0.80),
+      "p95_latency_ms": Array::make(21, 100.0),
+      "cost_usd": Array::make(21, 0.020),
+    },
+    ["cost_usd"],
+    timestamp_ms=2L,
+  )
+  assert_eq(sum_eng.status().baseline_feasible, Some(false))
+  assert_true(
+    (sum_eng.status().baseline_constraint_values.unwrap()["cost_usd"] - 0.420).abs() <
+    1.0e-12,
+  )
+
+  // 2. Infeasible baseline with max_base_goal stays Ready, then halts GoalReached only after feasible candidate promotes
+  let goal_cfg = mk_cfg("v070-max-base-goal", Max, 0.025, Some(0.75), false)
+  let goal_eng = @engine.ExperimentEngine::new(goal_cfg, timestamp_ms=1L)
+  let _ = goal_eng.calibrate_baseline(
+    "b0",
+    {
+      "accuracy": Array::make(21, 0.80),
+      "p95_latency_ms": Array::make(21, 100.0),
+      "cost_usd": spike21,
+    },
+    ["accuracy", "cost_usd"],
+    timestamp_ms=2L,
+  )
+  debug_inspect(goal_eng.status().phase, content="Ready")
+  assert_eq(goal_eng.status().baseline_feasible, Some(false))
+  assert_eq(goal_eng.status().pareto_frontier.unwrap_or([]).length(), 0)
+  let goal_reloaded = @engine.ExperimentEngine::load_from_wal(
+    goal_cfg,
+    goal_eng.export_wal_jsonl(),
+  )
+  debug_inspect(goal_reloaded.status().phase, content="Ready")
+  // (a) Propose and cancel a candidate -> stays Ready with best_snapshot_feasible == Some(false)
+  let h_cancel : @gate.Hypothesis = {
+    ..make_hyp("h-cancel", "caching", 32.0, "cancel after infeasible base"),
+    target_metric: "accuracy",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "no gain",
+      guard_invariants: ["ok"],
+    },
+  }
+  assert_true(goal_reloaded.propose(h_cancel, timestamp_ms=3L) is Admitted(..))
+  goal_reloaded.cancel_candidate("abort test", timestamp_ms=4L)
+  debug_inspect(goal_reloaded.status().phase, content="Ready")
+  assert_eq(goal_reloaded.status().best_snapshot_feasible, Some(false))
+  // (b) Propose an infeasible candidate that reverts -> stays Ready (must NOT halt GoalReached)
+  let h_infeas : @gate.Hypothesis = {
+    ..make_hyp("h-infeas", "caching", 48.0, "still has cost spike"),
+    target_metric: "accuracy",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "no gain",
+      guard_invariants: ["ok"],
+    },
+  }
+  assert_true(goal_reloaded.propose(h_infeas, timestamp_ms=5L) is Admitted(..))
+  let infeas_dev = goal_reloaded.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: Array::make(21, 0.80),
+        b: Array::make(21, 0.90),
+        a2: Array::make(21, 0.80),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: Array::make(21, 100.0),
+        b: Array::make(21, 86.0),
+        a2: Array::make(21, 100.0),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: Array::make(21, 0.020),
+        b: spike21,
+        a2: Array::make(21, 0.020),
+      },
+    ],
+    job_id="infeas-1",
+    accuracy_status=Passed,
+    timestamp_ms=6L,
+  )
+  assert_true(infeas_dev.final_decision is Revert(..))
+  debug_inspect(goal_reloaded.status().phase, content="Ready")
+  assert_eq(goal_reloaded.status().best_snapshot_feasible, Some(false))
+  // (c) Propose feasible candidate -> promotes -> best_snapshot_feasible == Some(true) & GoalReached
+  let h_fix : @gate.Hypothesis = {
+    ..make_hyp("h-fix-cost", "indexing", 16.0, "fix cost spike"),
+    target_metric: "accuracy",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "no gain",
+      guard_invariants: ["ok"],
+    },
+  }
+  assert_true(goal_reloaded.propose(h_fix, timestamp_ms=7L) is Admitted(..))
+  let fix_dev = goal_reloaded.evaluate_multi_objective(
+    [
+      {
+        metric_id: "accuracy",
+        a1: mk(0.80, 0.004),
+        b: mk(0.90, 0.004),
+        a2: mk(0.80, 0.004),
+      },
+      {
+        metric_id: "p95_latency_ms",
+        a1: mk(100.0, 0.6),
+        b: mk(86.0, 0.6),
+        a2: mk(100.0, 0.6),
+      },
+      {
+        metric_id: "cost_usd",
+        a1: mk(0.020, 0.0004),
+        b: mk(0.020, 0.0004),
+        a2: mk(0.020, 0.0004),
+      },
+    ],
+    job_id="fix-1",
+    accuracy_status=Passed,
+    timestamp_ms=8L,
+  )
+  debug_inspect(fix_dev.final_decision, content="Promote")
+  assert_eq(goal_reloaded.status().best_snapshot_feasible, Some(true))
+  debug_inspect(goal_reloaded.status().halt_kind, content="Some(GoalReached)")
+
+  // 3. Order-invariant Sum MO holdout: 21*0.01 + 21*0.09 vs 2.10 passes both orders; 42*0.02 passes 0.84 across 1x42/2x21/3x14 and rejects 0.83/0.839999
+  let mk_pending = (cfg : @engine.ExperimentConfig) => {
+    let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+    let _ = eng.calibrate_baseline(
+      "b0",
+      {
+        "accuracy": mk(0.80, 0.004),
+        "p95_latency_ms": mk(100.0, 0.6),
+        "cost_usd": mk(0.020, 0.0004),
+      },
+      ["accuracy"],
+      timestamp_ms=2L,
+    )
+    let hyp : @gate.Hypothesis = {
+      ..make_hyp("h-sum", "indexing", 16.0, "sum check"),
+      target_metric: "accuracy",
+      falsification: {
+        expected_direction: HigherIsBetter,
+        min_expected_rel_gain: 0.02,
+        falsify_if: "no gain",
+        guard_invariants: ["ok"],
+      },
+    }
+    assert_true(eng.propose(hyp, timestamp_ms=3L) is Admitted(..))
+    let d = eng.evaluate_multi_objective(
+      [
+        {
+          metric_id: "accuracy",
+          a1: mk(0.80, 0.004),
+          b: mk(0.91, 0.004),
+          a2: mk(0.80, 0.004),
+        },
+        {
+          metric_id: "p95_latency_ms",
+          a1: mk(100.0, 0.6),
+          b: mk(86.0, 0.6),
+          a2: mk(100.0, 0.6),
+        },
+        {
+          metric_id: "cost_usd",
+          a1: mk(0.020, 0.0004),
+          b: mk(0.020, 0.0004),
+          a2: mk(0.020, 0.0004),
+        },
+      ],
+      job_id="d-sum",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+    debug_inspect(d.final_decision, content="PendingHoldout")
+    eng
+  }
+  for rev in [false, true] {
+    let eng = mk_pending(mk_cfg("v070-sum-rev-\{rev}", Sum, 2.10, None, true))
+    let c1 : @engine.MultiObjectiveHoldoutCase = {
+      case_id: "case_A",
+      weight: 1.0,
+      accuracy_status: Some(Passed),
+      paired_binary_measurements: None,
+      measurements: [
+        {
+          metric_id: "accuracy",
+          a1: Array::make(21, 0.80),
+          b: Array::make(21, 0.80),
+          a2: Array::make(21, 0.80),
+        },
+        {
+          metric_id: "p95_latency_ms",
+          a1: Array::make(21, 100.0),
+          b: Array::make(21, 100.0),
+          a2: Array::make(21, 100.0),
+        },
+        {
+          metric_id: "cost_usd",
+          a1: Array::make(21, 0.01),
+          b: Array::make(21, 0.01),
+          a2: Array::make(21, 0.01),
+        },
+      ],
+    }
+    let c2 : @engine.MultiObjectiveHoldoutCase = {
+      case_id: "case_B",
+      weight: 1.0,
+      accuracy_status: Some(Passed),
+      paired_binary_measurements: None,
+      measurements: [
+        {
+          metric_id: "accuracy",
+          a1: Array::make(21, 0.80),
+          b: Array::make(21, 0.80),
+          a2: Array::make(21, 0.80),
+        },
+        {
+          metric_id: "p95_latency_ms",
+          a1: Array::make(21, 100.0),
+          b: Array::make(21, 100.0),
+          a2: Array::make(21, 100.0),
+        },
+        {
+          metric_id: "cost_usd",
+          a1: Array::make(21, 0.09),
+          b: Array::make(21, 0.09),
+          a2: Array::make(21, 0.09),
+        },
+      ],
+    }
+    let res = eng.evaluate_multi_objective_holdout(
+      if rev {
+        [c2, c1]
+      } else {
+        [c1, c2]
+      },
+      job_id="ho-rev-\{rev}",
+      timestamp_ms=5L,
+    )
+    debug_inspect(res.verdict, content="Pass")
+  }
+  for lim in [0.83, 0.839999, 0.84] {
+    for n in [1, 2, 3] {
+      let eng = mk_pending(mk_cfg("v070-s-\{lim}-\{n}", Sum, lim, None, true))
+      let per = 42 / n
+      let cs : Array[@engine.MultiObjectiveHoldoutCase] = []
+      for i in 0..<n {
+        cs.push({
+          case_id: "p_\{i}",
+          weight: 1.0,
+          accuracy_status: Some(Passed),
+          paired_binary_measurements: None,
+          measurements: [
+            {
+              metric_id: "accuracy",
+              a1: Array::make(per, 0.80),
+              b: Array::make(per, 0.80),
+              a2: Array::make(per, 0.80),
+            },
+            {
+              metric_id: "p95_latency_ms",
+              a1: Array::make(per, 100.0),
+              b: Array::make(per, 100.0),
+              a2: Array::make(per, 100.0),
+            },
+            {
+              metric_id: "cost_usd",
+              a1: Array::make(per, 0.02),
+              b: Array::make(per, 0.02),
+              a2: Array::make(per, 0.02),
+            },
+          ],
+        })
+      }
+      let r = eng.evaluate_multi_objective_holdout(
+        cs,
+        job_id="ho-s-\{lim}-\{n}",
+        timestamp_ms=5L,
+      )
+      if lim >= 0.84 {
+        debug_inspect(r.verdict, content="Pass")
+      } else {
+        debug_inspect(r.verdict, content="Reject")
+      }
+    }
+  }
+
+  // 4. Unified paired-binary + continuous + scalar Max Dev + Private Holdout + WAL recovery
+  let mk_uni_cfg = (sid : String, cap : Double) => {
+    let specs : Array[@stat.MetricSpec] = [
+      {
+        metric_id: "hit_at_5",
+        unit: "ratio",
+        direction: HigherIsBetter,
+        role: Objective,
+        min_abs_gain: 0.01,
+        min_rel_gain: 0.01,
+        constraint_stat: None,
+      },
+      {
+        metric_id: "query_latency_ms",
+        unit: "ms",
+        direction: LowerIsBetter,
+        role: GuardConstraint(max_regression_ratio=0.10),
+        min_abs_gain: 0.0,
+        min_rel_gain: 0.0,
+        constraint_stat: None,
+      },
+      {
+        metric_id: "index_bytes",
+        unit: "bytes",
+        direction: LowerIsBetter,
+        role: HardConstraint(limit=cap),
+        min_abs_gain: 0.0,
+        min_rel_gain: 0.0,
+        constraint_stat: Some(Max),
+      },
+    ]
+    (
+      {
+        ..make_demo_config(),
+        session_id: sid,
+        direction: HigherIsBetter,
+        max_evals: 20,
+        aba: @stat.AbaConfig::default(
+          direction=HigherIsBetter,
+          require_significance=true,
+          bootstrap_resamples=80,
+        ),
+        cases: [
+          {
+            case_id: "hit_at_5",
+            weight: 0.6,
+            role: Primary,
+            max_regression_ratio: 0.02,
+          },
+          {
+            case_id: "query_latency_ms",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.10,
+          },
+          {
+            case_id: "index_bytes",
+            weight: 0.2,
+            role: Guard,
+            max_regression_ratio: 0.05,
+          },
+        ],
+        holdout: Some({
+          enabled: true,
+          suite_hash: None,
+          manifest_sha256: None,
+          min_cases: 1,
+          max_case_regression_ratio: 0.02,
+          max_aggregate_regression_ratio: 0.01,
+          max_tail_regression_ratio: 0.15,
+          scoring_mode: Some(GeometricMean),
+          max_retests: 1,
+        }),
+        metrics: Some(specs),
+        allow_pareto_tradeoff: Some(false),
+      } : @engine.ExperimentConfig)
+  }
+  for row in [(2_000_000.0, false), (8_000_000.0, true)] {
+    let (cap, should_pass) = row
+    let ucfg = mk_uni_cfg("v070-uni-\{cap}", cap)
+    let ueng = @engine.ExperimentEngine::new(ucfg, timestamp_ms=1L)
+    let _ = ueng.calibrate_baseline(
+      "b0",
+      {
+        "hit_at_5": Array::make(6, 0.49),
+        "query_latency_ms": Array::make(6, 10.0),
+        "index_bytes": [800_000.0],
+      },
+      ["hit_at_5"],
+      timestamp_ms=2L,
+    )
+    let uhyp : @gate.Hypothesis = {
+      ..make_hyp("h-uni", "indexing", 16.0, "bm25"),
+      target_metric: "hit_at_5",
+      falsification: {
+        expected_direction: HigherIsBetter,
+        min_expected_rel_gain: 0.02,
+        falsify_if: "no gain",
+        guard_invariants: ["exact"],
+      },
+    }
+    assert_true(ueng.propose(uhyp, timestamp_ms=3L) is Admitted(..))
+    let udev = ueng.evaluate_multi_objective(
+      [
+        {
+          metric_id: "query_latency_ms",
+          a1: Array::make(8, 10.0),
+          b: Array::make(8, 10.1),
+          a2: Array::make(8, 10.0),
+        },
+        {
+          metric_id: "index_bytes",
+          a1: [800_000.0],
+          b: [5_000_000.0],
+          a2: [800_000.0],
+        },
+      ],
+      paired_binary_measurements=[
+        {
+          metric_id: "hit_at_5",
+          counts: {
+            both_pass: 120,
+            base_only_pass: 8,
+            cand_only_pass: 62,
+            both_fail: 90,
+          },
+          union_items: None,
+          missing_in_candidate: None,
+          missing_in_baseline: None,
+          min_coverage: None,
+        },
+      ],
+      job_id="u-dev",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+    if !should_pass {
+      assert_true(udev.final_decision is Revert(..))
+    } else {
+      debug_inspect(udev.final_decision, content="PendingHoldout")
+      let uho = ueng.evaluate_multi_objective_holdout(
+        [
+          {
+            case_id: "secret_rag_split",
+            weight: 1.0,
+            accuracy_status: Some(Passed),
+            measurements: [
+              {
+                metric_id: "query_latency_ms",
+                a1: Array::make(8, 10.0),
+                b: Array::make(8, 10.0),
+                a2: Array::make(8, 10.0),
+              },
+              {
+                metric_id: "index_bytes",
+                a1: [800_000.0],
+                b: [5_000_000.0],
+                a2: [800_000.0],
+              },
+            ],
+            paired_binary_measurements: Some([
+              {
+                metric_id: "hit_at_5",
+                counts: {
+                  both_pass: 129,
+                  base_only_pass: 11,
+                  cand_only_pass: 73,
+                  both_fail: 87,
+                },
+                union_items: None,
+                missing_in_candidate: None,
+                missing_in_baseline: None,
+                min_coverage: None,
+              },
+            ]),
+          },
+        ],
+        job_id="u-ho",
+        timestamp_ms=5L,
+      )
+      debug_inspect(uho.verdict, content="Pass")
+      assert_true(!uho.summary.contains("secret_rag_split"))
+      let ure = @engine.ExperimentEngine::load_from_wal(
+        ucfg,
+        ueng.export_wal_jsonl(),
+      )
+      assert_eq(ure.status().promotions_count, 1)
+    }
+  }
+  // Paired-binary pooled AggregateRegression across 2 private cases (100->98, 2% > 1% aggregate cap? wait: 2% case cap, 1% agg cap -> 1.5% drops!)
+  let reg_cfg = mk_uni_cfg("v070-uni-agg-reg", 8_000_000.0)
+  let reg_eng = @engine.ExperimentEngine::new(reg_cfg, timestamp_ms=1L)
+  let _ = reg_eng.calibrate_baseline(
+    "b0",
+    {
+      "hit_at_5": Array::make(6, 0.49),
+      "query_latency_ms": Array::make(6, 10.0),
+      "index_bytes": [800_000.0],
+    },
+    ["hit_at_5"],
+    timestamp_ms=2L,
+  )
+  let rhyp : @gate.Hypothesis = {
+    ..make_hyp("h-reg", "indexing", 16.0, "agg reg"),
+    target_metric: "hit_at_5",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "no gain",
+      guard_invariants: ["exact"],
+    },
+  }
+  assert_true(reg_eng.propose(rhyp, timestamp_ms=3L) is Admitted(..))
+  let rdev = reg_eng.evaluate_multi_objective(
+    [
+      {
+        metric_id: "query_latency_ms",
+        a1: Array::make(8, 10.0),
+        b: Array::make(8, 10.0),
+        a2: Array::make(8, 10.0),
+      },
+      {
+        metric_id: "index_bytes",
+        a1: [800_000.0],
+        b: [5_000_000.0],
+        a2: [800_000.0],
+      },
+    ],
+    paired_binary_measurements=[
+      {
+        metric_id: "hit_at_5",
+        counts: {
+          both_pass: 120,
+          base_only_pass: 8,
+          cand_only_pass: 62,
+          both_fail: 90,
+        },
+        union_items: None,
+        missing_in_candidate: None,
+        missing_in_baseline: None,
+        min_coverage: None,
+      },
+    ],
+    job_id="r-dev",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  debug_inspect(rdev.final_decision, content="PendingHoldout")
+  let r_ho = reg_eng.evaluate_multi_objective_holdout(
+    [
+      {
+        case_id: "priv_pb_1",
+        weight: 1.0,
+        accuracy_status: Some(Passed),
+        measurements: [
+          {
+            metric_id: "query_latency_ms",
+            a1: Array::make(8, 10.0),
+            b: Array::make(8, 10.0),
+            a2: Array::make(8, 10.0),
+          },
+          {
+            metric_id: "index_bytes",
+            a1: [800_000.0],
+            b: [5_000_000.0],
+            a2: [800_000.0],
+          },
+        ],
+        paired_binary_measurements: Some([
+          {
+            metric_id: "hit_at_5",
+            counts: {
+              both_pass: 7880,
+              base_only_pass: 120,
+              cand_only_pass: 0,
+              both_fail: 2000,
+            },
+            union_items: None,
+            missing_in_candidate: None,
+            missing_in_baseline: None,
+            min_coverage: None,
+          },
+        ]),
+      },
+    ],
+    job_id="r-ho",
+    timestamp_ms=5L,
+  )
+  debug_inspect(r_ho.verdict, content="Reject")
+  debug_inspect(r_ho.category, content="AggregateRegression")
 }

@@ -75,6 +75,224 @@ pub struct EvalLoopMcpServer {
 }
 
 ///|
+/// Parse one paired-binary metric JSON object accepting either `counts` or
+/// aligned `baseline_items` + `candidate_items` (rejecting duplicate item IDs).
+fn parse_pb_metric_json(
+  j : Json,
+) -> Result[@stat.PairedBinaryMetricMeasurement, String] {
+  guard j is Object(obj) else {
+    return Err("each paired_binary_measurements entry must be a JSON object")
+  }
+  let metric_id = match obj.get("metric_id") {
+    Some(Json::String(s)) if !@gate.is_blank(s) => s
+    _ =>
+      return Err(
+        "each paired_binary_measurements entry requires non-empty string 'metric_id'",
+      )
+  }
+  let min_cov : Double? = match obj.get("min_coverage") {
+    Some(Json::Number(d, ..)) => Some(d)
+    _ => None
+  }
+  match obj.get("counts") {
+    Some(cj) => {
+      let c : @stat.PairedBinaryCounts = try @json.from_json(cj) catch {
+        err => return Err("invalid 'counts' on metric '\{metric_id}': \{err}")
+      } noraise {
+        x => x
+      }
+      let union_opt : Int32? = match obj.get("union_items") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let miss_c : Int32? = match obj.get("missing_in_candidate") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      let miss_b : Int32? = match obj.get("missing_in_baseline") {
+        Some(Json::Number(d, ..)) => Some(d.to_int())
+        _ => None
+      }
+      Ok({
+        metric_id,
+        counts: c,
+        union_items: union_opt,
+        missing_in_candidate: miss_c,
+        missing_in_baseline: miss_b,
+        min_coverage: min_cov,
+      })
+    }
+    None => {
+      let base_arr : Array[Json] = match obj.get("baseline_items") {
+        Some(Json::Array(a)) => a
+        _ =>
+          return Err(
+            "paired_binary_measurements entry '\{metric_id}' requires 'counts' or ('baseline_items' and 'candidate_items')",
+          )
+      }
+      let cand_arr : Array[Json] = match obj.get("candidate_items") {
+        Some(Json::Array(a)) => a
+        _ =>
+          return Err(
+            "paired_binary_measurements entry '\{metric_id}' missing 'candidate_items'",
+          )
+      }
+      let base_map : Map[String, Bool] = Map([])
+      let cand_map : Map[String, Bool] = Map([])
+      for item in base_arr {
+        guard item is Object(o) &&
+          o.get("id") is Some(Json::String(id)) &&
+          o.get("passed") is Some(Json::True | Json::False as p) else {
+          return Err(
+            "each baseline_items element on '\{metric_id}' must have string 'id' and boolean 'passed'",
+          )
+        }
+        if base_map.contains(id) {
+          return Err(
+            "duplicate baseline item id '\{id}' on metric '\{metric_id}'",
+          )
+        }
+        base_map[id] = p is True
+      }
+      for item in cand_arr {
+        guard item is Object(o) &&
+          o.get("id") is Some(Json::String(id)) &&
+          o.get("passed") is Some(Json::True | Json::False as p) else {
+          return Err(
+            "each candidate_items element on '\{metric_id}' must have string 'id' and boolean 'passed'",
+          )
+        }
+        if cand_map.contains(id) {
+          return Err(
+            "duplicate candidate item id '\{id}' on metric '\{metric_id}'",
+          )
+        }
+        cand_map[id] = p is True
+      }
+      let mut n11 = 0
+      let mut n10 = 0
+      let mut n01 = 0
+      let mut n00 = 0
+      let mut mc = 0
+      let mut mb = 0
+      for id, bp in base_map {
+        match cand_map.get(id) {
+          None => mc += 1
+          Some(cp) =>
+            match (bp, cp) {
+              (true, true) => n11 += 1
+              (true, false) => n10 += 1
+              (false, true) => n01 += 1
+              (false, false) => n00 += 1
+            }
+        }
+      }
+      for id, _ in cand_map {
+        if !base_map.contains(id) {
+          mb += 1
+        }
+      }
+      let union_n = n11 + n10 + n01 + n00 + mc + mb
+      Ok({
+        metric_id,
+        counts: {
+          both_pass: n11,
+          base_only_pass: n10,
+          cand_only_pass: n01,
+          both_fail: n00,
+        },
+        union_items: Some(union_n),
+        missing_in_candidate: Some(mc),
+        missing_in_baseline: Some(mb),
+        min_coverage: min_cov,
+      })
+    }
+  }
+}
+
+///|
+/// Parse an array of paired-binary metric JSON entries.
+fn parse_pb_metric_array(
+  j : Json,
+) -> Result[Array[@stat.PairedBinaryMetricMeasurement], String] {
+  guard j is Array(arr) else {
+    return Err("'paired_binary_measurements' must be a JSON array")
+  }
+  let out : Array[@stat.PairedBinaryMetricMeasurement] = Array(
+    capacity=arr.length(),
+  )
+  for el in arr {
+    match parse_pb_metric_json(el) {
+      Ok(pm) => out.push(pm)
+      Err(msg) => return Err(msg)
+    }
+  }
+  Ok(out)
+}
+
+///|
+/// Parse an array of `MultiObjectiveHoldoutCase` JSON objects supporting either
+/// `counts` or (`baseline_items`, `candidate_items`) inside `paired_binary_measurements`.
+fn parse_mo_holdout_cases_json(
+  j : Json,
+) -> Result[Array[@engine.MultiObjectiveHoldoutCase], String] {
+  guard j is Array(arr) else {
+    return Err("holdout 'cases' must be a JSON array")
+  }
+  let out : Array[@engine.MultiObjectiveHoldoutCase] = Array(
+    capacity=arr.length(),
+  )
+  for cj in arr {
+    guard cj is Object(obj) else {
+      return Err("each holdout case must be a JSON object")
+    }
+    let case_id = match obj.get("case_id") {
+      Some(Json::String(s)) => s
+      _ => return Err("each holdout case requires string 'case_id'")
+    }
+    let weight = match obj.get("weight") {
+      Some(Json::Number(d, ..)) => d
+      _ => return Err("each holdout case requires numeric 'weight'")
+    }
+    let acc_opt : @stat.AccuracyStatus? = match obj.get("accuracy_status") {
+      Some(Json::Null) | None => None
+      Some(aj) =>
+        try Some(@json.from_json(aj)) catch {
+          err => return Err("invalid 'accuracy_status': \{err}")
+        } noraise {
+          a => a
+        }
+    }
+    let meas : Array[@stat.MetricMeasurement] = match obj.get("measurements") {
+      Some(mj) =>
+        try @json.from_json(mj) catch {
+          err => return Err("invalid 'measurements': \{err}")
+        } noraise {
+          ms => ms
+        }
+      None => []
+    }
+    let pbs : Array[@stat.PairedBinaryMetricMeasurement]? = match
+      obj.get("paired_binary_measurements") {
+      Some(Json::Null) | None => None
+      Some(pj) =>
+        match parse_pb_metric_array(pj) {
+          Ok(xs) => Some(xs)
+          Err(msg) => return Err(msg)
+        }
+    }
+    out.push({
+      case_id,
+      weight,
+      accuracy_status: acc_opt,
+      measurements: meas,
+      paired_binary_measurements: pbs,
+    })
+  }
+  Ok(out)
+}
+
+///|
 /// Create a new `EvalLoopMcpServer` instance.
 pub fn EvalLoopMcpServer::new(kb? : @kb.KnowledgeBase) -> EvalLoopMcpServer {
   {
@@ -1205,13 +1423,11 @@ fn EvalLoopMcpServer::call_tool(
         Some(j) => j
         None => return tool_err("missing required array 'cases'")
       }
-      let holdout_cases : Array[@engine.MultiObjectiveHoldoutCase] = try
-        @json.from_json(cases_json)
-      catch {
-        err =>
-          return tool_err("invalid MultiObjectiveHoldoutCase array: \{err}")
-      } noraise {
-        xs => xs
+      let holdout_cases : Array[@engine.MultiObjectiveHoldoutCase] = match
+        parse_mo_holdout_cases_json(cases_json) {
+        Ok(xs) => xs
+        Err(msg) =>
+          return tool_err("invalid MultiObjectiveHoldoutCase array: \{msg}")
       }
       let allow_unverified = match args.get("allow_unverified") {
         Some(Json::True) => true
@@ -1478,16 +1694,24 @@ fn EvalLoopMcpServer::call_tool(
         Ok(e) => e
         Err(m) => return tool_err(m)
       }
-      let meas_json = match args.get("measurements") {
-        Some(j) => j
-        None => return tool_err("missing required array 'measurements'")
+      let measurements : Array[@stat.MetricMeasurement] = match
+        args.get("measurements") {
+        Some(j) =>
+          try @json.from_json(j) catch {
+            err => return tool_err("invalid MetricMeasurement array: \{err}")
+          } noraise {
+            m => m
+          }
+        None => []
       }
-      let measurements : Array[@stat.MetricMeasurement] = try
-        @json.from_json(meas_json)
-      catch {
-        err => return tool_err("invalid MetricMeasurement array: \{err}")
-      } noraise {
-        m => m
+      let pb_measurements : Array[@stat.PairedBinaryMetricMeasurement] = match
+        args.get("paired_binary_measurements") {
+        Some(Json::Null) | None => []
+        Some(pj) =>
+          match parse_pb_metric_array(pj) {
+            Ok(xs) => xs
+            Err(msg) => return tool_err(msg)
+          }
       }
       let accuracy_status : @stat.AccuracyStatus = match
         args.get("accuracy_status") {
@@ -1557,6 +1781,7 @@ fn EvalLoopMcpServer::call_tool(
       let eval_res = Ok(
         eng.evaluate_multi_objective(
           measurements,
+          paired_binary_measurements=pb_measurements,
           job_id?=job_id_opt,
           accuracy_status~,
           allow_unverified~,
@@ -2067,7 +2292,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.6.3"),
+          "version": Json::string("0.7.0"),
         }),
       })
       Some(encode_result(id, result))

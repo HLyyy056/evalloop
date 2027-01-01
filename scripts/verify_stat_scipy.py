@@ -474,13 +474,73 @@ def verify_cli(cli_path: str) -> None:
     assert_close("seq.diff_autocorr_lag1", r1_out["diff_autocorr_lag1"], exp_r1, tol=1e-9)
     assert r1_out["dependence_warning"] is True, r1_out
 
+    # --- v0.7.0: Cross-validate neumaier_sorted_sum boundary & unified binary+continuous MO Holm-Bonferroni ---
+    sum_42_specs = [
+        {"metric_id": "accuracy", "unit": "ratio", "direction": "HigherIsBetter", "role": "Objective", "min_abs_gain": 0.01, "min_rel_gain": 0.01},
+        {"metric_id": "cost_sum", "unit": "usd", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 0.84}], "min_abs_gain": 0.0, "min_rel_gain": 0.0, "constraint_stat": "Sum"},
+    ]
+    sum_42_meas = [
+        {"metric_id": "accuracy", "a1": [0.80] * 42, "b": [0.90] * 42, "a2": [0.80] * 42},
+        {"metric_id": "cost_sum", "a1": [0.02] * 42, "b": [0.02] * 42, "a2": [0.02] * 42},
+    ]
+    s42_out = json.loads(subprocess.run(
+        [cli_path, "stat", "--json", json.dumps({"mode": "multi_objective", "specs": sum_42_specs, "measurements": sum_42_meas, "accuracy_status": "Passed"})],
+        check=True, capture_output=True, text=True,
+    ).stdout)
+    assert s42_out["verdict"] == "PromoteDominant", s42_out
+    assert_close("v070.sum42", [m for m in s42_out["metrics"] if m["metric_id"] == "cost_sum"][0]["constraint_observed"], 0.84, tol=1e-12)
+
+    for ord_name, vals in [("AB", [0.01] * 21 + [0.09] * 21), ("BA", [0.09] * 21 + [0.01] * 21)]:
+        sp = [
+            {"metric_id": "accuracy", "unit": "ratio", "direction": "HigherIsBetter", "role": "Objective", "min_abs_gain": 0.01, "min_rel_gain": 0.01},
+            {"metric_id": "cost_sum", "unit": "usd", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 2.10}], "min_abs_gain": 0.0, "min_rel_gain": 0.0, "constraint_stat": "Sum"},
+        ]
+        ms = [
+            {"metric_id": "accuracy", "a1": [0.80] * 42, "b": [0.90] * 42, "a2": [0.80] * 42},
+            {"metric_id": "cost_sum", "a1": vals, "b": vals, "a2": vals},
+        ]
+        out = json.loads(subprocess.run(
+            [cli_path, "stat", "--json", json.dumps({"mode": "multi_objective", "specs": sp, "measurements": ms, "accuracy_status": "Passed"})],
+            check=True, capture_output=True, text=True,
+        ).stdout)
+        assert out["verdict"] == "PromoteDominant", (ord_name, out)
+
+    uni_specs = [
+        {"metric_id": "hit_at_5", "unit": "ratio", "direction": "HigherIsBetter", "role": "Objective", "min_abs_gain": 0.01, "min_rel_gain": 0.01},
+        {"metric_id": "latency_ms", "unit": "ms", "direction": "LowerIsBetter", "role": "Objective", "min_abs_gain": 1.0, "min_rel_gain": 0.02},
+        {"metric_id": "index_bytes", "unit": "bytes", "direction": "LowerIsBetter", "role": ["HardConstraint", {"limit": 5000000.0}], "min_abs_gain": 0.0, "min_rel_gain": 0.0, "constraint_stat": "Max"},
+    ]
+    uni_meas = [
+        {"metric_id": "latency_ms", "a1": [100.0, 100.2, 99.8, 100.1, 99.9], "b": [85.0, 85.2, 84.8, 85.1, 84.9], "a2": [100.0, 100.1, 99.9, 100.2, 99.8]},
+        {"metric_id": "index_bytes", "a1": [800000.0], "b": [2500000.0], "a2": [800000.0]},
+    ]
+    uni_pb = [
+        {"metric_id": "hit_at_5", "counts": {"both_pass": 129, "base_only_pass": 11, "cand_only_pass": 73, "both_fail": 87}},
+    ]
+    uni_out = json.loads(subprocess.run(
+        [cli_path, "stat", "--json", json.dumps({"mode": "multi_objective", "specs": uni_specs, "measurements": uni_meas, "paired_binary_measurements": uni_pb, "accuracy_status": "Passed", "bootstrap_resamples": 120})],
+        check=True, capture_output=True, text=True,
+    ).stdout)
+    assert uni_out["verdict"] == "PromoteDominant", uni_out
+    p_hit = float(stats.binomtest(73, 84, 0.5).pvalue)
+    p_lat_u = float(stats.mannwhitneyu(uni_meas[0]["a1"] + uni_meas[0]["a2"], uni_meas[0]["b"], alternative="two-sided", method=stats.PermutationMethod(n_resamples=float("inf"))).pvalue)
+    u_ord = sorted([("hit_at_5", p_hit), ("latency_ms", p_lat_u)], key=lambda x: x[1])
+    run_h = 0.0
+    exp_u = {}
+    for rk, (mk, pv) in enumerate(u_ord):
+        run_h = min(1.0, max(run_h, pv * (len(u_ord) - rk)))
+        exp_u[mk] = run_h
+    assert_close("v070.uni.holm_hit", uni_out["objective_holm_p_values"]["hit_at_5"], exp_u["hit_at_5"], tol=1e-9)
+    assert_close("v070.uni.holm_lat", uni_out["objective_holm_p_values"]["latency_ms"], exp_u["latency_ms"], tol=1e-9)
+
     print(
         f"SciPy CLI cross-validation PASSED across {len(cases)} A-B-A datasets, "
         f"{len(tied_mwu_cases)} exact tie-aware Mann-Whitney permutation suites, "
         f"22,500-pair exact Hodges-Lehmann, {len(mcnemar_tables)} exact McNemar tables, "
         f"{len(diffs_sets)} exact Wilcoxon signed-rank ABBA suites, "
         f"sequential betting martingale e-values (paired + binary + lag-1 autocorrelation), "
-        f"multi-objective Holm-Bonferroni, and ConstraintStat (Mean/P95/Max/Sum) (max tolerance 1e-9)."
+        f"multi-objective Holm-Bonferroni (including unified paired-binary + continuous + scalar Max), "
+        f"and ConstraintStat (Mean/P95/Max/Sum + Neumaier order-invariant 0.84/2.10) (max tolerance 1e-9)."
     )
 
 

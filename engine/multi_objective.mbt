@@ -436,6 +436,7 @@ fn ExperimentEngine::settle_multi_objective(
 pub fn ExperimentEngine::evaluate_multi_objective(
   self : ExperimentEngine,
   measurements : Array[@stat.MetricMeasurement],
+  paired_binary_measurements~ : Array[@stat.PairedBinaryMetricMeasurement] = [],
   job_id? : String,
   accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
@@ -468,6 +469,7 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   let res = @stat.evaluate_multi_objective(
     specs,
     measurements,
+    paired_binary_measurements~,
     base_config=effective_cfg,
     accuracy_status~,
     allow_unverified~,

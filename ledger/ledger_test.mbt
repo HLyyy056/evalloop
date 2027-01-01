@@ -11,6 +11,7 @@ test "WAL hash chaining, JSONL round-trip, and torn-tail crash recovery" {
       weighted_metric=100.0,
       case_medians={ "c1": 100.0 },
       bottlenecks=["p95_latency"],
+      baseline_feasible=None,
     ),
     timestamp_ms=2000L,
   )
@@ -148,4 +149,19 @@ test "v0.6.0: PairedBinaryEvalCompleted, MultiObjectiveEvalCompleted, and Pareto
   inspect(sum.promotions_count, content="1")
   assert_eq(sum.trials.length(), 1)
   inspect(sum.trials[0].verdict, content="pareto_tradeoff")
+}
+
+///|
+test "legacy BaselineCalibrated JSON without baseline_feasible decodes cleanly to None" {
+  let legacy_json = @json.parse(
+    "[\"BaselineCalibrated\",{\"snapshot_id\":\"b0\",\"weighted_metric\":100.0,\"case_medians\":{\"c1\":100.0},\"bottlenecks\":[]}]",
+  )
+  let ev : @ledger.LedgerEventKind = @json.from_json(legacy_json)
+  match ev {
+    BaselineCalibrated(baseline_feasible=None, snapshot_id="b0", ..) => ()
+    other =>
+      fail(
+        "expected BaselineCalibrated(baseline_feasible=None), got \{Repr(other)}",
+      )
+  }
 }

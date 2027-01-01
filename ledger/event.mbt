@@ -8,6 +8,7 @@ pub(all) enum LedgerEventKind {
     weighted_metric~ : Double,
     case_medians~ : Map[String, Double],
     bottlenecks~ : Array[String],
+    baseline_feasible~ : Bool?,
   )
   ProposalAdmitted(
     hypothesis~ : @gate.Hypothesis,
