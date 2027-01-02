@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial CI contract gate for EvalLoop v0.9.1 live input consistency,
+"""Adversarial CI contract gate for EvalLoop v0.9.2 live input consistency,
 `verification_scope`, `stat_fast` mode, native MCP live provenance guards,
 atomic `sdk_manifest.json` writes, and WAL-authoritative `EvalLoop.repair_manifest()`.
 
@@ -459,7 +459,7 @@ def run_gate(binary: str) -> None:
         cfg21 = {
             "session_id": "v091-native-live",
             "title": "Native Live Input Guard",
-            "description": "v0.9.1 native live input guard",
+            "description": "v0.9.2 native live input guard",
             "direction": "HigherIsBetter",
             "max_evals": 10,
             "max_fix_attempts": 0,
@@ -774,7 +774,7 @@ def run_gate(binary: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run EvalLoop v0.9.1 live input consistency & manifest recovery CI contract gate."
+        description="Run EvalLoop v0.9.2 live input consistency & manifest recovery CI contract gate."
     )
     parser.add_argument(
         "--binary",

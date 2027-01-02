@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial CI contract gate for EvalLoop v0.9.1 WAL-chained provenance,
+"""Adversarial CI contract gate for EvalLoop v0.9.2 WAL-chained provenance,
 ArtifactDigest enforcement, CLI/MCP `verify-provenance`, and cross-machine
 portable verification bundles."""
 
@@ -49,7 +49,7 @@ def _make_native_config(
     cfg: dict[str, Any] = {
         "session_id": session_id,
         "title": "Native Provenance Contract",
-        "description": "v0.9.1 provenance enforcement contract test",
+        "description": "v0.9.2 provenance enforcement contract test",
         "direction": "HigherIsBetter",
         "max_evals": 10,
         "max_fix_attempts": 0,
@@ -684,7 +684,7 @@ def run_gate(binary: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run EvalLoop v0.9.1 provenance & cross-machine contract gate.")
+    parser = argparse.ArgumentParser(description="Run EvalLoop v0.9.2 provenance & cross-machine contract gate.")
     parser.add_argument(
         "--binary",
         default=os.environ.get(

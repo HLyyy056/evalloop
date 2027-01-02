@@ -1,7 +1,7 @@
-# EvalLoop v0.9.1 — Always-Valid Sequential Testing Operating-Characteristic Report
+# EvalLoop v0.9.2 — Always-Valid Sequential Testing Operating-Characteristic Report
 
 > **Reproducibility**: Generated directly by `scripts/benchmark_sequential_oc.py` invoking the real compiled native **`evalloop mcp`** stdio binary (`evalloop_evaluate_sequential`, default `null_model=zero_median_sign`, zero Python simulation of EvalLoop logic).
-> **Design**: **400** independent synthetic sessions per regime (**6,000** total sessions), continuous peeking every 2 blocks (`4..40`) or every 20 questions (`40..500`), `alpha=0.05`, `futility_beta=0.05`, fixed seeds `20270601+` / `20281601+` · **Wall Time**: `11.88s`.
+> **Design**: **400** independent synthetic sessions per regime (**6,000** total sessions), continuous peeking every 2 blocks (`4..40`) or every 20 questions (`40..500`), `alpha=0.05`, `futility_beta=0.05`, fixed seeds `20270601+` / `20281601+` · **Wall Time**: `11.91s`.
 
 ## Results
 

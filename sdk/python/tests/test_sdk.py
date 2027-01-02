@@ -1,4 +1,4 @@
-"""Unit & native MCP integration tests for the EvalLoop v0.9.1 Python SDK."""
+"""Unit & native MCP integration tests for the EvalLoop v0.9.2 Python SDK."""
 
 from __future__ import annotations
 
@@ -600,6 +600,124 @@ class TestSdkEndToEnd(unittest.TestCase):
                 self.assertEqual(restored.best_candidate_id, "A")
                 self.assertEqual(restored.evaluate(c_b).decision, "Revert")
                 self.assertEqual(restored.best_candidate_id, "A")
+
+    def test_v092_bundle_handoff_consistency_and_truthful_verification_scope(self) -> None:
+        """Verify export_bundle pre-check, dual-mode verify_bundle (require_sdk_manifest), and truthful per-artifact verification_scope."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ds_file = root / "ds.json"
+            ev_file = root / "ev.py"
+            art_v0 = root / "v0.json"
+            art_v1 = root / "v1.json"
+            ds_file.write_text('{"k":1}\n', encoding="utf-8")
+            ev_file.write_text("V=1\n", encoding="utf-8")
+            art_v0.write_text('{"s":500}\n', encoding="utf-8")
+            art_v1.write_text('{"s":750}\n', encoding="utf-8")
+
+            def evaluate(ref: Candidate, cand: Candidate, split: str) -> EvalObservation:
+                rs = json.loads(Path(ref.payload).read_text(encoding="utf-8"))["s"]
+                cs = json.loads(Path(cand.payload).read_text(encoding="utf-8"))["s"]
+                if split == "calibrate":
+                    return EvalObservation(metrics={"acc": rs / 1000.0})
+                return EvalObservation(
+                    metrics={"acc": PairedBinary.from_outcomes([i < rs for i in range(1000)], [i < cs for i in range(1000)])},
+                    accuracy_passed=True,
+                )
+
+            c_v0 = Candidate.from_path("v0", art_v0)
+            c_v1 = Candidate.from_path("v1", art_v1)
+            prov = SessionProvenanceSpec.from_paths(dataset_path=ds_file, evaluator_path=ev_file)
+            rdir = root / "run"
+            bdir = root / "bundle"
+            with EvalLoop(
+                baseline=c_v0,
+                evaluate=evaluate,
+                objectives=Objective("acc", modality="paired_binary"),
+                session_provenance=prov,
+                run_dir=rdir,
+            ) as loop:
+                self.assertEqual(loop.evaluate(c_v1).decision, "Promote")
+                # Truthful verification_scope: explicit_digest, mixed, not_checked
+                vp_exp = loop.verify_provenance(
+                    supplied_artifacts={"v0": sha256_file(art_v0), "v1": sha256_file(art_v1)}
+                )
+                self.assertTrue(vp_exp["verified"])
+                self.assertEqual(vp_exp["verification_scope"]["artifacts"], "explicit_digest")
+                self.assertEqual(
+                    vp_exp["artifact_verification_origins"],
+                    {"v0": "explicit_digest", "v1": "explicit_digest"},
+                )
+                vp_mix = loop.verify_provenance(
+                    supplied_artifacts={"v0": art_v0, "v1": sha256_file(art_v1)}
+                )
+                self.assertTrue(vp_mix["verified"])
+                self.assertEqual(vp_mix["verification_scope"]["artifacts"], "mixed")
+                self.assertEqual(
+                    vp_mix["artifact_verification_origins"],
+                    {"v0": "live_hashed", "v1": "explicit_digest"},
+                )
+                vp_none = loop.verify_provenance(supplied_artifacts={}, require_active_artifacts=False)
+                self.assertTrue(vp_none["verified"])
+                self.assertEqual(vp_none["verification_scope"]["artifacts"], "not_checked")
+
+                loop.export_bundle(
+                    bdir,
+                    artifacts_by_id={"v0": art_v0, "v1": art_v1},
+                    dataset_path=ds_file,
+                    evaluator_path=ev_file,
+                )
+
+            # Corrupt sdk_manifest.json in exported bundle -> verify_bundle flags sdk_manifest_consistent=False & repair_recommended=True
+            (bdir / "sdk_manifest.json").write_text("{corrupt", encoding="utf-8")
+            vb_strict = EvalLoop.verify_bundle(bdir)
+            self.assertFalse(vb_strict["verified"])
+            self.assertTrue(vb_strict["wal_and_artifacts_verified"])
+            self.assertFalse(vb_strict["sdk_manifest_consistent"])
+            self.assertTrue(vb_strict["repair_recommended"])
+
+            # Pure-native audit mode (require_sdk_manifest=False) succeeds while still surfacing sdk_manifest_consistent=False
+            vb_native = EvalLoop.verify_bundle(bdir, require_sdk_manifest=False)
+            self.assertTrue(vb_native["verified"])
+            self.assertTrue(vb_native["wal_and_artifacts_verified"])
+            self.assertFalse(vb_native["sdk_manifest_consistent"])
+            self.assertTrue(vb_native["repair_recommended"])
+
+            # Repair and re-verify -> verified=True, sdk_manifest_consistent=True
+            b_v0 = bdir / "artifacts" / "v0" / "v0.json"
+            b_v1 = bdir / "artifacts" / "v1" / "v1.json"
+            b_ds = bdir / "dataset" / "ds.json"
+            b_ev = bdir / "evaluator" / "ev.py"
+            rep = EvalLoop.repair_manifest(
+                bdir,
+                candidates_by_id={"v0": Candidate.from_path("v0", b_v0), "v1": Candidate.from_path("v1", b_v1)},
+                dataset_path=b_ds,
+                evaluator_path=b_ev,
+            )
+            self.assertTrue(rep["repaired"])
+            self.assertEqual(rep["verification_scope"]["artifacts"], "live_hashed")
+            vb_after = EvalLoop.verify_bundle(bdir)
+            self.assertTrue(vb_after["verified"])
+            self.assertTrue(vb_after["sdk_manifest_consistent"])
+            self.assertFalse(vb_after["repair_recommended"])
+
+            # Verify Candidate.params supports native Python int/float/bool/str -> MoonBit ParamValue (Number/Flag/Text)
+            with EvalLoop.resume(
+                bdir,
+                candidates_by_id={
+                    "v0": Candidate.from_path("v0", b_v0),
+                    "v1": Candidate.from_path("v1", b_v1),
+                },
+                evaluate=evaluate,
+                dataset_path=b_ds,
+                evaluator_path=b_ev,
+            ) as resumed:
+                c_params = Candidate.from_path(
+                    "v2",
+                    b_v1,
+                    params={"patch_bytes": 1280, "ratio": 0.95, "strict": True, "tag": "ok"},
+                )
+                out_p = resumed.evaluate(c_params)
+                self.assertIn(out_p.decision, ("Revert", "Promote"))
 
 
 if __name__ == "__main__":
