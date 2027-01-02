@@ -10,11 +10,13 @@ pub(all) enum LedgerEventKind {
     bottlenecks~ : Array[String],
     baseline_feasible~ : Bool?,
     baseline_constraint_statuses~ : Map[String, @stat.ConstraintStatus]?,
+    artifact_digest~ : ArtifactDigest?,
   )
   ProposalAdmitted(
     hypothesis~ : @gate.Hypothesis,
     bucket_key~ : String,
     source_fingerprint~ : String,
+    artifact_digest~ : ArtifactDigest?,
   )
   ProposalRejected(
     hypothesis_id~ : String,
@@ -70,6 +72,7 @@ pub(all) enum LedgerEventKind {
     rel_gain~ : Double,
     env_shift_ratio~ : Double,
     new_bottlenecks~ : Array[String],
+    artifact_digest~ : ArtifactDigest?,
   )
   CandidateReverted(
     hypothesis_id~ : String,
@@ -139,6 +142,7 @@ pub(all) enum LedgerEventKind {
     entry~ : @stat.ParetoEntry,
     pruned_snapshot_ids~ : Array[String],
     is_tradeoff~ : Bool,
+    artifact_digest~ : ArtifactDigest?,
   )
 }
 

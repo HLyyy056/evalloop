@@ -1,4 +1,4 @@
-"""EvalLoop v0.8.1 Python SDK — scientific anti-noise experiment governance."""
+"""EvalLoop v0.9.0 Python SDK — scientific anti-noise experiment governance & cross-machine provenance."""
 
 from .client import (
     EvalLoopError,
@@ -8,6 +8,12 @@ from .client import (
     find_evalloop_binary,
 )
 from .loop import EvalLoop
+from .provenance import (
+    SessionProvenanceSpec,
+    sha256_callable,
+    sha256_file,
+    sha256_tree,
+)
 from .types import (
     AbaSamples,
     Candidate,
@@ -20,7 +26,7 @@ from .types import (
     compute_candidate_digest,
 )
 
-__version__ = "0.8.1"
+__version__ = "0.9.0"
 
 __all__ = [
     "__version__",
@@ -37,6 +43,10 @@ __all__ = [
     "Objective",
     "PairedBinary",
     "Scalar",
+    "SessionProvenanceSpec",
     "compute_candidate_digest",
     "find_evalloop_binary",
+    "sha256_callable",
+    "sha256_file",
+    "sha256_tree",
 ]

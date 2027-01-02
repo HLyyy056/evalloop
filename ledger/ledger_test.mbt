@@ -13,6 +13,7 @@ test "WAL hash chaining, JSONL round-trip, and torn-tail crash recovery" {
       bottlenecks=["p95_latency"],
       baseline_feasible=None,
       baseline_constraint_statuses=None,
+      artifact_digest=None,
     ),
     timestamp_ms=2000L,
   )
@@ -139,6 +140,7 @@ test "v0.6.0: PairedBinaryEvalCompleted, MultiObjectiveEvalCompleted, and Pareto
       entry=pe,
       pruned_snapshot_ids=["base"],
       is_tradeoff=true,
+      artifact_digest=None,
     ),
     timestamp_ms=3L,
   )
@@ -194,9 +196,101 @@ test "legacy BaselineCalibrated JSON without baseline_feasible or baseline_const
     bottlenecks=[],
     baseline_feasible=Some(false),
     baseline_constraint_statuses=Some({ "doc_csr_bytes": Violated }),
+    artifact_digest=None,
   )
   let round_trip : @ledger.LedgerEventKind = @json.from_json(
     @json.parse(@json.to_json(v072_ev).stringify()),
   )
   assert_eq(round_trip, v072_ev)
+}
+
+///|
+test "v0.9.0: SessionProvenance canonical digest & ArtifactDigest WAL round-trip + legacy decode" {
+  let e1 : Map[String, String] = Map([])
+  e1["split"] = "dev+holdout"
+  e1["schema"] = "v1"
+  let e2 : Map[String, String] = Map([])
+  e2["schema"] = "v1"
+  e2["split"] = "dev+holdout"
+  let p1 : @ledger.SessionProvenance = {
+    dataset_id: "catalogue-1000",
+    dataset_sha256: "ds-sha-abc",
+    evaluator_id: "exact-match-v1",
+    evaluator_sha256: "ev-sha-def",
+    extra: Some(e1),
+  }
+  let p2 : @ledger.SessionProvenance = { ..p1, extra: Some(e2), }
+  assert_eq(p1.digest(), p2.digest())
+  assert_eq(@ledger.SessionProvenance::diff_fields(p1, p2), [])
+  let p3 : @ledger.SessionProvenance = {
+    ..p1,
+    dataset_sha256: "ds-sha-TAMPERED",
+  }
+  assert_true(p1.digest() != p3.digest())
+  assert_eq(@ledger.SessionProvenance::diff_fields(p1, p3).length(), 1)
+  // Legacy v0.8.x PromotionApplied without artifact_digest decodes cleanly to None
+  let legacy_promo = @json.parse(
+    "[\"PromotionApplied\",{\"hypothesis_id\":\"h1\",\"track\":\"algo\",\"snapshot_id\":\"best-1\",\"prev_metric\":0.5,\"new_metric\":0.7,\"raw_metric\":0.7,\"rel_gain\":0.4,\"env_shift_ratio\":0.0,\"new_bottlenecks\":[]}]",
+  )
+  let ev_promo : @ledger.LedgerEventKind = @json.from_json(legacy_promo)
+  match ev_promo {
+    PromotionApplied(snapshot_id="best-1", artifact_digest=None, ..) => ()
+    other =>
+      fail(
+        "expected artifact_digest=None on legacy PromotionApplied, got \{Repr(other)}",
+      )
+  }
+  // v0.9.0 ArtifactDigest round-trips through WAL hash chain cleanly
+  let art : @ledger.ArtifactDigest = {
+    artifact_id: "h1",
+    content_sha256: "sha256:1234567890abcdef",
+    media_type: Some("application/json"),
+  }
+  let wal = @ledger.WalLedger::new()
+  let _ = wal.append(
+    @ledger.LedgerEventKind::SessionInit(
+      session_id="s9",
+      title="v0.9",
+      config_json=Json::object({}),
+    ),
+    timestamp_ms=1L,
+  )
+  let _ = wal.append(
+    @ledger.LedgerEventKind::BaselineCalibrated(
+      snapshot_id="base",
+      weighted_metric=0.5,
+      case_medians={ "acc": 0.5 },
+      bottlenecks=["acc"],
+      baseline_feasible=Some(true),
+      baseline_constraint_statuses=None,
+      artifact_digest=Some({
+        artifact_id: "base",
+        content_sha256: "sha256:base000",
+        media_type: None,
+      }),
+    ),
+    timestamp_ms=2L,
+  )
+  let _ = wal.append(
+    @ledger.LedgerEventKind::PromotionApplied(
+      hypothesis_id="h1",
+      track="algo",
+      snapshot_id="best-1",
+      prev_metric=0.5,
+      new_metric=0.7,
+      raw_metric=0.7,
+      rel_gain=0.4,
+      env_shift_ratio=0.0,
+      new_bottlenecks=["acc"],
+      artifact_digest=Some(art),
+    ),
+    timestamp_ms=3L,
+  )
+  let parsed = @ledger.parse_jsonl(wal.to_jsonl())
+  assert_true(parsed.hash_chain_valid)
+  match parsed.entries[2].event {
+    PromotionApplied(snapshot_id="best-1", artifact_digest=Some(d), ..) =>
+      assert_eq(d, art)
+    other => fail("expected Some(art), got \{Repr(other)}")
+  }
 }

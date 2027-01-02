@@ -44,6 +44,8 @@ test "report generates valid SVG charts, Markdown, and self-contained HTML" {
     allow_pareto_tradeoff: None,
     comparison_mode: None,
     require_baseline_snapshot_id: None,
+    provenance: None,
+    require_artifact_digests: None,
   }
   let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=10L)
   let _ = eng.calibrate_baseline(

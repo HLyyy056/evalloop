@@ -34,6 +34,13 @@ pub(all) suberror WalError {
 
 // Types and methods
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ArtifactDigest {
+  artifact_id : String
+  content_sha256 : String
+  media_type : String?
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct EnvironmentFingerprint {
   hardware : String
   toolchain : String
@@ -88,15 +95,15 @@ pub(all) struct LedgerEntry {
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum LedgerEventKind {
   SessionInit(session_id~ : String, title~ : String, config_json~ : @json.Json)
-  BaselineCalibrated(snapshot_id~ : String, weighted_metric~ : Double, case_medians~ : Map[String, Double], bottlenecks~ : Array[String], baseline_feasible~ : Bool?, baseline_constraint_statuses~ : Map[String, @stat.ConstraintStatus]?)
-  ProposalAdmitted(hypothesis~ : @gate.Hypothesis, bucket_key~ : String, source_fingerprint~ : String)
+  BaselineCalibrated(snapshot_id~ : String, weighted_metric~ : Double, case_medians~ : Map[String, Double], bottlenecks~ : Array[String], baseline_feasible~ : Bool?, baseline_constraint_statuses~ : Map[String, @stat.ConstraintStatus]?, artifact_digest~ : ArtifactDigest?)
+  ProposalAdmitted(hypothesis~ : @gate.Hypothesis, bucket_key~ : String, source_fingerprint~ : String, artifact_digest~ : ArtifactDigest?)
   ProposalRejected(hypothesis_id~ : String, track~ : String, violations~ : Array[@gate.GateViolation], source_fingerprint~ : String)
   EvalStarted(job_id~ : String, hypothesis_id~ : String, track~ : String, attempt~ : Int32)
   EvalCompleted(job_id~ : String, hypothesis_id~ : String, track~ : String, result~ : @stat.MultiCaseResult, allow_unverified~ : Bool, new_bottlenecks~ : Array[String])
   AbbaEvalCompleted(job_id~ : String, hypothesis_id~ : String, track~ : String, case_id~ : String, result~ : @stat.InterleavedResult, accuracy_status~ : @stat.AccuracyStatus, allow_unverified~ : Bool, new_bottlenecks~ : Array[String])
   ConfirmationRequested(hypothesis_id~ : String, track~ : String, initial_rel_gain~ : Double, reason~ : String)
   EvalFailed(job_id~ : String, hypothesis_id~ : String, track~ : String, stage~ : String, message~ : String, retryable~ : Bool)
-  PromotionApplied(hypothesis_id~ : String, track~ : String, snapshot_id~ : String, prev_metric~ : Double, new_metric~ : Double, raw_metric~ : Double, rel_gain~ : Double, env_shift_ratio~ : Double, new_bottlenecks~ : Array[String])
+  PromotionApplied(hypothesis_id~ : String, track~ : String, snapshot_id~ : String, prev_metric~ : Double, new_metric~ : Double, raw_metric~ : Double, rel_gain~ : Double, env_shift_ratio~ : Double, new_bottlenecks~ : Array[String], artifact_digest~ : ArtifactDigest?)
   CandidateReverted(hypothesis_id~ : String, track~ : String, verdict_label~ : String, reason~ : String)
   CandidateCancelled(hypothesis_id~ : String, track~ : String, reason~ : String)
   TrackLocked(track~ : String, consecutive_failures~ : Int32, reason~ : String)
@@ -109,7 +116,22 @@ pub(all) enum LedgerEventKind {
   HoldoutEvaluated(job_id~ : String, hypothesis_id~ : String, track~ : String, verdict~ : HoldoutVerdict, category~ : HoldoutCategory, case_count~ : Int32, suite_hash~ : String)
   PairedBinaryEvalCompleted(job_id~ : String, hypothesis_id~ : String, track~ : String, case_id~ : String, result~ : @stat.PairedBinaryResult, new_bottlenecks~ : Array[String])
   MultiObjectiveEvalCompleted(job_id~ : String, hypothesis_id~ : String, track~ : String, result~ : @stat.MultiObjectiveResult, accuracy_status~ : @stat.AccuracyStatus, allow_unverified~ : Bool, new_bottlenecks~ : Array[String])
-  ParetoFrontierUpdated(hypothesis_id~ : String, track~ : String, snapshot_id~ : String, entry~ : @stat.ParetoEntry, pruned_snapshot_ids~ : Array[String], is_tradeoff~ : Bool)
+  ParetoFrontierUpdated(hypothesis_id~ : String, track~ : String, snapshot_id~ : String, entry~ : @stat.ParetoEntry, pruned_snapshot_ids~ : Array[String], is_tradeoff~ : Bool, artifact_digest~ : ArtifactDigest?)
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct ProvenanceCheckResult {
+  verified : Bool
+  wal_integrity_ok : Bool
+  wal_entries : Int32
+  wal_tip_hash : String
+  session_provenance : SessionProvenance?
+  session_provenance_digest : String?
+  provenance_matched : Bool
+  snapshot_digests : Map[String, ArtifactDigest]
+  active_candidate_digest : ArtifactDigest?
+  mismatches : Array[String]
+  missing_artifacts : Array[String]
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -137,6 +159,17 @@ pub(all) struct ReplaySummary {
   halt_reason : String?
   trials : Array[TrialRecord]
 }
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct SessionProvenance {
+  dataset_id : String
+  dataset_sha256 : String
+  evaluator_id : String
+  evaluator_sha256 : String
+  extra : Map[String, String]?
+}
+pub fn SessionProvenance::diff_fields(Self, Self) -> Array[String]
+pub fn SessionProvenance::digest(Self) -> String
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct TrialRecord {

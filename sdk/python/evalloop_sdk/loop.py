@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from .client import EvalLoopError, EvalLoopMcpClient, EvalLoopProtocolError, EvalLoopStateError
+from .provenance import SessionProvenanceSpec, sha256_file, sha256_tree
 from .types import (
     AbaSamples,
     Candidate,
@@ -88,6 +90,22 @@ def _extract_promoted_snapshot_id(
     return str(snap) if snap else None
 
 
+def _copy_portable_path(src: Path, dst: Path) -> None:
+    if src.is_dir():
+        if dst.exists():
+            shutil.rmtree(dst)
+        shutil.copytree(
+            src,
+            dst,
+            ignore=shutil.ignore_patterns("__pycache__", ".git", ".DS_Store", "*.pyc", "*.pyo"),
+        )
+    elif src.is_file():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+    else:
+        raise FileNotFoundError(f"Artifact/provenance path not found: {src}")
+
+
 class EvalLoop:
     """Four-element scientific experiment runner backed by native `evalloop mcp`.
 
@@ -98,10 +116,11 @@ class EvalLoop:
       4. `constraints`: optional `Constraint.hard(...)` / `Constraint.guard(...)` specs
 
     EvalLoop manages statistical testing, explicit `baseline_snapshot_id` reference
-    binding, canonical candidate content digest verification, modality freezing,
-    independent confirmation runs (`confirm()`), lazy holdout gating (`retest_holdout()`),
-    exception recovery (`resume_pending()` / `cancel_pending()`), admission/reversion,
-    and crash-safe WAL recovery automatically.
+    binding, WAL-chained `SessionProvenance` & `ArtifactDigest` verification,
+    modality freezing, independent confirmation runs (`confirm()`), lazy holdout
+    gating (`retest_holdout()`), exception recovery (`resume_pending()` /
+    `cancel_pending()`), portable cross-machine verification bundles
+    (`export_bundle()` / `verify_bundle()`), and crash-safe WAL recovery.
     """
 
     def __init__(
@@ -134,6 +153,8 @@ class EvalLoop:
         baseline_observation: EvalObservation | None = None,
         fingerprint_fn: Callable[[Candidate], str] | None = None,
         provenance: Mapping[str, str] | None = None,
+        session_provenance: SessionProvenanceSpec | None = None,
+        require_artifact_digests: bool = True,
         _resume_state: dict[str, Any] | None = None,
     ) -> None:
         if _GENERATED_SNAPSHOT_RE.fullmatch(baseline.id):
@@ -165,6 +186,7 @@ class EvalLoop:
         self._provenance: dict[str, str] = {
             str(k): str(v) for k, v in (provenance or {}).items()
         }
+        self._session_provenance: SessionProvenanceSpec | None = session_provenance
 
         if _resume_state is not None:
             self._config: dict[str, Any] = _resume_state["config"]
@@ -182,6 +204,10 @@ class EvalLoop:
             self._provenance = {
                 str(k): str(v) for k, v in (_resume_state.get("provenance") or {}).items()
             }
+            if isinstance(self._config.get("provenance"), Mapping):
+                self._session_provenance = SessionProvenanceSpec.from_engine_json(
+                    self._config["provenance"]
+                )
             wal_text = (self.run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
             self._client = EvalLoopMcpClient(binary, run_dir=self.run_dir)
             try:
@@ -196,6 +222,9 @@ class EvalLoop:
                     pending_ref=_resume_state.get("pending_ref_snapshot"),
                     has_digest_manifest=bool(_resume_state.get("has_digest_manifest", False)),
                     expected_provenance=_resume_state.get("expected_provenance"),
+                    expected_session_provenance=_resume_state.get("expected_session_provenance"),
+                    expected_dataset_sha256=_resume_state.get("expected_dataset_sha256"),
+                    expected_evaluator_sha256=_resume_state.get("expected_evaluator_sha256"),
                 )
             except BaseException:
                 self.close()
@@ -232,6 +261,8 @@ class EvalLoop:
             require_confirmation=require_confirmation,
             bootstrap_resamples=bootstrap_resamples,
             seed=seed,
+            session_provenance=session_provenance,
+            require_artifact_digests=require_artifact_digests,
         )
 
         baseline_digest = self._digest_of(baseline)
@@ -244,6 +275,10 @@ class EvalLoop:
                 "snapshot_id": baseline.id,
                 "case_samples": cal_samples,
                 "bottlenecks": [m["metric_id"] for m in self._metric_specs[:2]],
+                "artifact_digest": {
+                    "artifact_id": baseline.id,
+                    "content_sha256": baseline_digest,
+                },
             }
             if cal_obs.environment is not None:
                 cal_args["environment"] = cal_obs.environment
@@ -255,6 +290,12 @@ class EvalLoop:
         except BaseException:
             self.close()
             raise
+
+    def _uses_wal_artifact_digests(self) -> bool:
+        return bool(
+            self._config.get("require_artifact_digests")
+            or self._last_status.get("snapshot_artifact_digests")
+        )
 
     def _digest_of(self, candidate: Candidate) -> str:
         return compute_candidate_digest(candidate, fingerprint_fn=self._fingerprint_fn)
@@ -299,6 +340,8 @@ class EvalLoop:
         require_confirmation: bool,
         bootstrap_resamples: int,
         seed: int,
+        session_provenance: SessionProvenanceSpec | None,
+        require_artifact_digests: bool,
     ) -> dict[str, Any]:
         n_metrics = len(self._metric_specs)
         cases = []
@@ -318,7 +361,7 @@ class EvalLoop:
         cfg: dict[str, Any] = {
             "session_id": session_id,
             "title": title,
-            "description": "Managed by EvalLoop Python SDK v0.8.1",
+            "description": "Managed by EvalLoop Python SDK v0.9.0",
             "direction": self._primary_direction,
             "max_evals": int(max_evals),
             "max_fix_attempts": int(max_fix_attempts),
@@ -362,7 +405,10 @@ class EvalLoop:
             "allow_pareto_tradeoff": bool(allow_pareto_tradeoff),
             "comparison_mode": self.mode,
             "require_baseline_snapshot_id": True,
+            "require_artifact_digests": bool(require_artifact_digests),
         }
+        if session_provenance is not None:
+            cfg["provenance"] = session_provenance.to_engine_json()
         if goal_metric is not None:
             cfg["goal_metric"] = float(goal_metric)
         if holdout:
@@ -432,7 +478,7 @@ class EvalLoop:
 
     def _save_manifest(self) -> None:
         manifest = {
-            "sdk_version": "0.8.1",
+            "sdk_version": "0.9.0",
             "mode": self.mode,
             "baseline_id": self.baseline.id,
             "config": self._config,
@@ -444,6 +490,11 @@ class EvalLoop:
             "pending_phase": self._pending_phase,
             "holdout_manifest_sha256": self.holdout_manifest_sha256,
             "provenance": self._provenance,
+            "session_provenance": (
+                self._session_provenance.to_engine_json()
+                if self._session_provenance is not None
+                else None
+            ),
         }
         (self.run_dir / "sdk_manifest.json").write_text(
             json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
@@ -473,6 +524,9 @@ class EvalLoop:
         pending_ref: str | None,
         has_digest_manifest: bool,
         expected_provenance: Mapping[str, str] | None,
+        expected_session_provenance: SessionProvenanceSpec | None,
+        expected_dataset_sha256: str | None = None,
+        expected_evaluator_sha256: str | None = None,
     ) -> None:
         st = self._last_status
         if st.get("initial_baseline_snapshot_id") != self.baseline.id:
@@ -511,13 +565,59 @@ class EvalLoop:
                 "SDK snapshot bindings in sdk_manifest.json disagree with the WAL promotion log"
             )
 
-        # Verify digest of baseline and every supplied candidate that has a persisted digest
-        self._verify_candidate_digest(self.baseline, require_recorded=has_digest_manifest)
+        # Cross-check manifest digests directly against WAL-chained ArtifactDigests
+        # so even forging sdk_manifest.json cannot bypass the MoonBit WAL!
+        wal_snap_digests = st.get("snapshot_artifact_digests") or {}
+        for snap_id, art in wal_snap_digests.items():
+            art_id = art["artifact_id"]
+            wal_sha = art["content_sha256"]
+            man_sha = self._candidate_digests.get(art_id)
+            if man_sha is not None and man_sha != wal_sha:
+                raise EvalLoopStateError(
+                    f"sdk_manifest.json digest for {art_id!r} ({man_sha[:24]}...) disagrees with "
+                    f"WAL-chained ArtifactDigest for snapshot {snap_id!r} ({wal_sha[:24]}...)"
+                )
+        wal_active_art = st.get("active_candidate_artifact_digest")
+        if isinstance(wal_active_art, dict):
+            a_id = wal_active_art["artifact_id"]
+            wal_sha = wal_active_art["content_sha256"]
+            man_sha = self._candidate_digests.get(a_id)
+            if man_sha is not None and man_sha != wal_sha:
+                raise EvalLoopStateError(
+                    f"sdk_manifest.json digest for active candidate {a_id!r} disagrees with WAL-chained ArtifactDigest"
+                )
+
+        # Run authoritative engine-level evalloop_verify_provenance against supplied candidates
+        supplied_hashes: dict[str, str] = {}
         for cid, cand in self._candidates.items():
             if cand.id != cid:
                 raise EvalLoopStateError(
                     f"Candidate dictionary key {cid!r} disagrees with Candidate.id {cand.id!r}"
                 )
+            supplied_hashes[cid] = self._digest_of(cand)
+        verify_args: dict[str, Any] = {
+            "supplied_artifacts": supplied_hashes,
+            "require_active_artifacts": bool(self._uses_wal_artifact_digests()),
+        }
+        if expected_session_provenance is not None:
+            verify_args["expected_provenance"] = expected_session_provenance.to_engine_json()
+        if expected_dataset_sha256 is not None:
+            verify_args["expected_dataset_sha256"] = expected_dataset_sha256
+        if expected_evaluator_sha256 is not None:
+            verify_args["expected_evaluator_sha256"] = expected_evaluator_sha256
+        prov_check = self._client.call_tool("evalloop_verify_provenance", verify_args)
+        if not prov_check.get("verified", False):
+            details = "; ".join(
+                list(prov_check.get("mismatches") or [])
+                + list(prov_check.get("missing_artifacts") or [])
+            )
+            raise EvalLoopStateError(
+                f"WAL provenance/artifact verification failed on resume: {details or prov_check}"
+            )
+
+        # Verify manifest-recorded digests for baseline and every supplied candidate
+        self._verify_candidate_digest(self.baseline, require_recorded=has_digest_manifest)
+        for cid, cand in self._candidates.items():
             if cid in self._candidate_digests:
                 self._verify_candidate_digest(cand, require_recorded=True)
 
@@ -560,6 +660,10 @@ class EvalLoop:
         return dict(self._provenance)
 
     @property
+    def session_provenance(self) -> SessionProvenanceSpec | None:
+        return self._session_provenance
+
+    @property
     def best_snapshot_id(self) -> str | None:
         return self._last_status.get("best_snapshot_id")
 
@@ -600,6 +704,51 @@ class EvalLoop:
         st = self._client.call_tool("evalloop_get_status", {})["status"]
         self._last_status = st
         return st
+
+    def verify_provenance(
+        self,
+        *,
+        dataset_path: str | Path | None = None,
+        evaluator_path: str | Path | None = None,
+        expected_dataset_sha256: str | None = None,
+        expected_evaluator_sha256: str | None = None,
+        expected_session_provenance: SessionProvenanceSpec | None = None,
+        supplied_artifacts: Mapping[str, str | Path | Candidate] | None = None,
+        require_active_artifacts: bool = True,
+    ) -> dict[str, Any]:
+        """Run read-only engine `evalloop_verify_provenance` on the current session."""
+        args: dict[str, Any] = {"require_active_artifacts": bool(require_active_artifacts)}
+        if dataset_path is not None:
+            args["expected_dataset_sha256"] = sha256_tree(dataset_path)
+        elif expected_dataset_sha256 is not None:
+            args["expected_dataset_sha256"] = expected_dataset_sha256
+        if evaluator_path is not None:
+            args["expected_evaluator_sha256"] = sha256_tree(evaluator_path)
+        elif expected_evaluator_sha256 is not None:
+            args["expected_evaluator_sha256"] = expected_evaluator_sha256
+        if expected_session_provenance is not None:
+            args["expected_provenance"] = expected_session_provenance.to_engine_json()
+
+        resolved: dict[str, str] = {}
+        if supplied_artifacts is None:
+            for cid, cand in self._candidates.items():
+                resolved[cid] = self._digest_of(cand)
+        else:
+            for key, val in supplied_artifacts.items():
+                if isinstance(val, Candidate):
+                    resolved[key] = self._digest_of(val)
+                elif isinstance(val, Path):
+                    resolved[key] = sha256_tree(val)
+                elif isinstance(val, str):
+                    p = Path(val)
+                    if not val.startswith(("sha256:", "explicit:", "custom:")) and p.exists():
+                        resolved[key] = sha256_tree(p)
+                    else:
+                        resolved[key] = val
+                else:
+                    raise TypeError(f"Unsupported artifact value for {key!r}: {type(val).__name__}")
+        args["supplied_artifacts"] = resolved
+        return self._client.call_tool("evalloop_verify_provenance", args)
 
     def _clear_pending(self) -> None:
         self._pending_candidate = None
@@ -668,6 +817,9 @@ class EvalLoop:
             "paired_binary_measurements": pbs,
             "new_bottlenecks": obs_dev.new_bottlenecks,
         }
+        if self._uses_wal_artifact_digests():
+            dev_args["baseline_artifact_sha256"] = self._digest_of(ref_cand)
+            dev_args["candidate_artifact_sha256"] = self._digest_of(candidate)
         if obs_dev.environment is not None:
             dev_args["environment"] = obs_dev.environment
         if obs_dev.observed_mechanisms is not None:
@@ -791,7 +943,13 @@ class EvalLoop:
                 "guard_invariants": [m["metric_id"] for m in self._metric_specs],
             },
         }
-        prop_res = self._client.call_tool("evalloop_propose_hypothesis", {"hypothesis": hyp})
+        prop_args: dict[str, Any] = {"hypothesis": hyp}
+        if self._uses_wal_artifact_digests():
+            prop_args["artifact_digest"] = {
+                "artifact_id": candidate.id,
+                "content_sha256": cand_digest,
+            }
+        prop_res = self._client.call_tool("evalloop_propose_hypothesis", prop_args)
         self._last_status = prop_res["status"]
         admit = prop_res.get("admission", prop_res.get("decision"))
         if _head(admit) != "Admitted":
@@ -865,6 +1023,9 @@ class EvalLoop:
             "baseline_snapshot_id": ref_snap,
             "cases": [ho_case],
         }
+        if self._uses_wal_artifact_digests():
+            ho_args["baseline_artifact_sha256"] = self._digest_of(ref_cand)
+            ho_args["candidate_artifact_sha256"] = self._digest_of(candidate)
         if self.holdout_manifest_sha256:
             ho_args["manifest_sha256"] = self.holdout_manifest_sha256
         if obs_ho.environment is not None:
@@ -973,6 +1134,202 @@ class EvalLoop:
         res = self._client.call_tool("evalloop_generate_report", {"format": format})
         return str(res["content"])
 
+    def export_bundle(
+        self,
+        bundle_dir: str | Path,
+        *,
+        artifacts_by_id: Mapping[str, str | Path] | None = None,
+        dataset_path: str | Path | None = None,
+        evaluator_path: str | Path | None = None,
+    ) -> Path:
+        """Export a self-contained, host-path-free portable verification & resume bundle.
+
+        Contains `session.wal.jsonl`, `config.json`, `sdk_manifest.json`, `report.md`,
+        `bundle_manifest.json`, and optional relative copies of dataset/evaluator/artifacts
+        ready to transfer to another host for independent verification or `EvalLoop.resume()`.
+        """
+        st = self.status()
+        out = Path(bundle_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.run_dir / "session.wal.jsonl", out / "session.wal.jsonl")
+        shutil.copy2(self.run_dir / "sdk_manifest.json", out / "sdk_manifest.json")
+        (out / "config.json").write_text(
+            json.dumps(self._config, indent=2) + "\n", encoding="utf-8"
+        )
+        (out / "report.md").write_text(self.report(format="markdown"), encoding="utf-8")
+
+        bundled_artifacts: dict[str, dict[str, str]] = {}
+        if artifacts_by_id:
+            for cid, raw_path in artifacts_by_id.items():
+                src = Path(raw_path)
+                rel_name = f"artifacts/{cid}/{src.name}"
+                dst = out / rel_name
+                _copy_portable_path(src, dst)
+                bundled_artifacts[cid] = {
+                    "rel_path": rel_name,
+                    "content_sha256": sha256_tree(dst),
+                }
+
+        bundled_dataset: dict[str, str] | None = None
+        if dataset_path is not None:
+            dp = Path(dataset_path)
+            rel_ds = f"dataset/{dp.name}"
+            dst_ds = out / rel_ds
+            _copy_portable_path(dp, dst_ds)
+            bundled_dataset = {"rel_path": rel_ds, "dataset_sha256": sha256_tree(dst_ds)}
+
+        bundled_evaluator: dict[str, str] | None = None
+        if evaluator_path is not None:
+            ep = Path(evaluator_path)
+            rel_ev = f"evaluator/{ep.name}"
+            dst_ev = out / rel_ev
+            _copy_portable_path(ep, dst_ev)
+            bundled_evaluator = {"rel_path": rel_ev, "evaluator_sha256": sha256_tree(dst_ev)}
+
+        bundle_manifest = {
+            "bundle_version": "0.9.0",
+            "session_id": st["session_id"],
+            "phase": _head(st.get("phase")),
+            "best_snapshot_id": st.get("best_snapshot_id"),
+            "best_metric": st.get("best_metric"),
+            "last_raw_best_metric": st.get("last_raw_best_metric"),
+            "wal_entries": st.get("wal_entries"),
+            "wal_tip_hash": st.get("wal_tip_hash"),
+            "wal_sha256": sha256_file(out / "session.wal.jsonl"),
+            "provenance": st.get("provenance"),
+            "provenance_digest": st.get("provenance_digest"),
+            "snapshot_artifact_digests": st.get("snapshot_artifact_digests") or {},
+            "active_candidate_artifact_digest": st.get("active_candidate_artifact_digest"),
+            "bundled_dataset": bundled_dataset,
+            "bundled_evaluator": bundled_evaluator,
+            "bundled_artifacts": bundled_artifacts,
+        }
+        (out / "bundle_manifest.json").write_text(
+            json.dumps(bundle_manifest, indent=2) + "\n", encoding="utf-8"
+        )
+        return out
+
+    @classmethod
+    def verify_bundle(
+        cls,
+        bundle_dir: str | Path,
+        *,
+        binary: str | Path | None = None,
+        dataset_path: str | Path | None = None,
+        evaluator_path: str | Path | None = None,
+        artifacts_by_id: Mapping[str, str | Path | Candidate] | None = None,
+        require_active_artifacts: bool = True,
+        require_provenance_match: bool = True,
+        fingerprint_fn: Callable[[Candidate], str] | None = None,
+    ) -> dict[str, Any]:
+        """Independently verify a portable bundle (WAL chain, dataset/evaluator SHA-256, & artifacts) without mutating it."""
+        bdir = Path(bundle_dir)
+        bdir_resolved = bdir.resolve()
+        wal_path = bdir / "session.wal.jsonl"
+        cfg_path = bdir / "config.json"
+        if not wal_path.exists():
+            raise FileNotFoundError(f"Missing session.wal.jsonl in bundle {bdir}")
+        if cfg_path.exists():
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        else:
+            man_path = bdir / "sdk_manifest.json"
+            if not man_path.exists():
+                raise FileNotFoundError(f"Missing config.json and sdk_manifest.json in bundle {bdir}")
+            cfg = json.loads(man_path.read_text(encoding="utf-8"))["config"]
+
+        bman: dict[str, Any] = {}
+        bman_path = bdir / "bundle_manifest.json"
+        if bman_path.exists():
+            bman = json.loads(bman_path.read_text(encoding="utf-8"))
+
+        def _safe_bundle_subpath(rel_path: str) -> Path:
+            candidate_path = (bdir / rel_path).resolve()
+            if not candidate_path.is_relative_to(bdir_resolved):
+                raise EvalLoopStateError(
+                    f"Unsafe bundle relative path escapes bundle directory: {rel_path!r}"
+                )
+            return candidate_path
+
+        extra_mismatches: list[str] = []
+        if isinstance(bman.get("wal_sha256"), str):
+            actual_wal_sha = sha256_file(wal_path)
+            if actual_wal_sha != bman["wal_sha256"]:
+                extra_mismatches.append(
+                    f"bundle_manifest wal_sha256 mismatch: manifest has {bman['wal_sha256']}, actual is {actual_wal_sha}"
+                )
+
+        verify_args: dict[str, Any] = {"require_active_artifacts": bool(require_active_artifacts)}
+        has_ds_check = False
+        if dataset_path is not None:
+            verify_args["expected_dataset_sha256"] = sha256_tree(dataset_path)
+            has_ds_check = True
+        elif isinstance(bman.get("bundled_dataset"), dict) and bman["bundled_dataset"].get("rel_path"):
+            ds_rel = _safe_bundle_subpath(str(bman["bundled_dataset"]["rel_path"]))
+            verify_args["expected_dataset_sha256"] = sha256_tree(ds_rel)
+            has_ds_check = True
+
+        has_ev_check = False
+        if evaluator_path is not None:
+            verify_args["expected_evaluator_sha256"] = sha256_tree(evaluator_path)
+            has_ev_check = True
+        elif isinstance(bman.get("bundled_evaluator"), dict) and bman["bundled_evaluator"].get("rel_path"):
+            ev_rel = _safe_bundle_subpath(str(bman["bundled_evaluator"]["rel_path"]))
+            verify_args["expected_evaluator_sha256"] = sha256_tree(ev_rel)
+            has_ev_check = True
+
+        if require_provenance_match and isinstance(cfg.get("provenance"), Mapping):
+            if not has_ds_check:
+                extra_mismatches.append(
+                    "session WAL binds dataset_sha256, but neither dataset_path nor bundled_dataset was supplied"
+                )
+            if not has_ev_check:
+                extra_mismatches.append(
+                    "session WAL binds evaluator_sha256, but neither evaluator_path nor bundled_evaluator was supplied"
+                )
+
+        supplied: dict[str, str] = {}
+        if artifacts_by_id is not None:
+            for key, val in artifacts_by_id.items():
+                if isinstance(val, Candidate):
+                    supplied[key] = compute_candidate_digest(val, fingerprint_fn=fingerprint_fn)
+                elif isinstance(val, Path):
+                    supplied[key] = sha256_tree(val)
+                elif isinstance(val, str):
+                    p = Path(val)
+                    if not val.startswith(("sha256:", "explicit:", "custom:")) and p.exists():
+                        supplied[key] = sha256_tree(p)
+                    else:
+                        supplied[key] = val
+                else:
+                    raise TypeError(f"Unsupported artifact value for {key!r}: {type(val).__name__}")
+        elif isinstance(bman.get("bundled_artifacts"), dict):
+            for cid, meta in bman["bundled_artifacts"].items():
+                supplied[cid] = sha256_tree(_safe_bundle_subpath(str(meta["rel_path"])))
+        verify_args["supplied_artifacts"] = supplied
+
+        wal_text = wal_path.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory(prefix="evalloop_verify_") as td:
+            with EvalLoopMcpClient(binary, run_dir=Path(td)) as cli:
+                rec = cli.call_tool("evalloop_recover_wal", {"config": cfg, "wal_jsonl": wal_text})
+                res = cli.call_tool("evalloop_verify_provenance", verify_args)
+                st = rec["status"]
+                rec_outcome = _head(rec.get("recovery_outcome", "Unknown"))
+                if rec_outcome != "Clean":
+                    extra_mismatches.append(
+                        f"bundle WAL recovery_outcome is '{rec_outcome}' (expected 'Clean')"
+                    )
+                if extra_mismatches:
+                    res["mismatches"] = list(res.get("mismatches") or []) + extra_mismatches
+                    res["verified"] = False
+                    if any("dataset_sha256" in m or "evaluator_sha256" in m for m in extra_mismatches):
+                        res["provenance_matched"] = False
+                res["recovery_outcome"] = rec_outcome
+                res["phase"] = _head(st.get("phase", "Unknown"))
+                res["best_snapshot_id"] = st.get("best_snapshot_id")
+                res["best_metric"] = st.get("best_metric")
+                res["last_raw_best_metric"] = st.get("last_raw_best_metric")
+                return res
+
     @classmethod
     def resume(
         cls,
@@ -983,8 +1340,11 @@ class EvalLoop:
         binary: str | Path | None = None,
         fingerprint_fn: Callable[[Candidate], str] | None = None,
         provenance: Mapping[str, str] | None = None,
+        session_provenance: SessionProvenanceSpec | None = None,
+        dataset_path: str | Path | None = None,
+        evaluator_path: str | Path | None = None,
     ) -> "EvalLoop":
-        """Resume an existing session from `run_dir`, verifying WAL, snapshot bindings, and content digests."""
+        """Resume an existing session from `run_dir`, verifying WAL, snapshot bindings, provenance, and content digests."""
         rdir = Path(run_dir)
         manifest_path = rdir / "sdk_manifest.json"
         if not manifest_path.exists():
@@ -1022,6 +1382,9 @@ class EvalLoop:
                 "holdout_manifest_sha256": manifest.get("holdout_manifest_sha256"),
                 "provenance": manifest.get("provenance") or {},
                 "expected_provenance": provenance,
+                "expected_session_provenance": session_provenance,
+                "expected_dataset_sha256": sha256_tree(dataset_path) if dataset_path is not None else None,
+                "expected_evaluator_sha256": sha256_tree(evaluator_path) if evaluator_path is not None else None,
             },
         )
 

@@ -1,7 +1,9 @@
-"""Unit & native MCP integration tests for the EvalLoop v0.8.1 Python SDK."""
+"""Unit & native MCP integration tests for the EvalLoop v0.9.0 Python SDK."""
 
 from __future__ import annotations
 
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,7 +19,10 @@ from evalloop_sdk import (
     Objective,
     PairedBinary,
     Scalar,
+    SessionProvenanceSpec,
     compute_candidate_digest,
+    sha256_file,
+    sha256_tree,
 )
 
 
@@ -67,6 +72,25 @@ class TestSdkTypes(unittest.TestCase):
             compute_candidate_digest(c1, fingerprint_fn=lambda c: f"fn-{c.id}-{len(c.payload)}"),
             "custom:fn-A-2",
         )
+        # Real sha256: digests pass through without double prefixing for native CLI/bundle parity
+        with tempfile.TemporaryDirectory() as tmp:
+            p_a = Path(tmp) / "host_a" / "rules.json"
+            p_b = Path(tmp) / "host_b" / "nested" / "rules.json"
+            p_a.parent.mkdir(parents=True)
+            p_b.parent.mkdir(parents=True)
+            p_a.write_text('{"mode":"strict"}\n', encoding="utf-8")
+            p_b.write_text('{"mode":"strict"}\n', encoding="utf-8")
+            h_a = sha256_file(p_a)
+            self.assertTrue(h_a.startswith("sha256:"))
+            self.assertEqual(h_a, sha256_file(p_b))
+            self.assertEqual(sha256_tree(p_a.parent), sha256_tree(p_b.parent))
+            ca = Candidate.from_path("v0", p_a)
+            cb = Candidate.from_path("v0", p_b)
+            self.assertEqual(compute_candidate_digest(ca), h_a)
+            self.assertEqual(compute_candidate_digest(cb), h_a)
+            # Live mutation on disk immediately changes compute_candidate_digest
+            p_a.write_text('{"mode":"tampered"}\n', encoding="utf-8")
+            self.assertNotEqual(compute_candidate_digest(ca), h_a)
 
 
 class TestSdkEndToEnd(unittest.TestCase):
@@ -337,6 +361,132 @@ class TestSdkEndToEnd(unittest.TestCase):
                 restored.cancel_pending("discarding c2")
                 self.assertEqual(restored.phase, "Ready")
                 self.assertEqual(restored.best_candidate_id, "c1")
+
+    def test_v090_wal_provenance_manifest_forgery_and_portable_bundle(self) -> None:
+        """Verify WAL-bound SessionProvenance + ArtifactDigest, manifest forgery defense, and cross-host bundle verification."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            host_a = root / "machine_a"
+            ds_dir = host_a / "dataset"
+            ds_dir.mkdir(parents=True)
+            (ds_dir / "dev.jsonl").write_text('{"id":"1","y":1}\n{"id":"2","y":0}\n', encoding="utf-8")
+            eval_script = host_a / "evaluator.py"
+            eval_script.write_text("EVAL_VERSION = 1\n", encoding="utf-8")
+            art_v0 = host_a / "v0.json"
+            art_v1 = host_a / "v1.json"
+            art_v0.write_text('{"score": 500}\n', encoding="utf-8")
+            art_v1.write_text('{"score": 720}\n', encoding="utf-8")
+
+            prov = SessionProvenanceSpec.from_paths(
+                dataset_path=ds_dir,
+                evaluator_path=eval_script,
+                dataset_id="toy-ds-v1",
+                evaluator_id="toy-eval-v1",
+            )
+
+            def evaluate(ref: Candidate, cand: Candidate, split: str) -> EvalObservation:
+                r_s = json.loads(Path(ref.payload).read_text(encoding="utf-8"))["score"]
+                c_s = json.loads(Path(cand.payload).read_text(encoding="utf-8"))["score"]
+                if split == "calibrate":
+                    return EvalObservation(metrics={"exact": r_s / 1000.0})
+                return EvalObservation(
+                    metrics={
+                        "exact": PairedBinary.from_outcomes(
+                            [i < r_s for i in range(1000)],
+                            [i < c_s for i in range(1000)],
+                        )
+                    },
+                    accuracy_passed=True,
+                )
+
+            c_v0 = Candidate.from_path("v0", art_v0)
+            c_v1 = Candidate.from_path("v1", art_v1)
+            run_a = host_a / "run"
+            bundle_dir = root / "portable_bundle"
+            with EvalLoop(
+                baseline=c_v0,
+                evaluate=evaluate,
+                objectives=Objective("exact", modality="paired_binary"),
+                session_provenance=prov,
+                require_artifact_digests=True,
+                run_dir=run_a,
+            ) as loop:
+                out = loop.evaluate(c_v1)
+                self.assertEqual(out.decision, "Promote")
+                vp = loop.verify_provenance(dataset_path=ds_dir, evaluator_path=eval_script)
+                self.assertTrue(vp["verified"])
+                self.assertEqual(vp["snapshot_digests"]["v0"]["content_sha256"], sha256_file(art_v0))
+                self.assertEqual(vp["snapshot_digests"]["best-1"]["content_sha256"], sha256_file(art_v1))
+                md = loop.report(format="markdown")
+                self.assertIn("Provenance & WAL-Bound Artifact Digests", md)
+                self.assertIn("toy-ds-v1", md)
+                loop.export_bundle(
+                    bundle_dir,
+                    artifacts_by_id={"v0": art_v0, "v1": art_v1},
+                    dataset_path=ds_dir,
+                    evaluator_path=eval_script,
+                )
+
+            # Delete Machine A completely before verifying & resuming on Machine B!
+            shutil.rmtree(host_a)
+            host_b = root / "machine_b" / "copied_bundle"
+            shutil.copytree(bundle_dir, host_b)
+
+            # Clean portable verification passes on Machine B
+            vb_ok = EvalLoop.verify_bundle(host_b)
+            self.assertTrue(vb_ok["verified"], vb_ok)
+            self.assertEqual(vb_ok["recovery_outcome"], "Clean")
+            self.assertEqual(vb_ok["best_snapshot_id"], "best-1")
+
+            # Tamper artifact v1 AND forge sdk_manifest.json -> STILL rejected by MoonBit WAL!
+            tampered_b = root / "machine_b" / "tampered_bundle"
+            shutil.copytree(host_b, tampered_b)
+            b_v1 = tampered_b / "artifacts" / "v1" / "v1.json"
+            b_v1.write_text('{"score": 999}\n', encoding="utf-8")
+            vb_bad = EvalLoop.verify_bundle(tampered_b)
+            self.assertFalse(vb_bad["verified"])
+            self.assertTrue(vb_bad["mismatches"])
+
+            man_p = tampered_b / "sdk_manifest.json"
+            man_data = json.loads(man_p.read_text(encoding="utf-8"))
+            man_data["candidate_digests"]["v1"] = sha256_file(b_v1)
+            man_p.write_text(json.dumps(man_data, indent=2), encoding="utf-8")
+            with self.assertRaises(EvalLoopStateError):
+                EvalLoop.resume(
+                    tampered_b,
+                    candidates_by_id={
+                        "v0": Candidate.from_path("v0", tampered_b / "artifacts" / "v0" / "v0.json"),
+                        "v1": Candidate.from_path("v1", b_v1),
+                    },
+                    evaluate=evaluate,
+                    dataset_path=tampered_b / "dataset" / "dataset",
+                    evaluator_path=tampered_b / "evaluator" / "evaluator.py",
+                )
+
+            # Stripping bundled_dataset from bundle_manifest.json fails closed when WAL binds provenance
+            stripped_b = root / "machine_b" / "stripped_bundle"
+            shutil.copytree(host_b, stripped_b)
+            bman_p = stripped_b / "bundle_manifest.json"
+            bman_data = json.loads(bman_p.read_text(encoding="utf-8"))
+            bman_data["bundled_dataset"] = None
+            bman_p.write_text(json.dumps(bman_data, indent=2), encoding="utf-8")
+            vb_strip = EvalLoop.verify_bundle(stripped_b)
+            self.assertFalse(vb_strip["verified"])
+            self.assertFalse(vb_strip["provenance_matched"])
+
+            # Genuine Machine B resume succeeds cleanly
+            with EvalLoop.resume(
+                host_b,
+                candidates_by_id={
+                    "v0": Candidate.from_path("v0", host_b / "artifacts" / "v0" / "v0.json"),
+                    "v1": Candidate.from_path("v1", host_b / "artifacts" / "v1" / "v1.json"),
+                },
+                evaluate=evaluate,
+                dataset_path=host_b / "dataset" / "dataset",
+                evaluator_path=host_b / "evaluator" / "evaluator.py",
+            ) as restored_b:
+                self.assertEqual(restored_b.recovery_outcome, "Clean")
+                self.assertEqual(restored_b.best_candidate_id, "v1")
 
 
 if __name__ == "__main__":

@@ -51,7 +51,8 @@ pub fn classify_mcp_request(line : String) -> McpAccessKind {
                 "evalloop_get_status"
                 | "evalloop_plan_evaluation"
                 | "evalloop_query_kb"
-                | "evalloop_generate_report" => SessionRead
+                | "evalloop_generate_report"
+                | "evalloop_verify_provenance" => SessionRead
                 "evalloop_evaluate_sequential" => StatelessRead
                 _ => StatelessRead
               }
@@ -677,31 +678,28 @@ fn EvalLoopMcpServer::call_tool(
           }
         None => None
       }
+      let art_opt : @ledger.ArtifactDigest? = match
+        args.get("artifact_digest") {
+        Some(Json::Null) | None => None
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'artifact_digest': \{err}")
+          } noraise {
+            a => a
+          }
+      }
       let ts = self.next_ts(args)
-      let cal_res = match env_opt {
-        Some(env) =>
-          Ok(
-            eng.calibrate_baseline(
-              snapshot_id,
-              case_samples,
-              bottlenecks,
-              environment=env,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("calibration error: \{Repr(err)}")
-          }
-        None =>
-          Ok(
-            eng.calibrate_baseline(
-              snapshot_id,
-              case_samples,
-              bottlenecks,
-              timestamp_ms=ts,
-            ),
-          ) catch {
-            err => Err("calibration error: \{Repr(err)}")
-          }
+      let cal_res = Ok(
+        eng.calibrate_baseline(
+          snapshot_id,
+          case_samples,
+          bottlenecks,
+          environment?=env_opt,
+          artifact_digest?=art_opt,
+          timestamp_ms=ts,
+        ),
+      ) catch {
+        err => Err("calibration error: \{Repr(err)}")
       }
       match cal_res {
         Err(msg) => tool_err(msg)
@@ -728,8 +726,18 @@ fn EvalLoopMcpServer::call_tool(
       } noraise {
         h => h
       }
+      let art_opt : @ledger.ArtifactDigest? = match
+        args.get("artifact_digest") {
+        Some(Json::Null) | None => None
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'artifact_digest': \{err}")
+          } noraise {
+            a => a
+          }
+      }
       let ts = self.next_ts(args)
-      try eng.propose(hyp, timestamp_ms=ts) catch {
+      try eng.propose(hyp, artifact_digest?=art_opt, timestamp_ms=ts) catch {
         err => tool_err("propose error: \{Repr(err)}")
       } noraise {
         dec => {
@@ -1089,12 +1097,22 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let base_art_opt : String? = match args.get("baseline_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let cand_art_opt : String? = match args.get("candidate_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_aba(
           measurements,
           job_id?=job_id_opt,
           baseline_snapshot_id?=ref_opt,
+          baseline_artifact_sha256?=base_art_opt,
+          candidate_artifact_sha256?=cand_art_opt,
           allow_unverified~,
           new_bottlenecks~,
           environment?=env_opt,
@@ -1208,6 +1226,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let base_art_opt : String? = match args.get("baseline_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let cand_art_opt : String? = match args.get("candidate_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_abba(
@@ -1215,6 +1241,8 @@ fn EvalLoopMcpServer::call_tool(
           case_id?=case_id_opt,
           job_id?=job_id_opt,
           baseline_snapshot_id?=ref_opt,
+          baseline_artifact_sha256?=base_art_opt,
+          candidate_artifact_sha256?=cand_art_opt,
           accuracy_status~,
           allow_unverified~,
           min_blocks~,
@@ -1297,12 +1325,22 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let base_art_opt : String? = match args.get("baseline_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let cand_art_opt : String? = match args.get("candidate_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let hold_res = Ok(
         eng.evaluate_holdout(
           measurements,
           job_id~,
           baseline_snapshot_id?=ref_opt,
+          baseline_artifact_sha256?=base_art_opt,
+          candidate_artifact_sha256?=cand_art_opt,
           allow_unverified~,
           environment?=env_opt,
           manifest_sha256?=manifest_opt,
@@ -1379,12 +1417,22 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let base_art_opt : String? = match args.get("baseline_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let cand_art_opt : String? = match args.get("candidate_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let hold_res = Ok(
         eng.evaluate_multi_objective_holdout(
           holdout_cases,
           job_id~,
           baseline_snapshot_id?=ref_opt,
+          baseline_artifact_sha256?=base_art_opt,
+          candidate_artifact_sha256?=cand_art_opt,
           allow_unverified~,
           environment?=env_opt,
           manifest_sha256?=manifest_opt,
@@ -1564,6 +1612,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let base_art_opt : String? = match args.get("baseline_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let cand_art_opt : String? = match args.get("candidate_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_paired_binary(
@@ -1571,6 +1627,8 @@ fn EvalLoopMcpServer::call_tool(
           case_id?=case_id_opt,
           job_id?=job_id_opt,
           baseline_snapshot_id?=ref_opt,
+          baseline_artifact_sha256?=base_art_opt,
+          candidate_artifact_sha256?=cand_art_opt,
           union_items?=union_opt,
           missing_in_candidate=miss_c,
           missing_in_baseline=miss_b,
@@ -1691,6 +1749,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let base_art_opt : String? = match args.get("baseline_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let cand_art_opt : String? = match args.get("candidate_artifact_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_multi_objective(
@@ -1698,6 +1764,8 @@ fn EvalLoopMcpServer::call_tool(
           paired_binary_measurements=pb_measurements,
           job_id?=job_id_opt,
           baseline_snapshot_id?=ref_opt,
+          baseline_artifact_sha256?=base_art_opt,
+          candidate_artifact_sha256?=cand_art_opt,
           accuracy_status~,
           allow_unverified~,
           objective_non_inferiority_margin=obj_margin,
@@ -2056,6 +2124,53 @@ fn EvalLoopMcpServer::call_tool(
       let payload = Json::object(obj)
       tool_ok(payload.stringify(indent=2), payload)
     }
+    "evalloop_verify_provenance" => {
+      let eng = match self.resolve_engine(args) {
+        Ok(e) => e
+        Err(m) => return tool_err(m)
+      }
+      let ds_opt : String? = match args.get("expected_dataset_sha256") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let ev_opt : String? = match args.get("expected_evaluator_sha256") {
+        Some(Json::String(s)) if !@gate.is_blank(s) => Some(s)
+        _ => None
+      }
+      let prov_opt : @ledger.SessionProvenance? = match
+        args.get("expected_provenance") {
+        Some(Json::Null) | None => None
+        Some(j) =>
+          try Some(@json.from_json(j)) catch {
+            err => return tool_err("invalid 'expected_provenance': \{err}")
+          } noraise {
+            p => p
+          }
+      }
+      let supplied : Map[String, String] = match
+        args.get("supplied_artifacts") {
+        Some(Json::Null) | None => Map([])
+        Some(j) =>
+          try @json.from_json(j) catch {
+            err => return tool_err("invalid 'supplied_artifacts': \{err}")
+          } noraise {
+            m => m
+          }
+      }
+      let require_active = match args.get("require_active_artifacts") {
+        Some(Json::True) => true
+        _ => false
+      }
+      let res = eng.verify_provenance(
+        expected_dataset_sha256?=ds_opt,
+        expected_evaluator_sha256?=ev_opt,
+        expected_provenance?=prov_opt,
+        supplied_artifacts=supplied,
+        require_active_artifacts=require_active,
+      )
+      let payload = @json.to_json(res)
+      tool_ok(payload.stringify(indent=2), payload)
+    }
     "evalloop_generate_report" => {
       let eng = match self.resolve_engine(args) {
         Ok(e) => e
@@ -2207,7 +2322,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.8.1"),
+          "version": Json::string("0.9.0"),
         }),
       })
       Some(encode_result(id, result))
