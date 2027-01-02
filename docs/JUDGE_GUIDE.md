@@ -1,4 +1,4 @@
-# EvalLoop v0.8.0 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
+# EvalLoop v0.8.1 — 评委 2 分钟架构、统计口径与实证结果导览 (Judge Guide)
 
 > **在线零后端交互工作台**：[https://hlyyy056.github.io/evalloop/](https://hlyyy056.github.io/evalloop/)（含[真实 CPU CSV 解析器实测回放剧场](https://hlyyy056.github.io/evalloop/?scenario=moonbit_csv_real)）  
 > **1,000 场量化收益报告**：[benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)  
@@ -18,7 +18,7 @@
 
 直接调用编译后的 Native `evalloop` 二进制实跑 **1,000 场会话**（Regime 2 中 A-B-A 与 ABBA 使用完全同一条 AR(1)+漂移噪声序列；Regime 5 同步公开轮次减少与总采样执行次数，详见 [benchmarks/IMPACT_REPORT.md](../benchmarks/IMPACT_REPORT.md)）：
 
-| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.8.0** |
+| 压力场景（每场景 200 场） | 核心指标 | 朴素均值贪心 | 简单中位数 | **EvalLoop v0.8.1** |
 |---|---|---:|---:|---:|
 | **纯噪声零收益（8 轮）** | 会话假阳性率 FPR (↓) | 89.5% | 91.0% | **0.5%**（1/200） |
 | **热漂移 + AR(1)（同一序列）** | 漂移假阳性率 FPR (↓) | 99.5% | 98.5% | **0.0%**（A-B-A 与 ABBA 本次 200 场均未观察到误晋升） |
@@ -37,7 +37,7 @@
 - Round 1 投机性 `StringBuilder(capacity=64)`（加权 +3.71%；Primary +3.89% / Guard +3.08%）未超 2×MAD 噪声门槛被拒（`NoGain / Revert`），Round 2 同桶重试被零算力门禁拦截（`DuplicateParamBucket`）；
 - Round 3（`read_char` 代理对守卫 + 懒 `StringBuilder` + `code_unit_at` 直扫）与 Round 4（直接 ASCII `lex_value` + Clinger IEEE-754 精确快浮点 + `Map` 预扩容）两轮链式晋升达标，端到端头对头实测 **Primary `64.64 → 38.05 ms`（`+41.13% / 1.70×`，`p = 0.000108`）、重度转义/Unicode Guard `45.23 → 33.45 ms`（`+26.04% / 1.35×`）**，完整 `Json.stringify()` stdout 原始字节 SHA-256 比特级一致；归档 WAL 对应初版 78/78 补丁，随后在 PR [`moonbitlang/x#438`](https://github.com/moonbitlang/x/pull/438)（`16cedbc`）补充扩大 UTF-16 代理项上限至 `0xDFFF` 与 2 条回归测试（`03` 补丁已同步至上游四后端 **80/80**）。
 
-**真实公开跨领域 RAG 检索实证（官方 BEIR NFCorpus，v0.8.0 三结局 + 多轮对照强绑定 + 5 档预算含 9.5 MB）**（`benchmarks/real_rag_case_study/`，显式 `MetricSpec.modality` + `sample_unit`、`require_baseline_snapshot_id: true`、预承诺预算 `3,000,000` B / `10,000,000` B、惰性打开留出标签、独立 A1→B→A2 批矩阵乘法计时 `batch_sparse_score_ms <= 30 ms` 与 `doc_csr_bytes`）：晋升后自动更新对照快照杜绝多轮重复累乘；紧预算下 `h-01` 超预算回退（`ConstraintViolated`）、`h-02` 无增益回退（`NoGain`）、`h-03-bm25-compact` 经 `qrels/test.tsv` 留出 `Pass` 晋升（`50.46% → 60.06%`，`+47/−16`）；宽预算下 `h-01` 晋升（`60.99%`；探索性直比 `BM25 → bigrams` 仅 `+19/−16`、`p = 0.7359`、CSR 大 `3.50×`）；事先固定规则的额外公开划分 `qrels/dev.tsv`（319 题）上 `h-03` 实测 `49.84% → 52.98%`（`+31/−21`），引擎保持 **`Retest / PendingHoldout`（`UncertainBoundary`，0 晋升）**。同时配套零依赖四要素 Python SDK（[sdk/python/README.md](../sdk/python/README.md)）及双领域实跑验收（[sdk_retrieval_demo.py](../examples/sdk_retrieval_demo.py)、[sdk_cpu_demo.py](../examples/sdk_cpu_demo.py)）。
+**真实公开跨领域 RAG 检索实证（官方 BEIR NFCorpus，v0.8.1 三结局 + 多轮对照强绑定 + 5 档预算含 9.5 MB）**（`benchmarks/real_rag_case_study/`，显式 `MetricSpec.modality` + `sample_unit`、`require_baseline_snapshot_id: true`、预承诺预算 `3,000,000` B / `10,000,000` B、惰性打开留出标签、独立 A1→B→A2 批矩阵乘法计时 `batch_sparse_score_ms <= 30 ms` 与 `doc_csr_bytes`）：晋升后自动更新对照快照杜绝多轮重复累乘；紧预算下 `h-01` 超预算回退（`ConstraintViolated`）、`h-02` 无增益回退（`NoGain`）、`h-03-bm25-compact` 经 `qrels/test.tsv` 留出 `Pass` 晋升（`50.46% → 60.06%`，`+47/−16`）；宽预算下 `h-01` 晋升（`60.99%`；探索性直比 `BM25 → bigrams` 仅 `+19/−16`、`p = 0.7359`、CSR 大 `3.50×`）；事先固定规则的额外公开划分 `qrels/dev.tsv`（319 题）上 `h-03` 实测 `49.84% → 52.98%`（`+31/−21`），引擎保持 **`Retest / PendingHoldout`（`UncertainBoundary`，0 晋升）**。同时配套零依赖四要素 Python SDK（[sdk/python/README.md](../sdk/python/README.md)，含规范内容摘要防调包、`confirm()`、`resume_pending()`/`cancel_pending()` 及 23 项 CI 身份恢复门禁 `scripts/check_sdk_identity.py`）与双领域实跑验收（[sdk_retrieval_demo.py](../examples/sdk_retrieval_demo.py)、[sdk_cpu_demo.py](../examples/sdk_cpu_demo.py)）。
 
 > **历史无类型 WAL 迁移说明**：WAL 恢复强制校验原始 `SessionInit` 配置指纹，因此无法通过修改旧配置原地追加新模态评估；若需接续历史无类型会话，请先用原配置执行 `recover` 导出恢复快照/当前最佳状态，再显式声明 `MetricSpec.modality` 开启新会话。
 

@@ -1,6 +1,6 @@
 # Real Public Cross-Domain RAG Retrieval Case Study (BEIR NFCorpus)
 
-> **Real-workload study (v0.8.0)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`), **enforced `baseline_snapshot_id` reference binding** (`ChainedBest`), and **independent A1 → B → A2 wall-clock windows**:
+> **Real-workload study (v0.8.1)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`), **enforced `baseline_snapshot_id` reference binding** (`ChainedBest`), and **independent A1 → B → A2 wall-clock windows**:
 > - `hit_at_5` (`Objective`, `HigherIsBetter`, `modality = PairedBinary`, `sample_unit = per_query` — Exact McNemar + Newcombe-Wilson CI)
 > - `batch_sparse_score_ms` (`HardConstraint <= 30.0 ms` Median, `modality = ContinuousAba`, `sample_unit = batch_sparse_matmul_pass` — covers `q_mat @ doc_mat.T` batch sparse matrix multiplication only; excludes query vectorization, Top-5 selection, and generation)
 > - `doc_csr_bytes` (`HardConstraint Max`, `modality = DeterministicScalar`, `sample_unit = doc_csr_snapshot` — exact `float32` CSR `data + indices + indptr` footprint only; excludes vocabulary dict, transpose copy, and process RSS)
@@ -36,9 +36,9 @@ No raw corpus text, query text, query IDs, or dataset archive are committed to t
 
 | Candidate | `doc_csr_bytes` | Dev Hit@5 | Dev Fix/Reg | Dev A1 / B / A2 (ms) | MO Verdict | Holdout (`test.tsv`) | Dev Decision |
 |---|---:|---:|---:|---:|---|---|---|
-| `v0-tfidf-title` → `h-01-tfidf-fulltext-bigrams` | 9,495,760 | 61.24% | +398/−97 | 5.44 / 20.30 / 5.45 | `ConstraintViolated` | Not opened (dev rejected) | `Revert` |
-| `v0-tfidf-title` → `h-02-title-stopwords-noop` | 278,600 | 50.08% | +37/−25 | 5.46 / 1.01 / 5.46 | `NoGain` | Not opened (dev rejected) | `Revert` |
-| `v0-tfidf-title` → `h-03-bm25-compact` | 2,715,312 | 59.96% | +385/−117 | 5.43 / 4.53 / 5.46 | `PromoteDominant` | Pass (`Passed`) | `PendingHoldout` |
+| `v0-tfidf-title` → `h-01-tfidf-fulltext-bigrams` | 9,495,760 | 61.24% | +398/−97 | 6.66 / 19.91 / 5.45 | `ConstraintViolated` | Not opened (dev rejected) | `Revert` |
+| `v0-tfidf-title` → `h-02-title-stopwords-noop` | 278,600 | 50.08% | +37/−25 | 5.46 / 1.01 / 5.48 | `NoGain` | Not opened (dev rejected) | `Revert` |
+| `v0-tfidf-title` → `h-03-bm25-compact` | 2,715,312 | 59.96% | +385/−117 | 5.45 / 4.56 / 5.43 | `PromoteDominant` | Pass (`Passed`) | `PendingHoldout` |
 
 - **Pinned Modalities**: `{'hit_at_5': 'PairedBinary', 'batch_sparse_score_ms': 'ContinuousAba', 'doc_csr_bytes': 'DeterministicScalar'}`
 - **WAL Recovery**: `Clean` (18 entries, integrity `True`)

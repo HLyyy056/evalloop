@@ -1,4 +1,4 @@
-# EvalLoop Python SDK (`evalloop-sdk`, v0.8.0)
+# EvalLoop Python SDK (`evalloop-sdk`, v0.8.1)
 
 Zero-dependency Python wrapper around the compiled native **EvalLoop** MoonBit engine (`evalloop mcp`). You provide four things:
 
@@ -7,7 +7,7 @@ Zero-dependency Python wrapper around the compiled native **EvalLoop** MoonBit e
 3. **`objectives`** — what to improve (`Objective`)
 4. **`constraints`** — hard budgets or non-regression guardrails (`Constraint.hard` / `Constraint.guard`)
 
-EvalLoop handles anti-noise statistics (Exact McNemar, Mann-Whitney U, stratified Bootstrap, Holm-Bonferroni), explicit `baseline_snapshot_id` reference binding, cross-phase modality freezing, lazy holdout gating, automatic reversion, and crash-safe WAL recovery.
+EvalLoop handles anti-noise statistics (Exact McNemar, Mann-Whitney U, stratified Bootstrap, Holm-Bonferroni), explicit `baseline_snapshot_id` reference binding, canonical candidate content digest verification (`Candidate.digest` / `fingerprint_fn`), session `provenance` checks, independent confirmation passes (`confirm()`), cross-phase modality freezing, lazy holdout gating (`retest_holdout()`), exception interruption recovery (`resume_pending()` / `cancel_pending()`), automatic reversion, and crash-safe WAL recovery.
 
 ## 10-Minute Quickstart
 
@@ -81,7 +81,16 @@ with EvalLoop.resume("./evalloop_run", candidates_by_id=all_by_id, evaluate=eval
     print(restored.report(format="markdown"))
 ```
 
+## Identity Binding, Confirmation & Crash Recovery (v0.8.1)
+
+- **No silent baseline fallback**: `EvalLoop.resume()` cross-checks `session.wal.jsonl` `PromotionApplied` events against `sdk_manifest.json`, validates every `candidates_by_id` key matches `Candidate.id`, and fails closed if any active snapshot (`best_snapshot_id`, `expected_reference_snapshot_id`) or pending candidate is missing.
+- **Canonical content digest binding**: `EvalLoop` persists SHA-256 content digests (`candidate_digests`) for the baseline and every admitted candidate (or explicit `Candidate(digest=...)` / `fingerprint_fn=...` for opaque external artifacts) plus optional `provenance={"dataset": ..., "evaluator": ...}`. Cross-process same-ID payload substitution, in-place mutable payload tampering, or manifest downgrade stripping fails closed with `EvalLoopStateError`.
+- **No holdout substitution**: `retest_holdout()`, `confirm()`, and `resume_pending()` validate the exact registered pending candidate, digest, and reference snapshot *before* invoking your `evaluate` callback.
+- **Confirmation & interruption recovery**:
+  - `require_confirmation=True`: call `loop.confirm()` (live or after `EvalLoop.resume()`) to execute the independent confirmation pass, or `loop.cancel_pending("reason")` to abandon cleanly.
+  - Callback exceptions (e.g., `TimeoutError`): `PendingCandidate` is persisted before invoking `evaluate(..., "dev")`; call `loop.resume_pending()` to retry the interrupted candidate or `loop.cancel_pending("reason")` to return to `Ready`.
+
 ## Runnable Cross-Domain Acceptance Examples
 
-- **Retrieval workload** (`examples/sdk_retrieval_demo.py`): real lexical retrieval over a built-in corpus (or `--nfcorpus-zip` for official BEIR NFCorpus), demonstrating over-budget revert, multi-round winner tracking (`v0 → best-1`), weaker candidate rejection against the updated winner, lazy holdout, and `EvalLoop.resume()` parity.
-- **Independent CPU workload** (`examples/sdk_cpu_demo.py`): the exact same SDK driving a real CPU log-aggregation workload with `AbaSamples.measure()`, SHA-256 output correctness verification, peak-memory `DeterministicScalar` constraint, wrong-fast rejection, consecutive 2-round speedup promotion (`v0 → best-1 → best-2`), and WAL recovery.
+- **Retrieval workload** (`examples/sdk_retrieval_demo.py`): real lexical retrieval over a zero-download built-in 240-document corpus, demonstrating over-budget revert, multi-round winner tracking (`v0 → best-1`), weaker candidate rejection against the updated winner, lazy holdout, and `EvalLoop.resume()` parity. (For the full official BEIR NFCorpus study with `--zip-path`, see `benchmarks/real_rag_case_study/run_rag_study.py`.)
+- **Independent CPU workload** (`examples/sdk_cpu_demo.py`): the exact same SDK driving a real CPU log-aggregation workload with wall-clock `AbaSamples.measure()`, exact SHA-256 output correctness verification, a deterministic simulated memory-budget `DeterministicScalar` constraint (`peak_mem_kb`), wrong-fast rejection, consecutive 2-round speedup promotion (`v0 → best-1 → best-2`), and WAL recovery.

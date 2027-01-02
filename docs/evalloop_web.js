@@ -69770,7 +69770,7 @@
           const _tmp$3 = { _0: "capabilities", _1: new _M0DTPC14json4Json6Object(_p$4) };
           const _p$5 = "evalloop-mcp";
           const _tmp$4 = { _0: "name", _1: new _M0DTPC14json4Json6String(_p$5) };
-          const _p$6 = "0.8.0";
+          const _p$6 = "0.8.1";
           const _bind$7 = [_tmp$4, { _0: "version", _1: new _M0DTPC14json4Json6String(_p$6) }];
           const _p$7 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$7, 0, 2), undefined);
           const _bind$8 = [_tmp, _tmp$3, { _0: "serverInfo", _1: new _M0DTPC14json4Json6Object(_p$7) }];
@@ -69899,7 +69899,7 @@
     }
   }
   function _M0FP48HLyyy0568evalloop3cmd3web17evalloop__version() {
-    return "0.8.0";
+    return "0.8.1";
   }
   function _M0FP48HLyyy0568evalloop3cmd3web22evalloop__analyze__aba(req_json) {
     let _try_err;

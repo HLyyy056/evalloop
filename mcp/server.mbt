@@ -2207,7 +2207,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.8.0"),
+          "version": Json::string("0.8.1"),
         }),
       })
       Some(encode_result(id, result))

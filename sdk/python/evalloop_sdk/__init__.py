@@ -1,4 +1,4 @@
-"""EvalLoop v0.8.0 Python SDK — scientific anti-noise experiment governance."""
+"""EvalLoop v0.8.1 Python SDK — scientific anti-noise experiment governance."""
 
 from .client import (
     EvalLoopError,
@@ -17,9 +17,10 @@ from .types import (
     Objective,
     PairedBinary,
     Scalar,
+    compute_candidate_digest,
 )
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 
 __all__ = [
     "__version__",
@@ -36,5 +37,6 @@ __all__ = [
     "Objective",
     "PairedBinary",
     "Scalar",
+    "compute_candidate_digest",
     "find_evalloop_binary",
 ]

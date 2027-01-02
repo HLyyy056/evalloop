@@ -1,4 +1,4 @@
-"""Unit & native MCP integration tests for the EvalLoop v0.8.0 Python SDK."""
+"""Unit & native MCP integration tests for the EvalLoop v0.8.1 Python SDK."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from evalloop_sdk import (
     Objective,
     PairedBinary,
     Scalar,
+    compute_candidate_digest,
 )
 
 
@@ -47,6 +48,25 @@ class TestSdkTypes(unittest.TestCase):
 
         hc_min = Constraint.hard("throughput", min_value=100.0, stat="min")
         self.assertEqual(hc_min.to_metric_spec()["direction"], "HigherIsBetter")
+
+    def test_candidate_digest_canonical_and_explicit(self) -> None:
+        c1 = Candidate("A", payload=("lower", "strip"))
+        c2 = Candidate("A", payload=("lower", "strip"))
+        c3 = Candidate("A", payload=("strip",))
+        self.assertEqual(compute_candidate_digest(c1), compute_candidate_digest(c2))
+        self.assertNotEqual(compute_candidate_digest(c1), compute_candidate_digest(c3))
+
+        # Distinct Python types (int vs float vs bool) and custom/explicit hooks stay distinct
+        self.assertNotEqual(
+            compute_candidate_digest(Candidate("A", payload=1)),
+            compute_candidate_digest(Candidate("A", payload=True)),
+        )
+        c_exp = Candidate("A", payload=object(), digest="git:deadbeef")
+        self.assertEqual(compute_candidate_digest(c_exp), "explicit:git:deadbeef")
+        self.assertEqual(
+            compute_candidate_digest(c1, fingerprint_fn=lambda c: f"fn-{c.id}-{len(c.payload)}"),
+            "custom:fn-A-2",
+        )
 
 
 class TestSdkEndToEnd(unittest.TestCase):
@@ -246,6 +266,77 @@ class TestSdkEndToEnd(unittest.TestCase):
             self.assertEqual(o1_re.decision, "Promote")
             self.assertEqual(o1_re.holdout_verdict, "Pass")
             self.assertEqual(loop.best_candidate_id, "c1")
+
+    def test_identity_digest_confirm_and_timeout_recovery(self) -> None:
+        """Verify baseline namespace guard, digest binding on resume, confirm(), resume_pending(), and cancel_pending()."""
+        with self.assertRaises(ValueError):
+            EvalLoop(
+                baseline=Candidate("best-1", 500),
+                evaluate=lambda r, c, s: EvalObservation(metrics={"exact": 0.5}),
+                objectives=Objective("exact", modality="paired_binary"),
+            )
+
+        base = Candidate("v0", 500)
+        c1 = Candidate("c1", 700)
+        c2 = Candidate("c2", 800)
+        should_timeout = True
+
+        def evaluate(ref: Candidate, cand: Candidate, split: str) -> EvalObservation:
+            nonlocal should_timeout
+            if split == "calibrate":
+                return EvalObservation(metrics={"exact": 0.5})
+            if split == "dev" and cand.id == "c1" and should_timeout:
+                should_timeout = False
+                raise TimeoutError("simulated timeout")
+            pair = PairedBinary.from_outcomes(
+                [i < ref.payload for i in range(1000)],
+                [i < cand.payload for i in range(1000)],
+            )
+            return EvalObservation(metrics={"exact": pair}, accuracy_passed=True)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rdir = Path(tmp) / "confirm_timeout"
+            with EvalLoop(
+                baseline=base,
+                evaluate=evaluate,
+                objectives=Objective("exact", modality="paired_binary"),
+                require_confirmation=True,
+                provenance={"dataset": "unit-v1"},
+                run_dir=rdir,
+            ) as loop:
+                with self.assertRaises(TimeoutError):
+                    loop.evaluate(c1)
+                self.assertEqual(loop.phase, "PendingCandidate")
+                # Resume interrupted candidate -> enters AwaitingConfirmation
+                o_dev = loop.resume_pending()
+                self.assertEqual(o_dev.decision, "PendingConfirmation")
+                self.assertEqual(loop.phase, "AwaitingConfirmation")
+
+            # Tampering with c1's payload across resume MUST fail closed
+            with self.assertRaises(EvalLoopStateError):
+                EvalLoop.resume(
+                    rdir,
+                    candidates_by_id={"v0": base, "c1": Candidate("c1", 300)},
+                    evaluate=evaluate,
+                )
+
+            with EvalLoop.resume(
+                rdir,
+                candidates_by_id={"v0": base, "c1": c1, "c2": c2},
+                evaluate=evaluate,
+                provenance={"dataset": "unit-v1"},
+            ) as restored:
+                self.assertEqual(restored.recovery_outcome, "Clean")
+                self.assertEqual(restored.phase, "AwaitingConfirmation")
+                o_conf = restored.confirm()
+                self.assertEqual(o_conf.decision, "Promote")
+                self.assertAlmostEqual(o_conf.best_metric or 0.0, 0.7, places=3)
+                # Abandon a second candidate at AwaitingConfirmation via cancel_pending()
+                o2 = restored.evaluate(c2)
+                self.assertEqual(o2.decision, "PendingConfirmation")
+                restored.cancel_pending("discarding c2")
+                self.assertEqual(restored.phase, "Ready")
+                self.assertEqual(restored.best_candidate_id, "c1")
 
 
 if __name__ == "__main__":
