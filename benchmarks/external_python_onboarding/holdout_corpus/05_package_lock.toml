@@ -1,0 +1,63 @@
+# Disjoint EvalLoop holdout TOML workload 05: package lockfile snapshot
+
+[lockfile]
+format_version = 3
+generated_by = "pkg-resolver 2.4.1"
+generated_at = 2027-01-02T09:15:42Z
+workspace_members = ["core-stat", "core-ledger", "core-engine", "cli-runner", "mcp-bridge"]
+
+[[package]]
+name = "core-stat"
+version = "0.9.3"
+source = "workspace"
+checksum = "sha256:111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0001"
+features = ["exact-dp", "bootstrap", "sequential"]
+dependencies = []
+
+[[package]]
+name = "core-gate"
+version = "0.9.3"
+source = "workspace"
+checksum = "sha256:111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0002"
+features = ["param-buckets", "track-lock", "source-fingerprint"]
+dependencies = ["core-stat"]
+
+[[package]]
+name = "core-ledger"
+version = "0.9.3"
+source = "workspace"
+checksum = "sha256:111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0003"
+features = ["wal-sha256", "provenance", "replay"]
+dependencies = ["core-stat", "core-gate"]
+
+[[package]]
+name = "core-engine"
+version = "0.9.3"
+source = "workspace"
+checksum = "sha256:111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0004"
+features = ["multi-objective", "holdout-gate", "alpha-spending", "chained-best"]
+dependencies = ["core-stat", "core-gate", "core-ledger"]
+
+[[package]]
+name = "core-report"
+version = "0.9.3"
+source = "workspace"
+checksum = "sha256:111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0005"
+features = ["svg-light", "svg-dark", "markdown", "html"]
+dependencies = ["core-stat", "core-ledger", "core-engine"]
+
+[[package]]
+name = "mcp-bridge"
+version = "0.9.3"
+source = "workspace"
+checksum = "sha256:111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0006"
+features = ["jsonrpc-2.0", "stdio-transport", "lease-guard"]
+dependencies = ["core-engine", "core-report"]
+
+[[package]]
+name = "cli-runner"
+version = "0.9.3"
+source = "workspace"
+checksum = "sha256:111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0007"
+features = ["exec-aba", "verify-provenance", "presets"]
+dependencies = ["core-engine", "core-report", "mcp-bridge"]

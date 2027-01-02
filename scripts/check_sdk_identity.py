@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression gate for EvalLoop v0.9.2 Python SDK candidate identity, recovery, confirmation, and interruption safety.
+"""Regression gate for EvalLoop v0.9.3 Python SDK candidate identity, recovery, confirmation, and interruption safety.
 
 Verifies 23 deterministic end-to-end scenarios against the compiled native `evalloop` binary:
   1-16: All candidate-binding, missing/mistyped/tampered manifest, duplicate-ID overwrite,
@@ -519,7 +519,7 @@ def run_all(binary: str) -> dict[str, bool]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="EvalLoop v0.9.2 Python SDK identity & recovery regression gate")
+    parser = argparse.ArgumentParser(description="EvalLoop v0.9.3 Python SDK identity & recovery regression gate")
     parser.add_argument(
         "--binary",
         default=str(REPO_ROOT / "_build/native/release/build/cmd/evalloop/evalloop.exe"),

@@ -1,0 +1,60 @@
+# Disjoint EvalLoop holdout TOML workload 06: telemetry & alerting schema
+
+[telemetry]
+collector = "otel-edge-agent"
+flush_interval_ms = 2000
+max_batch_events = 4096
+drop_on_backpressure = false
+sampling_rate = 1.0
+
+[telemetry.labels]
+env = "production"
+cluster = "compute-pool-04"
+maintainer = "platform-reliability"
+locale = "zh-CN / en-US"
+
+[[alerts]]
+id = "cpu-thermal-drift"
+severity = "warning"
+metric = "host.cpu.frequency_mhz"
+condition = "drift_ratio > 0.05"
+window_sec = 60
+cooldown_sec = 300
+channels = ["pager-ops", "slack-infra"]
+summary = "Detected host frequency drift exceeding 5% between A1 and A2 baseline windows."
+
+[[alerts]]
+id = "guard-latency-regression"
+severity = "critical"
+metric = "service.oltp.p95_ms"
+condition = "regression_ratio > 0.02"
+window_sec = 120
+cooldown_sec = 600
+channels = ["pager-oncall", "incident-bridge"]
+summary = "Guard workload crossed frozen 2% regression guardrail; automatic candidate revert triggered."
+
+[[alerts]]
+id = "wal-hash-mismatch"
+severity = "critical"
+metric = "ledger.wal.verify_errors"
+condition = "count > 0"
+window_sec = 10
+cooldown_sec = 0
+channels = ["security-audit", "pager-oncall"]
+summary = "WAL SHA-256 chain integrity failure detected during recovery or handoff verification."
+
+[[dashboards]]
+title = "Latency & Drift Overview"
+refresh_sec = 15
+panels = [
+  { id = "p1", kind = "trajectory", metric = "weighted_ms", show_goal = true },
+  { id = "p2", kind = "aba_box", metric = "primary_ms", show_mad_band = true },
+  { id = "p3", kind = "aba_box", metric = "guard_ms", show_limit = true },
+  { id = "p4", kind = "pareto", x = "latency_ms", y = "accuracy" },
+]
+description = '''
+Multi-line literal description:
+  - Tracks A1/B/A2 conservative median and consistent MAD noise floor
+  - Separates dev benchmarks from disjoint holdout timing corpora
+  - Preserves exact raw-byte SHA-256 correctness checks
+'''

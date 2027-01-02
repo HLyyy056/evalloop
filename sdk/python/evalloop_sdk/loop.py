@@ -88,6 +88,23 @@ def _artifact_inputs(
     return supplied, agg, per_item_origins
 
 
+def _collect_wal_artifact_digests(wal_text: str) -> dict[str, str]:
+    """Collect every WAL-bound `artifact_id -> content_sha256` across baseline, proposals, promotions & Pareto entries."""
+    digests: dict[str, str] = {}
+    for line in wal_text.splitlines():
+        if not line.strip():
+            continue
+        ev = json.loads(line).get("event")
+        if not isinstance(ev, list) or len(ev) < 2 or not isinstance(ev[1], dict):
+            continue
+        etype, payload = ev[0], ev[1]
+        if etype in ("BaselineCalibrated", "ProposalAdmitted", "PromotionApplied", "ParetoFrontierUpdated"):
+            ad = payload.get("artifact_digest")
+            if isinstance(ad, dict) and ad.get("artifact_id") and ad.get("content_sha256"):
+                digests[str(ad["artifact_id"])] = str(ad["content_sha256"])
+    return digests
+
+
 def _bundle_manifest_issues(
     folder: Path,
     wal_text: str,
@@ -575,7 +592,7 @@ class EvalLoop:
         cfg: dict[str, Any] = {
             "session_id": session_id,
             "title": title,
-            "description": "Managed by EvalLoop Python SDK v0.9.2",
+            "description": "Managed by EvalLoop Python SDK v0.9.3",
             "direction": self._primary_direction,
             "max_evals": int(max_evals),
             "max_fix_attempts": int(max_fix_attempts),
@@ -692,7 +709,7 @@ class EvalLoop:
 
     def _save_manifest(self) -> None:
         manifest = {
-            "sdk_version": "0.9.2",
+            "sdk_version": "0.9.3",
             "mode": self.mode,
             "baseline_id": self.baseline.id,
             "config": self._config,
@@ -1401,21 +1418,27 @@ class EvalLoop:
         artifacts_by_id: Mapping[str, str | Path] | None = None,
         dataset_path: str | Path | None = None,
         evaluator_path: str | Path | None = None,
+        extra_metadata: Mapping[str, Any] | None = None,
     ) -> Path:
         """Export a self-contained, host-path-free portable verification & resume bundle.
 
         Contains `session.wal.jsonl`, `config.json`, `sdk_manifest.json`, `report.md`,
         `bundle_manifest.json`, and optional relative copies of dataset/evaluator/artifacts
         ready to transfer to another host for independent verification or `EvalLoop.resume()`.
+
+        Verifies WAL/manifest consistency and every supplied artifact (including reverted
+        historical candidates) both before and after copying so mismatched files fail fast
+        at export time rather than surfacing only on the receiving end.
         """
         st = self.status()
         self._check_local_inputs(force_full=True)
         wal_src = self.run_dir / "session.wal.jsonl"
         if not wal_src.exists():
             raise FileNotFoundError(f"Missing session.wal.jsonl in {self.run_dir}")
+        wal_text = wal_src.read_text(encoding="utf-8")
         manifest_issues = _bundle_manifest_issues(
             self.run_dir,
-            wal_src.read_text(encoding="utf-8"),
+            wal_text,
             st,
             self._config,
         )
@@ -1434,75 +1457,131 @@ class EvalLoop:
                 raise EvalLoopStateError(
                     "Supplied evaluator_path for export_bundle() disagrees with WAL session provenance."
                 )
-        out = Path(bundle_dir)
-        out.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(self.run_dir / "session.wal.jsonl", out / "session.wal.jsonl")
-        shutil.copy2(self.run_dir / "sdk_manifest.json", out / "sdk_manifest.json")
-        (out / "config.json").write_text(
-            json.dumps(self._config, indent=2) + "\n", encoding="utf-8"
-        )
-        (out / "report.md").write_text(self.report(format="markdown"), encoding="utf-8")
 
-        bundled_artifacts: dict[str, dict[str, str]] = {}
+        # Pre-copy verification of EVERY supplied artifact (active winners AND reverted/historical proposals)
+        expected_digests = dict(self._candidate_digests)
+        expected_digests.update(_collect_wal_artifact_digests(wal_text))
+        pre_artifact_hashes: dict[str, str] = {}
+        pre_mismatches: list[str] = []
         if artifacts_by_id:
             for cid, raw_path in artifacts_by_id.items():
                 src = Path(raw_path)
-                rel_name = f"artifacts/{cid}/{src.name}"
-                dst = out / rel_name
-                _copy_portable_path(src, dst)
-                bundled_artifacts[cid] = {
-                    "rel_path": rel_name,
-                    "content_sha256": sha256_tree(dst),
+                live_sha = sha256_tree(src)
+                pre_artifact_hashes[cid] = live_sha
+                if cid in expected_digests and live_sha != expected_digests[cid]:
+                    pre_mismatches.append(
+                        f"candidate {cid!r} disagrees with WAL/recorded digest "
+                        f"(expected {expected_digests[cid][:24]}..., actual {live_sha[:24]}...)"
+                    )
+        if pre_mismatches:
+            raise EvalLoopStateError(
+                "Cannot export handoff bundle due to artifact digest mismatch: "
+                + "; ".join(pre_mismatches)
+            )
+
+        out = Path(bundle_dir)
+        out_existed = out.exists()
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copy2(wal_src, out / "session.wal.jsonl")
+            shutil.copy2(self.run_dir / "sdk_manifest.json", out / "sdk_manifest.json")
+            (out / "config.json").write_text(
+                json.dumps(self._config, indent=2) + "\n", encoding="utf-8"
+            )
+            (out / "report.md").write_text(self.report(format="markdown"), encoding="utf-8")
+
+            bundled_artifacts: dict[str, dict[str, str]] = {}
+            if artifacts_by_id:
+                for cid, raw_path in artifacts_by_id.items():
+                    src = Path(raw_path)
+                    rel_name = f"artifacts/{cid}/{src.name}"
+                    dst = out / rel_name
+                    _copy_portable_path(src, dst)
+                    copied_sha = sha256_tree(dst)
+                    if copied_sha != pre_artifact_hashes[cid] or (
+                        cid in expected_digests and copied_sha != expected_digests[cid]
+                    ):
+                        raise EvalLoopStateError(
+                            f"Exported artifact copy for candidate {cid!r} disagrees with WAL/recorded digest; aborting bundle export."
+                        )
+                    bundled_artifacts[cid] = {
+                        "rel_path": rel_name,
+                        "content_sha256": copied_sha,
+                    }
+
+            bundled_dataset: dict[str, str] | None = None
+            if dataset_path is not None:
+                dp = Path(dataset_path)
+                rel_ds = f"dataset/{dp.name}"
+                dst_ds = out / rel_ds
+                _copy_portable_path(dp, dst_ds)
+                bundled_dataset = {"rel_path": rel_ds, "dataset_sha256": sha256_tree(dst_ds)}
+
+            bundled_evaluator: dict[str, str] | None = None
+            if evaluator_path is not None:
+                ep = Path(evaluator_path)
+                rel_ev = f"evaluator/{ep.name}"
+                dst_ev = out / rel_ev
+                _copy_portable_path(ep, dst_ev)
+                bundled_evaluator = {"rel_path": rel_ev, "evaluator_sha256": sha256_tree(dst_ev)}
+
+            if spec is not None:
+                if bundled_dataset and bundled_dataset["dataset_sha256"] != spec.dataset_sha256:
+                    raise EvalLoopStateError(
+                        "Exported dataset copy disagrees with WAL session provenance; aborting bundle export."
+                    )
+                if bundled_evaluator and bundled_evaluator["evaluator_sha256"] != spec.evaluator_sha256:
+                    raise EvalLoopStateError(
+                        "Exported evaluator copy disagrees with WAL session provenance; aborting bundle export."
+                    )
+
+            # Final post-copy engine sign-off over all copied artifacts (active + reverted)
+            if bundled_artifacts:
+                post_args: dict[str, Any] = {
+                    "require_active_artifacts": False,
+                    "supplied_artifacts": {
+                        cid: meta["content_sha256"] for cid, meta in bundled_artifacts.items()
+                    },
                 }
+                if bundled_dataset:
+                    post_args["expected_dataset_sha256"] = bundled_dataset["dataset_sha256"]
+                if bundled_evaluator:
+                    post_args["expected_evaluator_sha256"] = bundled_evaluator["evaluator_sha256"]
+                post_ver = self._client.call_tool("evalloop_verify_provenance", post_args)
+                if not post_ver.get("verified", False):
+                    details = "; ".join(list(post_ver.get("mismatches") or []))
+                    raise EvalLoopStateError(
+                        f"Post-copy bundle provenance verification failed: {details or post_ver}"
+                    )
 
-        bundled_dataset: dict[str, str] | None = None
-        if dataset_path is not None:
-            dp = Path(dataset_path)
-            rel_ds = f"dataset/{dp.name}"
-            dst_ds = out / rel_ds
-            _copy_portable_path(dp, dst_ds)
-            bundled_dataset = {"rel_path": rel_ds, "dataset_sha256": sha256_tree(dst_ds)}
-
-        bundled_evaluator: dict[str, str] | None = None
-        if evaluator_path is not None:
-            ep = Path(evaluator_path)
-            rel_ev = f"evaluator/{ep.name}"
-            dst_ev = out / rel_ev
-            _copy_portable_path(ep, dst_ev)
-            bundled_evaluator = {"rel_path": rel_ev, "evaluator_sha256": sha256_tree(dst_ev)}
-
-        if spec is not None:
-            if bundled_dataset and bundled_dataset["dataset_sha256"] != spec.dataset_sha256:
-                raise EvalLoopStateError(
-                    "Exported dataset copy disagrees with WAL session provenance; aborting bundle export."
-                )
-            if bundled_evaluator and bundled_evaluator["evaluator_sha256"] != spec.evaluator_sha256:
-                raise EvalLoopStateError(
-                    "Exported evaluator copy disagrees with WAL session provenance; aborting bundle export."
-                )
-
-        bundle_manifest = {
-            "bundle_version": "0.9.2",
-            "session_id": st["session_id"],
-            "phase": _head(st.get("phase")),
-            "best_snapshot_id": st.get("best_snapshot_id"),
-            "best_metric": st.get("best_metric"),
-            "last_raw_best_metric": st.get("last_raw_best_metric"),
-            "wal_entries": st.get("wal_entries"),
-            "wal_tip_hash": st.get("wal_tip_hash"),
-            "wal_sha256": sha256_file(out / "session.wal.jsonl"),
-            "provenance": st.get("provenance"),
-            "provenance_digest": st.get("provenance_digest"),
-            "snapshot_artifact_digests": st.get("snapshot_artifact_digests") or {},
-            "active_candidate_artifact_digest": st.get("active_candidate_artifact_digest"),
-            "bundled_dataset": bundled_dataset,
-            "bundled_evaluator": bundled_evaluator,
-            "bundled_artifacts": bundled_artifacts,
-        }
-        (out / "bundle_manifest.json").write_text(
-            json.dumps(bundle_manifest, indent=2) + "\n", encoding="utf-8"
-        )
-        return out
+            bundle_manifest: dict[str, Any] = {
+                "bundle_version": "0.9.3",
+                "session_id": st["session_id"],
+                "phase": _head(st.get("phase")),
+                "best_snapshot_id": st.get("best_snapshot_id"),
+                "best_metric": st.get("best_metric"),
+                "last_raw_best_metric": st.get("last_raw_best_metric"),
+                "wal_entries": st.get("wal_entries"),
+                "wal_tip_hash": st.get("wal_tip_hash"),
+                "wal_sha256": sha256_file(out / "session.wal.jsonl"),
+                "provenance": st.get("provenance"),
+                "provenance_digest": st.get("provenance_digest"),
+                "snapshot_artifact_digests": st.get("snapshot_artifact_digests") or {},
+                "active_candidate_artifact_digest": st.get("active_candidate_artifact_digest"),
+                "bundled_dataset": bundled_dataset,
+                "bundled_evaluator": bundled_evaluator,
+                "bundled_artifacts": bundled_artifacts,
+            }
+            if extra_metadata is not None:
+                bundle_manifest["metadata"] = dict(extra_metadata)
+            (out / "bundle_manifest.json").write_text(
+                json.dumps(bundle_manifest, indent=2) + "\n", encoding="utf-8"
+            )
+            return out
+        except BaseException:
+            if not out_existed and out.exists():
+                shutil.rmtree(out, ignore_errors=True)
+            raise
 
     @classmethod
     def verify_bundle(
@@ -1600,6 +1679,14 @@ class EvalLoop:
             entries = {}
         supplied, artifact_scope, artifact_origins = _artifact_inputs(entries, fingerprint_fn)
         verify_args["supplied_artifacts"] = supplied
+        if artifacts_by_id is None and isinstance(bman.get("bundled_artifacts"), dict):
+            for cid, meta in bman["bundled_artifacts"].items():
+                recorded_sha = meta.get("content_sha256") if isinstance(meta, dict) else None
+                if recorded_sha and supplied.get(cid) != recorded_sha:
+                    extra_mismatches.append(
+                        f"bundled artifact {cid!r} disagrees with bundle_manifest content_sha256 "
+                        f"(manifest has {recorded_sha[:24]}..., actual is {str(supplied.get(cid))[:24]}...)"
+                    )
 
         wal_text = wal_path.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory(prefix="evalloop_verify_") as td:
@@ -1863,7 +1950,7 @@ class EvalLoop:
             else {str(k): str(v) for k, v in (existing_manifest.get("provenance") or {}).items()}
         )
         repaired_manifest = {
-            "sdk_version": "0.9.2",
+            "sdk_version": "0.9.3",
             "mode": resolved_mode,
             "baseline_id": base_id,
             "config": cfg,

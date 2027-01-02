@@ -5,6 +5,31 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.3] - 2027-01-02
+
+Pre-`v1.0` reliability and reproducibility hardening addressing all four findings (2 P1 + 2 P2) from the independent `v0.9.2` review — pure MoonBit 1.0 core engine (zero new external dependencies, **24 backwards-compatible MCP tools**, full replay compatibility with all **82 archived WAL entries** across `v0.4.0`–`v0.9.2`).
+
+### Fixed
+- **Full-Artifact `export_bundle()` Digest Audit (`sdk/python/evalloop_sdk/loop.py`)**:
+  - Updated `loop.export_bundle()` to verify EVERY supplied artifact in `artifacts_by_id` (both active snapshots AND reverted/historical proposals recorded in `session.wal.jsonl`) against WAL-bound `ArtifactDigest`s before copying, after copying, and via post-copy `evalloop_verify_provenance`, failing fast at export time with the offending candidate ID and cleaning up any newly created partial bundle directory.
+  - Updated `EvalLoop.verify_bundle()` to also cross-check bundled artifact files against `bundle_manifest.json`'s `content_sha256` entries, catching post-export tampering of any bundled artifact.
+- **Retest-Aware Onboarding Driver & Always-Persist Diagnostics (`benchmarks/external_python_onboarding/run_onboarding_study.py`)**:
+  - Added reusable `evaluate_candidate_with_retest(loop, candidate, max_retests=...)` so conservative `PendingHoldout / Retest` outcomes automatically call `loop.retest_holdout()` within session budget instead of crashing on a hard-coded single-shot `Promote` assertion.
+  - Always writes `session.wal.jsonl`, `report.md`, and `summary.json` (including full `attempts` / `holdout_retests_used` history) to `--out-dir` before any optional `--require-promote` check.
+- **Truly Disjoint `hukkin/tomli` Holdout Timing Corpus (`benchmarks/external_python_onboarding/holdout_corpus/`, `tomli_adapter.py`)**:
+  - Separated the three data roles cleanly: (1) upstream `unittest` (`228` valid + `516` invalid BurntSushi compliance fixtures) for correctness regression, (2) upstream `benchmark/data.toml` for dev timing, and (3) a new original 6-file TOML corpus (`holdout_corpus/*.toml`, `11,502` B) completely disjoint from upstream tests/benchmarks and never opened before `split == "holdout"`, while keeping standalone `tomli_adapter.py` at **48 total lines (`< 50`)**.
+
+### Added
+- **Full Reproducible Input Binding & Responsibility Boundaries (`benchmarks/external_python_onboarding/`, `docs/QUICKSTART_10MIN.md`, `sdk/python/evalloop_sdk/loop.py`)**:
+  - Added optional `extra_metadata` on `export_bundle()` and locked `upstream_repo`, `upstream_commit`, `upstream_src_sha256`, `upstream_tests_sha256`, `holdout_corpus_sha256`, `holdout_corpus_files`, `dev_iters`, `holdout_iters`, `aba_n`, `holdout_max_retests`, `python_version`, and `platform` into WAL-bound `SessionProvenance.extra` and `bundle_manifest.json`.
+  - Documented explicit Host Project vs. EvalLoop responsibility boundaries in `docs/QUICKSTART_10MIN.md`.
+- **12-Check Deterministic Retest, Export-Audit & Disjoint-Holdout CI Gate (`scripts/check_onboarding_and_export_contract.py`, `sdk/python/tests/test_sdk.py`, `.github/workflows/ci.yml`)**:
+  - Deterministically covers `Pass`, `Retest → Pass`, `Retest → Exhausted → Revert`, and `Reject` through `evaluate_candidate_with_retest`, mutated-reverted-artifact export rejection, active-only fallback, post-export tamper detection, `tomli_adapter.py < 50` LOC, file-open spy verifying disjoint `holdout_corpus/` is never read during `calibrate`/`dev`, and archived WAL metadata replay.
+
+### Verified
+- **128/128 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck suites / 2,420 generated cases per backend**), 0 warnings.
+- **101/101** SDK/provenance/bundle/onboarding contract checks (`check_onboarding_and_export_contract.py` 12/12 + `check_bundle_handoff_and_scope.py` 25/25 + `check_live_inputs_and_manifest_recovery.py` 26/26 + `check_provenance_contract.py` 15/15 + `check_sdk_identity.py` 23/23), Python SDK `unittest` (**11/11**, zero `ResourceWarning`), all 3 SDK cross-domain demos, clean-clone `hukkin/tomli` study (48-line adapter), `check_mode_contract.py` (6/6), `check_warmup_contract.py` (15/15), `check_reference_contract.py` (3/3), SciPy (`<= 1e-9`), 24-tool MCP/CLI E2E, external runner (4/4), NPU replay, Node 5-way `0.9.3` parity, and **82/82 archived historical tag WALs (`v0.4.0`–`v0.9.2`) + 7/7 working-tree archived WALs (all `Clean`)**.
+
 ## [0.9.2] - 2027-01-02
 
 Bundle handoff consistency, truthful per-artifact verification-scope reporting, typed `Candidate.params` encoding, 10-minute external developer onboarding guide, and first clean-room external open-source Python repository integration benchmark (`hukkin/tomli`, 49-line standalone adapter, zero EvalLoop core edits) — pure MoonBit 1.0 core engine (zero new external dependencies, **24 backwards-compatible MCP tools**, full replay compatibility with all **74 archived WAL entries** across `v0.4.0`–`v0.9.1` plus the new `hukkin/tomli` archived WAL).

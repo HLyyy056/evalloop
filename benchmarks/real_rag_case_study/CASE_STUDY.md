@@ -1,6 +1,6 @@
 # Real Public Cross-Domain RAG Retrieval Case Study (BEIR NFCorpus)
 
-> **Real-workload study (v0.9.2)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`), **enforced `baseline_snapshot_id` reference binding** (`ChainedBest`), and **independent A1 → B → A2 wall-clock windows**:
+> **Real-workload study (v0.9.3)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`), **enforced `baseline_snapshot_id` reference binding** (`ChainedBest`), and **independent A1 → B → A2 wall-clock windows**:
 > - `hit_at_5` (`Objective`, `HigherIsBetter`, `modality = PairedBinary`, `sample_unit = per_query` — Exact McNemar + Newcombe-Wilson CI)
 > - `batch_sparse_score_ms` (`HardConstraint <= 30.0 ms` Median, `modality = ContinuousAba`, `sample_unit = batch_sparse_matmul_pass` — covers `q_mat @ doc_mat.T` batch sparse matrix multiplication only; excludes query vectorization, Top-5 selection, and generation)
 > - `doc_csr_bytes` (`HardConstraint Max`, `modality = DeterministicScalar`, `sample_unit = doc_csr_snapshot` — exact `float32` CSR `data + indices + indptr` footprint only; excludes vocabulary dict, transpose copy, and process RSS)
@@ -36,9 +36,9 @@ No raw corpus text, query text, query IDs, or dataset archive are committed to t
 
 | Candidate | `doc_csr_bytes` | Dev Hit@5 | Dev Fix/Reg | Dev A1 / B / A2 (ms) | MO Verdict | Holdout (`test.tsv`) | Dev Decision |
 |---|---:|---:|---:|---:|---|---|---|
-| `v0-tfidf-title` → `h-01-tfidf-fulltext-bigrams` | 9,495,760 | 61.24% | +398/−97 | 5.57 / 20.41 / 5.59 | `ConstraintViolated` | Not opened (dev rejected) | `Revert` |
-| `v0-tfidf-title` → `h-02-title-stopwords-noop` | 278,600 | 50.08% | +37/−25 | 5.50 / 1.02 / 5.46 | `NoGain` | Not opened (dev rejected) | `Revert` |
-| `v0-tfidf-title` → `h-03-bm25-compact` | 2,715,312 | 59.96% | +385/−117 | 5.47 / 4.56 / 5.52 | `PromoteDominant` | Pass (`Passed`) | `PendingHoldout` |
+| `v0-tfidf-title` → `h-01-tfidf-fulltext-bigrams` | 9,495,760 | 61.24% | +398/−97 | 5.92 / 21.87 / 5.91 | `ConstraintViolated` | Not opened (dev rejected) | `Revert` |
+| `v0-tfidf-title` → `h-02-title-stopwords-noop` | 278,600 | 50.08% | +37/−25 | 5.77 / 1.13 / 5.92 | `NoGain` | Not opened (dev rejected) | `Revert` |
+| `v0-tfidf-title` → `h-03-bm25-compact` | 2,715,312 | 59.96% | +385/−117 | 5.90 / 4.90 / 5.97 | `PromoteDominant` | Pass (`Passed`) | `PendingHoldout` |
 
 - **Pinned Modalities**: `{'hit_at_5': 'PairedBinary', 'batch_sparse_score_ms': 'ContinuousAba', 'doc_csr_bytes': 'DeterministicScalar'}`
 - **WAL Recovery**: `Clean` (18 entries, integrity `True`)
@@ -53,7 +53,7 @@ No raw corpus text, query text, query IDs, or dataset archive are committed to t
 Before opening `qrels/dev.tsv`, candidate `h-03-bm25-compact`, budget `3,000,000` B, SLA `30.0` ms, dedup rule, and single-pass acceptance were frozen under manifest digest `c5a7cd2388e8bb9c...`.
 
 - **Holdout Hit@5**: 49.84% → 52.98% (+31 fixes / −21 regressions across 319 queries)
-- **Holdout Independent A1 / B / A2 (`batch_sparse_score_ms`)**: 0.73 / 0.56 / 0.70 ms
+- **Holdout Independent A1 / B / A2 (`batch_sparse_score_ms`)**: 0.76 / 0.61 / 0.76 ms
 - **EvalLoop Decision**: **`Retest` (`UncertainBoundary`)** — `0` promotion(s) (`WAL recovery: Clean`, 8 entries). When the 95% Newcombe-Wilson CI lower bound does not rule out a >2% relative regression, EvalLoop remains in `PendingHoldout` rather than promoting prematurely.
 
 ## Exploratory Direct Comparison (`h-03-bm25-compact` → `h-01-tfidf-fulltext-bigrams`, `test.tsv`)

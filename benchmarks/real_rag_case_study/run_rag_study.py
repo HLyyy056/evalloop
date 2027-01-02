@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real public cross-domain RAG retrieval case study on BEIR NFCorpus (v0.9.2).
+"""Real public cross-domain RAG retrieval case study on BEIR NFCorpus (v0.9.3).
 
 Drives EvalLoop's unified multi-protocol multi-objective engine (`evalloop mcp`)
 with explicitly pinned per-metric statistical modalities:
@@ -70,7 +70,7 @@ class McpClient:
         )
         self._id = 1
         self.send(
-            "initialize", {"clientInfo": {"name": "rag-case-study", "version": "0.9.2"}}
+            "initialize", {"clientInfo": {"name": "rag-case-study", "version": "0.9.3"}}
         )
 
     def send(
@@ -929,7 +929,7 @@ def main() -> int:
         (out_dir / "tight_report.md").write_text(tight_res["report_md"], encoding="utf-8")
 
         summary: dict[str, Any] = {
-            "version": "0.9.2",
+            "version": "0.9.3",
             "dataset": "BEIR NFCorpus",
             "source_url": NFCORPUS_URL,
             "archive_size_bytes": zip_path.stat().st_size,
@@ -1141,7 +1141,7 @@ Not executed because no candidate entered `PendingHoldout` and `qrels/test.tsv` 
 
             md = f"""# Real Public Cross-Domain RAG Retrieval Case Study (BEIR NFCorpus)
 
-> **Real-workload study (v0.9.2)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`), **enforced `baseline_snapshot_id` reference binding** (`ChainedBest`), and **independent A1 → B → A2 wall-clock windows**:
+> **Real-workload study (v0.9.3)** driving four genuine Python (`numpy` / `scipy.sparse` / `scikit-learn`) lexical retrieval indices over the official public **BEIR NFCorpus** biomedical retrieval benchmark through compiled native `evalloop mcp` with **explicitly pinned per-metric statistical modalities** (`MetricSpec.modality` + `sample_unit`), **enforced `baseline_snapshot_id` reference binding** (`ChainedBest`), and **independent A1 → B → A2 wall-clock windows**:
 > - `hit_at_5` (`Objective`, `HigherIsBetter`, `modality = PairedBinary`, `sample_unit = per_query` — Exact McNemar + Newcombe-Wilson CI)
 > - `batch_sparse_score_ms` (`HardConstraint <= {DEFAULT_LATENCY_SLA_MS:.1f} ms` Median, `modality = ContinuousAba`, `sample_unit = batch_sparse_matmul_pass` — covers `q_mat @ doc_mat.T` batch sparse matrix multiplication only; excludes query vectorization, Top-5 selection, and generation)
 > - `doc_csr_bytes` (`HardConstraint Max`, `modality = DeterministicScalar`, `sample_unit = doc_csr_snapshot` — exact `float32` CSR `data + indices + indptr` footprint only; excludes vocabulary dict, transpose copy, and process RSS)

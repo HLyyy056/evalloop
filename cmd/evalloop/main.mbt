@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.9.2"
+const CLI_VERSION : String = "0.9.3"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,7 +41,7 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.9.2 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.9.3 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop preset <perf-bench|llm-eval|multi-objective|rag-eval|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]

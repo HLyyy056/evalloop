@@ -14,7 +14,7 @@
 | Evaluation Budget | `4` used / `12` remaining |
 | Proposal Budget | `3` used / `9` remaining |
 | Promotions / Gate Rejections / Eval Reversions | `1` promoted / `0` gate-rejected / `2` reverted |
-| WAL Integrity | VERIFIED (SHA-256 chain intact) (`18` entries, tip `fb710cc920c0`) |
+| WAL Integrity | VERIFIED (SHA-256 chain intact) (`18` entries, tip `47e3ca3c1534`) |
 
 ## Track Status & Diagnostics
 
@@ -36,7 +36,7 @@
 
 | Metric | Role | Stat | Baseline | Observed | Rel Gain | CI | Status |
 |---|---|---|---|---|---|---|---|
-| `batch_sparse_score_ms` | HardConstraint (30.0000) | `Median` | 5.5197 | 4.5557 | +16.78% | [4.5178, 4.6648] | **Satisfied** |
+| `batch_sparse_score_ms` | HardConstraint (30.0000) | `Median` | 5.9677 | 4.9025 | +16.94% | [4.8766, 5.0207] | **Satisfied** |
 | `doc_csr_bytes` | HardConstraint (3000000.0000) | `Max` | 368608.0000 | 2715312.0000 | -636.64% | [2715312.0000, 2715312.0000] | **Satisfied** |
 | `hit_at_5` | Objective | `McNemar (p=0.0000)` | 0.4961 | 0.5996 | +20.86% | [8.05pp, 12.62pp] | **Improved** |
 

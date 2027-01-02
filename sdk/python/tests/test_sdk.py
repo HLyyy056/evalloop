@@ -1,4 +1,4 @@
-"""Unit & native MCP integration tests for the EvalLoop v0.9.2 Python SDK."""
+"""Unit & native MCP integration tests for the EvalLoop v0.9.3 Python SDK."""
 
 from __future__ import annotations
 
@@ -718,6 +718,73 @@ class TestSdkEndToEnd(unittest.TestCase):
                 )
                 out_p = resumed.evaluate(c_params)
                 self.assertIn(out_p.decision, ("Revert", "Promote"))
+
+    def test_v093_export_bundle_rejects_mutated_reverted_artifact(self) -> None:
+        """Verify export_bundle() fails closed with candidate ID if even a reverted artifact was mutated on disk."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ds_file = root / "ds.json"
+            ev_file = root / "ev.py"
+            art_v0 = root / "v0.json"
+            art_win = root / "win.json"
+            art_rev = root / "rev.json"
+            ds_file.write_text('{"n":1000}\n', encoding="utf-8")
+            ev_file.write_text("VER=1\n", encoding="utf-8")
+            art_v0.write_text('{"score": 500}\n', encoding="utf-8")
+            art_win.write_text('{"score": 760}\n', encoding="utf-8")
+            art_rev.write_text('{"score": 450}\n', encoding="utf-8")
+
+            def evaluate(ref: Candidate, cand: Candidate, split: str) -> EvalObservation:
+                r_s = json.loads(Path(ref.artifact_path).read_text(encoding="utf-8"))["score"]
+                c_s = json.loads(Path(cand.artifact_path).read_text(encoding="utf-8"))["score"]
+                if split == "calibrate":
+                    return EvalObservation(metrics={"acc": r_s / 1000.0})
+                return EvalObservation(
+                    metrics={"acc": PairedBinary.from_outcomes([i < r_s for i in range(1000)], [i < c_s for i in range(1000)])},
+                    accuracy_passed=True,
+                )
+
+            prov = SessionProvenanceSpec.from_paths(dataset_path=ds_file, evaluator_path=ev_file)
+            c0 = Candidate.from_path("v0", art_v0)
+            c_win = Candidate.from_path("c_win", art_win, track="algorithm")
+            c_rev = Candidate.from_path("c_rev", art_rev, track="tuning")
+
+            with EvalLoop(
+                baseline=c0,
+                evaluate=evaluate,
+                objectives=Objective("acc", modality="paired_binary"),
+                session_provenance=prov,
+                run_dir=root / "run",
+            ) as loop:
+                self.assertEqual(loop.evaluate(c_win).decision, "Promote")
+                self.assertEqual(loop.evaluate(c_rev).decision, "Revert")
+
+                # Mutate the reverted artifact B on disk -> exporting all artifacts must fail fast naming 'c_rev'
+                art_rev.write_text('{"score": 999}\n', encoding="utf-8")
+                bad_bundle = root / "bad_bundle"
+                with self.assertRaises(EvalLoopStateError) as ctx:
+                    loop.export_bundle(
+                        bad_bundle,
+                        artifacts_by_id={"v0": art_v0, "c_win": art_win, "c_rev": art_rev},
+                        dataset_path=ds_file,
+                        evaluator_path=ev_file,
+                    )
+                self.assertIn("c_rev", str(ctx.exception))
+                self.assertFalse(bad_bundle.exists())
+
+                # Exporting only active untampered artifacts still succeeds and passes verify_bundle()
+                ok_bundle = root / "ok_bundle"
+                loop.export_bundle(
+                    ok_bundle,
+                    artifacts_by_id={"v0": art_v0, "c_win": art_win},
+                    dataset_path=ds_file,
+                    evaluator_path=ev_file,
+                    extra_metadata={"runner_note": "v0.9.3-unit"},
+                )
+            vb = EvalLoop.verify_bundle(ok_bundle)
+            self.assertTrue(vb["verified"], vb)
+            bman = json.loads((ok_bundle / "bundle_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(bman.get("metadata", {}).get("runner_note"), "v0.9.3-unit")
 
 
 if __name__ == "__main__":
