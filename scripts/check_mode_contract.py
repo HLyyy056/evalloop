@@ -33,7 +33,7 @@ class McpClient:
             bufsize=1,
         )
         self._id = 1
-        init = self.send("initialize", {"clientInfo": {"name": "mode-contract", "version": "0.8.0"}})
+        init = self.send("initialize", {"clientInfo": {"name": "mode-contract", "version": "0.8.1"}})
         assert "result" in init, init
 
     def send(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:

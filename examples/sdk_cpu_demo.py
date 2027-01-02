@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Cross-domain SDK acceptance demo #2: Independent CPU Workload Optimization.
 
-Uses the EXACT SAME EvalLoop v0.8.0 four-element Python SDK as the retrieval
+Uses the EXACT SAME EvalLoop v0.8.1 four-element Python SDK as the retrieval
 demo, applied to an independent pure-CPU telemetry log aggregation workload:
-  - Objective: `parse_ms` (LowerIsBetter, ContinuousAba via real `AbaSamples.measure()`)
-  - HardConstraint: `peak_mem_kb` (LowerIsBetter, Max <= 1024 KB, DeterministicScalar)
+  - Objective: `parse_ms` (LowerIsBetter, ContinuousAba via real wall-clock `AbaSamples.measure()`)
+  - HardConstraint: `peak_mem_kb` (LowerIsBetter, Max <= 1024 KB, DeterministicScalar — deterministic
+    simulated memory-budget fixture per candidate so gate enforcement is reproducible across hosts)
   - Correctness: exact SHA-256 output digest parity (`accuracy_passed`)
 
 Demonstrates:
@@ -76,7 +77,7 @@ def agg_wrong_fast(lines: list[str]) -> tuple[dict[str, tuple[int, int, int]], i
 
 
 def agg_bloated_cache(lines: list[str]) -> tuple[dict[str, tuple[int, int, int]], int]:
-    """Fast but blows the 1024 KB peak memory budget (2048 KB lookup table)."""
+    """Fast implementation with a simulated 2048 KB memory-budget fixture (> 1024 KB cap)."""
     out, _ = agg_v2_counter_dedup(lines)
     return out, 2048
 
@@ -241,7 +242,7 @@ def run_demo(binary: str | None = None) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="EvalLoop v0.8.0 SDK CPU Acceptance Demo")
+    parser = argparse.ArgumentParser(description="EvalLoop v0.8.1 SDK CPU Acceptance Demo")
     parser.add_argument("--binary", default=None)
     args = parser.parse_args()
     res = run_demo(binary=args.binary)

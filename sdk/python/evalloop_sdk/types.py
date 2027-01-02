@@ -1,10 +1,19 @@
-"""Typed data structures for the EvalLoop v0.8.0 Python SDK."""
+"""Typed data structures and canonical content fingerprinting for the EvalLoop v0.8.1 Python SDK."""
 
 from __future__ import annotations
 
-import time
+import dataclasses
 from dataclasses import dataclass, field
+import hashlib
+import inspect
+import json
+import math
+import re
+import time
+from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
+
+_ADDR_RE = re.compile(r" at 0x[0-9a-fA-F]+>")
 
 
 def _normalize_direction(direction: str) -> str:
@@ -53,6 +62,141 @@ def _normalize_stat(stat: str) -> str:
     return mapping[s]
 
 
+def _canonicalize(obj: Any, seen: set[int] | None = None) -> Any:
+    """Convert an arbitrary Python value into a deterministic JSON-compatible structure."""
+    if obj is None:
+        return ["none"]
+    if isinstance(obj, bool):
+        return ["bool", obj]
+    if isinstance(obj, int):
+        return ["int", obj]
+    if isinstance(obj, float):
+        if math.isnan(obj):
+            return ["float", "nan"]
+        if math.isinf(obj):
+            return ["float", "+inf" if obj > 0 else "-inf"]
+        return ["float", repr(obj)]
+    if isinstance(obj, str):
+        return ["str", obj]
+    if isinstance(obj, (bytes, bytearray, memoryview)):
+        return ["bytes", hashlib.sha256(bytes(obj)).hexdigest()]
+    if isinstance(obj, Path):
+        if obj.is_file():
+            return ["path_file", obj.name, hashlib.sha256(obj.read_bytes()).hexdigest()]
+        return ["path", str(obj)]
+    if isinstance(obj, type):
+        return ["type", obj.__module__, obj.__qualname__]
+    if inspect.ismodule(obj):
+        return ["module", obj.__name__]
+
+    if seen is None:
+        seen = set()
+    oid = id(obj)
+    if oid in seen:
+        return ["cycle", type(obj).__module__, type(obj).__qualname__]
+
+    seen.add(oid)
+    try:
+        if isinstance(obj, tuple):
+            return ["tuple", [_canonicalize(x, seen) for x in obj]]
+        if isinstance(obj, list):
+            return ["list", [_canonicalize(x, seen) for x in obj]]
+        if isinstance(obj, (set, frozenset)):
+            items = [
+                json.dumps(_canonicalize(x, seen), sort_keys=True, separators=(",", ":"))
+                for x in obj
+            ]
+            items.sort()
+            return ["set", items]
+        if isinstance(obj, Mapping):
+            pairs = [
+                [
+                    json.dumps(_canonicalize(k, seen), sort_keys=True, separators=(",", ":")),
+                    _canonicalize(v, seen),
+                ]
+                for k, v in obj.items()
+            ]
+            pairs.sort(key=lambda kv: kv[0])
+            return ["dict", pairs]
+        if inspect.ismethod(obj):
+            return [
+                "method",
+                _canonicalize(obj.__func__, seen),
+                _canonicalize(obj.__self__, seen),
+            ]
+        if inspect.isfunction(obj):
+            code = obj.__code__
+            closure_vals: list[Any] = []
+            if obj.__closure__:
+                for cell in obj.__closure__:
+                    try:
+                        closure_vals.append(_canonicalize(cell.cell_contents, seen))
+                    except ValueError:
+                        closure_vals.append(["empty_cell"])
+            return [
+                "function",
+                obj.__module__,
+                obj.__qualname__,
+                hashlib.sha256(code.co_code).hexdigest(),
+                _canonicalize(code.co_consts, seen),
+                list(code.co_names),
+                list(code.co_varnames),
+                list(code.co_freevars),
+                closure_vals,
+                _canonicalize(obj.__defaults__, seen),
+                _canonicalize(obj.__kwdefaults__, seen),
+            ]
+        if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+            return [
+                "dataclass",
+                type(obj).__module__,
+                type(obj).__qualname__,
+                [
+                    [f.name, _canonicalize(getattr(obj, f.name), seen)]
+                    for f in dataclasses.fields(obj)
+                ],
+            ]
+        if hasattr(obj, "tobytes") and hasattr(obj, "shape") and hasattr(obj, "dtype"):
+            try:
+                raw_bytes = obj.tobytes()
+                if isinstance(raw_bytes, (bytes, bytearray, memoryview)):
+                    return [
+                        "ndarray",
+                        str(obj.dtype),
+                        list(obj.shape),
+                        hashlib.sha256(bytes(raw_bytes)).hexdigest(),
+                    ]
+            except Exception:
+                pass
+        if hasattr(obj, "__dict__"):
+            return [
+                "object",
+                type(obj).__module__,
+                type(obj).__qualname__,
+                _canonicalize(vars(obj), seen),
+            ]
+        slots = getattr(type(obj), "__slots__", None)
+        if slots:
+            slot_names = [slots] if isinstance(slots, str) else list(slots)
+            slot_map = {
+                s: getattr(obj, s) for s in slot_names if hasattr(obj, s)
+            }
+            return [
+                "slotted",
+                type(obj).__module__,
+                type(obj).__qualname__,
+                _canonicalize(slot_map, seen),
+            ]
+        return [
+            "repr",
+            type(obj).__module__,
+            type(obj).__qualname__,
+            _ADDR_RE.sub(" at <addr>>", repr(obj)),
+        ]
+    finally:
+        seen.remove(oid)
+
+
 @dataclass(frozen=True)
 class Candidate:
     """A baseline or candidate artifact evaluated by EvalLoop."""
@@ -66,10 +210,47 @@ class Candidate:
     target_files: list[str] | None = None
     patch_content: str | None = None
     min_expected_rel_gain: float | None = None
+    digest: str | None = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.strip():
             raise ValueError("Candidate.id must be a non-empty string")
+        if self.digest is not None and not self.digest.strip():
+            raise ValueError("Candidate.digest, when provided, must be a non-empty string")
+
+
+def compute_candidate_digest(
+    candidate: Candidate,
+    *,
+    fingerprint_fn: Callable[[Candidate], str] | None = None,
+) -> str:
+    """Compute a deterministic content digest for a `Candidate`.
+
+    Resolution priority:
+      1. Caller-provided `fingerprint_fn(candidate)` -> `"custom:<digest>"`
+      2. Explicit `candidate.digest` -> `"explicit:<digest>"`
+      3. Canonical SHA-256 over candidate metadata + deterministic payload serialization
+    """
+    if fingerprint_fn is not None:
+        raw = fingerprint_fn(candidate)
+        if not isinstance(raw, str) or not raw.strip():
+            raise ValueError("fingerprint_fn(candidate) must return a non-empty string")
+        return f"custom:{raw.strip()}"
+    if candidate.digest is not None:
+        return f"explicit:{candidate.digest.strip()}"
+    canonical = {
+        "id": candidate.id,
+        "track": candidate.track,
+        "title": candidate.title,
+        "mechanism": candidate.mechanism,
+        "params": _canonicalize(candidate.params),
+        "target_files": _canonicalize(candidate.target_files),
+        "patch_content": candidate.patch_content,
+        "min_expected_rel_gain": _canonicalize(candidate.min_expected_rel_gain),
+        "payload": _canonicalize(candidate.payload),
+    }
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
 @dataclass(frozen=True)

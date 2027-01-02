@@ -5,6 +5,31 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2027-01-02
+
+Python SDK candidate-identity integrity, content-digest tamper detection, confirmation workflow, and callback-exception recovery release addressing every finding (all 16 trial checks plus all 3 remaining boundaries) from the independent `v0.8.0` review — pure MoonBit 1.0 core engine (zero new external dependencies, **23 backwards-compatible MCP tools**, full replay compatibility with all **53 archived WAL entries** across `v0.4.0`–`v0.8.0`).
+
+### Fixed
+- **Strict Candidate Identity & Snapshot Binding on Resume (`sdk/python/evalloop_sdk/loop.py`)**:
+  - Removed silent fallback to `self.baseline` in `_bound_candidate()`, `best_candidate`, `best_candidate_id`, and `current_reference`; `EvalLoop.resume()` now replays WAL `PromotionApplied` (and trade-off `ParetoFrontierUpdated`) events, verifies exact equality with `sdk_manifest.json`'s `snapshot_to_candidate` and `mode`, checks every `candidates_by_id` key matches `Candidate.id`, requires all active snapshot & pending candidates to be present, and closes the MCP subprocess cleanly on any validation error (eliminating the `80% -> 112%` silent-fallback compounding path).
+  - Rejected baseline and candidate IDs colliding with the engine's generated `best-[1-9][0-9]*` snapshot namespace (`ValueError`), rejected reusing any snapshot-bound ID (`EvalLoopStateError`), and moved candidate registration strictly *after* track validation and `Admitted` gate approval (eliminating the `80% -> 186.67%` duplicate-overwrite path).
+  - Hardened `retest_holdout()` to verify the exact registered pending candidate, content digest, and reference snapshot *before* invoking the holdout callback — rejecting substitute candidates (`X` or a new `Candidate('A', ...)`) while preserving `AwaitingHoldout` state and retest budget.
+- **Cross-Process & In-Place Candidate Payload Tamper Protection (`sdk/python/evalloop_sdk/types.py`, `sdk/python/evalloop_sdk/loop.py`)**:
+  - Added canonical deterministic SHA-256 content digesting (`compute_candidate_digest()`, optional explicit `Candidate(digest=...)`, optional `fingerprint_fn`, and optional session `provenance` metadata), persisted as `candidate_digests` in `sdk_manifest.json` and enforced across `resume()`, `retest_holdout()`, `confirm()`, and `resume_pending()` (blocking same-ID payload substitution, in-place mutable payload mutation, and v0.8.1 manifest digest stripping).
+- **Documentation & Example Accuracy (`sdk/python/README.md`, `examples/sdk_cpu_demo.py`)**:
+  - Removed the non-existent `--nfcorpus-zip` reference on `examples/sdk_retrieval_demo.py` (pointing to `benchmarks/real_rag_case_study/run_rag_study.py --zip-path` for official BEIR NFCorpus).
+  - Explicitly documented `peak_mem_kb` in `examples/sdk_cpu_demo.py` as a deterministic simulated memory-budget fixture alongside real wall-clock `AbaSamples.measure()` timing and SHA-256 output verification.
+
+### Added
+- **Independent Confirmation & Interrupted-Callback Recovery APIs (`sdk/python/evalloop_sdk/loop.py`)**:
+  - Added `loop.confirm(candidate=None)` for `require_confirmation=True` sessions (`AwaitingConfirmation` -> `evalloop_start_eval` + fresh confirmation pass -> optional `PendingHoldout` or `Promote`, fully resumable across processes).
+  - Persisted `PendingCandidate` state & digest immediately upon `Admitted` before invoking user callbacks, and added `loop.resume_pending(candidate=None)` and `loop.cancel_pending(reason=...)` (calling `evalloop_cancel_candidate` / `evalloop_record_eval_failure`) so `TimeoutError` or process interruptions cleanly resume or return to `Ready`.
+- **23-Case CI SDK Identity & Recovery Gate (`scripts/check_sdk_identity.py`, `sdk/python/tests/test_sdk.py`, `.github/workflows/ci.yml`)**: Enforces all 16 original identity/binding/holdout cases plus same-ID cross-process payload swap, in-place mutation, manifest downgrade tamper, confirmation + holdout resume, callback timeout `resume_pending()` / `cancel_pending()`, and `provenance` / explicit `digest` checks under `-W error::ResourceWarning`.
+
+### Verified
+- **125/125 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck suites / 2,420 generated cases per backend**), 0 warnings.
+- `scripts/check_sdk_identity.py` (23/23), Python SDK `unittest` (7/7, zero `ResourceWarning`), `examples/sdk_retrieval_demo.py`, `examples/sdk_cpu_demo.py`, `scripts/check_mode_contract.py` (6/6), `scripts/check_warmup_contract.py` (15/15), `scripts/check_reference_contract.py` (3/3), SciPy (`<= 1e-9`), 23-tool MCP/CLI E2E, external runner (4/4), NPU replay, Node 5-way `0.8.1` parity, and **53/53 archived WAL entries (`v0.4.0`–`v0.8.0`, all `Clean`)**.
+
 ## [0.8.0] - 2027-01-02
 
 Universal Python SDK and multi-round reference-snapshot integrity release — pure MoonBit 1.0 core engine (zero new external dependencies, **23 backwards-compatible MCP tools**, full replay compatibility with all **46 archived WAL entries** across `v0.4.0`–`v0.7.2`) plus a zero-dependency four-element Python SDK (`sdk/python/evalloop_sdk/`) validated on two independent cross-domain workloads.
