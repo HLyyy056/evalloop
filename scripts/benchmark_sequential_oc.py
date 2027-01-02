@@ -47,7 +47,7 @@ class SeqWorker:
             bufsize=1,
         )
         self._id = 1
-        init = self.send("initialize", {"clientInfo": {"name": "bench-seq-oc", "version": "0.9.1"}})
+        init = self.send("initialize", {"clientInfo": {"name": "bench-seq-oc", "version": "0.9.2"}})
         self.version = init["result"]["serverInfo"]["version"]
 
     def send(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -433,7 +433,7 @@ def main() -> int:
 
     elapsed = time.time() - t0
     lines = [
-        "# EvalLoop v0.9.1 — Always-Valid Sequential Testing Operating-Characteristic Report",
+        "# EvalLoop v0.9.2 — Always-Valid Sequential Testing Operating-Characteristic Report",
         "",
         "> **Reproducibility**: Generated directly by `scripts/benchmark_sequential_oc.py` invoking the real compiled native **`evalloop mcp`** stdio binary (`evalloop_evaluate_sequential`, default `null_model=zero_median_sign`, zero Python simulation of EvalLoop logic).",
         f"> **Design**: **{args.sessions}** independent synthetic sessions per regime (**{args.sessions * (len(rows) + len(ar1_rows)):,}** total sessions), continuous peeking every 2 blocks (`4..40`) or every 20 questions (`40..500`), `alpha=0.05`, `futility_beta=0.05`, fixed seeds `20270601+` / `20281601+` · **Wall Time**: `{elapsed:.2f}s`.",

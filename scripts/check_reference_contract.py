@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI regression gate for EvalLoop v0.9.1 multi-round reference snapshot binding & WAL recovery.
+"""CI regression gate for EvalLoop v0.9.2 multi-round reference snapshot binding & WAL recovery.
 
 Verifies 4 critical multi-round invariants over compiled native `evalloop mcp`:
   1. Stale `baseline_snapshot_id` misuse (`"v0"` after `"best-1"` promoted) is rejected
@@ -38,7 +38,7 @@ class McpClient:
         )
         self._id = 1
         init = self.send(
-            "initialize", {"clientInfo": {"name": "reference-contract", "version": "0.9.1"}}
+            "initialize", {"clientInfo": {"name": "reference-contract", "version": "0.9.2"}}
         )
         assert "result" in init, init
 

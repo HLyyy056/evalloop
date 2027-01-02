@@ -51,6 +51,103 @@ _ACTIVE_PENDING_PHASES = (
 )
 
 
+def _artifact_inputs(
+    entries: Mapping[str, str | Path | Candidate],
+    fingerprint_fn: Callable[[Candidate], str] | None,
+) -> tuple[dict[str, str], str, dict[str, str]]:
+    """Resolve artifact digests and report the truthful origin of each supplied input."""
+    supplied: dict[str, str] = {}
+    per_item_origins: dict[str, str] = {}
+    origins: set[str] = set()
+    for key, value in entries.items():
+        if isinstance(value, Candidate):
+            supplied[key] = compute_candidate_digest(value, fingerprint_fn=fingerprint_fn)
+            if fingerprint_fn is not None:
+                origin = "custom_fingerprint"
+            elif value.digest is not None:
+                origin = "explicit_digest"
+            else:
+                origin = "live_hashed"
+        elif isinstance(value, Path):
+            supplied[key] = sha256_tree(value)
+            origin = "live_hashed"
+        elif isinstance(value, str):
+            if not value.startswith(("sha256:", "explicit:", "custom:")) and Path(value).exists():
+                supplied[key] = sha256_tree(value)
+                origin = "live_hashed"
+            else:
+                supplied[key] = value
+                origin = "explicit_digest"
+        else:
+            raise TypeError(f"Unsupported artifact value for {key!r}: {type(value).__name__}")
+        per_item_origins[key] = origin
+        origins.add(origin)
+    if not origins:
+        return supplied, "not_checked", per_item_origins
+    agg = next(iter(origins)) if len(origins) == 1 else "mixed"
+    return supplied, agg, per_item_origins
+
+
+def _bundle_manifest_issues(
+    folder: Path,
+    wal_text: str,
+    status: Mapping[str, Any],
+    config: Mapping[str, Any],
+) -> list[str]:
+    """Check whether `sdk_manifest.json` in `folder` is directly resumable against the WAL."""
+    try:
+        manifest = json.loads((folder / "sdk_manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ["sdk_manifest.json is missing or unreadable"]
+    if not isinstance(manifest, dict):
+        return ["sdk_manifest.json does not contain a JSON object"]
+    issues: list[str] = []
+    base = status.get("initial_baseline_snapshot_id")
+    if manifest.get("config") != config or manifest.get("baseline_id") != base:
+        issues.append("SDK configuration or baseline_id disagrees with the WAL session")
+    if status.get("comparison_mode") and manifest.get("mode") != status["comparison_mode"]:
+        issues.append("SDK comparison mode disagrees with the WAL session")
+    bindings: dict[str, str] = {str(base): str(base)} if isinstance(base, str) and base else {}
+    for line in wal_text.splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line)["event"]
+        if event[0] == "PromotionApplied" or (
+            event[0] == "ParetoFrontierUpdated"
+            and isinstance(event[1], dict)
+            and event[1].get("is_tradeoff")
+            and event[1].get("snapshot_id")
+            and event[1].get("hypothesis_id")
+        ):
+            entry = event[1]
+            bindings[str(entry["snapshot_id"])] = str(entry["hypothesis_id"])
+    if manifest.get("snapshot_to_candidate") != bindings:
+        issues.append("SDK snapshot_to_candidate bindings disagree with WAL promotion log")
+    phase = status.get("phase")
+    pending: str | None = None
+    if _head(phase) in _ACTIVE_PENDING_PHASES and isinstance(phase, list) and len(phase) > 1 and isinstance(phase[1], dict):
+        pending = phase[1].get("hypothesis_id")
+    if pending != manifest.get("pending_candidate_id"):
+        issues.append("SDK pending_candidate_id disagrees with recovered engine phase")
+    if pending is not None and manifest.get("pending_ref_snapshot") not in (
+        None,
+        status.get("expected_baseline_snapshot_id"),
+    ):
+        issues.append("SDK pending_ref_snapshot disagrees with recovered engine reference")
+    recorded = manifest.get("candidate_digests")
+    if str(manifest.get("sdk_version", "0.8.0")) != "0.8.0" and not isinstance(recorded, dict):
+        issues.append("sdk_manifest.json is missing candidate_digests")
+    else:
+        digests = list((status.get("snapshot_artifact_digests") or {}).values())
+        if isinstance(status.get("active_candidate_artifact_digest"), dict):
+            digests.append(status["active_candidate_artifact_digest"])
+        for item in digests:
+            if not isinstance(recorded, dict) or recorded.get(item["artifact_id"]) != item["content_sha256"]:
+                issues.append("SDK candidate_digests disagrees with WAL-bound ArtifactDigest")
+                break
+    return issues
+
+
 def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
     """Atomically write JSON via temp file + fsync + os.replace so partial writes never corrupt state."""
     encoded = json.dumps(payload, indent=2) + "\n"
@@ -90,12 +187,16 @@ def _encode_params(params: dict[str, Any] | None, fallback_variant: str) -> dict
     encoded: dict[str, Any] = {"variant": ["Text", fallback_variant]}
     if params:
         for k, v in params.items():
-            if isinstance(v, list) and len(v) == 2 and v[0] in ("Text", "Numeric", "Bool"):
+            if isinstance(v, list) and len(v) == 2 and v[0] in ("Text", "Number", "Integer", "Flag"):
                 encoded[k] = v
+            elif isinstance(v, list) and len(v) == 2 and v[0] == "Numeric":
+                encoded[k] = ["Number", float(v[1])]
+            elif isinstance(v, list) and len(v) == 2 and v[0] == "Bool":
+                encoded[k] = ["Flag", bool(v[1])]
             elif isinstance(v, bool):
-                encoded[k] = ["Bool", v]
+                encoded[k] = ["Flag", v]
             elif isinstance(v, (int, float)):
-                encoded[k] = ["Numeric", float(v)]
+                encoded[k] = ["Number", float(v)]
             else:
                 encoded[k] = ["Text", str(v)]
     return encoded
@@ -474,7 +575,7 @@ class EvalLoop:
         cfg: dict[str, Any] = {
             "session_id": session_id,
             "title": title,
-            "description": "Managed by EvalLoop Python SDK v0.9.1",
+            "description": "Managed by EvalLoop Python SDK v0.9.2",
             "direction": self._primary_direction,
             "max_evals": int(max_evals),
             "max_fix_attempts": int(max_fix_attempts),
@@ -591,7 +692,7 @@ class EvalLoop:
 
     def _save_manifest(self) -> None:
         manifest = {
-            "sdk_version": "0.9.1",
+            "sdk_version": "0.9.2",
             "mode": self.mode,
             "baseline_id": self.baseline.id,
             "config": self._config,
@@ -874,24 +975,10 @@ class EvalLoop:
         if expected_session_provenance is not None:
             args["expected_provenance"] = expected_session_provenance.to_engine_json()
 
-        resolved: dict[str, str] = {}
-        if supplied_artifacts is None:
-            for cid, cand in self._candidates.items():
-                resolved[cid] = self._digest_of(cand)
-        else:
-            for key, val in supplied_artifacts.items():
-                if isinstance(val, Candidate):
-                    resolved[key] = self._digest_of(val)
-                elif isinstance(val, Path):
-                    resolved[key] = sha256_tree(val)
-                elif isinstance(val, str):
-                    p = Path(val)
-                    if not val.startswith(("sha256:", "explicit:", "custom:")) and p.exists():
-                        resolved[key] = sha256_tree(p)
-                    else:
-                        resolved[key] = val
-                else:
-                    raise TypeError(f"Unsupported artifact value for {key!r}: {type(val).__name__}")
+        resolved, artifact_scope, artifact_origins = _artifact_inputs(
+            self._candidates if supplied_artifacts is None else supplied_artifacts,
+            self._fingerprint_fn,
+        )
         args["supplied_artifacts"] = resolved
         res = self._client.call_tool("evalloop_verify_provenance", args)
         if extra_mismatches:
@@ -901,8 +988,9 @@ class EvalLoop:
         res["verification_scope"] = {
             "dataset": ds_scope,
             "evaluator": ev_scope,
-            "artifacts": "live_hashed",
+            "artifacts": artifact_scope,
         }
+        res["artifact_verification_origins"] = artifact_origins
         return res
 
     def _clear_pending(self) -> None:
@@ -1322,6 +1410,20 @@ class EvalLoop:
         """
         st = self.status()
         self._check_local_inputs(force_full=True)
+        wal_src = self.run_dir / "session.wal.jsonl"
+        if not wal_src.exists():
+            raise FileNotFoundError(f"Missing session.wal.jsonl in {self.run_dir}")
+        manifest_issues = _bundle_manifest_issues(
+            self.run_dir,
+            wal_src.read_text(encoding="utf-8"),
+            st,
+            self._config,
+        )
+        if manifest_issues:
+            raise EvalLoopStateError(
+                "Cannot export handoff bundle because sdk_manifest.json disagrees with session.wal.jsonl "
+                f"({'; '.join(manifest_issues)}). Run EvalLoop.repair_manifest(run_dir, ...) first."
+            )
         spec = self._session_provenance
         if spec is not None:
             if dataset_path is not None and sha256_tree(dataset_path) != spec.dataset_sha256:
@@ -1380,7 +1482,7 @@ class EvalLoop:
                 )
 
         bundle_manifest = {
-            "bundle_version": "0.9.1",
+            "bundle_version": "0.9.2",
             "session_id": st["session_id"],
             "phase": _head(st.get("phase")),
             "best_snapshot_id": st.get("best_snapshot_id"),
@@ -1413,9 +1515,15 @@ class EvalLoop:
         artifacts_by_id: Mapping[str, str | Path | Candidate] | None = None,
         require_active_artifacts: bool = True,
         require_provenance_match: bool = True,
+        require_sdk_manifest: bool = True,
         fingerprint_fn: Callable[[Candidate], str] | None = None,
     ) -> dict[str, Any]:
-        """Independently verify a portable bundle (WAL chain, dataset/evaluator SHA-256, & artifacts) without mutating it."""
+        """Independently verify a portable bundle (WAL chain, dataset/evaluator SHA-256, artifacts, & SDK handoff state) without mutating it.
+
+        When `require_sdk_manifest=True` (default), `verified=True` guarantees both WAL/provenance/artifact
+        integrity AND that `sdk_manifest.json` is consistent for direct `EvalLoop.resume()`. Pass
+        `require_sdk_manifest=False` when auditing pure-native WAL+config bundles without an SDK manifest.
+        """
         bdir = Path(bundle_dir)
         bdir_resolved = bdir.resolve()
         wal_path = bdir / "session.wal.jsonl"
@@ -1480,24 +1588,17 @@ class EvalLoop:
                     "session WAL binds evaluator_sha256, but neither evaluator_path nor bundled_evaluator was supplied"
                 )
 
-        supplied: dict[str, str] = {}
+        entries: Mapping[str, str | Path | Candidate]
         if artifacts_by_id is not None:
-            for key, val in artifacts_by_id.items():
-                if isinstance(val, Candidate):
-                    supplied[key] = compute_candidate_digest(val, fingerprint_fn=fingerprint_fn)
-                elif isinstance(val, Path):
-                    supplied[key] = sha256_tree(val)
-                elif isinstance(val, str):
-                    p = Path(val)
-                    if not val.startswith(("sha256:", "explicit:", "custom:")) and p.exists():
-                        supplied[key] = sha256_tree(p)
-                    else:
-                        supplied[key] = val
-                else:
-                    raise TypeError(f"Unsupported artifact value for {key!r}: {type(val).__name__}")
+            entries = artifacts_by_id
         elif isinstance(bman.get("bundled_artifacts"), dict):
-            for cid, meta in bman["bundled_artifacts"].items():
-                supplied[cid] = sha256_tree(_safe_bundle_subpath(str(meta["rel_path"])))
+            entries = {
+                cid: _safe_bundle_subpath(str(meta["rel_path"]))
+                for cid, meta in bman["bundled_artifacts"].items()
+            }
+        else:
+            entries = {}
+        supplied, artifact_scope, artifact_origins = _artifact_inputs(entries, fingerprint_fn)
         verify_args["supplied_artifacts"] = supplied
 
         wal_text = wal_path.read_text(encoding="utf-8")
@@ -1516,6 +1617,20 @@ class EvalLoop:
                     res["verified"] = False
                     if any("dataset_sha256" in m or "evaluator_sha256" in m for m in extra_mismatches):
                         res["provenance_matched"] = False
+                wal_and_artifacts_ok = bool(res.get("verified", False))
+                res["wal_and_artifacts_verified"] = wal_and_artifacts_ok
+                if rec_outcome == "Clean":
+                    manifest_issues = _bundle_manifest_issues(bdir, wal_text, st, cfg)
+                    res["sdk_manifest_consistent"] = len(manifest_issues) == 0
+                    res["sdk_manifest_issues"] = manifest_issues
+                    res["repair_recommended"] = bool(wal_and_artifacts_ok and manifest_issues)
+                    if require_sdk_manifest and manifest_issues:
+                        res["mismatches"] = list(res.get("mismatches") or []) + manifest_issues
+                        res["verified"] = False
+                else:
+                    res["sdk_manifest_consistent"] = None
+                    res["sdk_manifest_issues"] = []
+                    res["repair_recommended"] = False
                 res["recovery_outcome"] = rec_outcome
                 res["phase"] = _head(st.get("phase", "Unknown"))
                 res["best_snapshot_id"] = st.get("best_snapshot_id")
@@ -1524,8 +1639,9 @@ class EvalLoop:
                 res["verification_scope"] = {
                     "dataset": "live_path_hashed" if has_ds_check else "not_checked",
                     "evaluator": "live_path_hashed" if has_ev_check else "not_checked",
-                    "artifacts": "live_hashed",
+                    "artifacts": artifact_scope,
                 }
+                res["artifact_verification_origins"] = artifact_origins
                 return res
 
     @classmethod
@@ -1708,15 +1824,15 @@ class EvalLoop:
                         if ev_scope == "not_checked":
                             ev_scope = "explicit_digest"
 
-                supplied_hashes: dict[str, str] = {}
-                for cid, cand in candidates_by_id.items():
-                    h = compute_candidate_digest(cand, fingerprint_fn=fingerprint_fn)
+                supplied_hashes, artifact_scope, artifact_origins = _artifact_inputs(
+                    candidates_by_id, fingerprint_fn
+                )
+                for cid, h in supplied_hashes.items():
                     if cid in wal_digests and wal_digests[cid] != h:
                         raise EvalLoopStateError(
                             f"Candidate {cid!r} content digest disagrees with WAL ArtifactDigest "
                             f"(WAL has {wal_digests[cid][:24]}..., supplied {h[:24]}...); refusing to repair manifest."
                         )
-                    supplied_hashes[cid] = h
                 verify_args["supplied_artifacts"] = supplied_hashes
                 prov_check = cli.call_tool("evalloop_verify_provenance", verify_args)
                 if not prov_check.get("verified", False):
@@ -1747,7 +1863,7 @@ class EvalLoop:
             else {str(k): str(v) for k, v in (existing_manifest.get("provenance") or {}).items()}
         )
         repaired_manifest = {
-            "sdk_version": "0.9.1",
+            "sdk_version": "0.9.2",
             "mode": resolved_mode,
             "baseline_id": base_id,
             "config": cfg,
@@ -1773,8 +1889,9 @@ class EvalLoop:
             "verification_scope": {
                 "dataset": ds_scope,
                 "evaluator": ev_scope,
-                "artifacts": "live_hashed",
+                "artifacts": artifact_scope,
             },
+            "artifact_verification_origins": artifact_origins,
         }
 
     @classmethod

@@ -1,0 +1,206 @@
+{
+  "evalloop_version": "0.9.2",
+  "study_scope": "author_executed_clean_room_external_repo_integration_benchmark",
+  "external_repo": {
+    "name": "hukkin/tomli",
+    "url": "https://github.com/hukkin/tomli.git",
+    "license": "MIT",
+    "pinned_commit": "43a86ade8b795c6ef9b4ec53372a607cd1ed426f",
+    "dataset_file": "benchmark/data.toml",
+    "dataset_sha256": "sha256:7433d85da4a3c7a9d927cd809901200a82e736be28d2fa6eea273a1da1f5ed08",
+    "holdout_corpus": "tests/data/valid/**/*.toml (228 BurntSushi valid fixtures)",
+    "compliance_suite": "upstream unittest discover -s tests -t . (228 valid + 516 invalid fixtures)"
+  },
+  "host": {
+    "os": "Darwin",
+    "machine": "arm64",
+    "python": "3.13.5"
+  },
+  "adapter": {
+    "file": "benchmarks/external_python_onboarding/tomli_adapter.py",
+    "total_lines": 49,
+    "non_blank_lines": 44,
+    "non_comment_lines": 44,
+    "sha256": "sha256:ca40d2ff75828dcbf0e008c12d0cac5df494362b7dbd8a1be67229c6251addf5",
+    "evalloop_core_edits": 0
+  },
+  "timings_sec": {
+    "env_a_sec": 12.33,
+    "env_b_sec": 2.94,
+    "total_sec": 16.97
+  },
+  "handoff_checks": {
+    "clean_bundle_verified": true,
+    "clean_bundle_scope": {
+      "dataset": "live_path_hashed",
+      "evaluator": "live_path_hashed",
+      "artifacts": "live_hashed"
+    },
+    "lagged_bundle_strict_verified": false,
+    "lagged_bundle_wal_verified": true,
+    "lagged_bundle_repair_recommended": true,
+    "lagged_bundle_resume_blocked": true,
+    "repaired_manifest_verified": true,
+    "repaired_manifest_scope": {
+      "dataset": "live_path_hashed",
+      "evaluator": "live_path_hashed",
+      "artifacts": "live_hashed"
+    },
+    "native_cli_verify_provenance": true,
+    "resume_recovery_outcome": "Clean"
+  },
+  "final_best_candidate_id": "c5_fused_kv_rule",
+  "final_wal_entries": 29,
+  "rounds": [
+    {
+      "env": "Env-A",
+      "candidate_id": "c1_broken_fast",
+      "reference_id": "v0_baseline",
+      "patch_bytes": 856,
+      "decision": "Revert",
+      "statistical_verdict": "AccuracyFailed",
+      "holdout_verdict": null,
+      "best_candidate_id": "v0_baseline",
+      "explanation": "accuracy failed on cases: ",
+      "elapsed_sec": 2.255,
+      "metrics": {
+        "parse_ms": {
+          "baseline": 76.0626,
+          "candidate": 68.6478,
+          "rel_gain_pct": 9.75,
+          "holm_p_value": 4.3e-07,
+          "constraint_status": "NotApplicable",
+          "objective_status": "Improved"
+        },
+        "patch_bytes": {
+          "baseline": 114.0,
+          "candidate": 856.0,
+          "rel_gain_pct": -650.88,
+          "holm_p_value": null,
+          "constraint_status": "Satisfied",
+          "objective_status": "NotApplicable"
+        }
+      }
+    },
+    {
+      "env": "Env-A",
+      "candidate_id": "c2_bloated_patch",
+      "reference_id": "v0_baseline",
+      "patch_bytes": 2959,
+      "decision": "Revert",
+      "statistical_verdict": "Regress",
+      "holdout_verdict": null,
+      "best_candidate_id": "v0_baseline",
+      "explanation": "constraints violated: patch_bytes",
+      "elapsed_sec": 2.261,
+      "metrics": {
+        "parse_ms": {
+          "baseline": 76.4342,
+          "candidate": 68.8915,
+          "rel_gain_pct": 9.87,
+          "holm_p_value": 4.3e-07,
+          "constraint_status": "NotApplicable",
+          "objective_status": "Improved"
+        },
+        "patch_bytes": {
+          "baseline": 114.0,
+          "candidate": 2959.0,
+          "rel_gain_pct": -2495.61,
+          "holm_p_value": null,
+          "constraint_status": "Violated",
+          "objective_status": "NotApplicable"
+        }
+      }
+    },
+    {
+      "env": "Env-A",
+      "candidate_id": "c3_noop_alias",
+      "reference_id": "v0_baseline",
+      "patch_bytes": 285,
+      "decision": "Revert",
+      "statistical_verdict": "Regress",
+      "holdout_verdict": null,
+      "best_candidate_id": "v0_baseline",
+      "explanation": "objectives regressed without offsetting improvement: parse_ms",
+      "elapsed_sec": 2.36,
+      "metrics": {
+        "parse_ms": {
+          "baseline": 76.5638,
+          "candidate": 77.569,
+          "rel_gain_pct": -1.31,
+          "holm_p_value": 0.00020568,
+          "constraint_status": "NotApplicable",
+          "objective_status": "Regressed"
+        },
+        "patch_bytes": {
+          "baseline": 114.0,
+          "candidate": 285.0,
+          "rel_gain_pct": -150.0,
+          "holm_p_value": null,
+          "constraint_status": "Satisfied",
+          "objective_status": "NotApplicable"
+        }
+      }
+    },
+    {
+      "env": "Env-A",
+      "candidate_id": "c4_regex_str_key",
+      "reference_id": "v0_baseline",
+      "patch_bytes": 882,
+      "decision": "Promote",
+      "statistical_verdict": "Promote",
+      "holdout_verdict": "Pass",
+      "best_candidate_id": "c4_regex_str_key",
+      "explanation": "Multi-objective Holdout passed (1 private cases); candidate promoted.",
+      "elapsed_sec": 3.104,
+      "metrics": {
+        "parse_ms": {
+          "baseline": 76.774,
+          "candidate": 69.235,
+          "rel_gain_pct": 9.82,
+          "holm_p_value": 4.3e-07,
+          "constraint_status": "NotApplicable",
+          "objective_status": "Improved"
+        },
+        "patch_bytes": {
+          "baseline": 114.0,
+          "candidate": 882.0,
+          "rel_gain_pct": -673.68,
+          "holm_p_value": null,
+          "constraint_status": "Satisfied",
+          "objective_status": "NotApplicable"
+        }
+      }
+    },
+    {
+      "env": "Env-B (resumed)",
+      "candidate_id": "c5_fused_kv_rule",
+      "reference_id": "c4_regex_str_key",
+      "patch_bytes": 2479,
+      "decision": "Promote",
+      "statistical_verdict": "Promote",
+      "holdout_verdict": "Pass",
+      "best_candidate_id": "c5_fused_kv_rule",
+      "explanation": "Multi-objective Holdout passed (1 private cases); candidate promoted.",
+      "elapsed_sec": 2.868,
+      "metrics": {
+        "parse_ms": {
+          "baseline": 69.209,
+          "candidate": 57.8164,
+          "rel_gain_pct": 16.46,
+          "holm_p_value": 4.3e-07,
+          "constraint_status": "NotApplicable",
+          "objective_status": "Improved"
+        },
+        "patch_bytes": {
+          "baseline": 882.0,
+          "candidate": 2479.0,
+          "rel_gain_pct": -181.07,
+          "holm_p_value": null,
+          "constraint_status": "Satisfied",
+          "objective_status": "NotApplicable"
+        }
+      }
+    }
+  ]
+}

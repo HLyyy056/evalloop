@@ -5,6 +5,32 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.2] - 2027-01-02
+
+Bundle handoff consistency, truthful per-artifact verification-scope reporting, typed `Candidate.params` encoding, 10-minute external developer onboarding guide, and first clean-room external open-source Python repository integration benchmark (`hukkin/tomli`, 49-line standalone adapter, zero EvalLoop core edits) — pure MoonBit 1.0 core engine (zero new external dependencies, **24 backwards-compatible MCP tools**, full replay compatibility with all **74 archived WAL entries** across `v0.4.0`–`v0.9.1` plus the new `hukkin/tomli` archived WAL).
+
+### Fixed
+- **Bundle Handoff Consistency (`sdk/python/evalloop_sdk/loop.py`)**:
+  - Updated `loop.export_bundle()` to validate `sdk_manifest.json` against `session.wal.jsonl` (configuration, baseline, comparison mode, promotion/Pareto snapshot bindings, pending phase, and WAL-bound artifact digests) before packaging and fail closed (`EvalLoopStateError`) with a `repair_manifest()` recovery hint if the manifest lags behind the WAL.
+  - Updated `EvalLoop.verify_bundle(..., require_sdk_manifest=True)` to distinguish cryptographic WAL/artifact verification (`wal_and_artifacts_verified`) from SDK resumability (`sdk_manifest_consistent`, `sdk_manifest_issues`, `repair_recommended`). Under the strict default `require_sdk_manifest=True`, `verified=True` guarantees direct `EvalLoop.resume()` succeeds; opt-in `require_sdk_manifest=False` preserves read-only auditing for pure-native WAL+config bundles without `sdk_manifest.json` while still surfacing `sdk_manifest_consistent=False` and `repair_recommended=True`.
+- **Truthful `verification_scope` & Per-Artifact Origins (`sdk/python/evalloop_sdk/loop.py`)**:
+  - Replaced hardcoded `"artifacts": "live_hashed"` in `verify_provenance()`, `verify_bundle()`, and `repair_manifest()` with truthful aggregate classification (`"live_hashed"`, `"explicit_digest"`, `"custom_fingerprint"`, `"mixed"`, or `"not_checked"`) plus per-artifact `"artifact_verification_origins": {artifact_id: origin}`.
+- **Typed `Candidate.params` Serialization (`sdk/python/evalloop_sdk/loop.py`)**:
+  - Fixed `_encode_params()` (uncovered while dogfooding `hukkin/tomli`) to emit MoonBit `ParamValue` constructors `["Number", float]` and `["Flag", bool]` instead of invalid `["Numeric", ...]` and `["Bool", ...]`, while still migrating legacy pre-encoded `Numeric`/`Bool` pairs cleanly.
+
+### Added
+- **25-Check Bundle Handoff & Verification-Scope CI Gate (`scripts/check_bundle_handoff_and_scope.py`, `sdk/python/tests/test_sdk.py`, `.github/workflows/ci.yml`)**:
+  - Covers all 21 checks from the independent `v0.9.1` review plus 4 extra checks: clean/corrupt/lagging/missing/pure-native `verify_bundle()` modes, `export_bundle()` manifest-lag rejection, `repair_manifest()` recovery & post-repair resume, and truthful `verification_scope["artifacts"]` + `artifact_verification_origins` across `live_hashed`, `explicit_digest`, `custom_fingerprint`, `mixed`, and `not_checked` inputs.
+- **10-Minute External Developer Onboarding Guide (`docs/QUICKSTART_10MIN.md`, `sdk/python/README.md`)**:
+  - Step-by-step installation, `< 50`-line adapter template, portable bundle handoff, zero-Python CLI verification, and manifest-lag repair workflow.
+- **Clean-Room External Open-Source Python Repo Integration Benchmark (`benchmarks/external_python_onboarding/`)**:
+  - Author-executed clean-room integration benchmark against unmodified upstream `hukkin/tomli` (MIT, pinned commit `43a86ade8b795c6ef9b4ec53372a607cd1ed426f`; dynamically cloned at runtime, zero upstream code committed) using a **49-line** standalone adapter (`tomli_adapter.py`, `44` non-blank/non-comment LOC, CI-enforced `< 50` lines) and **0 edits** to EvalLoop core.
+  - Exercises real upstream BurntSushi compliance tests (`228` valid + `516` invalid TOML fixtures), `patch_bytes <= 2500` deterministic hard budget, interleaved A1→B→A2 wall-clock timing on `benchmark/data.toml` + lazy `228`-file holdout corpus, Environment A → delete → Environment B bundle handoff + deliberate manifest-lag `repair_manifest()` drill, chaining two real speedups (`76.87 ms → 57.91 ms`, **+24.66%** cumulative) while rejecting buggy fast (`AccuracyFailed`), bloated (`ConstraintViolated`), and no-op (`Regress`) candidates.
+
+### Verified
+- **128/128 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck suites / 2,420 generated cases per backend**), 0 warnings.
+- `scripts/check_bundle_handoff_and_scope.py` (25/25), `scripts/check_live_inputs_and_manifest_recovery.py` (26/26), `scripts/check_provenance_contract.py` (15/15), `scripts/check_sdk_identity.py` (23/23), Python SDK `unittest` (10/10, zero `ResourceWarning`), all 3 SDK cross-domain demos, clean-clone `benchmarks/external_python_onboarding/run_onboarding_study.py` (49-line adapter), `scripts/check_mode_contract.py` (6/6), `scripts/check_warmup_contract.py` (15/15), `scripts/check_reference_contract.py` (3/3), SciPy (`<= 1e-9`), 24-tool MCP/CLI E2E, external runner (4/4), NPU replay, Node 5-way `0.9.2` parity, and **75/75 archived WALs (`v0.4.0`–`v0.9.2`, all `Clean`)**.
+
 ## [0.9.1] - 2027-01-02
 
 Live in-session input consistency, `verification_scope` transparency, atomic SDK manifest persistence, and WAL-authoritative manifest recovery release addressing both findings (P1 live dataset/evaluator mutation winner-flip and P2 lagging `sdk_manifest.json` recovery) from the independent `v0.9.0` review — pure MoonBit 1.0 core engine (zero new external dependencies, **24 backwards-compatible MCP tools**, full replay compatibility with all **67 archived WAL entries** across `v0.4.0`–`v0.9.0`).

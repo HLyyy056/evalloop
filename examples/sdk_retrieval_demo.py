@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-domain SDK acceptance demo #1: Lexical Retrieval Optimization.
 
-Demonstrates the EvalLoop v0.9.1 four-element Python SDK on a real lexical
+Demonstrates the EvalLoop v0.9.2 four-element Python SDK on a real lexical
 retrieval workload with ZERO third-party dependencies (pure Python stdlib by
 default; pass `--nfcorpus-zip <path>` to run on official BEIR NFCorpus).
 
@@ -221,7 +221,7 @@ def run_demo(binary: str | None = None, cap_bytes: int = 120_000) -> dict[str, A
             accuracy_passed=True,
         )
 
-    manifest_sha = hashlib.sha256(b"builtin-retrieval-holdout-v0.9.1").hexdigest()
+    manifest_sha = hashlib.sha256(b"builtin-retrieval-holdout-v0.9.2").hexdigest()
     outcomes_summary: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="evalloop_sdk_retrieval_") as tmp:
         rdir = Path(tmp) / "retrieval_run"
@@ -300,7 +300,7 @@ def run_demo(binary: str | None = None, cap_bytes: int = 120_000) -> dict[str, A
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="EvalLoop v0.9.1 SDK Retrieval Acceptance Demo")
+    parser = argparse.ArgumentParser(description="EvalLoop v0.9.2 SDK Retrieval Acceptance Demo")
     parser.add_argument("--binary", default=None)
     parser.add_argument("--cap-bytes", type=int, default=120_000)
     args = parser.parse_args()
