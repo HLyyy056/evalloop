@@ -1,0 +1,71 @@
+# Disjoint EvalLoop holdout TOML workload 02: CI/CD pipeline specification
+
+[pipeline]
+name = "monorepo-release-gate"
+concurrency_group = "release-main"
+cancel_in_progress = false
+default_shell = "bash"
+artifact_retention_days = 30
+created_on = 2027-01-01
+
+[pipeline.env]
+RUST_BACKTRACE = "1"
+PYTHONWARNINGS = "error::ResourceWarning"
+CI_LOG_FORMAT = "json-lines"
+MAX_PARALLEL_JOBS = "8"
+CACHE_PREFIX = "v4-linux-arm64"
+
+[[stages]]
+name = "lint-and-format"
+runner = "ubuntu-24.04"
+timeout_minutes = 10
+allow_failure = false
+commands = [
+  "fmt --check",
+  "lint --deny-warnings --all-targets",
+  "license-audit --spdx-strict",
+]
+
+[[stages]]
+name = "unit-matrix"
+runner = "ubuntu-24.04"
+timeout_minutes = 25
+allow_failure = false
+depends_on = ["lint-and-format"]
+matrix = [
+  { target = "native", profile = "debug", arch = "x86_64" },
+  { target = "native", profile = "release", arch = "arm64" },
+  { target = "wasm-gc", profile = "release", arch = "wasm32" },
+  { target = "js", profile = "release", arch = "node22" },
+]
+commands = [
+  "build --target ${target} --profile ${profile}",
+  "test --target ${target} --seed 20270102",
+]
+
+[[stages]]
+name = "integration-contracts"
+runner = "ubuntu-24.04"
+timeout_minutes = 30
+allow_failure = false
+depends_on = ["unit-matrix"]
+commands = [
+  "python3 scripts/verify_stat.py --tolerance 1e-9",
+  "python3 scripts/verify_mcp.py --tools 24",
+  "python3 scripts/verify_bundles.py --strict",
+]
+
+[[stages]]
+name = "publish-artifacts"
+runner = "ubuntu-24.04"
+timeout_minutes = 15
+allow_failure = false
+depends_on = ["integration-contracts"]
+notes = """
+Publishes signed checksums, release archive metadata, and static documentation
+snapshots after all cross-target matrix jobs finish with zero warnings.
+"""
+commands = [
+  "package --verify-manifest",
+  "shasum -a 256 dist/* > dist/SHA256SUMS",
+]

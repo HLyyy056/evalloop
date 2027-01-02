@@ -1,4 +1,4 @@
-"""EvalLoop v0.9.2 Python SDK — scientific anti-noise experiment governance & cross-machine provenance."""
+"""EvalLoop v0.9.3 Python SDK — scientific anti-noise experiment governance & cross-machine provenance."""
 
 from .client import (
     EvalLoopError,
@@ -27,7 +27,7 @@ from .types import (
     compute_candidate_digest,
 )
 
-__version__ = "0.9.2"
+__version__ = "0.9.3"
 
 __all__ = [
     "__version__",

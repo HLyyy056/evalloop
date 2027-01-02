@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial CI contract gate for EvalLoop v0.9.2 bundle handoff consistency
+"""Adversarial CI contract gate for EvalLoop v0.9.3 bundle handoff consistency
 and truthful per-artifact `verification_scope` reporting (25 checks total).
 
 Covers all 21 checks from the independent v0.9.1 review plus 4 extra checks:
@@ -122,7 +122,7 @@ def _copy_raw_handoff_dir(src_run: Path, dst_bundle: Path, fx: dict[str, Any]) -
     shutil.copy2(fx["ds_file"], dst_bundle / ds_rel)
     shutil.copy2(fx["ev_file"], dst_bundle / ev_rel)
     bman = {
-        "bundle_version": "0.9.2",
+        "bundle_version": "0.9.3",
         "wal_sha256": sha256_file(dst_bundle / "session.wal.jsonl"),
         "bundled_dataset": {"rel_path": ds_rel, "dataset_sha256": sha256_file(dst_bundle / ds_rel)},
         "bundled_evaluator": {"rel_path": ev_rel, "evaluator_sha256": sha256_file(dst_bundle / ev_rel)},
@@ -567,7 +567,7 @@ def run_gate(binary: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run EvalLoop v0.9.2 bundle handoff consistency & truthful verification scope CI gate."
+        description="Run EvalLoop v0.9.3 bundle handoff consistency & truthful verification scope CI gate."
     )
     parser.add_argument(
         "--binary",

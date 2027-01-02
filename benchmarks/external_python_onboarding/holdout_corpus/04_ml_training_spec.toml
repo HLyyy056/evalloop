@@ -1,0 +1,63 @@
+# Disjoint EvalLoop holdout TOML workload 04: ML training & evaluation manifest
+
+[experiment]
+id = "exp-retrieval-rerank-2027"
+owner = "applied-ir-team"
+seed = 20270102
+deterministic = true
+precision = "bf16"
+max_steps = 20000
+eval_every_steps = 1000
+checkpoint_keep_last = 5
+
+[dataset]
+name = "biomedical-corpus-v3"
+tokenizer = "bpe-64k-cased"
+max_query_tokens = 128
+max_doc_tokens = 512
+train_shards = ["shard-000.jsonl", "shard-001.jsonl", "shard-002.jsonl", "shard-003.jsonl"]
+dev_shards = ["dev-000.jsonl", "dev-001.jsonl"]
+holdout_shards = ["holdout-private-000.jsonl"]
+
+[optimizer]
+kind = "adamw"
+learning_rate = 3.5e-5
+weight_decay = 0.01
+betas = [0.9, 0.98]
+eps = 1.0e-8
+warmup_ratio = 0.08
+grad_clip_norm = 1.0
+schedule = "cosine"
+
+[[objectives]]
+metric = "ndcg_at_10"
+direction = "higher"
+modality = "paired_binary"
+min_rel_gain = 0.02
+alpha = 0.05
+
+[[objectives]]
+metric = "batch_score_ms"
+direction = "lower"
+modality = "continuous_aba"
+min_rel_gain = 0.03
+alpha = 0.05
+
+[[constraints]]
+metric = "index_memory_mb"
+kind = "hard"
+stat = "max"
+limit = 512.0
+modality = "deterministic_scalar"
+
+[[constraints]]
+metric = "tail_query_latency_ms"
+kind = "guard"
+max_regression = 0.02
+modality = "continuous_aba"
+
+[tags]
+domain = "information-retrieval"
+hardware = "arm64-cpu"
+stage = "pre-release"
+notes = 'Literal single-quoted string with backslashes C:\models\rerank_v3'

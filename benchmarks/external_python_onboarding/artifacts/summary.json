@@ -1,15 +1,36 @@
 {
-  "evalloop_version": "0.9.2",
+  "evalloop_version": "0.9.3",
   "study_scope": "author_executed_clean_room_external_repo_integration_benchmark",
   "external_repo": {
     "name": "hukkin/tomli",
     "url": "https://github.com/hukkin/tomli.git",
     "license": "MIT",
     "pinned_commit": "43a86ade8b795c6ef9b4ec53372a607cd1ed426f",
-    "dataset_file": "benchmark/data.toml",
-    "dataset_sha256": "sha256:7433d85da4a3c7a9d927cd809901200a82e736be28d2fa6eea273a1da1f5ed08",
-    "holdout_corpus": "tests/data/valid/**/*.toml (228 BurntSushi valid fixtures)",
-    "compliance_suite": "upstream unittest discover -s tests -t . (228 valid + 516 invalid fixtures)"
+    "upstream_src_sha256": "sha256:2cca7c1d7162b7b6f1535a395ead52b15e8d9fa98996307f3749aaece2d99c7b",
+    "upstream_tests_sha256": "sha256:04ce944f539c98d00777d4a82a7e94252810881d0aed26bc14294db7f09ee76a",
+    "dev_timing_file": "benchmark/data.toml",
+    "dev_timing_sha256": "sha256:7433d85da4a3c7a9d927cd809901200a82e736be28d2fa6eea273a1da1f5ed08",
+    "compliance_suite": "upstream unittest discover -s tests -t . (228 valid + 516 invalid BurntSushi fixtures; 11 non-UTF8 invalid fixtures skipped upstream)",
+    "disjoint_holdout_corpus": {
+      "dir": "benchmarks/external_python_onboarding/holdout_corpus",
+      "files": [
+        "01_service_mesh.toml",
+        "02_ci_pipeline.toml",
+        "03_storage_catalog.toml",
+        "04_ml_training_spec.toml",
+        "05_package_lock.toml",
+        "06_telemetry_schema.toml"
+      ],
+      "sha256": "sha256:d19a4129ca75cc3fb1c30b61b4064d8edb6373a4daefb918a7182ad76df06c39",
+      "disjoint_from_upstream_tests": true
+    }
+  },
+  "workload_params": {
+    "dev_iters": 250,
+    "holdout_iters": 25,
+    "aba_n": 9,
+    "holdout_max_retests": 2,
+    "input_check_mode": "full"
   },
   "host": {
     "os": "Darwin",
@@ -18,18 +39,20 @@
   },
   "adapter": {
     "file": "benchmarks/external_python_onboarding/tomli_adapter.py",
-    "total_lines": 49,
-    "non_blank_lines": 44,
-    "non_comment_lines": 44,
-    "sha256": "sha256:ca40d2ff75828dcbf0e008c12d0cac5df494362b7dbd8a1be67229c6251addf5",
+    "total_lines": 48,
+    "non_blank_lines": 43,
+    "non_comment_lines": 43,
+    "sha256": "sha256:d55a31f376791b019231ba3f882764d81521086c8081dc459caf58576b998ab4",
     "evalloop_core_edits": 0
   },
   "timings_sec": {
-    "env_a_sec": 12.33,
-    "env_b_sec": 2.94,
-    "total_sec": 16.97
+    "env_a_sec": 12.14,
+    "env_b_sec": 2.86,
+    "total_sec": 16.41
   },
   "handoff_checks": {
+    "env_a_best_candidate_id": "c4_regex_str_key",
+    "env_a_phase": "Ready",
     "clean_bundle_verified": true,
     "clean_bundle_scope": {
       "dataset": "live_path_hashed",
@@ -50,6 +73,7 @@
     "resume_recovery_outcome": "Clean"
   },
   "final_best_candidate_id": "c5_fused_kv_rule",
+  "final_phase": "Ready",
   "final_wal_entries": 29,
   "rounds": [
     {
@@ -60,14 +84,27 @@
       "decision": "Revert",
       "statistical_verdict": "AccuracyFailed",
       "holdout_verdict": null,
+      "holdout_category": null,
+      "holdout_retests_used": 0,
+      "attempts": [
+        {
+          "attempt": 0,
+          "kind": "initial",
+          "decision": "Revert",
+          "statistical_verdict": "AccuracyFailed",
+          "holdout_verdict": null,
+          "holdout_category": null,
+          "elapsed_sec": 2.201
+        }
+      ],
       "best_candidate_id": "v0_baseline",
       "explanation": "accuracy failed on cases: ",
-      "elapsed_sec": 2.255,
+      "elapsed_sec": 2.201,
       "metrics": {
         "parse_ms": {
-          "baseline": 76.0626,
-          "candidate": 68.6478,
-          "rel_gain_pct": 9.75,
+          "baseline": 73.8353,
+          "candidate": 66.5379,
+          "rel_gain_pct": 9.88,
           "holm_p_value": 4.3e-07,
           "constraint_status": "NotApplicable",
           "objective_status": "Improved"
@@ -90,14 +127,27 @@
       "decision": "Revert",
       "statistical_verdict": "Regress",
       "holdout_verdict": null,
+      "holdout_category": null,
+      "holdout_retests_used": 0,
+      "attempts": [
+        {
+          "attempt": 0,
+          "kind": "initial",
+          "decision": "Revert",
+          "statistical_verdict": "Regress",
+          "holdout_verdict": null,
+          "holdout_category": null,
+          "elapsed_sec": 2.2
+        }
+      ],
       "best_candidate_id": "v0_baseline",
       "explanation": "constraints violated: patch_bytes",
-      "elapsed_sec": 2.261,
+      "elapsed_sec": 2.2,
       "metrics": {
         "parse_ms": {
-          "baseline": 76.4342,
-          "candidate": 68.8915,
-          "rel_gain_pct": 9.87,
+          "baseline": 73.9185,
+          "candidate": 66.9797,
+          "rel_gain_pct": 9.39,
           "holm_p_value": 4.3e-07,
           "constraint_status": "NotApplicable",
           "objective_status": "Improved"
@@ -118,19 +168,32 @@
       "reference_id": "v0_baseline",
       "patch_bytes": 285,
       "decision": "Revert",
-      "statistical_verdict": "Regress",
+      "statistical_verdict": "InsufficientEvidence",
       "holdout_verdict": null,
+      "holdout_category": null,
+      "holdout_retests_used": 0,
+      "attempts": [
+        {
+          "attempt": 0,
+          "kind": "initial",
+          "decision": "Revert",
+          "statistical_verdict": "InsufficientEvidence",
+          "holdout_verdict": null,
+          "holdout_category": null,
+          "elapsed_sec": 2.343
+        }
+      ],
       "best_candidate_id": "v0_baseline",
-      "explanation": "objectives regressed without offsetting improvement: parse_ms",
-      "elapsed_sec": 2.36,
+      "explanation": "objective non-inferiority uncertain on: parse_ms",
+      "elapsed_sec": 2.343,
       "metrics": {
         "parse_ms": {
-          "baseline": 76.5638,
-          "candidate": 77.569,
-          "rel_gain_pct": -1.31,
-          "holm_p_value": 0.00020568,
+          "baseline": 74.433,
+          "candidate": 75.041,
+          "rel_gain_pct": -0.82,
+          "holm_p_value": 0.4033097,
           "constraint_status": "NotApplicable",
-          "objective_status": "Regressed"
+          "objective_status": "Uncertain"
         },
         "patch_bytes": {
           "baseline": 114.0,
@@ -150,14 +213,27 @@
       "decision": "Promote",
       "statistical_verdict": "Promote",
       "holdout_verdict": "Pass",
+      "holdout_category": "Passed",
+      "holdout_retests_used": 0,
+      "attempts": [
+        {
+          "attempt": 0,
+          "kind": "initial",
+          "decision": "Promote",
+          "statistical_verdict": "Promote",
+          "holdout_verdict": "Pass",
+          "holdout_category": "Passed",
+          "elapsed_sec": 3.097
+        }
+      ],
       "best_candidate_id": "c4_regex_str_key",
       "explanation": "Multi-objective Holdout passed (1 private cases); candidate promoted.",
-      "elapsed_sec": 3.104,
+      "elapsed_sec": 3.097,
       "metrics": {
         "parse_ms": {
-          "baseline": 76.774,
-          "candidate": 69.235,
-          "rel_gain_pct": 9.82,
+          "baseline": 74.4123,
+          "candidate": 67.4891,
+          "rel_gain_pct": 9.3,
           "holm_p_value": 4.3e-07,
           "constraint_status": "NotApplicable",
           "objective_status": "Improved"
@@ -180,14 +256,27 @@
       "decision": "Promote",
       "statistical_verdict": "Promote",
       "holdout_verdict": "Pass",
+      "holdout_category": "Passed",
+      "holdout_retests_used": 0,
+      "attempts": [
+        {
+          "attempt": 0,
+          "kind": "initial",
+          "decision": "Promote",
+          "statistical_verdict": "Promote",
+          "holdout_verdict": "Pass",
+          "holdout_category": "Passed",
+          "elapsed_sec": 2.786
+        }
+      ],
       "best_candidate_id": "c5_fused_kv_rule",
       "explanation": "Multi-objective Holdout passed (1 private cases); candidate promoted.",
-      "elapsed_sec": 2.868,
+      "elapsed_sec": 2.786,
       "metrics": {
         "parse_ms": {
-          "baseline": 69.209,
-          "candidate": 57.8164,
-          "rel_gain_pct": 16.46,
+          "baseline": 67.1375,
+          "candidate": 56.9285,
+          "rel_gain_pct": 15.21,
           "holm_p_value": 4.3e-07,
           "constraint_status": "NotApplicable",
           "objective_status": "Improved"

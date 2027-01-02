@@ -66,7 +66,7 @@ class EvalLoopMcpClient:
         *,
         run_dir: str | Path,
         client_name: str = "evalloop-python-sdk",
-        client_version: str = "0.9.2",
+        client_version: str = "0.9.3",
     ) -> None:
         self.binary = find_evalloop_binary(binary)
         self.run_dir = Path(run_dir)

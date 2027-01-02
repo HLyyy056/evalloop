@@ -1,0 +1,65 @@
+# Disjoint EvalLoop holdout TOML workload 03: distributed storage catalog
+
+[catalog]
+cluster_id = "store-cn-north-07"
+schema_version = 4
+compression = "zstd"
+compression_level = 6
+checksum_algorithm = "sha256"
+wal_sync_mode = "fdatasync"
+compaction_threads = 12
+snapshot_interval_sec = 900
+
+[catalog.retention]
+hot_tier_days = 14
+warm_tier_days = 90
+cold_archive_days = 365
+gc_grace_seconds = 3600
+
+[[tables]]
+name = "events_raw"
+partition_key = "event_date"
+sort_keys = ["tenant_id", "event_ts", "event_id"]
+replication_factor = 3
+bloom_filter_fpp = 0.01
+row_group_mb = 128
+columns = [
+  { name = "event_id", type = "utf8", nullable = false },
+  { name = "tenant_id", type = "utf8", nullable = false },
+  { name = "event_ts", type = "timestamp_us", nullable = false },
+  { name = "latency_ms", type = "float64", nullable = true },
+  { name = "status_code", type = "int32", nullable = false },
+  { name = "payload_bytes", type = "int64", nullable = false },
+]
+
+[[tables]]
+name = "metrics_rollup_1m"
+partition_key = "metric_day"
+sort_keys = ["service_name", "metric_name", "bucket_ts"]
+replication_factor = 3
+bloom_filter_fpp = 0.005
+row_group_mb = 64
+columns = [
+  { name = "service_name", type = "utf8", nullable = false },
+  { name = "metric_name", type = "utf8", nullable = false },
+  { name = "bucket_ts", type = "timestamp_s", nullable = false },
+  { name = "p50", type = "float64", nullable = false },
+  { name = "p95", type = "float64", nullable = false },
+  { name = "p99", type = "float64", nullable = false },
+  { name = "sample_count", type = "int64", nullable = false },
+]
+
+[[tables]]
+name = "audit_ledger"
+partition_key = "audit_month"
+sort_keys = ["session_id", "seq_no"]
+replication_factor = 5
+bloom_filter_fpp = 0.001
+row_group_mb = 32
+columns = [
+  { name = "session_id", type = "utf8", nullable = false },
+  { name = "seq_no", type = "int64", nullable = false },
+  { name = "prev_hash", type = "utf8", nullable = false },
+  { name = "entry_hash", type = "utf8", nullable = false },
+  { name = "event_kind", type = "utf8", nullable = false },
+]

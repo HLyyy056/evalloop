@@ -1,0 +1,73 @@
+# Disjoint EvalLoop holdout TOML workload 01: service mesh routing config
+
+[mesh]
+name = "edge-gateway-prod"
+region = "ap-east-1"
+protocol = "http2"
+enable_mtls = true
+default_timeout_ms = 2500
+retry_budget_ratio = 0.15
+updated_at = 2027-01-02T08:30:00Z
+
+[mesh.tls]
+min_version = "TLSv1.3"
+cipher_suites = ["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]
+cert_rotation_hours = 24
+ocsp_stapling = true
+
+[[clusters]]
+id = "auth-primary"
+lb_policy = "least_request"
+connect_timeout_ms = 400
+endpoints = [
+  { host = "10.20.1.11", port = 8443, weight = 100, zone = "az-a" },
+  { host = "10.20.1.12", port = 8443, weight = 100, zone = "az-b" },
+  { host = "10.20.1.13", port = 8443, weight = 50, zone = "az-c" },
+]
+health_check = { path = "/healthz", interval_ms = 5000, unhealthy_threshold = 3 }
+
+[[clusters]]
+id = "search-index-v2"
+lb_policy = "ring_hash"
+connect_timeout_ms = 650
+endpoints = [
+  { host = "10.20.4.21", port = 9200, weight = 120, zone = "az-a" },
+  { host = "10.20.4.22", port = 9200, weight = 120, zone = "az-b" },
+  { host = "10.20.4.23", port = 9200, weight = 80, zone = "az-c" },
+  { host = "10.20.4.24", port = 9200, weight = 80, zone = "az-a" },
+]
+health_check = { path = "/ready", interval_ms = 3000, unhealthy_threshold = 2 }
+
+[[clusters]]
+id = "billing-ledger"
+lb_policy = "round_robin"
+connect_timeout_ms = 900
+endpoints = [
+  { host = "10.20.9.5", port = 7443, weight = 100, zone = "az-a" },
+  { host = "10.20.9.6", port = 7443, weight = 100, zone = "az-b" },
+]
+health_check = { path = "/status", interval_ms = 10000, unhealthy_threshold = 2 }
+
+[[routes]]
+name = "api-auth-token"
+prefix = "/v2/auth/token"
+cluster = "auth-primary"
+timeout_ms = 1200
+methods = ["POST"]
+headers_add = { "x-mesh-tier" = "critical", "x-retry-policy" = "idempotent-only" }
+
+[[routes]]
+name = "api-search-query"
+prefix = "/v2/search/query"
+cluster = "search-index-v2"
+timeout_ms = 850
+methods = ["GET", "POST"]
+headers_add = { "x-mesh-tier" = "interactive", "x-cache-hint" = "stale-while-revalidate" }
+
+[[routes]]
+name = "api-billing-invoice"
+prefix = "/v2/billing/invoices"
+cluster = "billing-ledger"
+timeout_ms = 4000
+methods = ["GET", "POST", "PUT"]
+headers_add = { "x-mesh-tier" = "transactional", "x-audit-required" = "true" }
