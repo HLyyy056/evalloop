@@ -17,7 +17,7 @@ pub const MIN_CASE_WEIGHT : Double = 1.0e-6
 
 pub const MWU_EXACT_MAX_PRODUCT : Int32 = 400
 
-pub const VERSION : String = "0.9.0"
+pub const VERSION : String = "0.9.1"
 
 pub const WILCOXON_EXACT_MAX_N : Int32 = 18
 

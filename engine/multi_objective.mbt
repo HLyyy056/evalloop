@@ -483,6 +483,8 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   baseline_snapshot_id? : String,
   baseline_artifact_sha256? : String,
   candidate_artifact_sha256? : String,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   objective_non_inferiority_margin~ : Double = 0.01,
@@ -503,6 +505,7 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   self.validate_eval_artifact_digests(
     hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
   )
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   // Validate cross-phase metric modality consistency BEFORE environment checks,
   // start_eval, WAL mutation, or budget spending.
   let meas_by_id : Map[String, @stat.MetricMeasurement] = Map([])

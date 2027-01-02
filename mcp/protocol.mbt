@@ -431,6 +431,12 @@ pub fn mcp_tools_catalog() -> Json {
           ["artifact_id", "content_sha256"],
           "Optional WAL-chained baseline ArtifactDigest (required when config.require_artifact_digests is true).",
         ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before calibration.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before calibration.",
+        ),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -455,6 +461,12 @@ pub fn mcp_tools_catalog() -> Json {
           },
           ["artifact_id", "content_sha256"],
           "Optional WAL-chained candidate ArtifactDigest (required when config.require_artifact_digests is true).",
+        ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before admission.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before admission.",
         ),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
@@ -589,6 +601,12 @@ pub fn mcp_tools_catalog() -> Json {
         "candidate_artifact_sha256": schema_prop(
           "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
         ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
         "measurements": schema_array(
           measurement_schema, "Complete array of measurements covering every frozen case_id.",
         ),
@@ -633,6 +651,12 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "candidate_artifact_sha256": schema_prop(
           "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.",
         ),
         "blocks": schema_array(
           schema_object(
@@ -700,6 +724,12 @@ pub fn mcp_tools_catalog() -> Json {
         "candidate_artifact_sha256": schema_prop(
           "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
         ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
         "measurements": schema_array(
           measurement_schema, "Private holdout suite CaseMeasurement[] (must not overlap dev cases).",
         ),
@@ -738,6 +768,12 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "candidate_artifact_sha256": schema_prop(
           "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.",
         ),
         "cases": schema_array(
           Json::object({ "type": Json::string("object") }),
@@ -890,6 +926,12 @@ pub fn mcp_tools_catalog() -> Json {
         "candidate_artifact_sha256": schema_prop(
           "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
         ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
         "min_coverage": schema_prop(
           "number", "Minimum matched-item coverage ratio (default 1.0).",
         ),
@@ -939,6 +981,12 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "candidate_artifact_sha256": schema_prop(
           "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "dataset_sha256": schema_prop(
+          "string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.",
+        ),
+        "evaluator_sha256": schema_prop(
+          "string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.",
         ),
         "new_bottlenecks": str_arr("Optional updated bottlenecks."),
         "environment": schema_prop(

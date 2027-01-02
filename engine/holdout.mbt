@@ -72,6 +72,8 @@ pub fn ExperimentEngine::evaluate_holdout(
   baseline_snapshot_id? : String,
   baseline_artifact_sha256? : String,
   candidate_artifact_sha256? : String,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   allow_unverified~ : Bool = false,
   environment? : @ledger.EnvironmentFingerprint,
   manifest_sha256? : String,
@@ -88,6 +90,7 @@ pub fn ExperimentEngine::evaluate_holdout(
   self.validate_eval_artifact_digests(
     hypothesis_id, baseline_artifact_sha256, candidate_artifact_sha256,
   )
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   if self.config.metrics is Some(_) {
     raise EngineError::ConfigMismatch(
       "session has ExperimentConfig.metrics configured for heterogeneous multi-objective evaluation; legacy single-direction evaluate_holdout cannot enforce per-metric directions or HardConstraint limits — use evaluate_multi_objective_holdout",
@@ -543,6 +546,8 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
   baseline_snapshot_id? : String,
   baseline_artifact_sha256? : String,
   candidate_artifact_sha256? : String,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   allow_unverified~ : Bool = false,
   environment? : @ledger.EnvironmentFingerprint,
   manifest_sha256? : String,
@@ -564,6 +569,7 @@ pub fn ExperimentEngine::evaluate_multi_objective_holdout(
   self.validate_eval_artifact_digests(
     hypothesis_id, baseline_artifact_sha256, candidate_artifact_sha256,
   )
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   guard self.pending_holdout_promotion is Some(pending) else {
     raise EngineError::NoActiveCandidate
   }

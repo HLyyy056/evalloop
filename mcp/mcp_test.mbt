@@ -1194,4 +1194,32 @@ test "v0.9.0: MCP evalloop_verify_provenance is SessionRead and verifies WAL pro
     "require_active_artifacts": Json::boolean(true),
   })
   assert_true(bad_prov.contains("\"verified\":false"))
+
+  // v0.9.1: Live dataset_sha256 / evaluator_sha256 drift rejected via MCP propose
+  let drift_prop = call(6.0, "evalloop_propose_hypothesis", {
+    "hypothesis": Json::object({
+      "hypothesis_id": Json::string("h-drift"),
+      "track": Json::string("t"),
+      "title": Json::string("drift check"),
+      "mechanism": Json::string("check live dataset hash"),
+      "target_metric": Json::string("main"),
+      "params": Json::object({}),
+      "target_files": Json::array([Json::string("src/a.mbt")]),
+      "patch_content": Json::string("patch"),
+      "falsification": Json::object({
+        "expected_direction": Json::string("LowerIsBetter"),
+        "min_expected_rel_gain": Json::number(0.02),
+        "falsify_if": Json::string("no gain"),
+        "guard_invariants": Json::array([]),
+      }),
+    }),
+    "artifact_digest": Json::object({
+      "artifact_id": Json::string("h-drift"),
+      "content_sha256": Json::string("sha256:h-drift"),
+    }),
+    "dataset_sha256": Json::string("ds-hex-MUTATED"),
+    "evaluator_sha256": Json::string("ev-hex-02"),
+  })
+  assert_true(drift_prop.contains("\"isError\":true"))
+  assert_true(drift_prop.contains("dataset_sha256 mismatch"))
 }

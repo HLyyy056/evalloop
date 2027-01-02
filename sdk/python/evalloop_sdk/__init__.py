@@ -1,4 +1,4 @@
-"""EvalLoop v0.9.0 Python SDK — scientific anti-noise experiment governance & cross-machine provenance."""
+"""EvalLoop v0.9.1 Python SDK — scientific anti-noise experiment governance & cross-machine provenance."""
 
 from .client import (
     EvalLoopError,
@@ -13,6 +13,7 @@ from .provenance import (
     sha256_callable,
     sha256_file,
     sha256_tree,
+    stat_signature_tree,
 )
 from .types import (
     AbaSamples,
@@ -26,7 +27,7 @@ from .types import (
     compute_candidate_digest,
 )
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 __all__ = [
     "__version__",
@@ -49,4 +50,5 @@ __all__ = [
     "sha256_callable",
     "sha256_file",
     "sha256_tree",
+    "stat_signature_tree",
 ]

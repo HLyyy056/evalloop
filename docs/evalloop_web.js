@@ -4106,9 +4106,9 @@
   var _M0FP38HLyyy0568evalloop4stat21infer__eval__modalityN6constrS12052 = 1;
   var _M0FP38HLyyy0568evalloop4stat21infer__eval__modalityN6constrS12053 = 2;
   var _M0FPC26crypto6sha2561k = [1116352408, 1899447441, -1245643825, -373957723, 961987163, 1508970993, -1841331548, -1424204075, -670586216, 310598401, 607225278, 1426881987, 1925078388, -2132889090, -1680079193, -1046744716, -459576895, -272742522, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, -1740746414, -1473132947, -1341970488, -1084653625, -958395405, -710438585, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, -2117940946, -1838011259, -1564481375, -1474664885, -1035236496, -949202525, -778901479, -694614492, -200395387, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, -2067236844, -1933114872, -1866530822, -1538233109, -1090935817, -965641998];
-  var _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20536 = new _M0TP38HLyyy0568evalloop6report10SvgPalette("#111620", "#171D28", "#252D3B", "#202836", "#E8EDF5", "#94A3B8", "#8A9AB0", "#638BFF", "#32D5A4", "#32D5A4", "#F5B94C", "#F97066", "#C084FC", "#7B8BA1", "#171D28", "#172033", "#638BFF", "#DCE7FF", "#F8FAFC", "#111620");
-  var _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20537 = new _M0TP38HLyyy0568evalloop6report10SvgPalette("#FFFFFF", "#F5F7FA", "#DCE3EE", "#E6ECF5", "#0F172A", "#475569", "#526075", "#2F5CE0", "#059669", "#10B981", "#B45309", "#DC2626", "#7C3AED", "#64748B", "#EEF2F7", "#EEF3FF", "#93B4FF", "#1E40AF", "#0F172A", "#FFFFFF");
-  var _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einnerN6constrS23585 = 0;
+  var _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20571 = new _M0TP38HLyyy0568evalloop6report10SvgPalette("#111620", "#171D28", "#252D3B", "#202836", "#E8EDF5", "#94A3B8", "#8A9AB0", "#638BFF", "#32D5A4", "#32D5A4", "#F5B94C", "#F97066", "#C084FC", "#7B8BA1", "#171D28", "#172033", "#638BFF", "#DCE7FF", "#F8FAFC", "#111620");
+  var _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20572 = new _M0TP38HLyyy0568evalloop6report10SvgPalette("#FFFFFF", "#F5F7FA", "#DCE3EE", "#E6ECF5", "#0F172A", "#475569", "#526075", "#2F5CE0", "#059669", "#10B981", "#B45309", "#DC2626", "#7C3AED", "#64748B", "#EEF2F7", "#EEF3FF", "#93B4FF", "#1E40AF", "#0F172A", "#FFFFFF");
+  var _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einnerN6constrS23732 = 0;
   var _M0MPC16string6String4trimN6recordS2747 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
   var _M0FPB4seed = _M0FPB12random__seed();
   var _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__reprN6constrS15906 = "line";
@@ -4127,11 +4127,11 @@
   var _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16887GRP38HLyyy0568evalloop6engine11EngineErrorE = "expected";
   var _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16888GRP38HLyyy0568evalloop6engine11EngineErrorE = "actual";
   var _M0IPC14json13DecodeContextPB4Show6outputN6recordS8741 = new _M0TPC16string10StringView("~/", 0, 2);
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19550GRP38HLyyy0568evalloop6ingest11IngestErrorE = "row";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19551GRP38HLyyy0568evalloop6ingest11IngestErrorE = "detail";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19552GRP38HLyyy0568evalloop6ingest11IngestErrorE = "name";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19553GRP38HLyyy0568evalloop6ingest11IngestErrorE = "location";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19554GRP38HLyyy0568evalloop6ingest11IngestErrorE = "raw";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19585GRP38HLyyy0568evalloop6ingest11IngestErrorE = "row";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19586GRP38HLyyy0568evalloop6ingest11IngestErrorE = "detail";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19587GRP38HLyyy0568evalloop6ingest11IngestErrorE = "name";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19588GRP38HLyyy0568evalloop6ingest11IngestErrorE = "location";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19589GRP38HLyyy0568evalloop6ingest11IngestErrorE = "raw";
   var _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__reprN6constrS15931GRP38HLyyy0568evalloop6ledger8WalErrorE = "line";
   var _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__reprN6constrS15932GRP38HLyyy0568evalloop6ledger8WalErrorE = "detail";
   var _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__reprN6constrS15933GRP38HLyyy0568evalloop6ledger8WalErrorE = "line";
@@ -4159,53 +4159,53 @@
   var _M0FP38HLyyy0568evalloop4stat22wilcoxon__signed__rankN5tupleS13339 = { _0: 0, _1: 0, _2: 1 };
   var _M0MPC16string10StringView4trimN6recordS2730 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
   var _M0MPC16string10StringView4findN6constrS1872 = 0;
-  var _M0FP38HLyyy0568evalloop6ingest22parse__llm__pass__rowsN6recordS19912 = new _M0TPC16string10StringView("\n", 0, 1);
+  var _M0FP38HLyyy0568evalloop6ingest22parse__llm__pass__rowsN6recordS19947 = new _M0TPC16string10StringView("\n", 0, 1);
   var _M0FP48HLyyy0568evalloop3cmd3web16web__mcp__server = new _M0TPC13ref3RefGRP38HLyyy0568evalloop3mcp17EvalLoopMcpServerE(_M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer3new(undefined));
-  var _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20563 = new _M0TPC16string10StringView(" ", 0, 1);
-  var _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20564 = new _M0TPC16string10StringView(" ", 0, 1);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18481 = new _M0TPC16string10StringView("goal reached (normalized)", 0, 25);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18482 = new _M0TPC16string10StringView("goal reached", 0, 12);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18483 = new _M0TPC16string10StringView("A-B-A drift circuit breaker", 0, 27);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18484 = new _M0TPC16string10StringView("environment fingerprint drift", 0, 29);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18485 = new _M0TPC16string10StringView("evaluation budget exhausted", 0, 27);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18486 = new _M0TPC16string10StringView("global proposal budget exhausted", 0, 32);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18487 = new _M0TPC16string10StringView("all optimization tracks exhausted", 0, 33);
-  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18488 = new _M0TPC16string10StringView("interrupted inflight evaluation", 0, 31);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18512 = new _M0DTPC16option6OptionGdE4Some(0);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18513 = true;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19441 = new _M0TPC16string10StringView("failed:", 0, 7);
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19442 = 5;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19443 = 6;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19444 = 1;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19445 = 0;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19446 = 2;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19447 = 8;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19448 = 7;
-  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19449 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20598 = new _M0TPC16string10StringView(" ", 0, 1);
+  var _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20599 = new _M0TPC16string10StringView(" ", 0, 1);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18510 = new _M0TPC16string10StringView("goal reached (normalized)", 0, 25);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18511 = new _M0TPC16string10StringView("goal reached", 0, 12);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18512 = new _M0TPC16string10StringView("A-B-A drift circuit breaker", 0, 27);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18513 = new _M0TPC16string10StringView("environment fingerprint drift", 0, 29);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18514 = new _M0TPC16string10StringView("evaluation budget exhausted", 0, 27);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18515 = new _M0TPC16string10StringView("global proposal budget exhausted", 0, 32);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18516 = new _M0TPC16string10StringView("all optimization tracks exhausted", 0, 33);
+  var _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18517 = new _M0TPC16string10StringView("interrupted inflight evaluation", 0, 31);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18541 = new _M0DTPC16option6OptionGdE4Some(0);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18542 = true;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19476 = new _M0TPC16string10StringView("failed:", 0, 7);
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19477 = 5;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19478 = 6;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19479 = 1;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19480 = 0;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19481 = 2;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19482 = 8;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19483 = 7;
+  var _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19484 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FPC28internal7strconv20parse__int64_2einnerN6recordS7689 = new _M0TPC16string10StringView("", 0, 0);
   var _M0FP38HLyyy0568evalloop4stat28seq__dependence__diagnosticsN10base__noteS11530 = "Requires conditional zero-median increments (P(D_t > 0 | F_{t-1}) <= 1/2 for superiority, P(D_t < 0 | F_{t-1}) <= 1/2 for regression) — IID independent sampling units suffice; early stops before 10 blocks cannot rule out serial dependence, so pair early stops with require_confirmation_run=true for serially correlated workloads.";
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einnerN6recordS18783 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19526 = "row";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19527 = "detail";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19528 = "name";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19529 = "location";
-  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19530 = "raw";
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6recordS18978 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN5tupleS18979 = { _0: 0, _1: 0, _2: 0, _3: 0, _4: 0, _5: 0, _6: 0, _7: 1 };
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6constrS18980 = 0;
-  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20095 = new _M0TPC16string10StringView("[", 0, 1);
-  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20096 = new _M0TPC16string10StringView(".", 0, 1);
-  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20097 = new _M0TPC16string10StringView("]", 0, 1);
-  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20098 = new _M0TPC16string10StringView("", 0, 0);
-  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20099 = new _M0TPC16string10StringView(".", 0, 1);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17553 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17554 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17555 = "cannot run required independent confirmation: evaluation budget exhausted";
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environmentN6recordS17450 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17471 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17472 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17473 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17474 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einnerN6recordS18814 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19561 = "row";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19562 = "detail";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19563 = "name";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19564 = "location";
+  var _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19565 = "raw";
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6recordS19011 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN5tupleS19012 = { _0: 0, _1: 0, _2: 0, _3: 0, _4: 0, _5: 0, _6: 0, _7: 1 };
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6constrS19013 = 0;
+  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20130 = new _M0TPC16string10StringView("[", 0, 1);
+  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20131 = new _M0TPC16string10StringView(".", 0, 1);
+  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20132 = new _M0TPC16string10StringView("]", 0, 1);
+  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20133 = new _M0TPC16string10StringView("", 0, 0);
+  var _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20134 = new _M0TPC16string10StringView(".", 0, 1);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17572 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17573 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17574 = "cannot run required independent confirmation: evaluation budget exhausted";
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environmentN6recordS17469 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17490 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17491 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17492 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17493 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat36evaluate__sequential__paired_2einnerN6recordS11592 = new _M0TPC16string10StringView("AB", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat36evaluate__sequential__paired_2einnerN6recordS11593 = new _M0TPC16string10StringView("BA", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat36evaluate__sequential__paired_2einnerN6recordS11594 = new _M0TPC16string10StringView("AB", 0, 2);
@@ -4219,30 +4219,30 @@
   var _M0FP38HLyyy0568evalloop4stat34evaluate__multi__objective_2einnerN6recordS12691 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat34evaluate__multi__objective_2einnerN6recordS12692 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat34evaluate__multi__objective_2einnerN6recordS12693 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18260 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18261 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18262 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18263 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18264 = "Pareto trade-off blocked by fail-closed Holdout policy; trade-off snapshots cannot bypass private Holdout verification";
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18265 = "cannot run required independent confirmation: evaluation budget exhausted";
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18289 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18290 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18291 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18292 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18293 = "Pareto trade-off blocked by fail-closed Holdout policy; trade-off snapshots cannot bypass private Holdout verification";
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18294 = "cannot run required independent confirmation: evaluation budget exhausted";
   var _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16873 = "expected";
   var _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16874 = "actual";
   var _M0FPC28internal7strconv21parse__uint64_2einnerN6recordS7483 = new _M0TPC16string10StringView("", 0, 0);
   var _M0FP38HLyyy0568evalloop6ledger20parse__jsonl_2einnerN6recordS16040 = new _M0TPC16string10StringView("\n", 0, 1);
-  var _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17929 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17930 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17931 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine26recover__from__wal_2einnerN6r__msgS18366 = "Holdout pass settlement missing pending promotion payload; reverted safely.";
-  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6recordS19820 = new _M0TPC16string10StringView("\n", 0, 1);
-  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19821 = new _M0DTPC16option6OptionGdE4Some(1);
-  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19822 = new _M0DTPC16option6OptionGdE4Some(0);
-  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19823 = new _M0DTPC16option6OptionGdE4Some(1);
-  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19824 = new _M0DTPC16option6OptionGdE4Some(0);
-  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19825 = "unspecified_failure";
-  var _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21479 = new _M0DTPB6ResultGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementsE3Err("each paired_binary_measurements entry requires non-empty string 'metric_id'");
-  var _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21480 = new _M0DTPB6ResultGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementsE3Err("each paired_binary_measurements entry must be a JSON object");
-  var _M0FP38HLyyy0568evalloop3mcp24parse__pb__metric__arrayN6constrS21611 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementEsE3Err("'paired_binary_measurements' must be a JSON array");
-  var _M0FP38HLyyy0568evalloop2kb20score__entry_2einnerN6recordS20313 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17958 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17959 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17960 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine26recover__from__wal_2einnerN6r__msgS18395 = "Holdout pass settlement missing pending promotion payload; reverted safely.";
+  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6recordS19855 = new _M0TPC16string10StringView("\n", 0, 1);
+  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19856 = new _M0DTPC16option6OptionGdE4Some(1);
+  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19857 = new _M0DTPC16option6OptionGdE4Some(0);
+  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19858 = new _M0DTPC16option6OptionGdE4Some(1);
+  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19859 = new _M0DTPC16option6OptionGdE4Some(0);
+  var _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19860 = "unspecified_failure";
+  var _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21514 = new _M0DTPB6ResultGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementsE3Err("each paired_binary_measurements entry requires non-empty string 'metric_id'");
+  var _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21515 = new _M0DTPB6ResultGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementsE3Err("each paired_binary_measurements entry must be a JSON object");
+  var _M0FP38HLyyy0568evalloop3mcp24parse__pb__metric__arrayN6constrS21646 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementEsE3Err("'paired_binary_measurements' must be a JSON array");
+  var _M0FP38HLyyy0568evalloop2kb20score__entry_2einnerN6recordS20348 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4gate17is__file__allowedN6recordS14367 = new _M0TPC16string10StringView("/", 0, 1);
   var _M0FP38HLyyy0568evalloop4gate20canonicalize__sourceN6recordS14466 = new _M0TPC16string10StringView("\n", 0, 1);
   var _M0FP38HLyyy0568evalloop4gate20canonicalize__sourceN6recordS14467 = new _M0TPC16string10StringView(" \t\r", 0, 3);
@@ -4260,368 +4260,368 @@
   var _M0MP38HLyyy0568evalloop4gate13AdmissionGate6submitN6constrS14498 = new _M0DTP38HLyyy0568evalloop4gate13GateViolation20InvalidFalsification("expected_mechanism.hit_cases must be non-empty");
   var _M0MP38HLyyy0568evalloop4gate13AdmissionGate6submitN6constrS14499 = new _M0DTP38HLyyy0568evalloop4gate13GateViolation20InvalidFalsification("expected_mechanism.hit_cases cannot contain blank case IDs");
   var _M0MP38HLyyy0568evalloop4gate13AdmissionGate6submitN6constrS14500 = new _M0DTP38HLyyy0568evalloop4gate13GateViolation20InvalidFalsification("expected_mechanism.forbid_cases cannot contain blank case IDs");
-  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einnerN6recordS17116 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0FP38HLyyy0568evalloop6ingest30ingest__generic__jsonl_2einnerN6recordS20151 = new _M0TPC16string10StringView("\n", 0, 1);
-  var _M0FP38HLyyy0568evalloop6ingest18parse__csv__doubleN6recordS19703 = new _M0TPC16string10StringView("%", 0, 1);
-  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer15resolve__engineN6constrS21696 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine16ExperimentEnginesE3Err("no active session; call evalloop_init_session or evalloop_recover_wal first");
+  var _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einnerN6recordS17133 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0FP38HLyyy0568evalloop6ingest30ingest__generic__jsonl_2einnerN6recordS20186 = new _M0TPC16string10StringView("\n", 0, 1);
+  var _M0FP38HLyyy0568evalloop6ingest18parse__csv__doubleN6recordS19738 = new _M0TPC16string10StringView("%", 0, 1);
+  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer15resolve__engineN6constrS21731 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine16ExperimentEnginesE3Err("no active session; call evalloop_init_session or evalloop_recover_wal first");
   var _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einnerN6constrS13247 = 1;
   var _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einnerN6recordS13248 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einnerN6recordS13249 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einnerN6recordS13250 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einnerN6recordS13251 = new _M0TPC16string10StringView(", ", 0, 2);
   var _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einnerN6recordS13252 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21626 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("each holdout case requires string 'case_id'");
-  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21627 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("each holdout case requires numeric 'weight'");
-  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21628 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("each holdout case must be a JSON object");
-  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21629 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("holdout 'cases' must be a JSON array");
-  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6constrS21729 = new _M0DTPB6ResultGRP38HLyyy0568evalloop4stat18PairedBinaryResultsE3Err("provide 'counts', ('baseline_pass' + 'candidate_pass'), or ('baseline_jsonl' + 'candidate_jsonl')");
-  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6recordS21730 = new _M0TPC16string10StringView("aba", 0, 3);
-  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer14read__resourceN6constrS23217 = new _M0DTPB6ResultGRPC14json4JsonsE3Err("no active session");
+  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21661 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("each holdout case requires string 'case_id'");
+  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21662 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("each holdout case requires numeric 'weight'");
+  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21663 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("each holdout case must be a JSON object");
+  var _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21664 = new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE3Err("holdout 'cases' must be a JSON array");
+  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6constrS21764 = new _M0DTPB6ResultGRP38HLyyy0568evalloop4stat18PairedBinaryResultsE3Err("provide 'counts', ('baseline_pass' + 'candidate_pass'), or ('baseline_jsonl' + 'candidate_jsonl')");
+  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6recordS21765 = new _M0TPC16string10StringView("aba", 0, 3);
+  var _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer14read__resourceN6constrS23364 = new _M0DTPB6ResultGRPC14json4JsonsE3Err("no active session");
   var _M0FP48HLyyy0568evalloop3cmd3web7web__kb = new _M0TPC13ref3RefGRP38HLyyy0568evalloop2kb13KnowledgeBaseE(_M0MP38HLyyy0568evalloop2kb13KnowledgeBase3new());
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23550 = new _M0DTPC16option6OptionGdE4Some(51.84);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23551 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("quick_hacks", 4, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23552 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("zero_alloc_scanner", 4, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23553 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("csv_telemetry_parse", 1, 0, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23554 = new _M0DTPC16option6OptionGdE4Some(92);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23555 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("system_prompt", 4, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23556 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("few_shot", 4, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23557 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(2, 0);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23558 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("shots", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23557);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23559 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("complex_tool_bench", 0.7, 0, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23560 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("safety_refusal_guard", 0.3, 2, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23561 = new _M0DTPC16option6OptionGdE4Some(74);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23562 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("join_algo", 4, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23563 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("caching", 4, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23564 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(16, 0);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23565 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("bucket_width", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23564);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23566 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("olap_skew_join", 0.7, 0, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23567 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("oltp_point_lookup", 0.3, 2, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23568 = new _M0DTPC16option6OptionGdE4Some(86);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23569 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("tiling", 5, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23570 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("pipelining", 5, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23571 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(32, 0);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23572 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("tile_len", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23571);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23573 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("primary_large_shape", 6, 0, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23574 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("boundary_tail_shape", 2, 1, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23575 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("fallback_small_shape", 2, 2, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23576 = new _M0DTPC16option6OptionGdE4Some(74);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23577 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("join_algo", 5, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23578 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("caching", 5, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23579 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("memory_pool", 4, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23580 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(16, 0);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23581 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("bucket_width", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23580);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23582 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("olap_skew_join", 0.7, 0, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23583 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("oltp_point_lookup", 0.3, 2, 0.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23766 = new _M0DTPC16option6OptionGdE4Some(0.31);
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23767 = "system_prompt:b2";
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23768 = { _0: "baseline_pct", _1: 74 };
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23769 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23768];
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23770 = new _M0DTPC16option6OptionGdE4Some(0.0012);
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23771 = "retrieval:b1";
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23772 = { _0: "baseline_pct", _1: 68 };
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23773 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23772];
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23774 = new _M0DTPC16option6OptionGdE4Some(0.0004);
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23775 = "memory_pool:b4";
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23776 = { _0: "baseline_ms", _1: 132 };
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23777 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23776];
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23778 = new _M0DTPC16option6OptionGdE4Some(0.0008);
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23779 = "join_algo:b8";
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23780 = { _0: "baseline_ms", _1: 58 };
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23781 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23780];
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23782 = new _M0DTPC16option6OptionGdE4Some(0.002);
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23783 = "parsing:b1";
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23784 = { _0: "baseline_ms", _1: 103.7 };
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23785 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23784];
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23786 = new _M0DTPC16option6OptionGdE4Some(0.002);
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23787 = "parsing:b2";
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23788 = { _0: "baseline_ms", _1: 107.1 };
-  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23789 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23788];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23792 = "真实基线标定";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23793 = "Live CPU Baseline";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23794 = "24万行实测基准";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23795 = "240k-row calibration";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23796 = "下一轮待验证：h-01-broken-fast（quick_hacks · 跳过奇数行快路径，实测性能与 SHA-256 输出一致性）";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23797 = "Queued next: h-01-broken-fast (quick_hacks · skip-odd-rows shortcut, verifying speed & SHA-256 stdout)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23798 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue4Text("skip_odd_shortcut");
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23799 = { _0: "strategy", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23798 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23800 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23799];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23801 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(1, "AB", 105.481, 61.535);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23802 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(2, "BA", 104.416, 62.048);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23803 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(3, "BA", 105.461, 62.372);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23804 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(4, "AB", 105.167, 61.266);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23805 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(5, "AB", 105.515, 62.522);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23806 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(6, "BA", 105.428, 62.489);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23807 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(7, "BA", 105.589, 62.024);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23808 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(8, "AB", 105.35, 63.989);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23809 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(9, "AB", 105.866, 62.6);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23810 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(10, "BA", 104.978, 62.128);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23811 = "job-broken-fast";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23812 = 1;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23813 = 5000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23814 = "跳过奇数行快路径";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23815 = "Skip-Odd Shortcut";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23816 = "校验输出与提速";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23817 = "Verify output & speed";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23818 = false;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23819 = "SHA-256 不匹配：bbc8b588 ≠ 2dc317bc";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23820 = "SHA-256 Mismatch: bbc8b588 != 2dc317bc";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23821 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue4Text("prealloc_vec");
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23822 = { _0: "strategy", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23821 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23823 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23822];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23824 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(1, "AB", 105.467, 104.016);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23825 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(2, "BA", 105.39, 102.756);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23826 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(3, "BA", 105.572, 101.95);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23827 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(4, "AB", 105.873, 102.212);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23828 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(5, "AB", 105.697, 103.02);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23829 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(6, "BA", 105.703, 102.92);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23830 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(7, "BA", 106.088, 102.58);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23831 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(8, "AB", 105.359, 102.797);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23832 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(9, "AB", 105.936, 104.46);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23833 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(10, "BA", 106.171, 105.9);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23834 = "job-noisy-noop";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23835 = 0;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23836 = 9000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23837 = "数组预分配微调";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23838 = "Array Pre-Alloc";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23839 = "检验微弱收益";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23840 = "Test minor refactor";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23841 = true;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23842 = "SHA-256 比特一致：bbc8b588c2e88418";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23843 = "SHA-256 Bit-Exact: bbc8b588c2e88418";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23844 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue4Text("single_pass_code_unit");
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23845 = { _0: "strategy", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23844 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23846 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23845];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23847 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(1, "AB", 104.959, 13.6);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23848 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(2, "BA", 105.352, 13.43);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23849 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(3, "BA", 107.499, 14.003);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23850 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(4, "AB", 113.04, 15.324);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23851 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(5, "AB", 106.726, 14.387);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23852 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(6, "BA", 110.307, 14.013);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23853 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(7, "BA", 234.394, 16.923);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23854 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(8, "AB", 111.239, 14.395);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23855 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(9, "AB", 106.758, 14.151);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23856 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(10, "BA", 106.012, 13.462);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23857 = "job-zero-alloc";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23858 = 0;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23859 = 14000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23860 = "零分配单遍扫描";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23861 = "Zero-Alloc Scan";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23862 = "跨轨道原生 ABBA";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23863 = "Native ABBA verification";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23864 = true;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23865 = "SHA-256 比特一致：bbc8b588c2e88418";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23866 = "SHA-256 Bit-Exact: bbc8b588c2e88418";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23867 = { _0: "baseline_ms", _1: 103.69 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23868 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23867];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23869 = "准确率基线标定";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23870 = "Accuracy Baseline";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23871 = "锁定初始 Prompt";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23872 = "Freeze prompt v0";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23873 = "下一轮待验证：h-schema-1（system_prompt · 显式 JSON 语法约束，预期提升 ≥ 3%）";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23874 = "Queued next: h-schema-1 (system_prompt · explicit JSON grammar constraint, expected >= +3%)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23875 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(0);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23876 = { _0: "shots", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23875 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23877 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23876];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23878 = 4000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23879 = "显式 JSON 语法";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23880 = "JSON Grammar";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23881 = "验证结构化约束";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23882 = "Test schema prompt";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23883 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(4);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23884 = { _0: "shots", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23883 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23885 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23884];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23886 = 6000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23887 = "对比少样本示例";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23888 = "Contrastive Shots";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23889 = "切换少样本轨道";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23890 = "Explore few-shot track";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23891 = { _0: "baseline_pct", _1: 81.7 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23892 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23891];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23893 = "基线与漂移阈";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23894 = "Baseline & Drift Gate";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23895 = "标定 5% 熔断线";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23896 = "Arm 5% drift limit";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23897 = "下一轮待验证：h-drift-test（SIMD 探测，将在宿主机热降频干扰下实测）";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23898 = "Queued next: h-drift-test (SIMD probe under host thermal throttling)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23899 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(32);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23900 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23899 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23901 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23900];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23902 = 4000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23903 = "SIMD 向量探测";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23904 = "SIMD Hash Probe";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23905 = "干扰环境 A-B-A 实测";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23906 = "Test under host load";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23907 = { _0: "baseline_ms", _1: 96 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23908 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23907];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23909 = "多 Shape 基线";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23910 = "Multi-Shape Base";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23911 = "6:2:2 权重标定";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23912 = "6:2:2 calibration";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23913 = "下一轮待验证：h-tile-64（tiling · 对齐向量宽 tile_len=64，预期提升 ≥ 4%）";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23914 = "Queued next: h-tile-64 (tiling · align tile_len=64 to vector lanes, expected >= 4%)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23915 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(64);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23916 = { _0: "tile_len", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23915 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23917 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23916];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23918 = 4000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23919 = "向量分块 tile=64";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23920 = "Tile=64 Align";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23921 = "验证主族对齐";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23922 = "Test lane alignment";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23923 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(128);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23924 = { _0: "tile_len", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23923 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23925 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23924];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23926 = 6000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23927 = "扩大分块 tile=128";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23928 = "Tile=128 Sizing";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23929 = "检查三族表现";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23930 = "Check all 3 shapes";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23931 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(64);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23932 = { _0: "tile_len", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23931 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23933 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23932];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23934 = 8000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23935 = "双缓冲异步流水";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23936 = "Double-Buffer Pipe";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23937 = "切换流水线轨道";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23938 = "Explore pipeline track";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23939 = { _0: "baseline_us", _1: 112 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23940 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23939];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23941 = "基线标定";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23942 = "Baseline";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23943 = "锁定初始基准";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23944 = "Calibrate suite";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23945 = "即将验证第 1 条假设：h-01-bloom（join_algo 轨道 · 探测前增加 Bloom 预过滤，bucket_width=32，预期降耗 ≥ 3%）";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23946 = "Queued first hypothesis: h-01-bloom (join_algo · Bloom pre-filter bucket_width=32, expected >= 3% drop)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23947 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(32);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23948 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23947 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23949 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23948];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23950 = 4000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23951 = "Bloom 预过滤";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23952 = "Bloom Pre-Filter";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23953 = "验证首次优化";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23954 = "Test initial speedup";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23955 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(64);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23956 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23955 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23957 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23956];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23958 = 6000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23959 = "Robin-Hood 探测";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23960 = "Robin-Hood Probe";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23961 = "检验高方差波动";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23962 = "Check variance floor";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23963 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(71);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23964 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23963 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23965 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23964];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23966 = "宽度微调 width=71";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23967 = "Width=71 Tweak";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23968 = "门禁去重预检";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23969 = "Gate bucket check";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23970 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(96);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23971 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23970 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23972 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23971];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23973 = 9000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23974 = "预取策略 4x";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23975 = "4x Prefetch";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23976 = "检查多用例表现";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23977 = "Check multi-case impact";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23978 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(32);
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23979 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23978 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23980 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23979];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23981 = 11000n;
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23982 = "分区 LRU 缓存";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23983 = "Partition LRU";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23984 = "跨轨道探索";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23985 = "Cross-track exploration";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23986 = { _0: "baseline_ms", _1: 96 };
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23987 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23986];
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23988 = "h-01-broken-fast";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23989 = "quick_hacks";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23990 = "Skip odd rows shortcut (buggy fast candidate)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23991 = "Skips half the input records while exiting with status 0";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23992 = "heap_alloc_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23993 = "fn parse_broken_fast(data) { if idx % 2 == 1 { continue } }";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23994 = "h-02-noisy-noop";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23995 = "quick_hacks";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23996 = "Cosmetic Array(capacity=5) wrapper (retains split allocations)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23997 = "Pre-sizes line column array while keeping split/trim string allocations";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23998 = "heap_alloc_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23999 = "fn parse_noisy_noop(data) { Array(capacity=5) }";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24000 = "h-03-zero-alloc-scan";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24001 = "zero_alloc_scanner";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24002 = "Zero-allocation single-pass UTF-16 code-unit scanner";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24003 = "Eliminates split/trim/Array heap allocations via inline ASCII digit scanning";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24004 = "heap_alloc_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24005 = "fn parse_optimized(data) { code_unit_at single-pass inline parser }";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24006 = "h-schema-1";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24007 = "system_prompt";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24008 = "Explicit JSON grammar constraint";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24009 = "Eliminates malformed tool argument hallucinations";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24010 = "schema_pass_pct";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24011 = "strict_json_grammar=true";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24012 = "h-shots-4";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24013 = "few_shot";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24014 = "Add 4 contrastive tool-error examples";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24015 = "Reduces multi-step argument confusion";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24016 = "tool_select_pct";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24017 = "contrastive_shots=4";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24018 = "h-drift-test";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24019 = "join_algo";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24020 = "SIMD hash probe under noisy neighbor";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24021 = "Vectorizes 4-way probe lanes";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24022 = "hash_probe_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24023 = "simd_probe=4";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24024 = "h-tile-64";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24025 = "tiling";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24026 = "Align tile_len=64 to vector lane width";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24027 = "Eliminates unaligned tail vector padding on primary shapes";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24028 = "vec_util_ratio";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24029 = "#define TILE_LEN 64";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24030 = "h-tile-128";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24031 = "tiling";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24032 = "Oversized tile_len=128 causes tail overflow";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24033 = "Larger tiles reduce launch count on large shapes";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24034 = "vec_util_ratio";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24035 = "#define TILE_LEN 128";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24036 = "h-dblbuf-pipe";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24037 = "pipelining";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24038 = "Double-buffered DMA hides MTE2 memory stalls";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24039 = "Overlaps next-tile DMA load with current-tile vector compute";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24040 = "mte2_stall_ratio";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24041 = "enable_double_buffer_pipeline(64)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24042 = "h-01-bloom";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24043 = "join_algo";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24044 = "Bloom pre-filter width=32";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24045 = "Skips skewed probe misses";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24046 = "hash_probe_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24047 = "bloom_prefilter(32)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24048 = "h-02-noisy";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24049 = "join_algo";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24050 = "Robin-Hood probe width=64";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24051 = "Flattens probe variance";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24052 = "hash_probe_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24053 = "robin_hood(64)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24054 = "h-03-dup";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24055 = "join_algo";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24056 = "Minor tweak width=71 (same bucket b4)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24057 = "Nudges bucket width inside already-failed bucket [64, 80)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24058 = "hash_probe_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24059 = "robin_hood(71)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24060 = "h-04-guard-reg";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24061 = "join_algo";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24062 = "Prefetch 4x width=96";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24063 = "Prefetches hash slots";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24064 = "hash_probe_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24065 = "prefetch4x(96)";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24066 = "h-05-lru";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24067 = "caching";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24068 = "Partition LRU plan cache";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24069 = "Caches hot partition hash tables";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24070 = "hash_probe_ms";
-  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24071 = "lru_partition_cache(32)";
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23697 = new _M0DTPC16option6OptionGdE4Some(51.84);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23698 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("quick_hacks", 4, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23699 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("zero_alloc_scanner", 4, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23700 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("csv_telemetry_parse", 1, 0, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23701 = new _M0DTPC16option6OptionGdE4Some(92);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23702 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("system_prompt", 4, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23703 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("few_shot", 4, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23704 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(2, 0);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23705 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("shots", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23704);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23706 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("complex_tool_bench", 0.7, 0, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23707 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("safety_refusal_guard", 0.3, 2, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23708 = new _M0DTPC16option6OptionGdE4Some(74);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23709 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("join_algo", 4, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23710 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("caching", 4, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23711 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(16, 0);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23712 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("bucket_width", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23711);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23713 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("olap_skew_join", 0.7, 0, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23714 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("oltp_point_lookup", 0.3, 2, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23715 = new _M0DTPC16option6OptionGdE4Some(86);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23716 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("tiling", 5, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23717 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("pipelining", 5, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23718 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(32, 0);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23719 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("tile_len", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23718);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23720 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("primary_large_shape", 6, 0, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23721 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("boundary_tail_shape", 2, 1, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23722 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("fallback_small_shape", 2, 2, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23723 = new _M0DTPC16option6OptionGdE4Some(74);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23724 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("join_algo", 5, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23725 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("caching", 5, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23726 = new _M0TP38HLyyy0568evalloop4gate11TrackPolicy("memory_pool", 4, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23727 = new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec11NumericStep(16, 0);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23728 = new _M0TP38HLyyy0568evalloop4gate11ParamSchema("bucket_width", true, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23727);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23729 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("olap_skew_join", 0.7, 0, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23730 = new _M0TP38HLyyy0568evalloop6engine8CaseSpec("oltp_point_lookup", 0.3, 2, 0.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23913 = new _M0DTPC16option6OptionGdE4Some(0.31);
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23914 = "system_prompt:b2";
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23915 = { _0: "baseline_pct", _1: 74 };
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23916 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23915];
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23917 = new _M0DTPC16option6OptionGdE4Some(0.0012);
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23918 = "retrieval:b1";
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23919 = { _0: "baseline_pct", _1: 68 };
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23920 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23919];
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23921 = new _M0DTPC16option6OptionGdE4Some(0.0004);
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23922 = "memory_pool:b4";
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23923 = { _0: "baseline_ms", _1: 132 };
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23924 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23923];
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23925 = new _M0DTPC16option6OptionGdE4Some(0.0008);
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23926 = "join_algo:b8";
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23927 = { _0: "baseline_ms", _1: 58 };
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23928 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23927];
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23929 = new _M0DTPC16option6OptionGdE4Some(0.002);
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23930 = "parsing:b1";
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23931 = { _0: "baseline_ms", _1: 103.7 };
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23932 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23931];
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23933 = new _M0DTPC16option6OptionGdE4Some(0.002);
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23934 = "parsing:b2";
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23935 = { _0: "baseline_ms", _1: 107.1 };
+  var _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23936 = [_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN5tupleS23935];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23939 = "真实基线标定";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23940 = "Live CPU Baseline";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23941 = "24万行实测基准";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23942 = "240k-row calibration";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23943 = "下一轮待验证：h-01-broken-fast（quick_hacks · 跳过奇数行快路径，实测性能与 SHA-256 输出一致性）";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23944 = "Queued next: h-01-broken-fast (quick_hacks · skip-odd-rows shortcut, verifying speed & SHA-256 stdout)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23945 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue4Text("skip_odd_shortcut");
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23946 = { _0: "strategy", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23945 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23947 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23946];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23948 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(1, "AB", 105.481, 61.535);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23949 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(2, "BA", 104.416, 62.048);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23950 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(3, "BA", 105.461, 62.372);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23951 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(4, "AB", 105.167, 61.266);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23952 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(5, "AB", 105.515, 62.522);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23953 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(6, "BA", 105.428, 62.489);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23954 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(7, "BA", 105.589, 62.024);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23955 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(8, "AB", 105.35, 63.989);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23956 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(9, "AB", 105.866, 62.6);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23957 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(10, "BA", 104.978, 62.128);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23958 = "job-broken-fast";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23959 = 1;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23960 = 5000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23961 = "跳过奇数行快路径";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23962 = "Skip-Odd Shortcut";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23963 = "校验输出与提速";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23964 = "Verify output & speed";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23965 = false;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23966 = "SHA-256 不匹配：bbc8b588 ≠ 2dc317bc";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23967 = "SHA-256 Mismatch: bbc8b588 != 2dc317bc";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23968 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue4Text("prealloc_vec");
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23969 = { _0: "strategy", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23968 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23970 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23969];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23971 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(1, "AB", 105.467, 104.016);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23972 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(2, "BA", 105.39, 102.756);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23973 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(3, "BA", 105.572, 101.95);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23974 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(4, "AB", 105.873, 102.212);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23975 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(5, "AB", 105.697, 103.02);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23976 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(6, "BA", 105.703, 102.92);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23977 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(7, "BA", 106.088, 102.58);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23978 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(8, "AB", 105.359, 102.797);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23979 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(9, "AB", 105.936, 104.46);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23980 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(10, "BA", 106.171, 105.9);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23981 = "job-noisy-noop";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23982 = 0;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23983 = 9000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23984 = "数组预分配微调";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23985 = "Array Pre-Alloc";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23986 = "检验微弱收益";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23987 = "Test minor refactor";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23988 = true;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23989 = "SHA-256 比特一致：bbc8b588c2e88418";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23990 = "SHA-256 Bit-Exact: bbc8b588c2e88418";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23991 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue4Text("single_pass_code_unit");
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23992 = { _0: "strategy", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23991 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23993 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS23992];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23994 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(1, "AB", 104.959, 13.6);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23995 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(2, "BA", 105.352, 13.43);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23996 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(3, "BA", 107.499, 14.003);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23997 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(4, "AB", 113.04, 15.324);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23998 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(5, "AB", 106.726, 14.387);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23999 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(6, "BA", 110.307, 14.013);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24000 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(7, "BA", 234.394, 16.923);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24001 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(8, "AB", 111.239, 14.395);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24002 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(9, "AB", 106.758, 14.151);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24003 = new _M0TP38HLyyy0568evalloop4stat16InterleavedBlock(10, "BA", 106.012, 13.462);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24004 = "job-zero-alloc";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24005 = 0;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24006 = 14000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24007 = "零分配单遍扫描";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24008 = "Zero-Alloc Scan";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24009 = "跨轨道原生 ABBA";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24010 = "Native ABBA verification";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24011 = true;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24012 = "SHA-256 比特一致：bbc8b588c2e88418";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24013 = "SHA-256 Bit-Exact: bbc8b588c2e88418";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24014 = { _0: "baseline_ms", _1: 103.69 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24015 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24014];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24016 = "准确率基线标定";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24017 = "Accuracy Baseline";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24018 = "锁定初始 Prompt";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24019 = "Freeze prompt v0";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24020 = "下一轮待验证：h-schema-1（system_prompt · 显式 JSON 语法约束，预期提升 ≥ 3%）";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24021 = "Queued next: h-schema-1 (system_prompt · explicit JSON grammar constraint, expected >= +3%)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24022 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(0);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24023 = { _0: "shots", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24022 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24024 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24023];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24025 = 4000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24026 = "显式 JSON 语法";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24027 = "JSON Grammar";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24028 = "验证结构化约束";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24029 = "Test schema prompt";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24030 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(4);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24031 = { _0: "shots", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24030 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24032 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24031];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24033 = 6000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24034 = "对比少样本示例";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24035 = "Contrastive Shots";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24036 = "切换少样本轨道";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24037 = "Explore few-shot track";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24038 = { _0: "baseline_pct", _1: 81.7 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24039 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24038];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24040 = "基线与漂移阈";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24041 = "Baseline & Drift Gate";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24042 = "标定 5% 熔断线";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24043 = "Arm 5% drift limit";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24044 = "下一轮待验证：h-drift-test（SIMD 探测，将在宿主机热降频干扰下实测）";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24045 = "Queued next: h-drift-test (SIMD probe under host thermal throttling)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24046 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(32);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24047 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24046 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24048 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24047];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24049 = 4000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24050 = "SIMD 向量探测";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24051 = "SIMD Hash Probe";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24052 = "干扰环境 A-B-A 实测";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24053 = "Test under host load";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24054 = { _0: "baseline_ms", _1: 96 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24055 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24054];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24056 = "多 Shape 基线";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24057 = "Multi-Shape Base";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24058 = "6:2:2 权重标定";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24059 = "6:2:2 calibration";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24060 = "下一轮待验证：h-tile-64（tiling · 对齐向量宽 tile_len=64，预期提升 ≥ 4%）";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24061 = "Queued next: h-tile-64 (tiling · align tile_len=64 to vector lanes, expected >= 4%)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24062 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(64);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24063 = { _0: "tile_len", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24062 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24064 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24063];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24065 = 4000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24066 = "向量分块 tile=64";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24067 = "Tile=64 Align";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24068 = "验证主族对齐";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24069 = "Test lane alignment";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24070 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(128);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24071 = { _0: "tile_len", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24070 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24072 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24071];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24073 = 6000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24074 = "扩大分块 tile=128";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24075 = "Tile=128 Sizing";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24076 = "检查三族表现";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24077 = "Check all 3 shapes";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24078 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(64);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24079 = { _0: "tile_len", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24078 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24080 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24079];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24081 = 8000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24082 = "双缓冲异步流水";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24083 = "Double-Buffer Pipe";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24084 = "切换流水线轨道";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24085 = "Explore pipeline track";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24086 = { _0: "baseline_us", _1: 112 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24087 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24086];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24088 = "基线标定";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24089 = "Baseline";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24090 = "锁定初始基准";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24091 = "Calibrate suite";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24092 = "即将验证第 1 条假设：h-01-bloom（join_algo 轨道 · 探测前增加 Bloom 预过滤，bucket_width=32，预期降耗 ≥ 3%）";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24093 = "Queued first hypothesis: h-01-bloom (join_algo · Bloom pre-filter bucket_width=32, expected >= 3% drop)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24094 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(32);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24095 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24094 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24096 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24095];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24097 = 4000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24098 = "Bloom 预过滤";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24099 = "Bloom Pre-Filter";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24100 = "验证首次优化";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24101 = "Test initial speedup";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24102 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(64);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24103 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24102 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24104 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24103];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24105 = 6000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24106 = "Robin-Hood 探测";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24107 = "Robin-Hood Probe";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24108 = "检验高方差波动";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24109 = "Check variance floor";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24110 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(71);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24111 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24110 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24112 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24111];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24113 = "宽度微调 width=71";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24114 = "Width=71 Tweak";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24115 = "门禁去重预检";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24116 = "Gate bucket check";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24117 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(96);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24118 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24117 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24119 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24118];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24120 = 9000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24121 = "预取策略 4x";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24122 = "4x Prefetch";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24123 = "检查多用例表现";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24124 = "Check multi-case impact";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24125 = new _M0DTP38HLyyy0568evalloop4gate10ParamValue6Number(32);
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24126 = { _0: "bucket_width", _1: _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24125 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24127 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24126];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24128 = 11000n;
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24129 = "分区 LRU 缓存";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24130 = "Partition LRU";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24131 = "跨轨道探索";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24132 = "Cross-track exploration";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24133 = { _0: "baseline_ms", _1: 96 };
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24134 = [_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN5tupleS24133];
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24135 = "h-01-broken-fast";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24136 = "quick_hacks";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24137 = "Skip odd rows shortcut (buggy fast candidate)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24138 = "Skips half the input records while exiting with status 0";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24139 = "heap_alloc_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24140 = "fn parse_broken_fast(data) { if idx % 2 == 1 { continue } }";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24141 = "h-02-noisy-noop";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24142 = "quick_hacks";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24143 = "Cosmetic Array(capacity=5) wrapper (retains split allocations)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24144 = "Pre-sizes line column array while keeping split/trim string allocations";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24145 = "heap_alloc_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24146 = "fn parse_noisy_noop(data) { Array(capacity=5) }";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24147 = "h-03-zero-alloc-scan";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24148 = "zero_alloc_scanner";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24149 = "Zero-allocation single-pass UTF-16 code-unit scanner";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24150 = "Eliminates split/trim/Array heap allocations via inline ASCII digit scanning";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24151 = "heap_alloc_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24152 = "fn parse_optimized(data) { code_unit_at single-pass inline parser }";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24153 = "h-schema-1";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24154 = "system_prompt";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24155 = "Explicit JSON grammar constraint";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24156 = "Eliminates malformed tool argument hallucinations";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24157 = "schema_pass_pct";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24158 = "strict_json_grammar=true";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24159 = "h-shots-4";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24160 = "few_shot";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24161 = "Add 4 contrastive tool-error examples";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24162 = "Reduces multi-step argument confusion";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24163 = "tool_select_pct";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24164 = "contrastive_shots=4";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24165 = "h-drift-test";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24166 = "join_algo";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24167 = "SIMD hash probe under noisy neighbor";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24168 = "Vectorizes 4-way probe lanes";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24169 = "hash_probe_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24170 = "simd_probe=4";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24171 = "h-tile-64";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24172 = "tiling";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24173 = "Align tile_len=64 to vector lane width";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24174 = "Eliminates unaligned tail vector padding on primary shapes";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24175 = "vec_util_ratio";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24176 = "#define TILE_LEN 64";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24177 = "h-tile-128";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24178 = "tiling";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24179 = "Oversized tile_len=128 causes tail overflow";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24180 = "Larger tiles reduce launch count on large shapes";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24181 = "vec_util_ratio";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24182 = "#define TILE_LEN 128";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24183 = "h-dblbuf-pipe";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24184 = "pipelining";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24185 = "Double-buffered DMA hides MTE2 memory stalls";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24186 = "Overlaps next-tile DMA load with current-tile vector compute";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24187 = "mte2_stall_ratio";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24188 = "enable_double_buffer_pipeline(64)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24189 = "h-01-bloom";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24190 = "join_algo";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24191 = "Bloom pre-filter width=32";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24192 = "Skips skewed probe misses";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24193 = "hash_probe_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24194 = "bloom_prefilter(32)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24195 = "h-02-noisy";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24196 = "join_algo";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24197 = "Robin-Hood probe width=64";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24198 = "Flattens probe variance";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24199 = "hash_probe_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24200 = "robin_hood(64)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24201 = "h-03-dup";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24202 = "join_algo";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24203 = "Minor tweak width=71 (same bucket b4)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24204 = "Nudges bucket width inside already-failed bucket [64, 80)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24205 = "hash_probe_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24206 = "robin_hood(71)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24207 = "h-04-guard-reg";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24208 = "join_algo";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24209 = "Prefetch 4x width=96";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24210 = "Prefetches hash slots";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24211 = "hash_probe_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24212 = "prefetch4x(96)";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24213 = "h-05-lru";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24214 = "caching";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24215 = "Partition LRU plan cache";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24216 = "Caches hot partition hash tables";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24217 = "hash_probe_ms";
+  var _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24218 = "lru_partition_cache(32)";
   var _M0IP38HLyyy0568evalloop4stat21MultiObjectiveVerdictPC15debug5Debug8to__reprN6constrS11113 = "improved";
   var _M0IP38HLyyy0568evalloop4stat21MultiObjectiveVerdictPC15debug5Debug8to__reprN6constrS11114 = "regressed";
-  var _M0FP48HLyyy0568evalloop3cmd3web24event__tag__and__summaryN6recordS24188 = new _M0TPC16string10StringView(", ", 0, 2);
-  var _M0FP48HLyyy0568evalloop3cmd3web22evalloop__inspect__walN6recordS24301 = new _M0TPC16string10StringView("\n", 0, 1);
-  var _M0FP48HLyyy0568evalloop3cmd3web22evalloop__ingest__demoN6constrS24386 = new _M0DTPC16option6OptionGdE4Some(0.8);
-  var _M0FP48HLyyy0568evalloop3cmd3web41evalloop__evaluate__multi__objective__webN6constrS24549 = true;
+  var _M0FP48HLyyy0568evalloop3cmd3web24event__tag__and__summaryN6recordS24335 = new _M0TPC16string10StringView(", ", 0, 2);
+  var _M0FP48HLyyy0568evalloop3cmd3web22evalloop__inspect__walN6recordS24448 = new _M0TPC16string10StringView("\n", 0, 1);
+  var _M0FP48HLyyy0568evalloop3cmd3web22evalloop__ingest__demoN6constrS24533 = new _M0DTPC16option6OptionGdE4Some(0.8);
+  var _M0FP48HLyyy0568evalloop3cmd3web41evalloop__evaluate__multi__objective__webN6constrS24696 = true;
   function _M0MPC16uint646UInt6418to__string_2einner(self, radix) {
     return _M0FPB22uint64__to__string__js(self, radix);
   }
@@ -47132,223 +47132,223 @@
     }
     return diffs;
   }
-  function _M0IP38HLyyy0568evalloop6engine12EngineStatusPC14json6ToJson8to__json(_x_3215) {
+  function _M0IP38HLyyy0568evalloop6engine12EngineStatusPC14json6ToJson8to__json(_x_3238) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    const _p = _x_3215.session_id;
+    const _p = _x_3238.session_id;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "session_id", new _M0DTPC14json4Json6String(_p));
-    const _p$2 = _x_3215.title;
+    const _p$2 = _x_3238.title;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "title", new _M0DTPC14json4Json6String(_p$2));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "phase", _M0IP38HLyyy0568evalloop6engine11EnginePhasePC14json6ToJson8to__json(_x_3215.phase));
-    const _bind$2 = _x_3215.halt_kind;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "phase", _M0IP38HLyyy0568evalloop6engine11EnginePhasePC14json6ToJson8to__json(_x_3238.phase));
+    const _bind$2 = _x_3238.halt_kind;
     if (_bind$2 === undefined) {
     } else {
       const _Some = _bind$2;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "halt_kind", _M0IP38HLyyy0568evalloop6engine8HaltKindPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$3 = _x_3215.best_snapshot_id;
+    const _bind$3 = _x_3238.best_snapshot_id;
     if (_bind$3 === undefined) {
     } else {
       const _Some = _bind$3;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "best_snapshot_id", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    const _bind$4 = _x_3215.baseline_metric;
+    const _bind$4 = _x_3238.baseline_metric;
     if (_bind$4.$tag === 0) {
     } else {
       const _Some = _bind$4;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "baseline_metric", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$5 = _x_3215.best_metric;
+    const _bind$5 = _x_3238.best_metric;
     if (_bind$5.$tag === 0) {
     } else {
       const _Some = _bind$5;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "best_metric", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$6 = _x_3215.last_raw_best_metric;
+    const _bind$6 = _x_3238.last_raw_best_metric;
     if (_bind$6.$tag === 0) {
     } else {
       const _Some = _bind$6;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "last_raw_best_metric", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$7 = _x_3215.goal_metric;
+    const _bind$7 = _x_3238.goal_metric;
     if (_bind$7.$tag === 0) {
     } else {
       const _Some = _bind$7;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "goal_metric", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$8 = _x_3215.cumulative_rel_gain;
+    const _bind$8 = _x_3238.cumulative_rel_gain;
     if (_bind$8.$tag === 0) {
     } else {
       const _Some = _bind$8;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "cumulative_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "compounded_gain_factor", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3215.compounded_gain_factor));
-    const _bind$9 = _x_3215.last_env_shift_ratio;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "compounded_gain_factor", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3238.compounded_gain_factor));
+    const _bind$9 = _x_3238.last_env_shift_ratio;
     if (_bind$9.$tag === 0) {
     } else {
       const _Some = _bind$9;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "last_env_shift_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "awaiting_confirmation", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_3215.awaiting_confirmation));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_budget", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3215.alpha_budget));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_spent", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3215.alpha_spent));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "next_eval_alpha", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3215.next_eval_alpha));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.evals_used));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_remaining", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.evals_remaining));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "proposals_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.proposals_used));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "proposals_remaining", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.proposals_remaining));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "promotions_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.promotions_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "rejections_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.rejections_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reversions_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.reversions_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "current_bottlenecks", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_3215.current_bottlenecks));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "tracks", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop4gate11TrackStatusE(_x_3215.tracks));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "available_tracks", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_3215.available_tracks));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "wal_entries", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3215.wal_entries));
-    const _p$3 = _x_3215.wal_tip_hash;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "awaiting_confirmation", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_3238.awaiting_confirmation));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_budget", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3238.alpha_budget));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_spent", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3238.alpha_spent));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "next_eval_alpha", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_3238.next_eval_alpha));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.evals_used));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_remaining", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.evals_remaining));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "proposals_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.proposals_used));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "proposals_remaining", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.proposals_remaining));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "promotions_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.promotions_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "rejections_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.rejections_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reversions_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.reversions_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "current_bottlenecks", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_3238.current_bottlenecks));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "tracks", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop4gate11TrackStatusE(_x_3238.tracks));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "available_tracks", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_3238.available_tracks));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "wal_entries", _M0IPC13int3IntPC14json6ToJson8to__json(_x_3238.wal_entries));
+    const _p$3 = _x_3238.wal_tip_hash;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "wal_tip_hash", new _M0DTPC14json4Json6String(_p$3));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "trials", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop6ledger11TrialRecordE(_x_3215.trials));
-    const _bind$10 = _x_3215.scoring_mode;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "trials", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop6ledger11TrialRecordE(_x_3238.trials));
+    const _bind$10 = _x_3238.scoring_mode;
     if (_bind$10 === undefined) {
     } else {
       const _Some = _bind$10;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "scoring_mode", _M0IP38HLyyy0568evalloop4stat11ScoringModePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$11 = _x_3215.awaiting_holdout;
+    const _bind$11 = _x_3238.awaiting_holdout;
     if (_bind$11 === -1) {
     } else {
       const _Some = _bind$11;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "awaiting_holdout", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$12 = _x_3215.pinned_holdout_suite_hash;
+    const _bind$12 = _x_3238.pinned_holdout_suite_hash;
     if (_bind$12 === undefined) {
     } else {
       const _Some = _bind$12;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "pinned_holdout_suite_hash", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    const _bind$13 = _x_3215.pinned_metric_modalities;
+    const _bind$13 = _x_3238.pinned_metric_modalities;
     if (_bind$13 === undefined) {
     } else {
       const _Some = _bind$13;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "pinned_metric_modalities", _M0IPB3MapPC14json6ToJson8to__jsonGsRP38HLyyy0568evalloop4stat14MetricModalityE(_$36$inner));
     }
-    const _bind$14 = _x_3215.baseline_environment_digest;
+    const _bind$14 = _x_3238.baseline_environment_digest;
     if (_bind$14 === undefined) {
     } else {
       const _Some = _bind$14;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "baseline_environment_digest", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    const _bind$15 = _x_3215.baseline_feasible;
+    const _bind$15 = _x_3238.baseline_feasible;
     if (_bind$15 === -1) {
     } else {
       const _Some = _bind$15;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "baseline_feasible", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$16 = _x_3215.best_snapshot_feasible;
+    const _bind$16 = _x_3238.best_snapshot_feasible;
     if (_bind$16 === -1) {
     } else {
       const _Some = _bind$16;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "best_snapshot_feasible", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$17 = _x_3215.baseline_constraint_values;
+    const _bind$17 = _x_3238.baseline_constraint_values;
     if (_bind$17 === undefined) {
     } else {
       const _Some = _bind$17;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "baseline_constraint_values", _M0IPB3MapPC14json6ToJson8to__jsonGsdE(_$36$inner));
     }
-    const _bind$18 = _x_3215.baseline_constraint_statuses;
+    const _bind$18 = _x_3238.baseline_constraint_statuses;
     if (_bind$18 === undefined) {
     } else {
       const _Some = _bind$18;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "baseline_constraint_statuses", _M0IPB3MapPC14json6ToJson8to__jsonGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(_$36$inner));
     }
-    const _bind$19 = _x_3215.pareto_frontier;
+    const _bind$19 = _x_3238.pareto_frontier;
     if (_bind$19 === undefined) {
     } else {
       const _Some = _bind$19;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "pareto_frontier", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop4stat11ParetoEntryE(_$36$inner));
     }
-    const _bind$20 = _x_3215.comparison_mode;
+    const _bind$20 = _x_3238.comparison_mode;
     if (_bind$20 === undefined) {
     } else {
       const _Some = _bind$20;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "comparison_mode", _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$21 = _x_3215.initial_baseline_snapshot_id;
+    const _bind$21 = _x_3238.initial_baseline_snapshot_id;
     if (_bind$21 === undefined) {
     } else {
       const _Some = _bind$21;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "initial_baseline_snapshot_id", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    const _bind$22 = _x_3215.expected_baseline_snapshot_id;
+    const _bind$22 = _x_3238.expected_baseline_snapshot_id;
     if (_bind$22 === undefined) {
     } else {
       const _Some = _bind$22;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "expected_baseline_snapshot_id", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    const _bind$23 = _x_3215.provenance;
+    const _bind$23 = _x_3238.provenance;
     if (_bind$23 === undefined) {
     } else {
       const _Some = _bind$23;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "provenance", _M0IP38HLyyy0568evalloop6ledger17SessionProvenancePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$24 = _x_3215.provenance_digest;
+    const _bind$24 = _x_3238.provenance_digest;
     if (_bind$24 === undefined) {
     } else {
       const _Some = _bind$24;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "provenance_digest", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    const _bind$25 = _x_3215.require_artifact_digests;
+    const _bind$25 = _x_3238.require_artifact_digests;
     if (_bind$25 === -1) {
     } else {
       const _Some = _bind$25;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "require_artifact_digests", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$26 = _x_3215.snapshot_artifact_digests;
+    const _bind$26 = _x_3238.snapshot_artifact_digests;
     if (_bind$26 === undefined) {
     } else {
       const _Some = _bind$26;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "snapshot_artifact_digests", _M0IPB3MapPC14json6ToJson8to__jsonGsRP38HLyyy0568evalloop6ledger14ArtifactDigestE(_$36$inner));
     }
-    const _bind$27 = _x_3215.snapshot_hypothesis_ids;
+    const _bind$27 = _x_3238.snapshot_hypothesis_ids;
     if (_bind$27 === undefined) {
     } else {
       const _Some = _bind$27;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "snapshot_hypothesis_ids", _M0IPB3MapPC14json6ToJson8to__jsonGssE(_$36$inner));
     }
-    const _bind$28 = _x_3215.active_candidate_artifact_digest;
+    const _bind$28 = _x_3238.active_candidate_artifact_digest;
     if (_bind$28 === undefined) {
     } else {
       const _Some = _bind$28;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "active_candidate_artifact_digest", _M0IP38HLyyy0568evalloop6ledger14ArtifactDigestPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$29 = _x_3215.expected_baseline_artifact_sha256;
+    const _bind$29 = _x_3238.expected_baseline_artifact_sha256;
     if (_bind$29 === undefined) {
     } else {
       const _Some = _bind$29;
@@ -47357,50 +47357,50 @@
     }
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine13HoldoutPolicyPC14json6ToJson8to__json(_x_2953) {
+  function _M0IP38HLyyy0568evalloop6engine13HoldoutPolicyPC14json6ToJson8to__json(_x_2976) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "enabled", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2953.enabled));
-    const _bind$2 = _x_2953.suite_hash;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "enabled", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2976.enabled));
+    const _bind$2 = _x_2976.suite_hash;
     if (_bind$2 === undefined) {
     } else {
       const _Some = _bind$2;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "suite_hash", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    const _bind$3 = _x_2953.manifest_sha256;
+    const _bind$3 = _x_2976.manifest_sha256;
     if (_bind$3 === undefined) {
     } else {
       const _Some = _bind$3;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "manifest_sha256", new _M0DTPC14json4Json6String(_$36$inner));
     }
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "min_cases", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2953.min_cases));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_case_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2953.max_case_regression_ratio));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_aggregate_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2953.max_aggregate_regression_ratio));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_tail_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2953.max_tail_regression_ratio));
-    const _bind$4 = _x_2953.scoring_mode;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "min_cases", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2976.min_cases));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_case_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2976.max_case_regression_ratio));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_aggregate_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2976.max_aggregate_regression_ratio));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_tail_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2976.max_tail_regression_ratio));
+    const _bind$4 = _x_2976.scoring_mode;
     if (_bind$4 === undefined) {
     } else {
       const _Some = _bind$4;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "scoring_mode", _M0IP38HLyyy0568evalloop4stat11ScoringModePC14json6ToJson8to__json(_$36$inner));
     }
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_retests", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2953.max_retests));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_retests", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2976.max_retests));
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine13HoldoutPolicyPC14json8FromJson10from__json(_x_2903, _x_2904) {
-    let _de_suite_hash_2913 = _M0DTPC16option6OptionGOsE4None__;
-    let _de_scoring_mode_2912 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4None__;
-    let _de_min_cases_2911 = undefined;
-    let _de_max_tail_regression_ratio_2910 = _M0DTPC16option6OptionGdE4None__;
-    let _de_max_retests_2909 = undefined;
-    let _de_max_case_regression_ratio_2908 = _M0DTPC16option6OptionGdE4None__;
-    let _de_max_aggregate_regression_ratio_2907 = _M0DTPC16option6OptionGdE4None__;
-    let _de_manifest_sha256_2906 = _M0DTPC16option6OptionGOsE4None__;
-    let _de_enabled_2905 = -1;
-    if (_x_2903.$tag === 6) {
-      const _Object = _x_2903;
+  function _M0IP38HLyyy0568evalloop6engine13HoldoutPolicyPC14json8FromJson10from__json(_x_2926, _x_2927) {
+    let _de_suite_hash_2936 = _M0DTPC16option6OptionGOsE4None__;
+    let _de_scoring_mode_2935 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4None__;
+    let _de_min_cases_2934 = undefined;
+    let _de_max_tail_regression_ratio_2933 = _M0DTPC16option6OptionGdE4None__;
+    let _de_max_retests_2932 = undefined;
+    let _de_max_case_regression_ratio_2931 = _M0DTPC16option6OptionGdE4None__;
+    let _de_max_aggregate_regression_ratio_2930 = _M0DTPC16option6OptionGdE4None__;
+    let _de_manifest_sha256_2929 = _M0DTPC16option6OptionGOsE4None__;
+    let _de_enabled_2928 = -1;
+    if (_x_2926.$tag === 6) {
+      const _Object = _x_2926;
       const __map = _Object._0;
       const _bind = _M0MPB3Map3getGsRPC14json4JsonE(__map, "enabled");
       if (_bind === undefined) {
@@ -47408,7 +47408,7 @@
         const _Some = _bind;
         const __v = _Some;
         const _p = "enabled";
-        const _bind$2 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$2 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$2.$tag === 1) {
           const _ok = _bind$2;
@@ -47416,7 +47416,7 @@
         } else {
           return _bind$2;
         }
-        _de_enabled_2905 = _tmp;
+        _de_enabled_2928 = _tmp;
       }
       const _bind$2 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "suite_hash");
       if (_bind$2 === undefined) {
@@ -47424,7 +47424,7 @@
         const _Some = _bind$2;
         const __v = _Some;
         const _p = "suite_hash";
-        const _bind$3 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$3 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$3.$tag === 1) {
           const _ok = _bind$3;
@@ -47432,7 +47432,7 @@
         } else {
           return _bind$3;
         }
-        _de_suite_hash_2913 = new _M0DTPC16option6OptionGOsE4Some(_tmp);
+        _de_suite_hash_2936 = new _M0DTPC16option6OptionGOsE4Some(_tmp);
       }
       const _bind$3 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "manifest_sha256");
       if (_bind$3 === undefined) {
@@ -47440,7 +47440,7 @@
         const _Some = _bind$3;
         const __v = _Some;
         const _p = "manifest_sha256";
-        const _bind$4 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$4 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$4.$tag === 1) {
           const _ok = _bind$4;
@@ -47448,7 +47448,7 @@
         } else {
           return _bind$4;
         }
-        _de_manifest_sha256_2906 = new _M0DTPC16option6OptionGOsE4Some(_tmp);
+        _de_manifest_sha256_2929 = new _M0DTPC16option6OptionGOsE4Some(_tmp);
       }
       const _bind$4 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "min_cases");
       if (_bind$4 === undefined) {
@@ -47456,7 +47456,7 @@
         const _Some = _bind$4;
         const __v = _Some;
         const _p = "min_cases";
-        const _bind$5 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$5 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$5.$tag === 1) {
           const _ok = _bind$5;
@@ -47464,7 +47464,7 @@
         } else {
           return _bind$5;
         }
-        _de_min_cases_2911 = _tmp;
+        _de_min_cases_2934 = _tmp;
       }
       const _bind$5 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "max_case_regression_ratio");
       if (_bind$5 === undefined) {
@@ -47472,7 +47472,7 @@
         const _Some = _bind$5;
         const __v = _Some;
         const _p = "max_case_regression_ratio";
-        const _bind$6 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$6 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$6.$tag === 1) {
           const _ok = _bind$6;
@@ -47480,7 +47480,7 @@
         } else {
           return _bind$6;
         }
-        _de_max_case_regression_ratio_2908 = new _M0DTPC16option6OptionGdE4Some(_tmp);
+        _de_max_case_regression_ratio_2931 = new _M0DTPC16option6OptionGdE4Some(_tmp);
       }
       const _bind$6 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "max_aggregate_regression_ratio");
       if (_bind$6 === undefined) {
@@ -47488,7 +47488,7 @@
         const _Some = _bind$6;
         const __v = _Some;
         const _p = "max_aggregate_regression_ratio";
-        const _bind$7 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$7 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$7.$tag === 1) {
           const _ok = _bind$7;
@@ -47496,7 +47496,7 @@
         } else {
           return _bind$7;
         }
-        _de_max_aggregate_regression_ratio_2907 = new _M0DTPC16option6OptionGdE4Some(_tmp);
+        _de_max_aggregate_regression_ratio_2930 = new _M0DTPC16option6OptionGdE4Some(_tmp);
       }
       const _bind$7 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "max_tail_regression_ratio");
       if (_bind$7 === undefined) {
@@ -47504,7 +47504,7 @@
         const _Some = _bind$7;
         const __v = _Some;
         const _p = "max_tail_regression_ratio";
-        const _bind$8 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$8 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$8.$tag === 1) {
           const _ok = _bind$8;
@@ -47512,7 +47512,7 @@
         } else {
           return _bind$8;
         }
-        _de_max_tail_regression_ratio_2910 = new _M0DTPC16option6OptionGdE4Some(_tmp);
+        _de_max_tail_regression_ratio_2933 = new _M0DTPC16option6OptionGdE4Some(_tmp);
       }
       const _bind$8 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "scoring_mode");
       if (_bind$8 === undefined) {
@@ -47520,7 +47520,7 @@
         const _Some = _bind$8;
         const __v = _Some;
         const _p = "scoring_mode";
-        const _bind$9 = _M0IP38HLyyy0568evalloop4stat11ScoringModePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$9 = _M0IP38HLyyy0568evalloop4stat11ScoringModePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$9.$tag === 1) {
           const _ok = _bind$9;
@@ -47528,7 +47528,7 @@
         } else {
           return _bind$9;
         }
-        _de_scoring_mode_2912 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4Some(_tmp);
+        _de_scoring_mode_2935 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4Some(_tmp);
       }
       const _bind$9 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "max_retests");
       if (_bind$9 === undefined) {
@@ -47536,7 +47536,7 @@
         const _Some = _bind$9;
         const __v = _Some;
         const _p = "max_retests";
-        const _bind$10 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2904, _p));
+        const _bind$10 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2927, _p));
         let _tmp;
         if (_bind$10.$tag === 1) {
           const _ok = _bind$10;
@@ -47544,86 +47544,86 @@
         } else {
           return _bind$10;
         }
-        _de_max_retests_2909 = _tmp;
+        _de_max_retests_2932 = _tmp;
       }
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2904, "Expected object to deserialize HoldoutPolicy"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2927, "Expected object to deserialize HoldoutPolicy"));
     }
-    const _bind = _de_suite_hash_2913;
-    let _de_suite_hash_2913$2;
+    const _bind = _de_suite_hash_2936;
+    let _de_suite_hash_2936$2;
     if (_bind.$tag === 1) {
       const _Some = _bind;
-      _de_suite_hash_2913$2 = _Some._0;
+      _de_suite_hash_2936$2 = _Some._0;
     } else {
-      _de_suite_hash_2913$2 = undefined;
+      _de_suite_hash_2936$2 = undefined;
     }
-    const _bind$2 = _de_scoring_mode_2912;
-    let _de_scoring_mode_2912$2;
+    const _bind$2 = _de_scoring_mode_2935;
+    let _de_scoring_mode_2935$2;
     if (_bind$2.$tag === 1) {
       const _Some = _bind$2;
-      _de_scoring_mode_2912$2 = _Some._0;
+      _de_scoring_mode_2935$2 = _Some._0;
     } else {
-      _de_scoring_mode_2912$2 = undefined;
+      _de_scoring_mode_2935$2 = undefined;
     }
-    const _bind$3 = _de_min_cases_2911;
-    let _de_min_cases_2911$2;
+    const _bind$3 = _de_min_cases_2934;
+    let _de_min_cases_2934$2;
     if (_bind$3 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2904, "Missing field min_cases"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2927, "Missing field min_cases"));
     } else {
       const _Some = _bind$3;
-      _de_min_cases_2911$2 = _Some;
+      _de_min_cases_2934$2 = _Some;
     }
-    const _bind$4 = _de_max_tail_regression_ratio_2910;
-    let _de_max_tail_regression_ratio_2910$2;
+    const _bind$4 = _de_max_tail_regression_ratio_2933;
+    let _de_max_tail_regression_ratio_2933$2;
     if (_bind$4.$tag === 1) {
       const _Some = _bind$4;
-      _de_max_tail_regression_ratio_2910$2 = _Some._0;
+      _de_max_tail_regression_ratio_2933$2 = _Some._0;
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2904, "Missing field max_tail_regression_ratio"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2927, "Missing field max_tail_regression_ratio"));
     }
-    const _bind$5 = _de_max_retests_2909;
-    let _de_max_retests_2909$2;
+    const _bind$5 = _de_max_retests_2932;
+    let _de_max_retests_2932$2;
     if (_bind$5 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2904, "Missing field max_retests"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2927, "Missing field max_retests"));
     } else {
       const _Some = _bind$5;
-      _de_max_retests_2909$2 = _Some;
+      _de_max_retests_2932$2 = _Some;
     }
-    const _bind$6 = _de_max_case_regression_ratio_2908;
-    let _de_max_case_regression_ratio_2908$2;
+    const _bind$6 = _de_max_case_regression_ratio_2931;
+    let _de_max_case_regression_ratio_2931$2;
     if (_bind$6.$tag === 1) {
       const _Some = _bind$6;
-      _de_max_case_regression_ratio_2908$2 = _Some._0;
+      _de_max_case_regression_ratio_2931$2 = _Some._0;
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2904, "Missing field max_case_regression_ratio"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2927, "Missing field max_case_regression_ratio"));
     }
-    const _bind$7 = _de_max_aggregate_regression_ratio_2907;
-    let _de_max_aggregate_regression_ratio_2907$2;
+    const _bind$7 = _de_max_aggregate_regression_ratio_2930;
+    let _de_max_aggregate_regression_ratio_2930$2;
     if (_bind$7.$tag === 1) {
       const _Some = _bind$7;
-      _de_max_aggregate_regression_ratio_2907$2 = _Some._0;
+      _de_max_aggregate_regression_ratio_2930$2 = _Some._0;
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2904, "Missing field max_aggregate_regression_ratio"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2927, "Missing field max_aggregate_regression_ratio"));
     }
-    const _bind$8 = _de_manifest_sha256_2906;
-    let _de_manifest_sha256_2906$2;
+    const _bind$8 = _de_manifest_sha256_2929;
+    let _de_manifest_sha256_2929$2;
     if (_bind$8.$tag === 1) {
       const _Some = _bind$8;
-      _de_manifest_sha256_2906$2 = _Some._0;
+      _de_manifest_sha256_2929$2 = _Some._0;
     } else {
-      _de_manifest_sha256_2906$2 = undefined;
+      _de_manifest_sha256_2929$2 = undefined;
     }
-    const _bind$9 = _de_enabled_2905;
-    let _de_enabled_2905$2;
+    const _bind$9 = _de_enabled_2928;
+    let _de_enabled_2928$2;
     if (_bind$9 === -1) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2904, "Missing field enabled"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2927, "Missing field enabled"));
     } else {
-      _de_enabled_2905$2 = _bind$9;
+      _de_enabled_2928$2 = _bind$9;
     }
-    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine13HoldoutPolicy(_de_enabled_2905$2, _de_suite_hash_2913$2, _de_manifest_sha256_2906$2, _de_min_cases_2911$2, _de_max_case_regression_ratio_2908$2, _de_max_aggregate_regression_ratio_2907$2, _de_max_tail_regression_ratio_2910$2, _de_scoring_mode_2912$2, _de_max_retests_2909$2));
+    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine13HoldoutPolicyRPC14json15JsonDecodeErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine13HoldoutPolicy(_de_enabled_2928$2, _de_suite_hash_2936$2, _de_manifest_sha256_2929$2, _de_min_cases_2934$2, _de_max_case_regression_ratio_2931$2, _de_max_aggregate_regression_ratio_2930$2, _de_max_tail_regression_ratio_2933$2, _de_scoring_mode_2935$2, _de_max_retests_2932$2));
   }
-  function _M0IP38HLyyy0568evalloop6engine15FailureCategoryPC14json6ToJson8to__json(_x_2895) {
-    switch (_x_2895) {
+  function _M0IP38HLyyy0568evalloop6engine15FailureCategoryPC14json6ToJson8to__json(_x_2918) {
+    switch (_x_2918) {
       case 0: {
         const _p = "WithinNoise";
         return new _M0DTPC14json4Json6String(_p);
@@ -47662,72 +47662,72 @@
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine15TrackDiagnosticPC14json6ToJson8to__json(_x_2577) {
+  function _M0IP38HLyyy0568evalloop6engine15TrackDiagnosticPC14json6ToJson8to__json(_x_2600) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    const _p = _x_2577.track;
+    const _p = _x_2600.track;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "track", new _M0DTPC14json4Json6String(_p));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "wins", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2577.wins));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "no_gain_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2577.no_gain_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "regress_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2577.regress_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "accuracy_fail_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2577.accuracy_fail_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "gate_reject_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2577.gate_reject_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "locked", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2577.locked));
-    const _bind$2 = _x_2577.dominant_failure;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "wins", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2600.wins));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "no_gain_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2600.no_gain_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "regress_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2600.regress_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "accuracy_fail_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2600.accuracy_fail_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "gate_reject_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2600.gate_reject_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "locked", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2600.locked));
+    const _bind$2 = _x_2600.dominant_failure;
     if (_bind$2 === undefined) {
     } else {
       const _Some = _bind$2;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "dominant_failure", _M0IP38HLyyy0568evalloop6engine15FailureCategoryPC14json6ToJson8to__json(_$36$inner));
     }
-    const _p$2 = _x_2577.recommendation;
+    const _p$2 = _x_2600.recommendation;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "recommendation", new _M0DTPC14json4Json6String(_p$2));
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine18EvaluationDecisionPC14json6ToJson8to__json(_x_2514) {
+  function _M0IP38HLyyy0568evalloop6engine18EvaluationDecisionPC14json6ToJson8to__json(_x_2537) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "statistical_verdict", _M0IP38HLyyy0568evalloop6engine18StatisticalVerdictPC14json6ToJson8to__json(_x_2514.statistical_verdict));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "contract_outcome", _M0IP38HLyyy0568evalloop6engine15ContractOutcomePC14json6ToJson8to__json(_x_2514.contract_outcome));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "final_decision", _M0IP38HLyyy0568evalloop6engine13FinalDecisionPC14json6ToJson8to__json(_x_2514.final_decision));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weighted_baseline", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2514.weighted_baseline));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weighted_candidate", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2514.weighted_candidate));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weighted_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2514.weighted_rel_gain));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "accuracy_status", _M0IP38HLyyy0568evalloop4stat14AccuracyStatusPC14json6ToJson8to__json(_x_2514.accuracy_status));
-    const _bind$2 = _x_2514.aba_detail;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "statistical_verdict", _M0IP38HLyyy0568evalloop6engine18StatisticalVerdictPC14json6ToJson8to__json(_x_2537.statistical_verdict));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "contract_outcome", _M0IP38HLyyy0568evalloop6engine15ContractOutcomePC14json6ToJson8to__json(_x_2537.contract_outcome));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "final_decision", _M0IP38HLyyy0568evalloop6engine13FinalDecisionPC14json6ToJson8to__json(_x_2537.final_decision));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weighted_baseline", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2537.weighted_baseline));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weighted_candidate", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2537.weighted_candidate));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weighted_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2537.weighted_rel_gain));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "accuracy_status", _M0IP38HLyyy0568evalloop4stat14AccuracyStatusPC14json6ToJson8to__json(_x_2537.accuracy_status));
+    const _bind$2 = _x_2537.aba_detail;
     if (_bind$2 === undefined) {
     } else {
       const _Some = _bind$2;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "aba_detail", _M0IP38HLyyy0568evalloop4stat15MultiCaseResultPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$3 = _x_2514.abba_detail;
+    const _bind$3 = _x_2537.abba_detail;
     if (_bind$3 === undefined) {
     } else {
       const _Some = _bind$3;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "abba_detail", _M0IP38HLyyy0568evalloop4stat17InterleavedResultPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$4 = _x_2514.paired_binary_detail;
+    const _bind$4 = _x_2537.paired_binary_detail;
     if (_bind$4 === undefined) {
     } else {
       const _Some = _bind$4;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "paired_binary_detail", _M0IP38HLyyy0568evalloop4stat18PairedBinaryResultPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$5 = _x_2514.multi_objective_detail;
+    const _bind$5 = _x_2537.multi_objective_detail;
     if (_bind$5 === undefined) {
     } else {
       const _Some = _bind$5;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "multi_objective_detail", _M0IP38HLyyy0568evalloop4stat20MultiObjectiveResultPC14json6ToJson8to__json(_$36$inner));
     }
-    const _p = _x_2514.reason;
+    const _p = _x_2537.reason;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reason", new _M0DTPC14json4Json6String(_p));
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine18StatisticalVerdictPC14json6ToJson8to__json(_x_2401) {
-    switch (_x_2401.$tag) {
+  function _M0IP38HLyyy0568evalloop6engine18StatisticalVerdictPC14json6ToJson8to__json(_x_2424) {
+    switch (_x_2424.$tag) {
       case 0: {
         const _p = "Promote";
         return new _M0DTPC14json4Json6String(_p);
@@ -47737,76 +47737,76 @@
         return new _M0DTPC14json4Json6String(_p$2);
       }
       case 2: {
-        const _Regress = _x_2401;
-        const _$42$arg_2402 = _Regress._0;
+        const _Regress = _x_2424;
+        const _$42$arg_2425 = _Regress._0;
         const _p$3 = "Regress";
-        const _p$4 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$3), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2402)], 2);
+        const _p$4 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$3), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2425)], 2);
         return new _M0DTPC14json4Json5Array(_p$4);
       }
       case 3: {
-        const _DriftHalt = _x_2401;
-        const _$42$arg_2403 = _DriftHalt._0;
+        const _DriftHalt = _x_2424;
+        const _$42$arg_2426 = _DriftHalt._0;
         const _p$5 = "DriftHalt";
-        const _p$6 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$5), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2403)], 2);
+        const _p$6 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$5), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2426)], 2);
         return new _M0DTPC14json4Json5Array(_p$6);
       }
       case 4: {
-        const _AccuracyFailed = _x_2401;
-        const _$42$arg_2404 = _AccuracyFailed._0;
+        const _AccuracyFailed = _x_2424;
+        const _$42$arg_2427 = _AccuracyFailed._0;
         const _p$7 = "AccuracyFailed";
-        const _p$8 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$7), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2404)], 2);
+        const _p$8 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$7), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2427)], 2);
         return new _M0DTPC14json4Json5Array(_p$8);
       }
       case 5: {
-        const _UnverifiedAccuracy = _x_2401;
-        const _$42$arg_2405 = _UnverifiedAccuracy._0;
+        const _UnverifiedAccuracy = _x_2424;
+        const _$42$arg_2428 = _UnverifiedAccuracy._0;
         const _p$9 = "UnverifiedAccuracy";
-        const _p$10 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$9), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2405)], 2);
+        const _p$10 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$9), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2428)], 2);
         return new _M0DTPC14json4Json5Array(_p$10);
       }
       default: {
-        const _InsufficientEvidence = _x_2401;
-        const _$42$arg_2406 = _InsufficientEvidence._0;
+        const _InsufficientEvidence = _x_2424;
+        const _$42$arg_2429 = _InsufficientEvidence._0;
         const _p$11 = "InsufficientEvidence";
-        const _p$12 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$11), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2406)], 2);
+        const _p$12 = new _M0TPB5ArrayGRPC14json4JsonE([new _M0DTPC14json4Json6String(_p$11), _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_$42$arg_2429)], 2);
         return new _M0DTPC14json4Json5Array(_p$12);
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine15SessionEvalPlanPC14json6ToJson8to__json(_x_2344) {
+  function _M0IP38HLyyy0568evalloop6engine15SessionEvalPlanPC14json6ToJson8to__json(_x_2367) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    const _p = _x_2344.session_id;
+    const _p = _x_2367.session_id;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "session_id", new _M0DTPC14json4Json6String(_p));
-    const _p$2 = _x_2344.phase;
+    const _p$2 = _x_2367.phase;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "phase", new _M0DTPC14json4Json6String(_p$2));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2344.evals_used));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_remaining", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2344.evals_remaining));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_budget", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2344.alpha_budget));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_spent", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2344.alpha_spent));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "next_eval_alpha", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2344.next_eval_alpha));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "require_significance", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.require_significance));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "min_abs_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2344.min_abs_gain));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "min_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2344.min_rel_gain));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "cases_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2344.cases_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "primary_cases_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2344.primary_cases_count));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "abba_compatible", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.abba_compatible));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "statistically_feasible", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.statistically_feasible));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "can_start_new_job", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.can_start_new_job));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "can_settle_active_job", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.can_settle_active_job));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "budget_available", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.budget_available));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "accuracy_verification_configured", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.accuracy_verification_configured));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "estimated_suite_command_runs", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2344.estimated_suite_command_runs));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "recommended_suite_command_runs", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2344.recommended_suite_command_runs));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "stat_plan", _M0IP38HLyyy0568evalloop4stat14EvaluationPlanPC14json6ToJson8to__json(_x_2344.stat_plan));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "ready_to_run", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2344.ready_to_run));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "warnings", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_2344.warnings));
-    const _p$3 = _x_2344.summary;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2367.evals_used));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "evals_remaining", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2367.evals_remaining));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_budget", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2367.alpha_budget));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "alpha_spent", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2367.alpha_spent));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "next_eval_alpha", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2367.next_eval_alpha));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "require_significance", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.require_significance));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "min_abs_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2367.min_abs_gain));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "min_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2367.min_rel_gain));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "cases_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2367.cases_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "primary_cases_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2367.primary_cases_count));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "abba_compatible", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.abba_compatible));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "statistically_feasible", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.statistically_feasible));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "can_start_new_job", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.can_start_new_job));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "can_settle_active_job", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.can_settle_active_job));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "budget_available", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.budget_available));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "accuracy_verification_configured", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.accuracy_verification_configured));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "estimated_suite_command_runs", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2367.estimated_suite_command_runs));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "recommended_suite_command_runs", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2367.recommended_suite_command_runs));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "stat_plan", _M0IP38HLyyy0568evalloop4stat14EvaluationPlanPC14json6ToJson8to__json(_x_2367.stat_plan));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "ready_to_run", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2367.ready_to_run));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "warnings", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_2367.warnings));
+    const _p$3 = _x_2367.summary;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "summary", new _M0DTPC14json4Json6String(_p$3));
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine8HaltKindPC14json6ToJson8to__json(_x_2211) {
-    switch (_x_2211) {
+  function _M0IP38HLyyy0568evalloop6engine8HaltKindPC14json6ToJson8to__json(_x_2234) {
+    switch (_x_2234) {
       case 0: {
         const _p = "GoalReached";
         return new _M0DTPC14json4Json6String(_p);
@@ -47845,99 +47845,99 @@
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine16ExperimentConfigPC14json6ToJson8to__json(_x_2141) {
+  function _M0IP38HLyyy0568evalloop6engine16ExperimentConfigPC14json6ToJson8to__json(_x_2164) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    const _p = _x_2141.session_id;
+    const _p = _x_2164.session_id;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "session_id", new _M0DTPC14json4Json6String(_p));
-    const _p$2 = _x_2141.title;
+    const _p$2 = _x_2164.title;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "title", new _M0DTPC14json4Json6String(_p$2));
-    const _p$3 = _x_2141.description;
+    const _p$3 = _x_2164.description;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "description", new _M0DTPC14json4Json6String(_p$3));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "direction", _M0IP38HLyyy0568evalloop4stat15MetricDirectionPC14json6ToJson8to__json(_x_2141.direction));
-    const _bind$2 = _x_2141.goal_metric;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "direction", _M0IP38HLyyy0568evalloop4stat15MetricDirectionPC14json6ToJson8to__json(_x_2164.direction));
+    const _bind$2 = _x_2164.goal_metric;
     if (_bind$2.$tag === 0) {
     } else {
       const _Some = _bind$2;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "goal_metric", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_evals", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2141.max_evals));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_fix_attempts", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2141.max_fix_attempts));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "aba", _M0IP38HLyyy0568evalloop4stat9AbaConfigPC14json6ToJson8to__json(_x_2141.aba));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "gate", _M0IP38HLyyy0568evalloop4gate10GateConfigPC14json6ToJson8to__json(_x_2141.gate));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "cases", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop6engine8CaseSpecE(_x_2141.cases));
-    const _bind$3 = _x_2141.require_confirmation_run;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_evals", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2164.max_evals));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_fix_attempts", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2164.max_fix_attempts));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "aba", _M0IP38HLyyy0568evalloop4stat9AbaConfigPC14json6ToJson8to__json(_x_2164.aba));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "gate", _M0IP38HLyyy0568evalloop4gate10GateConfigPC14json6ToJson8to__json(_x_2164.gate));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "cases", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop6engine8CaseSpecE(_x_2164.cases));
+    const _bind$3 = _x_2164.require_confirmation_run;
     if (_bind$3 === -1) {
     } else {
       const _Some = _bind$3;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "require_confirmation_run", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$4 = _x_2141.scoring_mode;
+    const _bind$4 = _x_2164.scoring_mode;
     if (_bind$4 === undefined) {
     } else {
       const _Some = _bind$4;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "scoring_mode", _M0IP38HLyyy0568evalloop4stat11ScoringModePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$5 = _x_2141.min_guard_weight_fraction;
+    const _bind$5 = _x_2164.min_guard_weight_fraction;
     if (_bind$5.$tag === 0) {
     } else {
       const _Some = _bind$5;
       const _$36$inner = _Some._0;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "min_guard_weight_fraction", _M0IPC16double6DoublePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$6 = _x_2141.holdout;
+    const _bind$6 = _x_2164.holdout;
     if (_bind$6 === undefined) {
     } else {
       const _Some = _bind$6;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "holdout", _M0IP38HLyyy0568evalloop6engine13HoldoutPolicyPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$7 = _x_2141.enforce_environment_match;
+    const _bind$7 = _x_2164.enforce_environment_match;
     if (_bind$7 === -1) {
     } else {
       const _Some = _bind$7;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "enforce_environment_match", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$8 = _x_2141.metrics;
+    const _bind$8 = _x_2164.metrics;
     if (_bind$8 === undefined) {
     } else {
       const _Some = _bind$8;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "metrics", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop4stat10MetricSpecE(_$36$inner));
     }
-    const _bind$9 = _x_2141.allow_pareto_tradeoff;
+    const _bind$9 = _x_2164.allow_pareto_tradeoff;
     if (_bind$9 === -1) {
     } else {
       const _Some = _bind$9;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "allow_pareto_tradeoff", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$10 = _x_2141.comparison_mode;
+    const _bind$10 = _x_2164.comparison_mode;
     if (_bind$10 === undefined) {
     } else {
       const _Some = _bind$10;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "comparison_mode", _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$11 = _x_2141.require_baseline_snapshot_id;
+    const _bind$11 = _x_2164.require_baseline_snapshot_id;
     if (_bind$11 === -1) {
     } else {
       const _Some = _bind$11;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "require_baseline_snapshot_id", _M0IPC14bool4BoolPC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$12 = _x_2141.provenance;
+    const _bind$12 = _x_2164.provenance;
     if (_bind$12 === undefined) {
     } else {
       const _Some = _bind$12;
       const _$36$inner = _Some;
       _M0MPB3Map3setGsRPC14json4JsonE($36$map, "provenance", _M0IP38HLyyy0568evalloop6ledger17SessionProvenancePC14json6ToJson8to__json(_$36$inner));
     }
-    const _bind$13 = _x_2141.require_artifact_digests;
+    const _bind$13 = _x_2164.require_artifact_digests;
     if (_bind$13 === -1) {
     } else {
       const _Some = _bind$13;
@@ -47946,30 +47946,30 @@
     }
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine16ExperimentConfigPC14json8FromJson10from__json(_x_2031, _x_2032) {
-    let _de_title_2053 = undefined;
-    let _de_session_id_2052 = undefined;
-    let _de_scoring_mode_2051 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4None__;
-    let _de_require_confirmation_run_2050 = _M0DTPC16option6OptionGObE4None__;
-    let _de_require_baseline_snapshot_id_2049 = _M0DTPC16option6OptionGObE4None__;
-    let _de_require_artifact_digests_2048 = _M0DTPC16option6OptionGObE4None__;
-    let _de_provenance_2047 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop6ledger17SessionProvenanceE4None__;
-    let _de_min_guard_weight_fraction_2046 = undefined;
-    let _de_metrics_2045 = _M0DTPC16option6OptionGORPB5ArrayGRP38HLyyy0568evalloop4stat10MetricSpecEE4None__;
-    let _de_max_fix_attempts_2044 = undefined;
-    let _de_max_evals_2043 = undefined;
-    let _de_holdout_2042 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine13HoldoutPolicyE4None__;
-    let _de_goal_metric_2041 = undefined;
-    let _de_gate_2040 = undefined;
-    let _de_enforce_environment_match_2039 = _M0DTPC16option6OptionGObE4None__;
-    let _de_direction_2038 = undefined;
-    let _de_description_2037 = undefined;
-    let _de_comparison_mode_2036 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine14ComparisonModeE4None__;
-    let _de_cases_2035 = undefined;
-    let _de_allow_pareto_tradeoff_2034 = _M0DTPC16option6OptionGObE4None__;
-    let _de_aba_2033 = undefined;
-    if (_x_2031.$tag === 6) {
-      const _Object = _x_2031;
+  function _M0IP38HLyyy0568evalloop6engine16ExperimentConfigPC14json8FromJson10from__json(_x_2054, _x_2055) {
+    let _de_title_2076 = undefined;
+    let _de_session_id_2075 = undefined;
+    let _de_scoring_mode_2074 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4None__;
+    let _de_require_confirmation_run_2073 = _M0DTPC16option6OptionGObE4None__;
+    let _de_require_baseline_snapshot_id_2072 = _M0DTPC16option6OptionGObE4None__;
+    let _de_require_artifact_digests_2071 = _M0DTPC16option6OptionGObE4None__;
+    let _de_provenance_2070 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop6ledger17SessionProvenanceE4None__;
+    let _de_min_guard_weight_fraction_2069 = undefined;
+    let _de_metrics_2068 = _M0DTPC16option6OptionGORPB5ArrayGRP38HLyyy0568evalloop4stat10MetricSpecEE4None__;
+    let _de_max_fix_attempts_2067 = undefined;
+    let _de_max_evals_2066 = undefined;
+    let _de_holdout_2065 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine13HoldoutPolicyE4None__;
+    let _de_goal_metric_2064 = undefined;
+    let _de_gate_2063 = undefined;
+    let _de_enforce_environment_match_2062 = _M0DTPC16option6OptionGObE4None__;
+    let _de_direction_2061 = undefined;
+    let _de_description_2060 = undefined;
+    let _de_comparison_mode_2059 = _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine14ComparisonModeE4None__;
+    let _de_cases_2058 = undefined;
+    let _de_allow_pareto_tradeoff_2057 = _M0DTPC16option6OptionGObE4None__;
+    let _de_aba_2056 = undefined;
+    if (_x_2054.$tag === 6) {
+      const _Object = _x_2054;
       const __map = _Object._0;
       const _bind = _M0MPB3Map3getGsRPC14json4JsonE(__map, "session_id");
       if (_bind === undefined) {
@@ -47977,7 +47977,7 @@
         const _Some = _bind;
         const __v = _Some;
         const _p = "session_id";
-        const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$2.$tag === 1) {
           const _ok = _bind$2;
@@ -47985,7 +47985,7 @@
         } else {
           return _bind$2;
         }
-        _de_session_id_2052 = _tmp;
+        _de_session_id_2075 = _tmp;
       }
       const _bind$2 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "title");
       if (_bind$2 === undefined) {
@@ -47993,7 +47993,7 @@
         const _Some = _bind$2;
         const __v = _Some;
         const _p = "title";
-        const _bind$3 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$3 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$3.$tag === 1) {
           const _ok = _bind$3;
@@ -48001,7 +48001,7 @@
         } else {
           return _bind$3;
         }
-        _de_title_2053 = _tmp;
+        _de_title_2076 = _tmp;
       }
       const _bind$3 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "description");
       if (_bind$3 === undefined) {
@@ -48009,7 +48009,7 @@
         const _Some = _bind$3;
         const __v = _Some;
         const _p = "description";
-        const _bind$4 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$4 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$4.$tag === 1) {
           const _ok = _bind$4;
@@ -48017,7 +48017,7 @@
         } else {
           return _bind$4;
         }
-        _de_description_2037 = _tmp;
+        _de_description_2060 = _tmp;
       }
       const _bind$4 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "direction");
       if (_bind$4 === undefined) {
@@ -48025,7 +48025,7 @@
         const _Some = _bind$4;
         const __v = _Some;
         const _p = "direction";
-        const _bind$5 = _M0IP38HLyyy0568evalloop4stat15MetricDirectionPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$5 = _M0IP38HLyyy0568evalloop4stat15MetricDirectionPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$5.$tag === 1) {
           const _ok = _bind$5;
@@ -48033,7 +48033,7 @@
         } else {
           return _bind$5;
         }
-        _de_direction_2038 = _tmp;
+        _de_direction_2061 = _tmp;
       }
       const _bind$5 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "goal_metric");
       if (_bind$5 === undefined) {
@@ -48041,7 +48041,7 @@
         const _Some = _bind$5;
         const __v = _Some;
         const _p = "goal_metric";
-        const _bind$6 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$6 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$6.$tag === 1) {
           const _ok = _bind$6;
@@ -48049,7 +48049,7 @@
         } else {
           return _bind$6;
         }
-        _de_goal_metric_2041 = new _M0DTPC16option6OptionGdE4Some(_tmp);
+        _de_goal_metric_2064 = new _M0DTPC16option6OptionGdE4Some(_tmp);
       }
       const _bind$6 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "max_evals");
       if (_bind$6 === undefined) {
@@ -48057,7 +48057,7 @@
         const _Some = _bind$6;
         const __v = _Some;
         const _p = "max_evals";
-        const _bind$7 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$7 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$7.$tag === 1) {
           const _ok = _bind$7;
@@ -48065,7 +48065,7 @@
         } else {
           return _bind$7;
         }
-        _de_max_evals_2043 = _tmp;
+        _de_max_evals_2066 = _tmp;
       }
       const _bind$7 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "max_fix_attempts");
       if (_bind$7 === undefined) {
@@ -48073,7 +48073,7 @@
         const _Some = _bind$7;
         const __v = _Some;
         const _p = "max_fix_attempts";
-        const _bind$8 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$8 = _M0IPC13int3IntPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$8.$tag === 1) {
           const _ok = _bind$8;
@@ -48081,7 +48081,7 @@
         } else {
           return _bind$8;
         }
-        _de_max_fix_attempts_2044 = _tmp;
+        _de_max_fix_attempts_2067 = _tmp;
       }
       const _bind$8 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "aba");
       if (_bind$8 === undefined) {
@@ -48089,7 +48089,7 @@
         const _Some = _bind$8;
         const __v = _Some;
         const _p = "aba";
-        const _bind$9 = _M0IP38HLyyy0568evalloop4stat9AbaConfigPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$9 = _M0IP38HLyyy0568evalloop4stat9AbaConfigPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$9.$tag === 1) {
           const _ok = _bind$9;
@@ -48097,7 +48097,7 @@
         } else {
           return _bind$9;
         }
-        _de_aba_2033 = _tmp;
+        _de_aba_2056 = _tmp;
       }
       const _bind$9 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "gate");
       if (_bind$9 === undefined) {
@@ -48105,7 +48105,7 @@
         const _Some = _bind$9;
         const __v = _Some;
         const _p = "gate";
-        const _bind$10 = _M0IP38HLyyy0568evalloop4gate10GateConfigPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$10 = _M0IP38HLyyy0568evalloop4gate10GateConfigPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$10.$tag === 1) {
           const _ok = _bind$10;
@@ -48113,7 +48113,7 @@
         } else {
           return _bind$10;
         }
-        _de_gate_2040 = _tmp;
+        _de_gate_2063 = _tmp;
       }
       const _bind$10 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "cases");
       if (_bind$10 === undefined) {
@@ -48121,7 +48121,7 @@
         const _Some = _bind$10;
         const __v = _Some;
         const _p = "cases";
-        const _bind$11 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGRP38HLyyy0568evalloop6engine8CaseSpecE(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$11 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGRP38HLyyy0568evalloop6engine8CaseSpecE(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$11.$tag === 1) {
           const _ok = _bind$11;
@@ -48129,7 +48129,7 @@
         } else {
           return _bind$11;
         }
-        _de_cases_2035 = _tmp;
+        _de_cases_2058 = _tmp;
       }
       const _bind$11 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "require_confirmation_run");
       if (_bind$11 === undefined) {
@@ -48137,7 +48137,7 @@
         const _Some = _bind$11;
         const __v = _Some;
         const _p = "require_confirmation_run";
-        const _bind$12 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$12 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$12.$tag === 1) {
           const _ok = _bind$12;
@@ -48145,7 +48145,7 @@
         } else {
           return _bind$12;
         }
-        _de_require_confirmation_run_2050 = new _M0DTPC16option6OptionGObE4Some(_tmp);
+        _de_require_confirmation_run_2073 = new _M0DTPC16option6OptionGObE4Some(_tmp);
       }
       const _bind$12 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "scoring_mode");
       if (_bind$12 === undefined) {
@@ -48153,7 +48153,7 @@
         const _Some = _bind$12;
         const __v = _Some;
         const _p = "scoring_mode";
-        const _bind$13 = _M0IP38HLyyy0568evalloop4stat11ScoringModePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$13 = _M0IP38HLyyy0568evalloop4stat11ScoringModePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$13.$tag === 1) {
           const _ok = _bind$13;
@@ -48161,7 +48161,7 @@
         } else {
           return _bind$13;
         }
-        _de_scoring_mode_2051 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4Some(_tmp);
+        _de_scoring_mode_2074 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop4stat11ScoringModeE4Some(_tmp);
       }
       const _bind$13 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "min_guard_weight_fraction");
       if (_bind$13 === undefined) {
@@ -48169,7 +48169,7 @@
         const _Some = _bind$13;
         const __v = _Some;
         const _p = "min_guard_weight_fraction";
-        const _bind$14 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$14 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$14.$tag === 1) {
           const _ok = _bind$14;
@@ -48177,7 +48177,7 @@
         } else {
           return _bind$14;
         }
-        _de_min_guard_weight_fraction_2046 = new _M0DTPC16option6OptionGdE4Some(_tmp);
+        _de_min_guard_weight_fraction_2069 = new _M0DTPC16option6OptionGdE4Some(_tmp);
       }
       const _bind$14 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "holdout");
       if (_bind$14 === undefined) {
@@ -48185,7 +48185,7 @@
         const _Some = _bind$14;
         const __v = _Some;
         const _p = "holdout";
-        const _bind$15 = _M0IP38HLyyy0568evalloop6engine13HoldoutPolicyPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$15 = _M0IP38HLyyy0568evalloop6engine13HoldoutPolicyPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$15.$tag === 1) {
           const _ok = _bind$15;
@@ -48193,7 +48193,7 @@
         } else {
           return _bind$15;
         }
-        _de_holdout_2042 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine13HoldoutPolicyE4Some(_tmp);
+        _de_holdout_2065 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine13HoldoutPolicyE4Some(_tmp);
       }
       const _bind$15 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "enforce_environment_match");
       if (_bind$15 === undefined) {
@@ -48201,7 +48201,7 @@
         const _Some = _bind$15;
         const __v = _Some;
         const _p = "enforce_environment_match";
-        const _bind$16 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$16 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$16.$tag === 1) {
           const _ok = _bind$16;
@@ -48209,7 +48209,7 @@
         } else {
           return _bind$16;
         }
-        _de_enforce_environment_match_2039 = new _M0DTPC16option6OptionGObE4Some(_tmp);
+        _de_enforce_environment_match_2062 = new _M0DTPC16option6OptionGObE4Some(_tmp);
       }
       const _bind$16 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "metrics");
       if (_bind$16 === undefined) {
@@ -48217,7 +48217,7 @@
         const _Some = _bind$16;
         const __v = _Some;
         const _p = "metrics";
-        const _bind$17 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGRP38HLyyy0568evalloop4stat10MetricSpecE(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$17 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGRP38HLyyy0568evalloop4stat10MetricSpecE(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$17.$tag === 1) {
           const _ok = _bind$17;
@@ -48225,7 +48225,7 @@
         } else {
           return _bind$17;
         }
-        _de_metrics_2045 = new _M0DTPC16option6OptionGORPB5ArrayGRP38HLyyy0568evalloop4stat10MetricSpecEE4Some(_tmp);
+        _de_metrics_2068 = new _M0DTPC16option6OptionGORPB5ArrayGRP38HLyyy0568evalloop4stat10MetricSpecEE4Some(_tmp);
       }
       const _bind$17 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "allow_pareto_tradeoff");
       if (_bind$17 === undefined) {
@@ -48233,7 +48233,7 @@
         const _Some = _bind$17;
         const __v = _Some;
         const _p = "allow_pareto_tradeoff";
-        const _bind$18 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$18 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$18.$tag === 1) {
           const _ok = _bind$18;
@@ -48241,7 +48241,7 @@
         } else {
           return _bind$18;
         }
-        _de_allow_pareto_tradeoff_2034 = new _M0DTPC16option6OptionGObE4Some(_tmp);
+        _de_allow_pareto_tradeoff_2057 = new _M0DTPC16option6OptionGObE4Some(_tmp);
       }
       const _bind$18 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "comparison_mode");
       if (_bind$18 === undefined) {
@@ -48249,7 +48249,7 @@
         const _Some = _bind$18;
         const __v = _Some;
         const _p = "comparison_mode";
-        const _bind$19 = _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$19 = _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$19.$tag === 1) {
           const _ok = _bind$19;
@@ -48257,7 +48257,7 @@
         } else {
           return _bind$19;
         }
-        _de_comparison_mode_2036 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine14ComparisonModeE4Some(_tmp);
+        _de_comparison_mode_2059 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop6engine14ComparisonModeE4Some(_tmp);
       }
       const _bind$19 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "require_baseline_snapshot_id");
       if (_bind$19 === undefined) {
@@ -48265,7 +48265,7 @@
         const _Some = _bind$19;
         const __v = _Some;
         const _p = "require_baseline_snapshot_id";
-        const _bind$20 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$20 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$20.$tag === 1) {
           const _ok = _bind$20;
@@ -48273,7 +48273,7 @@
         } else {
           return _bind$20;
         }
-        _de_require_baseline_snapshot_id_2049 = new _M0DTPC16option6OptionGObE4Some(_tmp);
+        _de_require_baseline_snapshot_id_2072 = new _M0DTPC16option6OptionGObE4Some(_tmp);
       }
       const _bind$20 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "provenance");
       if (_bind$20 === undefined) {
@@ -48281,7 +48281,7 @@
         const _Some = _bind$20;
         const __v = _Some;
         const _p = "provenance";
-        const _bind$21 = _M0IP38HLyyy0568evalloop6ledger17SessionProvenancePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$21 = _M0IP38HLyyy0568evalloop6ledger17SessionProvenancePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$21.$tag === 1) {
           const _ok = _bind$21;
@@ -48289,7 +48289,7 @@
         } else {
           return _bind$21;
         }
-        _de_provenance_2047 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop6ledger17SessionProvenanceE4Some(_tmp);
+        _de_provenance_2070 = new _M0DTPC16option6OptionGORP38HLyyy0568evalloop6ledger17SessionProvenanceE4Some(_tmp);
       }
       const _bind$21 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "require_artifact_digests");
       if (_bind$21 === undefined) {
@@ -48297,7 +48297,7 @@
         const _Some = _bind$21;
         const __v = _Some;
         const _p = "require_artifact_digests";
-        const _bind$22 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2032, _p));
+        const _bind$22 = _M0IPC14bool4BoolPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2055, _p));
         let _tmp;
         if (_bind$22.$tag === 1) {
           const _ok = _bind$22;
@@ -48305,198 +48305,198 @@
         } else {
           return _bind$22;
         }
-        _de_require_artifact_digests_2048 = new _M0DTPC16option6OptionGObE4Some(_tmp);
+        _de_require_artifact_digests_2071 = new _M0DTPC16option6OptionGObE4Some(_tmp);
       }
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Expected object to deserialize ExperimentConfig"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Expected object to deserialize ExperimentConfig"));
     }
-    const _bind = _de_title_2053;
-    let _de_title_2053$2;
+    const _bind = _de_title_2076;
+    let _de_title_2076$2;
     if (_bind === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field title"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field title"));
     } else {
       const _Some = _bind;
-      _de_title_2053$2 = _Some;
+      _de_title_2076$2 = _Some;
     }
-    const _bind$2 = _de_session_id_2052;
-    let _de_session_id_2052$2;
+    const _bind$2 = _de_session_id_2075;
+    let _de_session_id_2075$2;
     if (_bind$2 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field session_id"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field session_id"));
     } else {
       const _Some = _bind$2;
-      _de_session_id_2052$2 = _Some;
+      _de_session_id_2075$2 = _Some;
     }
-    const _bind$3 = _de_scoring_mode_2051;
-    let _de_scoring_mode_2051$2;
+    const _bind$3 = _de_scoring_mode_2074;
+    let _de_scoring_mode_2074$2;
     if (_bind$3.$tag === 1) {
       const _Some = _bind$3;
-      _de_scoring_mode_2051$2 = _Some._0;
+      _de_scoring_mode_2074$2 = _Some._0;
     } else {
-      _de_scoring_mode_2051$2 = undefined;
+      _de_scoring_mode_2074$2 = undefined;
     }
-    const _bind$4 = _de_require_confirmation_run_2050;
-    let _de_require_confirmation_run_2050$2;
+    const _bind$4 = _de_require_confirmation_run_2073;
+    let _de_require_confirmation_run_2073$2;
     if (_bind$4.$tag === 1) {
       const _Some = _bind$4;
-      _de_require_confirmation_run_2050$2 = _Some._0;
+      _de_require_confirmation_run_2073$2 = _Some._0;
     } else {
-      _de_require_confirmation_run_2050$2 = -1;
+      _de_require_confirmation_run_2073$2 = -1;
     }
-    const _bind$5 = _de_require_baseline_snapshot_id_2049;
-    let _de_require_baseline_snapshot_id_2049$2;
+    const _bind$5 = _de_require_baseline_snapshot_id_2072;
+    let _de_require_baseline_snapshot_id_2072$2;
     if (_bind$5.$tag === 1) {
       const _Some = _bind$5;
-      _de_require_baseline_snapshot_id_2049$2 = _Some._0;
+      _de_require_baseline_snapshot_id_2072$2 = _Some._0;
     } else {
-      _de_require_baseline_snapshot_id_2049$2 = -1;
+      _de_require_baseline_snapshot_id_2072$2 = -1;
     }
-    const _bind$6 = _de_require_artifact_digests_2048;
-    let _de_require_artifact_digests_2048$2;
+    const _bind$6 = _de_require_artifact_digests_2071;
+    let _de_require_artifact_digests_2071$2;
     if (_bind$6.$tag === 1) {
       const _Some = _bind$6;
-      _de_require_artifact_digests_2048$2 = _Some._0;
+      _de_require_artifact_digests_2071$2 = _Some._0;
     } else {
-      _de_require_artifact_digests_2048$2 = -1;
+      _de_require_artifact_digests_2071$2 = -1;
     }
-    const _bind$7 = _de_provenance_2047;
-    let _de_provenance_2047$2;
+    const _bind$7 = _de_provenance_2070;
+    let _de_provenance_2070$2;
     if (_bind$7.$tag === 1) {
       const _Some = _bind$7;
-      _de_provenance_2047$2 = _Some._0;
+      _de_provenance_2070$2 = _Some._0;
     } else {
-      _de_provenance_2047$2 = undefined;
+      _de_provenance_2070$2 = undefined;
     }
-    const _bind$8 = _de_min_guard_weight_fraction_2046;
-    let _de_min_guard_weight_fraction_2046$2;
+    const _bind$8 = _de_min_guard_weight_fraction_2069;
+    let _de_min_guard_weight_fraction_2069$2;
     if (_bind$8 === undefined) {
-      _de_min_guard_weight_fraction_2046$2 = _M0DTPC16option6OptionGdE4None__;
+      _de_min_guard_weight_fraction_2069$2 = _M0DTPC16option6OptionGdE4None__;
     } else {
       const _Some = _bind$8;
-      _de_min_guard_weight_fraction_2046$2 = _Some;
+      _de_min_guard_weight_fraction_2069$2 = _Some;
     }
-    const _bind$9 = _de_metrics_2045;
-    let _de_metrics_2045$2;
+    const _bind$9 = _de_metrics_2068;
+    let _de_metrics_2068$2;
     if (_bind$9.$tag === 1) {
       const _Some = _bind$9;
-      _de_metrics_2045$2 = _Some._0;
+      _de_metrics_2068$2 = _Some._0;
     } else {
-      _de_metrics_2045$2 = undefined;
+      _de_metrics_2068$2 = undefined;
     }
-    const _bind$10 = _de_max_fix_attempts_2044;
-    let _de_max_fix_attempts_2044$2;
+    const _bind$10 = _de_max_fix_attempts_2067;
+    let _de_max_fix_attempts_2067$2;
     if (_bind$10 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field max_fix_attempts"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field max_fix_attempts"));
     } else {
       const _Some = _bind$10;
-      _de_max_fix_attempts_2044$2 = _Some;
+      _de_max_fix_attempts_2067$2 = _Some;
     }
-    const _bind$11 = _de_max_evals_2043;
-    let _de_max_evals_2043$2;
+    const _bind$11 = _de_max_evals_2066;
+    let _de_max_evals_2066$2;
     if (_bind$11 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field max_evals"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field max_evals"));
     } else {
       const _Some = _bind$11;
-      _de_max_evals_2043$2 = _Some;
+      _de_max_evals_2066$2 = _Some;
     }
-    const _bind$12 = _de_holdout_2042;
-    let _de_holdout_2042$2;
+    const _bind$12 = _de_holdout_2065;
+    let _de_holdout_2065$2;
     if (_bind$12.$tag === 1) {
       const _Some = _bind$12;
-      _de_holdout_2042$2 = _Some._0;
+      _de_holdout_2065$2 = _Some._0;
     } else {
-      _de_holdout_2042$2 = undefined;
+      _de_holdout_2065$2 = undefined;
     }
-    const _bind$13 = _de_goal_metric_2041;
-    let _de_goal_metric_2041$2;
+    const _bind$13 = _de_goal_metric_2064;
+    let _de_goal_metric_2064$2;
     if (_bind$13 === undefined) {
-      _de_goal_metric_2041$2 = _M0DTPC16option6OptionGdE4None__;
+      _de_goal_metric_2064$2 = _M0DTPC16option6OptionGdE4None__;
     } else {
       const _Some = _bind$13;
-      _de_goal_metric_2041$2 = _Some;
+      _de_goal_metric_2064$2 = _Some;
     }
-    const _bind$14 = _de_gate_2040;
-    let _de_gate_2040$2;
+    const _bind$14 = _de_gate_2063;
+    let _de_gate_2063$2;
     if (_bind$14 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field gate"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field gate"));
     } else {
       const _Some = _bind$14;
-      _de_gate_2040$2 = _Some;
+      _de_gate_2063$2 = _Some;
     }
-    const _bind$15 = _de_enforce_environment_match_2039;
-    let _de_enforce_environment_match_2039$2;
+    const _bind$15 = _de_enforce_environment_match_2062;
+    let _de_enforce_environment_match_2062$2;
     if (_bind$15.$tag === 1) {
       const _Some = _bind$15;
-      _de_enforce_environment_match_2039$2 = _Some._0;
+      _de_enforce_environment_match_2062$2 = _Some._0;
     } else {
-      _de_enforce_environment_match_2039$2 = -1;
+      _de_enforce_environment_match_2062$2 = -1;
     }
-    const _bind$16 = _de_direction_2038;
-    let _de_direction_2038$2;
+    const _bind$16 = _de_direction_2061;
+    let _de_direction_2061$2;
     if (_bind$16 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field direction"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field direction"));
     } else {
       const _Some = _bind$16;
-      _de_direction_2038$2 = _Some;
+      _de_direction_2061$2 = _Some;
     }
-    const _bind$17 = _de_description_2037;
-    let _de_description_2037$2;
+    const _bind$17 = _de_description_2060;
+    let _de_description_2060$2;
     if (_bind$17 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field description"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field description"));
     } else {
       const _Some = _bind$17;
-      _de_description_2037$2 = _Some;
+      _de_description_2060$2 = _Some;
     }
-    const _bind$18 = _de_comparison_mode_2036;
-    let _de_comparison_mode_2036$2;
+    const _bind$18 = _de_comparison_mode_2059;
+    let _de_comparison_mode_2059$2;
     if (_bind$18.$tag === 1) {
       const _Some = _bind$18;
-      _de_comparison_mode_2036$2 = _Some._0;
+      _de_comparison_mode_2059$2 = _Some._0;
     } else {
-      _de_comparison_mode_2036$2 = undefined;
+      _de_comparison_mode_2059$2 = undefined;
     }
-    const _bind$19 = _de_cases_2035;
-    let _de_cases_2035$2;
+    const _bind$19 = _de_cases_2058;
+    let _de_cases_2058$2;
     if (_bind$19 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field cases"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field cases"));
     } else {
       const _Some = _bind$19;
-      _de_cases_2035$2 = _Some;
+      _de_cases_2058$2 = _Some;
     }
-    const _bind$20 = _de_allow_pareto_tradeoff_2034;
-    let _de_allow_pareto_tradeoff_2034$2;
+    const _bind$20 = _de_allow_pareto_tradeoff_2057;
+    let _de_allow_pareto_tradeoff_2057$2;
     if (_bind$20.$tag === 1) {
       const _Some = _bind$20;
-      _de_allow_pareto_tradeoff_2034$2 = _Some._0;
+      _de_allow_pareto_tradeoff_2057$2 = _Some._0;
     } else {
-      _de_allow_pareto_tradeoff_2034$2 = -1;
+      _de_allow_pareto_tradeoff_2057$2 = -1;
     }
-    const _bind$21 = _de_aba_2033;
-    let _de_aba_2033$2;
+    const _bind$21 = _de_aba_2056;
+    let _de_aba_2056$2;
     if (_bind$21 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2032, "Missing field aba"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2055, "Missing field aba"));
     } else {
       const _Some = _bind$21;
-      _de_aba_2033$2 = _Some;
+      _de_aba_2056$2 = _Some;
     }
-    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig(_de_session_id_2052$2, _de_title_2053$2, _de_description_2037$2, _de_direction_2038$2, _de_goal_metric_2041$2, _de_max_evals_2043$2, _de_max_fix_attempts_2044$2, _de_aba_2033$2, _de_gate_2040$2, _de_cases_2035$2, _de_require_confirmation_run_2050$2, _de_scoring_mode_2051$2, _de_min_guard_weight_fraction_2046$2, _de_holdout_2042$2, _de_enforce_environment_match_2039$2, _de_metrics_2045$2, _de_allow_pareto_tradeoff_2034$2, _de_comparison_mode_2036$2, _de_require_baseline_snapshot_id_2049$2, _de_provenance_2047$2, _de_require_artifact_digests_2048$2));
+    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine16ExperimentConfigRPC14json15JsonDecodeErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig(_de_session_id_2075$2, _de_title_2076$2, _de_description_2060$2, _de_direction_2061$2, _de_goal_metric_2064$2, _de_max_evals_2066$2, _de_max_fix_attempts_2067$2, _de_aba_2056$2, _de_gate_2063$2, _de_cases_2058$2, _de_require_confirmation_run_2073$2, _de_scoring_mode_2074$2, _de_min_guard_weight_fraction_2069$2, _de_holdout_2065$2, _de_enforce_environment_match_2062$2, _de_metrics_2068$2, _de_allow_pareto_tradeoff_2057$2, _de_comparison_mode_2059$2, _de_require_baseline_snapshot_id_2072$2, _de_provenance_2070$2, _de_require_artifact_digests_2071$2));
   }
-  function _M0IP38HLyyy0568evalloop6engine8CaseSpecPC14json6ToJson8to__json(_x_2022) {
+  function _M0IP38HLyyy0568evalloop6engine8CaseSpecPC14json6ToJson8to__json(_x_2045) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    const _p = _x_2022.case_id;
+    const _p = _x_2045.case_id;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "case_id", new _M0DTPC14json4Json6String(_p));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weight", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2022.weight));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "role", _M0IP38HLyyy0568evalloop4stat8CaseRolePC14json6ToJson8to__json(_x_2022.role));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2022.max_regression_ratio));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "weight", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2045.weight));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "role", _M0IP38HLyyy0568evalloop4stat8CaseRolePC14json6ToJson8to__json(_x_2045.role));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "max_regression_ratio", _M0IPC16double6DoublePC14json6ToJson8to__json(_x_2045.max_regression_ratio));
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine8CaseSpecPC14json8FromJson10from__json(_x_1997, _x_1998) {
-    let _de_weight_2002 = _M0DTPC16option6OptionGdE4None__;
-    let _de_role_2001 = undefined;
-    let _de_max_regression_ratio_2000 = _M0DTPC16option6OptionGdE4None__;
-    let _de_case_id_1999 = undefined;
-    if (_x_1997.$tag === 6) {
-      const _Object = _x_1997;
+  function _M0IP38HLyyy0568evalloop6engine8CaseSpecPC14json8FromJson10from__json(_x_2020, _x_2021) {
+    let _de_weight_2025 = _M0DTPC16option6OptionGdE4None__;
+    let _de_role_2024 = undefined;
+    let _de_max_regression_ratio_2023 = _M0DTPC16option6OptionGdE4None__;
+    let _de_case_id_2022 = undefined;
+    if (_x_2020.$tag === 6) {
+      const _Object = _x_2020;
       const __map = _Object._0;
       const _bind = _M0MPB3Map3getGsRPC14json4JsonE(__map, "case_id");
       if (_bind === undefined) {
@@ -48504,7 +48504,7 @@
         const _Some = _bind;
         const __v = _Some;
         const _p = "case_id";
-        const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_1998, _p));
+        const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2021, _p));
         let _tmp;
         if (_bind$2.$tag === 1) {
           const _ok = _bind$2;
@@ -48512,7 +48512,7 @@
         } else {
           return _bind$2;
         }
-        _de_case_id_1999 = _tmp;
+        _de_case_id_2022 = _tmp;
       }
       const _bind$2 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "weight");
       if (_bind$2 === undefined) {
@@ -48520,7 +48520,7 @@
         const _Some = _bind$2;
         const __v = _Some;
         const _p = "weight";
-        const _bind$3 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_1998, _p));
+        const _bind$3 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2021, _p));
         let _tmp;
         if (_bind$3.$tag === 1) {
           const _ok = _bind$3;
@@ -48528,7 +48528,7 @@
         } else {
           return _bind$3;
         }
-        _de_weight_2002 = new _M0DTPC16option6OptionGdE4Some(_tmp);
+        _de_weight_2025 = new _M0DTPC16option6OptionGdE4Some(_tmp);
       }
       const _bind$3 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "role");
       if (_bind$3 === undefined) {
@@ -48536,7 +48536,7 @@
         const _Some = _bind$3;
         const __v = _Some;
         const _p = "role";
-        const _bind$4 = _M0IP38HLyyy0568evalloop4stat8CaseRolePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_1998, _p));
+        const _bind$4 = _M0IP38HLyyy0568evalloop4stat8CaseRolePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2021, _p));
         let _tmp;
         if (_bind$4.$tag === 1) {
           const _ok = _bind$4;
@@ -48544,7 +48544,7 @@
         } else {
           return _bind$4;
         }
-        _de_role_2001 = _tmp;
+        _de_role_2024 = _tmp;
       }
       const _bind$4 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "max_regression_ratio");
       if (_bind$4 === undefined) {
@@ -48552,7 +48552,7 @@
         const _Some = _bind$4;
         const __v = _Some;
         const _p = "max_regression_ratio";
-        const _bind$5 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_1998, _p));
+        const _bind$5 = _M0IPC16double6DoublePC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_2021, _p));
         let _tmp;
         if (_bind$5.$tag === 1) {
           const _ok = _bind$5;
@@ -48560,59 +48560,59 @@
         } else {
           return _bind$5;
         }
-        _de_max_regression_ratio_2000 = new _M0DTPC16option6OptionGdE4Some(_tmp);
+        _de_max_regression_ratio_2023 = new _M0DTPC16option6OptionGdE4Some(_tmp);
       }
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1998, "Expected object to deserialize CaseSpec"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2021, "Expected object to deserialize CaseSpec"));
     }
-    const _bind = _de_weight_2002;
-    let _de_weight_2002$2;
+    const _bind = _de_weight_2025;
+    let _de_weight_2025$2;
     if (_bind.$tag === 1) {
       const _Some = _bind;
-      _de_weight_2002$2 = _Some._0;
+      _de_weight_2025$2 = _Some._0;
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1998, "Missing field weight"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2021, "Missing field weight"));
     }
-    const _bind$2 = _de_role_2001;
-    let _de_role_2001$2;
+    const _bind$2 = _de_role_2024;
+    let _de_role_2024$2;
     if (_bind$2 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1998, "Missing field role"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2021, "Missing field role"));
     } else {
       const _Some = _bind$2;
-      _de_role_2001$2 = _Some;
+      _de_role_2024$2 = _Some;
     }
-    const _bind$3 = _de_max_regression_ratio_2000;
-    let _de_max_regression_ratio_2000$2;
+    const _bind$3 = _de_max_regression_ratio_2023;
+    let _de_max_regression_ratio_2023$2;
     if (_bind$3.$tag === 1) {
       const _Some = _bind$3;
-      _de_max_regression_ratio_2000$2 = _Some._0;
+      _de_max_regression_ratio_2023$2 = _Some._0;
     } else {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1998, "Missing field max_regression_ratio"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2021, "Missing field max_regression_ratio"));
     }
-    const _bind$4 = _de_case_id_1999;
-    let _de_case_id_1999$2;
+    const _bind$4 = _de_case_id_2022;
+    let _de_case_id_2022$2;
     if (_bind$4 === undefined) {
-      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1998, "Missing field case_id"));
+      return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_2021, "Missing field case_id"));
     } else {
       const _Some = _bind$4;
-      _de_case_id_1999$2 = _Some;
+      _de_case_id_2022$2 = _Some;
     }
-    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine8CaseSpec(_de_case_id_1999$2, _de_weight_2002$2, _de_role_2001$2, _de_max_regression_ratio_2000$2));
+    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine8CaseSpecRPC14json15JsonDecodeErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine8CaseSpec(_de_case_id_2022$2, _de_weight_2025$2, _de_role_2024$2, _de_max_regression_ratio_2023$2));
   }
-  function _M0IP38HLyyy0568evalloop6engine18SessionDiagnosticsPC14json6ToJson8to__json(_x_1988) {
+  function _M0IP38HLyyy0568evalloop6engine18SessionDiagnosticsPC14json6ToJson8to__json(_x_2011) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    const _p = _x_1988.session_id;
+    const _p = _x_2011.session_id;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "session_id", new _M0DTPC14json4Json6String(_p));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "wal_integrity_ok", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_1988.wal_integrity_ok));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "total_trials", _M0IPC13int3IntPC14json6ToJson8to__json(_x_1988.total_trials));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "drift_incidents", _M0IPC13int3IntPC14json6ToJson8to__json(_x_1988.drift_incidents));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "track_diagnostics", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop6engine15TrackDiagnosticE(_x_1988.track_diagnostics));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "next_actions", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_1988.next_actions));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "wal_integrity_ok", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_2011.wal_integrity_ok));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "total_trials", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2011.total_trials));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "drift_incidents", _M0IPC13int3IntPC14json6ToJson8to__json(_x_2011.drift_incidents));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "track_diagnostics", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP38HLyyy0568evalloop6engine15TrackDiagnosticE(_x_2011.track_diagnostics));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "next_actions", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_2011.next_actions));
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json6ToJson8to__json(_x_1945) {
-    if (_x_1945 === 0) {
+  function _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json6ToJson8to__json(_x_1968) {
+    if (_x_1968 === 0) {
       const _p = "ChainedBest";
       return new _M0DTPC14json4Json6String(_p);
     } else {
@@ -48620,20 +48620,20 @@
       return new _M0DTPC14json4Json6String(_p);
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json8FromJson10from__json(_x_1937, _x_1938) {
+  function _M0IP38HLyyy0568evalloop6engine14ComparisonModePC14json8FromJson10from__json(_x_1960, _x_1961) {
     let _bind;
-    switch (_x_1937.$tag) {
+    switch (_x_1960.$tag) {
       case 4: {
-        const _String = _x_1937;
+        const _String = _x_1960;
         _bind = _String._0;
         break;
       }
       case 5: {
-        const _Array = _x_1937;
+        const _Array = _x_1960;
         const _arr = _Array._0;
         const _bind$2 = _M0MPC15array5Array3getGRPC14json4JsonE(_arr, 0);
         if (_bind$2 === undefined) {
-          return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1938, "Missing tag in array[0] when derserializing ComparisonMode"));
+          return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1961, "Missing tag in array[0] when derserializing ComparisonMode"));
         } else {
           const _Some = _bind$2;
           const _x = _Some;
@@ -48641,13 +48641,13 @@
             const _String$2 = _x;
             _bind = _String$2._0;
           } else {
-            return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1938, "Expected string tag at array[0] when derserializing ComparisonMode"));
+            return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1961, "Expected string tag at array[0] when derserializing ComparisonMode"));
           }
         }
         break;
       }
       default: {
-        return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1938, "Expected string or array for tag in enum when derserializing ComparisonMode"));
+        return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1961, "Expected string or array for tag in enum when derserializing ComparisonMode"));
       }
     }
     switch (_bind) {
@@ -48658,24 +48658,24 @@
         return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE2Ok(1);
       }
       default: {
-        return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1938, `Unknown enum constructor ${_bind} when deserializing ComparisonMode`));
+        return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine14ComparisonModeRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_1961, `Unknown enum constructor ${_bind} when deserializing ComparisonMode`));
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine15ContractOutcomePC14json6ToJson8to__json(_x_1920) {
-    switch (_x_1920.$tag) {
+  function _M0IP38HLyyy0568evalloop6engine15ContractOutcomePC14json6ToJson8to__json(_x_1943) {
+    switch (_x_1943.$tag) {
       case 0: {
         const _p = "Satisfied";
         return new _M0DTPC14json4Json6String(_p);
       }
       case 1: {
-        const _Falsified = _x_1920;
-        const _$42$arg_1921 = _Falsified._0;
+        const _Falsified = _x_1943;
+        const _$42$arg_1944 = _Falsified._0;
         const _p$2 = "Falsified";
         const _tmp = new _M0DTPC14json4Json6String(_p$2);
         const _bind = [];
         const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reason", new _M0DTPC14json4Json6String(_$42$arg_1921));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reason", new _M0DTPC14json4Json6String(_$42$arg_1944));
         const _p$3 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp, new _M0DTPC14json4Json6Object($36$map)], 2);
         return new _M0DTPC14json4Json5Array(_p$3);
       }
@@ -48685,8 +48685,8 @@
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine11EnginePhasePC14json6ToJson8to__json(_x_1760) {
-    switch (_x_1760.$tag) {
+  function _M0IP38HLyyy0568evalloop6engine11EnginePhasePC14json6ToJson8to__json(_x_1783) {
+    switch (_x_1783.$tag) {
       case 0: {
         const _p = "Uninitialized";
         return new _M0DTPC14json4Json6String(_p);
@@ -48696,236 +48696,236 @@
         return new _M0DTPC14json4Json6String(_p$2);
       }
       case 2: {
-        const _PendingCandidate = _x_1760;
-        const _$42$arg_1761 = _PendingCandidate._0;
-        const _$42$arg_1762 = _PendingCandidate._1;
+        const _PendingCandidate = _x_1783;
+        const _$42$arg_1784 = _PendingCandidate._0;
+        const _$42$arg_1785 = _PendingCandidate._1;
         const _p$3 = "PendingCandidate";
         const _tmp = new _M0DTPC14json4Json6String(_p$3);
         const _bind = [];
         const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1761));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "track", new _M0DTPC14json4Json6String(_$42$arg_1762));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1784));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "track", new _M0DTPC14json4Json6String(_$42$arg_1785));
         const _p$4 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp, new _M0DTPC14json4Json6Object($36$map)], 2);
         return new _M0DTPC14json4Json5Array(_p$4);
       }
       case 3: {
-        const _Evaluating = _x_1760;
-        const _$42$arg_1763 = _Evaluating._0;
-        const _$42$arg_1764 = _Evaluating._1;
-        const _$42$arg_1765 = _Evaluating._2;
+        const _Evaluating = _x_1783;
+        const _$42$arg_1786 = _Evaluating._0;
+        const _$42$arg_1787 = _Evaluating._1;
+        const _$42$arg_1788 = _Evaluating._2;
         const _p$5 = "Evaluating";
         const _tmp$2 = new _M0DTPC14json4Json6String(_p$5);
         const _bind$2 = [];
         const $36$map$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$2, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "job_id", new _M0DTPC14json4Json6String(_$42$arg_1763));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1764));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "track", new _M0DTPC14json4Json6String(_$42$arg_1765));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "job_id", new _M0DTPC14json4Json6String(_$42$arg_1786));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1787));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "track", new _M0DTPC14json4Json6String(_$42$arg_1788));
         const _p$6 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$2, new _M0DTPC14json4Json6Object($36$map$2)], 2);
         return new _M0DTPC14json4Json5Array(_p$6);
       }
       case 4: {
-        const _Fixing = _x_1760;
-        const _$42$arg_1766 = _Fixing._0;
-        const _$42$arg_1767 = _Fixing._1;
-        const _$42$arg_1768 = _Fixing._2;
+        const _Fixing = _x_1783;
+        const _$42$arg_1789 = _Fixing._0;
+        const _$42$arg_1790 = _Fixing._1;
+        const _$42$arg_1791 = _Fixing._2;
         const _p$7 = "Fixing";
         const _tmp$3 = new _M0DTPC14json4Json6String(_p$7);
         const _bind$3 = [];
         const $36$map$3 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$3, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1766));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "track", new _M0DTPC14json4Json6String(_$42$arg_1767));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "attempts_used", _M0IPC13int3IntPC14json6ToJson8to__json(_$42$arg_1768));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1789));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "track", new _M0DTPC14json4Json6String(_$42$arg_1790));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "attempts_used", _M0IPC13int3IntPC14json6ToJson8to__json(_$42$arg_1791));
         const _p$8 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$3, new _M0DTPC14json4Json6Object($36$map$3)], 2);
         return new _M0DTPC14json4Json5Array(_p$8);
       }
       case 5: {
-        const _AwaitingConfirmation = _x_1760;
-        const _$42$arg_1769 = _AwaitingConfirmation._0;
-        const _$42$arg_1770 = _AwaitingConfirmation._1;
-        const _$42$arg_1771 = _AwaitingConfirmation._2;
+        const _AwaitingConfirmation = _x_1783;
+        const _$42$arg_1792 = _AwaitingConfirmation._0;
+        const _$42$arg_1793 = _AwaitingConfirmation._1;
+        const _$42$arg_1794 = _AwaitingConfirmation._2;
         const _p$9 = "AwaitingConfirmation";
         const _tmp$4 = new _M0DTPC14json4Json6String(_p$9);
         const _bind$4 = [];
         const $36$map$4 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1769));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "track", new _M0DTPC14json4Json6String(_$42$arg_1770));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "initial_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_$42$arg_1771));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1792));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "track", new _M0DTPC14json4Json6String(_$42$arg_1793));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "initial_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_$42$arg_1794));
         const _p$10 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$4, new _M0DTPC14json4Json6Object($36$map$4)], 2);
         return new _M0DTPC14json4Json5Array(_p$10);
       }
       case 6: {
-        const _AwaitingHoldout = _x_1760;
-        const _$42$arg_1772 = _AwaitingHoldout._0;
-        const _$42$arg_1773 = _AwaitingHoldout._1;
-        const _$42$arg_1774 = _AwaitingHoldout._2;
-        const _$42$arg_1775 = _AwaitingHoldout._3;
+        const _AwaitingHoldout = _x_1783;
+        const _$42$arg_1795 = _AwaitingHoldout._0;
+        const _$42$arg_1796 = _AwaitingHoldout._1;
+        const _$42$arg_1797 = _AwaitingHoldout._2;
+        const _$42$arg_1798 = _AwaitingHoldout._3;
         const _p$11 = "AwaitingHoldout";
         const _tmp$5 = new _M0DTPC14json4Json6String(_p$11);
         const _bind$5 = [];
         const $36$map$5 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$5, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1772));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "track", new _M0DTPC14json4Json6String(_$42$arg_1773));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "pending_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_$42$arg_1774));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "retests_used", _M0IPC13int3IntPC14json6ToJson8to__json(_$42$arg_1775));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "hypothesis_id", new _M0DTPC14json4Json6String(_$42$arg_1795));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "track", new _M0DTPC14json4Json6String(_$42$arg_1796));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "pending_rel_gain", _M0IPC16double6DoublePC14json6ToJson8to__json(_$42$arg_1797));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "retests_used", _M0IPC13int3IntPC14json6ToJson8to__json(_$42$arg_1798));
         const _p$12 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$5, new _M0DTPC14json4Json6Object($36$map$5)], 2);
         return new _M0DTPC14json4Json5Array(_p$12);
       }
       default: {
-        const _Halted = _x_1760;
-        const _$42$arg_1776 = _Halted._0;
+        const _Halted = _x_1783;
+        const _$42$arg_1799 = _Halted._0;
         const _p$13 = "Halted";
         const _tmp$6 = new _M0DTPC14json4Json6String(_p$13);
         const _bind$6 = [];
         const $36$map$6 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$6, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$6, "reason", new _M0DTPC14json4Json6String(_$42$arg_1776));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$6, "reason", new _M0DTPC14json4Json6String(_$42$arg_1799));
         const _p$14 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$6, new _M0DTPC14json4Json6Object($36$map$6)], 2);
         return new _M0DTPC14json4Json5Array(_p$14);
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine15RecoveryOutcomePC14json6ToJson8to__json(_x_1591) {
-    switch (_x_1591.$tag) {
+  function _M0IP38HLyyy0568evalloop6engine15RecoveryOutcomePC14json6ToJson8to__json(_x_1614) {
+    switch (_x_1614.$tag) {
       case 0: {
         const _p = "Clean";
         return new _M0DTPC14json4Json6String(_p);
       }
       case 1: {
-        const _TruncatedTornTail = _x_1591;
-        const _$42$arg_1592 = _TruncatedTornTail._0;
+        const _TruncatedTornTail = _x_1614;
+        const _$42$arg_1615 = _TruncatedTornTail._0;
         const _p$2 = "TruncatedTornTail";
         const _tmp = new _M0DTPC14json4Json6String(_p$2);
         const _bind = [];
         const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "discarded_line", new _M0DTPC14json4Json6String(_$42$arg_1592));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "discarded_line", new _M0DTPC14json4Json6String(_$42$arg_1615));
         const _p$3 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp, new _M0DTPC14json4Json6Object($36$map)], 2);
         return new _M0DTPC14json4Json5Array(_p$3);
       }
       case 2: {
-        const _SettledCompletedEval = _x_1591;
-        const _$42$arg_1593 = _SettledCompletedEval._0;
-        const _$42$arg_1594 = _SettledCompletedEval._1;
+        const _SettledCompletedEval = _x_1614;
+        const _$42$arg_1616 = _SettledCompletedEval._0;
+        const _$42$arg_1617 = _SettledCompletedEval._1;
         const _p$4 = "SettledCompletedEval";
         const _tmp$2 = new _M0DTPC14json4Json6String(_p$4);
         const _bind$2 = [];
         const $36$map$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$2, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "job_id", new _M0DTPC14json4Json6String(_$42$arg_1593));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "verdict", new _M0DTPC14json4Json6String(_$42$arg_1594));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "job_id", new _M0DTPC14json4Json6String(_$42$arg_1616));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "verdict", new _M0DTPC14json4Json6String(_$42$arg_1617));
         const _p$5 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$2, new _M0DTPC14json4Json6Object($36$map$2)], 2);
         return new _M0DTPC14json4Json5Array(_p$5);
       }
       default: {
-        const _HaltedInterruptedEval = _x_1591;
-        const _$42$arg_1595 = _HaltedInterruptedEval._0;
-        const _$42$arg_1596 = _HaltedInterruptedEval._1;
+        const _HaltedInterruptedEval = _x_1614;
+        const _$42$arg_1618 = _HaltedInterruptedEval._0;
+        const _$42$arg_1619 = _HaltedInterruptedEval._1;
         const _p$6 = "HaltedInterruptedEval";
         const _tmp$3 = new _M0DTPC14json4Json6String(_p$6);
         const _bind$3 = [];
         const $36$map$3 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$3, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "job_id", new _M0DTPC14json4Json6String(_$42$arg_1595));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "reason", new _M0DTPC14json4Json6String(_$42$arg_1596));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "job_id", new _M0DTPC14json4Json6String(_$42$arg_1618));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "reason", new _M0DTPC14json4Json6String(_$42$arg_1619));
         const _p$7 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$3, new _M0DTPC14json4Json6Object($36$map$3)], 2);
         return new _M0DTPC14json4Json5Array(_p$7);
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine22SanitizedHoldoutResultPC14json6ToJson8to__json(_x_1534) {
+  function _M0IP38HLyyy0568evalloop6engine22SanitizedHoldoutResultPC14json6ToJson8to__json(_x_1557) {
     const _bind = [];
     const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-    const _p = _x_1534.holdout_eval_id;
+    const _p = _x_1557.holdout_eval_id;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "holdout_eval_id", new _M0DTPC14json4Json6String(_p));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "verdict", _M0IP38HLyyy0568evalloop6ledger14HoldoutVerdictPC14json6ToJson8to__json(_x_1534.verdict));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "category", _M0IP38HLyyy0568evalloop6ledger15HoldoutCategoryPC14json6ToJson8to__json(_x_1534.category));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "case_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_1534.case_count));
-    const _p$2 = _x_1534.suite_hash;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "verdict", _M0IP38HLyyy0568evalloop6ledger14HoldoutVerdictPC14json6ToJson8to__json(_x_1557.verdict));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "category", _M0IP38HLyyy0568evalloop6ledger15HoldoutCategoryPC14json6ToJson8to__json(_x_1557.category));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "case_count", _M0IPC13int3IntPC14json6ToJson8to__json(_x_1557.case_count));
+    const _p$2 = _x_1557.suite_hash;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "suite_hash", new _M0DTPC14json4Json6String(_p$2));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "retests_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_1534.retests_used));
-    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "final_decision", _M0IP38HLyyy0568evalloop6engine13FinalDecisionPC14json6ToJson8to__json(_x_1534.final_decision));
-    const _p$3 = _x_1534.summary;
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "retests_used", _M0IPC13int3IntPC14json6ToJson8to__json(_x_1557.retests_used));
+    _M0MPB3Map3setGsRPC14json4JsonE($36$map, "final_decision", _M0IP38HLyyy0568evalloop6engine13FinalDecisionPC14json6ToJson8to__json(_x_1557.final_decision));
+    const _p$3 = _x_1557.summary;
     _M0MPB3Map3setGsRPC14json4JsonE($36$map, "summary", new _M0DTPC14json4Json6String(_p$3));
     return new _M0DTPC14json4Json6Object($36$map);
   }
-  function _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__repr(_x_1475) {
-    switch (_x_1475.$tag) {
+  function _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__repr(_x_1498) {
+    switch (_x_1498.$tag) {
       case 18: {
-        const _InvalidPhase = _x_1475;
-        const _$42$arg_1476 = _InvalidPhase._0;
-        const _$42$arg_1477 = _InvalidPhase._1;
-        return _M0MPC15debug4Repr4ctor("InvalidPhase", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16873, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1476) }, { _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16874, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1477) }], 2));
+        const _InvalidPhase = _x_1498;
+        const _$42$arg_1499 = _InvalidPhase._0;
+        const _$42$arg_1500 = _InvalidPhase._1;
+        return _M0MPC15debug4Repr4ctor("InvalidPhase", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16873, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1499) }, { _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16874, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1500) }], 2));
       }
       case 17: {
-        const _StatFailure = _x_1475;
-        const _$42$arg_1478 = _StatFailure._0;
-        return _M0MPC15debug4Repr4ctor("StatFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop4stat9StatErrorPC15debug5Debug8to__repr(_$42$arg_1478) }], 1));
+        const _StatFailure = _x_1498;
+        const _$42$arg_1501 = _StatFailure._0;
+        return _M0MPC15debug4Repr4ctor("StatFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop4stat9StatErrorPC15debug5Debug8to__repr(_$42$arg_1501) }], 1));
       }
       case 16: {
-        const _WalFailure = _x_1475;
-        const _$42$arg_1479 = _WalFailure._0;
-        return _M0MPC15debug4Repr4ctor("WalFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__repr(_$42$arg_1479) }], 1));
+        const _WalFailure = _x_1498;
+        const _$42$arg_1502 = _WalFailure._0;
+        return _M0MPC15debug4Repr4ctor("WalFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__repr(_$42$arg_1502) }], 1));
       }
       case 15: {
-        const _ConfigMismatch = _x_1475;
-        const _$42$arg_1480 = _ConfigMismatch._0;
-        return _M0MPC15debug4Repr4ctor("ConfigMismatch", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1480) }], 1));
+        const _ConfigMismatch = _x_1498;
+        const _$42$arg_1503 = _ConfigMismatch._0;
+        return _M0MPC15debug4Repr4ctor("ConfigMismatch", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1503) }], 1));
       }
       case 14: {
         return _M0MPC15debug4Repr4ctor("NoActiveCandidate", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([], 0));
       }
       default: {
-        const _BudgetExhausted = _x_1475;
-        const _$42$arg_1481 = _BudgetExhausted._0;
-        return _M0MPC15debug4Repr4ctor("BudgetExhausted", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1481) }], 1));
+        const _BudgetExhausted = _x_1498;
+        const _$42$arg_1504 = _BudgetExhausted._0;
+        return _M0MPC15debug4Repr4ctor("BudgetExhausted", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1504) }], 1));
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprGRP38HLyyy0568evalloop6engine11EngineErrorE(_x_1475) {
-    switch (_x_1475.$tag) {
+  function _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprGRP38HLyyy0568evalloop6engine11EngineErrorE(_x_1498) {
+    switch (_x_1498.$tag) {
       case 18: {
-        const _InvalidPhase = _x_1475;
-        const _$42$arg_1476 = _InvalidPhase._0;
-        const _$42$arg_1477 = _InvalidPhase._1;
-        return _M0MPC15debug4Repr4ctor("InvalidPhase", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16887GRP38HLyyy0568evalloop6engine11EngineErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1476) }, { _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16888GRP38HLyyy0568evalloop6engine11EngineErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1477) }], 2));
+        const _InvalidPhase = _x_1498;
+        const _$42$arg_1499 = _InvalidPhase._0;
+        const _$42$arg_1500 = _InvalidPhase._1;
+        return _M0MPC15debug4Repr4ctor("InvalidPhase", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16887GRP38HLyyy0568evalloop6engine11EngineErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1499) }, { _0: _M0IP38HLyyy0568evalloop6engine11EngineErrorPC15debug5Debug8to__reprN6constrS16888GRP38HLyyy0568evalloop6engine11EngineErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1500) }], 2));
       }
       case 17: {
-        const _StatFailure = _x_1475;
-        const _$42$arg_1478 = _StatFailure._0;
-        return _M0MPC15debug4Repr4ctor("StatFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop4stat9StatErrorPC15debug5Debug8to__repr(_$42$arg_1478) }], 1));
+        const _StatFailure = _x_1498;
+        const _$42$arg_1501 = _StatFailure._0;
+        return _M0MPC15debug4Repr4ctor("StatFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop4stat9StatErrorPC15debug5Debug8to__repr(_$42$arg_1501) }], 1));
       }
       case 16: {
-        const _WalFailure = _x_1475;
-        const _$42$arg_1479 = _WalFailure._0;
-        return _M0MPC15debug4Repr4ctor("WalFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__repr(_$42$arg_1479) }], 1));
+        const _WalFailure = _x_1498;
+        const _$42$arg_1502 = _WalFailure._0;
+        return _M0MPC15debug4Repr4ctor("WalFailure", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IP38HLyyy0568evalloop6ledger8WalErrorPC15debug5Debug8to__repr(_$42$arg_1502) }], 1));
       }
       case 15: {
-        const _ConfigMismatch = _x_1475;
-        const _$42$arg_1480 = _ConfigMismatch._0;
-        return _M0MPC15debug4Repr4ctor("ConfigMismatch", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1480) }], 1));
+        const _ConfigMismatch = _x_1498;
+        const _$42$arg_1503 = _ConfigMismatch._0;
+        return _M0MPC15debug4Repr4ctor("ConfigMismatch", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1503) }], 1));
       }
       case 14: {
         return _M0MPC15debug4Repr4ctor("NoActiveCandidate", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([], 0));
       }
       default: {
-        const _BudgetExhausted = _x_1475;
-        const _$42$arg_1481 = _BudgetExhausted._0;
-        return _M0MPC15debug4Repr4ctor("BudgetExhausted", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1481) }], 1));
+        const _BudgetExhausted = _x_1498;
+        const _$42$arg_1504 = _BudgetExhausted._0;
+        return _M0MPC15debug4Repr4ctor("BudgetExhausted", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: undefined, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_1504) }], 1));
       }
     }
   }
-  function _M0IP38HLyyy0568evalloop6engine13FinalDecisionPC14json6ToJson8to__json(_x_1363) {
-    switch (_x_1363.$tag) {
+  function _M0IP38HLyyy0568evalloop6engine13FinalDecisionPC14json6ToJson8to__json(_x_1386) {
+    switch (_x_1386.$tag) {
       case 0: {
         const _p = "Promote";
         return new _M0DTPC14json4Json6String(_p);
       }
       case 1: {
-        const _AcceptParetoTradeOff = _x_1363;
-        const _$42$arg_1364 = _AcceptParetoTradeOff._0;
-        const _$42$arg_1365 = _AcceptParetoTradeOff._1;
+        const _AcceptParetoTradeOff = _x_1386;
+        const _$42$arg_1387 = _AcceptParetoTradeOff._0;
+        const _$42$arg_1388 = _AcceptParetoTradeOff._1;
         const _p$2 = "AcceptParetoTradeOff";
         const _tmp = new _M0DTPC14json4Json6String(_p$2);
         const _bind = [];
         const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "snapshot_id", new _M0DTPC14json4Json6String(_$42$arg_1364));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reason", new _M0DTPC14json4Json6String(_$42$arg_1365));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "snapshot_id", new _M0DTPC14json4Json6String(_$42$arg_1387));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reason", new _M0DTPC14json4Json6String(_$42$arg_1388));
         const _p$3 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp, new _M0DTPC14json4Json6Object($36$map)], 2);
         return new _M0DTPC14json4Json5Array(_p$3);
       }
@@ -48938,48 +48938,48 @@
         return new _M0DTPC14json4Json6String(_p$5);
       }
       case 4: {
-        const _Revert = _x_1363;
-        const _$42$arg_1366 = _Revert._0;
+        const _Revert = _x_1386;
+        const _$42$arg_1389 = _Revert._0;
         const _p$6 = "Revert";
         const _tmp$2 = new _M0DTPC14json4Json6String(_p$6);
         const _bind$2 = [];
         const $36$map$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$2, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "reason", new _M0DTPC14json4Json6String(_$42$arg_1366));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$2, "reason", new _M0DTPC14json4Json6String(_$42$arg_1389));
         const _p$7 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$2, new _M0DTPC14json4Json6Object($36$map$2)], 2);
         return new _M0DTPC14json4Json5Array(_p$7);
       }
       case 5: {
-        const _RetryFix = _x_1363;
-        const _$42$arg_1367 = _RetryFix._0;
-        const _$42$arg_1368 = _RetryFix._1;
+        const _RetryFix = _x_1386;
+        const _$42$arg_1390 = _RetryFix._0;
+        const _$42$arg_1391 = _RetryFix._1;
         const _p$8 = "RetryFix";
         const _tmp$3 = new _M0DTPC14json4Json6String(_p$8);
         const _bind$3 = [];
         const $36$map$3 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$3, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "stage", new _M0DTPC14json4Json6String(_$42$arg_1367));
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "attempt", _M0IPC13int3IntPC14json6ToJson8to__json(_$42$arg_1368));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "stage", new _M0DTPC14json4Json6String(_$42$arg_1390));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$3, "attempt", _M0IPC13int3IntPC14json6ToJson8to__json(_$42$arg_1391));
         const _p$9 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$3, new _M0DTPC14json4Json6Object($36$map$3)], 2);
         return new _M0DTPC14json4Json5Array(_p$9);
       }
       case 6: {
-        const _DriftHalt = _x_1363;
-        const _$42$arg_1369 = _DriftHalt._0;
+        const _DriftHalt = _x_1386;
+        const _$42$arg_1392 = _DriftHalt._0;
         const _p$10 = "DriftHalt";
         const _tmp$4 = new _M0DTPC14json4Json6String(_p$10);
         const _bind$4 = [];
         const $36$map$4 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "reason", new _M0DTPC14json4Json6String(_$42$arg_1369));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$4, "reason", new _M0DTPC14json4Json6String(_$42$arg_1392));
         const _p$11 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$4, new _M0DTPC14json4Json6Object($36$map$4)], 2);
         return new _M0DTPC14json4Json5Array(_p$11);
       }
       default: {
-        const _EnvironmentDrift = _x_1363;
-        const _$42$arg_1370 = _EnvironmentDrift._0;
+        const _EnvironmentDrift = _x_1386;
+        const _$42$arg_1393 = _EnvironmentDrift._0;
         const _p$12 = "EnvironmentDrift";
         const _tmp$5 = new _M0DTPC14json4Json6String(_p$12);
         const _bind$5 = [];
         const $36$map$5 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$5, 0, 0), undefined);
-        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "reason", new _M0DTPC14json4Json6String(_$42$arg_1370));
+        _M0MPB3Map3setGsRPC14json4JsonE($36$map$5, "reason", new _M0DTPC14json4Json6String(_$42$arg_1393));
         const _p$13 = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$5, new _M0DTPC14json4Json6Object($36$map$5)], 2);
         return new _M0DTPC14json4Json5Array(_p$13);
       }
@@ -49199,7 +49199,74 @@
   function _M0MP38HLyyy0568evalloop6engine16ExperimentConfig27requires__artifact__digests(self) {
     return _M0MPC16option6Option10unwrap__orGbE(self.require_artifact_digests, false);
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einnerN9st__labelS16968(st) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256) {
+    if (dataset_sha256 === undefined) {
+    } else {
+      const _Some = dataset_sha256;
+      const _got = _Some;
+      if (_M0FP38HLyyy0568evalloop4gate9is__blank(_got)) {
+        return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("dataset_sha256 must be non-empty when provided"));
+      }
+      const _bind = self.config.provenance;
+      if (_bind === undefined) {
+        return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("dataset_sha256 supplied, but session config has no bound SessionProvenance"));
+      } else {
+        const _Some$2 = _bind;
+        const _p = _Some$2;
+        const _p$2 = _p.dataset_sha256;
+        if (!(_got === _p$2)) {
+          const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+          const _p$3 = "dataset_sha256 mismatch during live session: WAL binds '";
+          _string_builder.val = `${_string_builder.val}${_p$3}`;
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _p.dataset_sha256);
+          const _p$4 = "' ('";
+          _string_builder.val = `${_string_builder.val}${_p$4}`;
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _p.dataset_id);
+          const _p$5 = "'), got '";
+          _string_builder.val = `${_string_builder.val}${_p$5}`;
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _got);
+          const _p$6 = "'";
+          _string_builder.val = `${_string_builder.val}${_p$6}`;
+          return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
+        }
+      }
+    }
+    if (evaluator_sha256 === undefined) {
+      return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(undefined);
+    } else {
+      const _Some = evaluator_sha256;
+      const _got = _Some;
+      if (_M0FP38HLyyy0568evalloop4gate9is__blank(_got)) {
+        return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("evaluator_sha256 must be non-empty when provided"));
+      }
+      const _bind = self.config.provenance;
+      if (_bind === undefined) {
+        return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("evaluator_sha256 supplied, but session config has no bound SessionProvenance"));
+      } else {
+        const _Some$2 = _bind;
+        const _p = _Some$2;
+        const _p$2 = _p.evaluator_sha256;
+        if (!(_got === _p$2)) {
+          const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+          const _p$3 = "evaluator_sha256 mismatch during live session: WAL binds '";
+          _string_builder.val = `${_string_builder.val}${_p$3}`;
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _p.evaluator_sha256);
+          const _p$4 = "' ('";
+          _string_builder.val = `${_string_builder.val}${_p$4}`;
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _p.evaluator_id);
+          const _p$5 = "'), got '";
+          _string_builder.val = `${_string_builder.val}${_p$5}`;
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _got);
+          const _p$6 = "'";
+          _string_builder.val = `${_string_builder.val}${_p$6}`;
+          return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
+        } else {
+          return new _M0DTPC16result6ResultGuRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(undefined);
+        }
+      }
+    }
+  }
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einnerN9st__labelS16983(st) {
     switch (st) {
       case 0: {
         return "Satisfied";
@@ -49215,15 +49282,22 @@
       }
     }
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(self, snapshot_id, case_samples, bottlenecks, environment, artifact_digest, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(self, snapshot_id, case_samples, bottlenecks, environment, artifact_digest, dataset_sha256, evaluator_sha256, timestamp_ms) {
     const _bind = self.phase;
     if (_bind.$tag === 0) {
-      const _bind$2 = _M0FP38HLyyy0568evalloop6engine36validate__optional__artifact__digest(artifact_digest, snapshot_id, _M0MP38HLyyy0568evalloop6engine16ExperimentConfig27requires__artifact__digests(self.config), "calibrate_baseline");
+      const _bind$2 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
       if (_bind$2.$tag === 1) {
         const _ok = _bind$2;
         _ok._0;
       } else {
         return _bind$2;
+      }
+      const _bind$3 = _M0FP38HLyyy0568evalloop6engine36validate__optional__artifact__digest(artifact_digest, snapshot_id, _M0MP38HLyyy0568evalloop6engine16ExperimentConfig27requires__artifact__digests(self.config), "calibrate_baseline");
+      if (_bind$3.$tag === 1) {
+        const _ok = _bind$3;
+        _ok._0;
+      } else {
+        return _bind$3;
       }
       const warmup = _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__warmup__drop(self.config.aba);
       let weighted;
@@ -49233,39 +49307,39 @@
       let base_con_vals;
       let base_con_statuses;
       _L: {
-        const _bind$3 = self.config.metrics;
-        if (_bind$3 === undefined) {
-          const _bind$4 = [];
-          const c_medians = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$4, 0, 0), undefined);
+        const _bind$4 = self.config.metrics;
+        if (_bind$4 === undefined) {
+          const _bind$5 = [];
+          const c_medians = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$5, 0, 0), undefined);
           const weight_value_pairs = new _M0TPB5ArrayGUddEE([], 0);
-          const _bind$5 = self.config.cases;
-          const _bind$6 = _bind$5.len;
-          const _bind$7 = _bind$5.buf;
+          const _bind$6 = self.config.cases;
+          const _bind$7 = _bind$6.len;
+          const _bind$8 = _bind$6.buf;
           let _tmp = 0;
           while (true) {
             const _ = _tmp;
-            if (_ < _bind$6) {
-              const c = _bind$7[_];
-              const _bind$8 = _M0MPB3Map3getGsRPB5ArrayGdEE(case_samples, c.case_id);
-              if (_bind$8 === undefined) {
+            if (_ < _bind$7) {
+              const c = _bind$8[_];
+              const _bind$9 = _M0MPB3Map3getGsRPB5ArrayGdEE(case_samples, c.case_id);
+              if (_bind$9 === undefined) {
                 const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p = "missing baseline samples for case ";
                 _string_builder.val = `${_string_builder.val}${_p}`;
                 _M0MPB13StringBuilder13write__objectGsE(_string_builder, c.case_id);
                 return new _M0DTPC16result6ResultGdRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
               } else {
-                const _Some = _bind$8;
+                const _Some = _bind$9;
                 const _samples = _Some;
                 let trimmed;
                 let _try_err;
                 _L$2: {
                   _L$3: {
-                    const _bind$9 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
-                    if (_bind$9.$tag === 1) {
-                      const _ok = _bind$9;
+                    const _bind$10 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
+                    if (_bind$10.$tag === 1) {
+                      const _ok = _bind$10;
                       trimmed = _ok._0;
                     } else {
-                      const _err = _bind$9;
+                      const _err = _bind$10;
                       _try_err = _err._0;
                       break _L$3;
                     }
@@ -49277,12 +49351,12 @@
                 let _try_err$2;
                 _L$3: {
                   _L$4: {
-                    const _bind$9 = _M0FP38HLyyy0568evalloop4stat9summarize(new _M0TPB9ArrayViewGdE(trimmed.buf, 0, trimmed.len));
-                    if (_bind$9.$tag === 1) {
-                      const _ok = _bind$9;
+                    const _bind$10 = _M0FP38HLyyy0568evalloop4stat9summarize(new _M0TPB9ArrayViewGdE(trimmed.buf, 0, trimmed.len));
+                    if (_bind$10.$tag === 1) {
+                      const _ok = _bind$10;
                       summary = _ok._0;
                     } else {
-                      const _err = _bind$9;
+                      const _err = _bind$10;
                       _try_err$2 = _err._0;
                       break _L$4;
                     }
@@ -49303,12 +49377,12 @@
           let _try_err;
           _L$2: {
             _L$3: {
-              const _bind$8 = _M0FP38HLyyy0568evalloop4stat19aggregate__weighted(new _M0TPB9ArrayViewGUddEE(weight_value_pairs.buf, 0, weight_value_pairs.len), _M0MP38HLyyy0568evalloop6engine16ExperimentConfig24effective__scoring__mode(self.config));
-              if (_bind$8.$tag === 1) {
-                const _ok = _bind$8;
+              const _bind$9 = _M0FP38HLyyy0568evalloop4stat19aggregate__weighted(new _M0TPB9ArrayViewGUddEE(weight_value_pairs.buf, 0, weight_value_pairs.len), _M0MP38HLyyy0568evalloop6engine16ExperimentConfig24effective__scoring__mode(self.config));
+              if (_bind$9.$tag === 1) {
+                const _ok = _bind$9;
                 w = _ok._0;
               } else {
-                const _err = _bind$8;
+                const _err = _bind$9;
                 _try_err = _err._0;
                 break _L$3;
               }
@@ -49316,38 +49390,38 @@
             }
             return new _M0DTPC16result6ResultGdRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err));
           }
-          const _bind$8 = [];
-          const _tmp$2 = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$8, 0, 0), undefined);
           const _bind$9 = [];
+          const _tmp$2 = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$9, 0, 0), undefined);
+          const _bind$10 = [];
           weighted = w;
           medians = c_medians;
           baseline_pareto_opt = undefined;
           base_feasible_opt = -1;
           base_con_vals = _tmp$2;
-          base_con_statuses = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat16ConstraintStatusEE(_bind$9, 0, 0), undefined);
+          base_con_statuses = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat16ConstraintStatusEE(_bind$10, 0, 0), undefined);
           break _L;
         } else {
-          const _Some = _bind$3;
+          const _Some = _bind$4;
           const _ms = _Some;
-          const _bind$4 = [];
-          const m_medians = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$4, 0, 0), undefined);
           const _bind$5 = [];
-          const obj_vals = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$5, 0, 0), undefined);
+          const m_medians = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$5, 0, 0), undefined);
           const _bind$6 = [];
-          const con_vals = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$6, 0, 0), undefined);
+          const obj_vals = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$6, 0, 0), undefined);
           const _bind$7 = [];
-          const con_statuses = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat16ConstraintStatusEE(_bind$7, 0, 0), undefined);
+          const con_vals = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$7, 0, 0), undefined);
+          const _bind$8 = [];
+          const con_statuses = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat16ConstraintStatusEE(_bind$8, 0, 0), undefined);
           let anchor_id = undefined;
           let is_feasible = true;
-          const _bind$8 = _ms.len;
-          const _bind$9 = _ms.buf;
+          const _bind$9 = _ms.len;
+          const _bind$10 = _ms.buf;
           let _tmp = 0;
           while (true) {
             const _ = _tmp;
-            if (_ < _bind$8) {
-              const m = _bind$9[_];
-              const _bind$10 = _M0MPB3Map3getGsRPB5ArrayGdEE(case_samples, m.metric_id);
-              if (_bind$10 === undefined) {
+            if (_ < _bind$9) {
+              const m = _bind$10[_];
+              const _bind$11 = _M0MPB3Map3getGsRPB5ArrayGdEE(case_samples, m.metric_id);
+              if (_bind$11 === undefined) {
                 const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p = "missing baseline samples for configured metric '";
                 _string_builder.val = `${_string_builder.val}${_p}`;
@@ -49356,13 +49430,13 @@
                 _string_builder.val = `${_string_builder.val}${_p$2}`;
                 return new _M0DTPC16result6ResultGdRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
               } else {
-                const _Some$2 = _bind$10;
+                const _Some$2 = _bind$11;
                 const _samples = _Some$2;
-                const _bind$11 = m.role;
+                const _bind$12 = m.role;
                 let is_scalar_det;
-                if (_bind$11.$tag === 1) {
-                  const _bind$12 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(m);
-                  switch (_bind$12) {
+                if (_bind$12.$tag === 1) {
+                  const _bind$13 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(m);
+                  switch (_bind$13) {
                     case 4: {
                       is_scalar_det = true;
                       break;
@@ -49382,19 +49456,19 @@
                 } else {
                   is_scalar_det = false;
                 }
-                const _bind$12 = m.role;
-                switch (_bind$12.$tag) {
+                const _bind$13 = m.role;
+                switch (_bind$13.$tag) {
                   case 0: {
                     let trimmed;
                     let _try_err;
                     _L$2: {
                       _L$3: {
-                        const _bind$13 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
-                        if (_bind$13.$tag === 1) {
-                          const _ok = _bind$13;
+                        const _bind$14 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
+                        if (_bind$14.$tag === 1) {
+                          const _ok = _bind$14;
                           trimmed = _ok._0;
                         } else {
-                          const _err = _bind$13;
+                          const _err = _bind$14;
                           _try_err = _err._0;
                           break _L$3;
                         }
@@ -49406,12 +49480,12 @@
                     let _try_err$2;
                     _L$3: {
                       _L$4: {
-                        const _bind$13 = _M0FP38HLyyy0568evalloop4stat9summarize(new _M0TPB9ArrayViewGdE(trimmed.buf, 0, trimmed.len));
-                        if (_bind$13.$tag === 1) {
-                          const _ok = _bind$13;
+                        const _bind$14 = _M0FP38HLyyy0568evalloop4stat9summarize(new _M0TPB9ArrayViewGdE(trimmed.buf, 0, trimmed.len));
+                        if (_bind$14.$tag === 1) {
+                          const _ok = _bind$14;
                           summary = _ok._0;
                         } else {
-                          const _err = _bind$13;
+                          const _err = _bind$14;
                           _try_err$2 = _err._0;
                           break _L$4;
                         }
@@ -49419,8 +49493,8 @@
                       }
                       return new _M0DTPC16result6ResultGdRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err$2));
                     }
-                    const _bind$13 = anchor_id;
-                    if (_bind$13 === undefined) {
+                    const _bind$14 = anchor_id;
+                    if (_bind$14 === undefined) {
                       anchor_id = m.metric_id;
                     }
                     _M0MPB3Map3setGsdE(obj_vals, m.metric_id, summary.median);
@@ -49428,30 +49502,30 @@
                     break;
                   }
                   case 1: {
-                    const _HardConstraint = _bind$12;
+                    const _HardConstraint = _bind$13;
                     const _limit = _HardConstraint._0;
                     const eff_stat = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(m);
                     const seed = _M0FP38HLyyy0568evalloop4stat12derive__seed(self.config.aba.seed, `mo-base-hard:${m.metric_id}`);
                     const confidence = 1 - self.config.aba.alpha;
-                    let _bind$14;
+                    let _bind$15;
                     _L$4: {
                       _L$5: {
-                        const _bind$15 = m.modality;
-                        if (_bind$15 === undefined) {
+                        const _bind$16 = m.modality;
+                        if (_bind$16 === undefined) {
                           break _L$5;
                         } else {
-                          const _Some$3 = _bind$15;
+                          const _Some$3 = _bind$16;
                           const _x = _Some$3;
                           if (_x === 2) {
                             let _try_err$3;
                             _L$6: {
                               _L$7: {
-                                const _bind$16 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
-                                if (_bind$16.$tag === 1) {
-                                  const _ok = _bind$16;
-                                  _bind$14 = _ok._0;
+                                const _bind$17 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
+                                if (_bind$17.$tag === 1) {
+                                  const _ok = _bind$17;
+                                  _bind$15 = _ok._0;
                                 } else {
-                                  const _err = _bind$16;
+                                  const _err = _bind$17;
                                   _try_err$3 = _err._0;
                                   break _L$7;
                                 }
@@ -49467,8 +49541,8 @@
                       }
                       _L$6: {
                         _L$7: {
-                          const _bind$15 = m.modality;
-                          if (_bind$15 === undefined) {
+                          const _bind$16 = m.modality;
+                          if (_bind$16 === undefined) {
                             if (warmup > 0) {
                               if (is_scalar_det) {
                                 if (_samples.len <= warmup) {
@@ -49493,12 +49567,12 @@
                                 let _try_err$3;
                                 _L$8: {
                                   _L$9: {
-                                    const _bind$16 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
-                                    if (_bind$16.$tag === 1) {
-                                      const _ok = _bind$16;
+                                    const _bind$17 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
+                                    if (_bind$17.$tag === 1) {
+                                      const _ok = _bind$17;
                                       full_res = _ok._0;
                                     } else {
-                                      const _err = _bind$16;
+                                      const _err = _bind$17;
                                       _try_err$3 = _err._0;
                                       break _L$9;
                                     }
@@ -49510,12 +49584,12 @@
                                 let _try_err$4;
                                 _L$9: {
                                   _L$10: {
-                                    const _bind$16 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
-                                    if (_bind$16.$tag === 1) {
-                                      const _ok = _bind$16;
+                                    const _bind$17 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
+                                    if (_bind$17.$tag === 1) {
+                                      const _ok = _bind$17;
                                       trimmed$2 = _ok._0;
                                     } else {
-                                      const _err = _bind$16;
+                                      const _err = _bind$17;
                                       _try_err$4 = _err._0;
                                       break _L$10;
                                     }
@@ -49527,12 +49601,12 @@
                                 let _try_err$5;
                                 _L$10: {
                                   _L$11: {
-                                    const _bind$16 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(trimmed$2.buf, 0, trimmed$2.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
-                                    if (_bind$16.$tag === 1) {
-                                      const _ok = _bind$16;
+                                    const _bind$17 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(trimmed$2.buf, 0, trimmed$2.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
+                                    if (_bind$17.$tag === 1) {
+                                      const _ok = _bind$17;
                                       trim_res = _ok._0;
                                     } else {
-                                      const _err = _bind$16;
+                                      const _err = _bind$17;
                                       _try_err$5 = _err._0;
                                       break _L$11;
                                     }
@@ -49553,13 +49627,13 @@
                                   _M0MPB13StringBuilder13write__objectGiE(_string_builder, warmup);
                                   const _p$4 = ": full samples yield ";
                                   _string_builder.val = `${_string_builder.val}${_p$4}`;
-                                  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einnerN9st__labelS16968(full_res._0));
+                                  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einnerN9st__labelS16983(full_res._0));
                                   const _p$5 = " (";
                                   _string_builder.val = `${_string_builder.val}${_p$5}`;
                                   _M0MPB13StringBuilder13write__objectGdE(_string_builder, full_res._1.point);
                                   const _p$6 = ") while warmup-trimmed samples yield ";
                                   _string_builder.val = `${_string_builder.val}${_p$6}`;
-                                  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einnerN9st__labelS16968(trim_res._0));
+                                  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einnerN9st__labelS16983(trim_res._0));
                                   const _p$7 = " (";
                                   _string_builder.val = `${_string_builder.val}${_p$7}`;
                                   _M0MPB13StringBuilder13write__objectGdE(_string_builder, trim_res._1.point);
@@ -49567,7 +49641,7 @@
                                   _string_builder.val = `${_string_builder.val}${_p$8}`;
                                   return new _M0DTPC16result6ResultGdRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                                 }
-                                _bind$14 = (_samples.len - warmup | 0) < _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__min__samples(self.config.aba) ? full_res : trim_res;
+                                _bind$15 = (_samples.len - warmup | 0) < _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__min__samples(self.config.aba) ? full_res : trim_res;
                               } else {
                                 break _L$7;
                               }
@@ -49583,12 +49657,12 @@
                         let _try_err$3;
                         _L$8: {
                           _L$9: {
-                            const _bind$15 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
-                            if (_bind$15.$tag === 1) {
-                              const _ok = _bind$15;
+                            const _bind$16 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
+                            if (_bind$16.$tag === 1) {
+                              const _ok = _bind$16;
                               trimmed$2 = _ok._0;
                             } else {
-                              const _err = _bind$15;
+                              const _err = _bind$16;
                               _try_err$3 = _err._0;
                               break _L$9;
                             }
@@ -49599,12 +49673,12 @@
                         let _try_err$4;
                         _L$9: {
                           _L$10: {
-                            const _bind$15 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(trimmed$2.buf, 0, trimmed$2.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
-                            if (_bind$15.$tag === 1) {
-                              const _ok = _bind$15;
-                              _bind$14 = _ok._0;
+                            const _bind$16 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(new _M0TPB9ArrayViewGdE(trimmed$2.buf, 0, trimmed$2.len), m.direction, _limit, eff_stat, 1, self.config.aba.bootstrap_resamples, confidence, seed);
+                            if (_bind$16.$tag === 1) {
+                              const _ok = _bind$16;
+                              _bind$15 = _ok._0;
                             } else {
-                              const _err = _bind$15;
+                              const _err = _bind$16;
                               _try_err$4 = _err._0;
                               break _L$10;
                             }
@@ -49614,8 +49688,8 @@
                         }
                       }
                     }
-                    const _c_status = _bind$14._0;
-                    const _ci = _bind$14._1;
+                    const _c_status = _bind$15._0;
+                    const _ci = _bind$15._1;
                     _M0MPB3Map3setGsdE(con_vals, m.metric_id, _ci.point);
                     _M0MPB3Map3setGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(con_statuses, m.metric_id, _c_status);
                     _M0MPB3Map3setGsdE(m_medians, m.metric_id, _ci.point);
@@ -49635,12 +49709,12 @@
                     let _try_err$3;
                     _L$5: {
                       _L$6: {
-                        const _bind$15 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
-                        if (_bind$15.$tag === 1) {
-                          const _ok = _bind$15;
+                        const _bind$16 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_samples.buf, 0, _samples.len), warmup);
+                        if (_bind$16.$tag === 1) {
+                          const _ok = _bind$16;
                           trimmed$2 = _ok._0;
                         } else {
-                          const _err = _bind$15;
+                          const _err = _bind$16;
                           _try_err$3 = _err._0;
                           break _L$6;
                         }
@@ -49652,12 +49726,12 @@
                     let _try_err$4;
                     _L$6: {
                       _L$7: {
-                        const _bind$15 = _M0FP38HLyyy0568evalloop4stat9summarize(new _M0TPB9ArrayViewGdE(trimmed$2.buf, 0, trimmed$2.len));
-                        if (_bind$15.$tag === 1) {
-                          const _ok = _bind$15;
+                        const _bind$16 = _M0FP38HLyyy0568evalloop4stat9summarize(new _M0TPB9ArrayViewGdE(trimmed$2.buf, 0, trimmed$2.len));
+                        if (_bind$16.$tag === 1) {
+                          const _ok = _bind$16;
                           summary$2 = _ok._0;
                         } else {
-                          const _err = _bind$15;
+                          const _err = _bind$16;
                           _try_err$4 = _err._0;
                           break _L$7;
                         }
@@ -49676,12 +49750,12 @@
               break;
             }
           }
-          const _bind$10 = anchor_id;
+          const _bind$11 = anchor_id;
           let anchor_val;
-          if (_bind$10 === undefined) {
+          if (_bind$11 === undefined) {
             return new _M0DTPC16result6ResultGdRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("ExperimentConfig.metrics requires at least one Objective metric"));
           } else {
-            const _Some$2 = _bind$10;
+            const _Some$2 = _bind$11;
             const _id = _Some$2;
             anchor_val = _M0MPB3Map2atGsdE(obj_vals, _id);
           }
@@ -49729,11 +49803,11 @@
       self.best_snapshot_feasible = _M0MPC16option6Option10unwrap__orGbE(base_feasible_opt, true);
       const _it = _M0MPB3Map5iter2GsdE(base_con_vals);
       while (true) {
-        const _bind$3 = _M0MPB5Iter24nextGsdE(_it);
-        if (_bind$3 === undefined) {
+        const _bind$4 = _M0MPB5Iter24nextGsdE(_it);
+        if (_bind$4 === undefined) {
           break;
         } else {
-          const _Some = _bind$3;
+          const _Some = _bind$4;
           const _x = _Some;
           const _k = _x._0;
           const _v = _x._1;
@@ -49743,11 +49817,11 @@
       }
       const _it$2 = _M0MPB3Map5iter2GsRP38HLyyy0568evalloop4stat16ConstraintStatusE(base_con_statuses);
       while (true) {
-        const _bind$3 = _M0MPB5Iter24nextGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(_it$2);
-        if (_bind$3 === undefined) {
+        const _bind$4 = _M0MPB5Iter24nextGsRP38HLyyy0568evalloop4stat16ConstraintStatusE(_it$2);
+        if (_bind$4 === undefined) {
           break;
         } else {
-          const _Some = _bind$3;
+          const _Some = _bind$4;
           const _x = _Some;
           const _k = _x._0;
           const _st = _x._1;
@@ -49757,11 +49831,11 @@
       }
       const _it$3 = _M0MPB3Map5iter2GsdE(medians);
       while (true) {
-        const _bind$3 = _M0MPB5Iter24nextGsdE(_it$3);
-        if (_bind$3 === undefined) {
+        const _bind$4 = _M0MPB5Iter24nextGsdE(_it$3);
+        if (_bind$4 === undefined) {
           break;
         } else {
-          const _Some = _bind$3;
+          const _Some = _bind$4;
           const _x = _Some;
           const _k = _x._0;
           const _v = _x._1;
@@ -49775,8 +49849,8 @@
       self.evals_used = self.evals_used + 1 | 0;
       const _tmp = self.wal;
       const _tmp$2 = _M0MPC15array5Array4copyGUsdEE(self.gate.top_bottlenecks);
-      const _bind$3 = self.config.metrics;
-      _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(_tmp, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind18BaselineCalibrated(snapshot_id, weighted, medians, _tmp$2, base_feasible_opt, _bind$3 === undefined ? undefined : base_con_statuses, artifact_digest), timestamp_ms);
+      const _bind$4 = self.config.metrics;
+      _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(_tmp, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind18BaselineCalibrated(snapshot_id, weighted, medians, _tmp$2, base_feasible_opt, _bind$4 === undefined ? undefined : base_con_statuses, artifact_digest), timestamp_ms);
       if (baseline_pareto_opt === undefined) {
       } else {
         const _Some = baseline_pareto_opt;
@@ -49797,24 +49871,31 @@
       return new _M0DTPC16result6ResultGdRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error57HLyyy056_2fevalloop_2fengine_2eEngineError_2eInvalidPhase("Uninitialized", _M0MP38HLyyy0568evalloop6engine11EnginePhase5label(self.phase)));
     }
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(self, hypothesis, artifact_digest, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(self, hypothesis, artifact_digest, dataset_sha256, evaluator_sha256, timestamp_ms) {
     const _bind = self.phase;
     if (_bind.$tag === 1) {
-      const _bind$2 = _M0FP38HLyyy0568evalloop6engine36validate__optional__artifact__digest(artifact_digest, hypothesis.hypothesis_id, _M0MP38HLyyy0568evalloop6engine16ExperimentConfig27requires__artifact__digests(self.config), "propose");
+      const _bind$2 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
       if (_bind$2.$tag === 1) {
         const _ok = _bind$2;
         _ok._0;
       } else {
         return _bind$2;
       }
+      const _bind$3 = _M0FP38HLyyy0568evalloop6engine36validate__optional__artifact__digest(artifact_digest, hypothesis.hypothesis_id, _M0MP38HLyyy0568evalloop6engine16ExperimentConfig27requires__artifact__digests(self.config), "propose");
+      if (_bind$3.$tag === 1) {
+        const _ok = _bind$3;
+        _ok._0;
+      } else {
+        return _bind$3;
+      }
       if (artifact_digest === undefined) {
       } else {
         const _Some = artifact_digest;
         const _ad = _Some;
-        const _bind$3 = _M0MPB3Map3getGsRP38HLyyy0568evalloop6ledger14ArtifactDigestE(self.hypothesis_artifact_digests, hypothesis.hypothesis_id);
-        if (_bind$3 === undefined) {
+        const _bind$4 = _M0MPB3Map3getGsRP38HLyyy0568evalloop6ledger14ArtifactDigestE(self.hypothesis_artifact_digests, hypothesis.hypothesis_id);
+        if (_bind$4 === undefined) {
         } else {
-          const _Some$2 = _bind$3;
+          const _Some$2 = _bind$4;
           const _prev_d = _Some$2;
           const _p = _prev_d.content_sha256;
           const _p$2 = _ad.content_sha256;
@@ -49835,20 +49916,20 @@
           }
         }
       }
-      const _bind$3 = self.config.metrics;
-      if (_bind$3 === undefined) {
+      const _bind$4 = self.config.metrics;
+      if (_bind$4 === undefined) {
       } else {
-        const _Some = _bind$3;
+        const _Some = _bind$4;
         const _ms = _Some;
         let found = false;
         const ids = new _M0TPB5ArrayGsE([], 0);
-        const _bind$4 = _ms.len;
-        const _bind$5 = _ms.buf;
+        const _bind$5 = _ms.len;
+        const _bind$6 = _ms.buf;
         let _tmp = 0;
         while (true) {
           const _ = _tmp;
-          if (_ < _bind$4) {
-            const m = _bind$5[_];
+          if (_ < _bind$5) {
+            const m = _bind$6[_];
             _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(ids, m.metric_id);
             if (m.metric_id === hypothesis.target_metric) {
               found = true;
@@ -49866,27 +49947,27 @@
           _M0MPB13StringBuilder13write__objectGsE(_string_builder, hypothesis.target_metric);
           const _p$2 = "' is not declared in ExperimentConfig.metrics (configured: [";
           _string_builder.val = `${_string_builder.val}${_p$2}`;
-          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einnerN6recordS17116));
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einnerN6recordS17133));
           const _p$3 = "])";
           _string_builder.val = `${_string_builder.val}${_p$3}`;
           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop4gate17AdmissionDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
         }
       }
-      const _bind$4 = hypothesis.expected_mechanism;
-      if (_bind$4 === undefined) {
+      const _bind$5 = hypothesis.expected_mechanism;
+      if (_bind$5 === undefined) {
       } else {
-        const _Some = _bind$4;
+        const _Some = _bind$5;
         const _mc = _Some;
-        const _bind$5 = [];
-        const known = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$5, 0, 0), undefined);
-        const _bind$6 = self.config.cases;
-        const _bind$7 = _bind$6.len;
-        const _bind$8 = _bind$6.buf;
+        const _bind$6 = [];
+        const known = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$6, 0, 0), undefined);
+        const _bind$7 = self.config.cases;
+        const _bind$8 = _bind$7.len;
+        const _bind$9 = _bind$7.buf;
         let _tmp = 0;
         while (true) {
           const _ = _tmp;
-          if (_ < _bind$7) {
-            const spec = _bind$8[_];
+          if (_ < _bind$8) {
+            const spec = _bind$9[_];
             _M0MPB3Map3setGsbE(known, spec.case_id, true);
             _tmp = _ + 1 | 0;
             continue;
@@ -49894,14 +49975,14 @@
             break;
           }
         }
-        const _bind$9 = _mc.hit_cases;
-        const _bind$10 = _bind$9.len;
-        const _bind$11 = _bind$9.buf;
+        const _bind$10 = _mc.hit_cases;
+        const _bind$11 = _bind$10.len;
+        const _bind$12 = _bind$10.buf;
         let _tmp$2 = 0;
         while (true) {
           const _ = _tmp$2;
-          if (_ < _bind$10) {
-            const cid = _bind$11[_];
+          if (_ < _bind$11) {
+            const cid = _bind$12[_];
             if (!_M0MPB3Map8containsGsbE(known, cid)) {
               const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
               const _p = "expected_mechanism.hit_cases references unknown case_id '";
@@ -49917,14 +49998,14 @@
             break;
           }
         }
-        const _bind$12 = _mc.forbid_cases;
-        const _bind$13 = _bind$12.len;
-        const _bind$14 = _bind$12.buf;
+        const _bind$13 = _mc.forbid_cases;
+        const _bind$14 = _bind$13.len;
+        const _bind$15 = _bind$13.buf;
         let _tmp$3 = 0;
         while (true) {
           const _ = _tmp$3;
-          if (_ < _bind$13) {
-            const cid = _bind$14[_];
+          if (_ < _bind$14) {
+            const cid = _bind$15[_];
             if (!_M0MPB3Map8containsGsbE(known, cid)) {
               const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
               const _p = "expected_mechanism.forbid_cases references unknown case_id '";
@@ -51004,7 +51085,7 @@
             const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p = "environment fingerprint drift: ";
             _string_builder.val = `${_string_builder.val}${_p}`;
-            _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(diffs, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environmentN6recordS17450));
+            _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(diffs, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environmentN6recordS17469));
             const drift_reason = _string_builder.val;
             if (active_job_opt === undefined) {
             } else {
@@ -51176,7 +51257,7 @@
               _M0MPB13StringBuilder13write__objectGsE(_string_builder, _mc.mechanism_tag);
               const _p$2 = "' (missing: [";
               _string_builder.val = `${_string_builder.val}${_p$2}`;
-              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(missing, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17471));
+              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(missing, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17490));
               const _p$3 = "])";
               _string_builder.val = `${_string_builder.val}${_p$3}`;
               reason = _string_builder.val;
@@ -51187,13 +51268,13 @@
               _M0MPB13StringBuilder13write__objectGsE(_string_builder, _mc.mechanism_tag);
               const _p$2 = "' (misses: [";
               _string_builder.val = `${_string_builder.val}${_p$2}`;
-              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(misses, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17472));
+              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(misses, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17491));
               const _p$3 = "], leaks: [";
               _string_builder.val = `${_string_builder.val}${_p$3}`;
-              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(leaks, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17473));
+              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(leaks, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17492));
               const _p$4 = "], missing_telemetry: [";
               _string_builder.val = `${_string_builder.val}${_p$4}`;
-              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(missing, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17474));
+              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(missing, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contractN6recordS17493));
               const _p$5 = "])";
               _string_builder.val = `${_string_builder.val}${_p$5}`;
               reason = _string_builder.val;
@@ -51428,8 +51509,8 @@
         }
         if (_M0MP38HLyyy0568evalloop6engine16ExperimentConfig22requires__confirmation(self.config) && !self.awaiting_confirmation) {
           if (self.evals_used >= self.config.max_evals) {
-            _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hypothesis_id, track, "confirmation_budget_exhausted", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17555, timestamp_ms);
-            return new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(statistical_verdict, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome9Satisfied__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17555), weighted_baseline, weighted_candidate, weighted_rel_gain, accuracy_status, aba_detail, abba_detail, undefined, undefined, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17555);
+            _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hypothesis_id, track, "confirmation_budget_exhausted", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17574, timestamp_ms);
+            return new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(statistical_verdict, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome9Satisfied__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17574), weighted_baseline, weighted_candidate, weighted_rel_gain, accuracy_status, aba_detail, abba_detail, undefined, undefined, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN9b__reasonS17574);
           }
           const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p = "initial pass cleared statistical & falsification checks (";
@@ -51467,7 +51548,7 @@
         const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
         const _p = "accuracy failed on cases: ";
         _string_builder.val = `${_string_builder.val}${_p}`;
-        _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(_failed_cases, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17553));
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(_failed_cases, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17572));
         const msg = _string_builder.val;
         if (retryable) {
           _M0MPB3Map3setGsbE(self.completed_job_ids, "acc-retry", true);
@@ -51490,7 +51571,7 @@
         const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
         const _p$2 = "A-B-A drift circuit breaker tripped on: ";
         _string_builder$2.val = `${_string_builder$2.val}${_p$2}`;
-        _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0MPC15array5Array4joinGsE(_drifted_cases, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17554));
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0MPC15array5Array4joinGsE(_drifted_cases, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unifiedN6recordS17573));
         const reason = _string_builder$2.val;
         self.reversions_count = self.reversions_count + 1 | 0;
         _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind17CandidateReverted(hypothesis_id, track, "drift_halt", reason), timestamp_ms);
@@ -51677,7 +51758,7 @@
   function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine17next__eval__alpha(self) {
     return _M0FP38HLyyy0568evalloop6engine16alpha__for__test(self.config.aba.alpha, self.config.max_evals, self.stat_tests_conducted);
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine21evaluate__aba_2einner(self, measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, allow_unverified, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine21evaluate__aba_2einner(self, measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, allow_unverified, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
     const _bind = self.config.metrics;
     if (_bind === undefined) {
     } else {
@@ -51709,30 +51790,37 @@
     } else {
       return _bind$5;
     }
-    const _bind$6 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
-    let _bind$7;
+    const _bind$6 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
     if (_bind$6.$tag === 1) {
       const _ok = _bind$6;
-      _bind$7 = _ok._0;
+      _ok._0;
     } else {
       return _bind$6;
     }
-    if (_bind$7 === undefined) {
+    const _bind$7 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
+    let _bind$8;
+    if (_bind$7.$tag === 1) {
+      const _ok = _bind$7;
+      _bind$8 = _ok._0;
     } else {
-      const _Some = _bind$7;
+      return _bind$7;
+    }
+    if (_bind$8 === undefined) {
+    } else {
+      const _Some = _bind$8;
       const _env_dec = _Some;
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(_env_dec);
     }
-    const _bind$8 = [];
-    const spec_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop6engine8CaseSpecE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop6engine8CaseSpecEE(_bind$8, 0, 0), undefined);
-    const _bind$9 = self.config.cases;
-    const _bind$10 = _bind$9.len;
-    const _bind$11 = _bind$9.buf;
+    const _bind$9 = [];
+    const spec_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop6engine8CaseSpecE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop6engine8CaseSpecEE(_bind$9, 0, 0), undefined);
+    const _bind$10 = self.config.cases;
+    const _bind$11 = _bind$10.len;
+    const _bind$12 = _bind$10.buf;
     let _tmp = 0;
     while (true) {
       const _ = _tmp;
-      if (_ < _bind$10) {
-        const spec = _bind$11[_];
+      if (_ < _bind$11) {
+        const spec = _bind$12[_];
         _M0MPB3Map3setGsRP38HLyyy0568evalloop6engine8CaseSpecE(spec_by_id, spec.case_id, spec);
         _tmp = _ + 1 | 0;
         continue;
@@ -51740,18 +51828,18 @@
         break;
       }
     }
-    const _bind$12 = [];
-    const seen = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$12, 0, 0), undefined);
+    const _bind$13 = [];
+    const seen = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$13, 0, 0), undefined);
     const sanitized = _M0MPC15array5Array13Array_2einnerGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseE(measurements.len);
-    const _bind$13 = measurements.len;
-    const _bind$14 = measurements.buf;
+    const _bind$14 = measurements.len;
+    const _bind$15 = measurements.buf;
     let _tmp$2 = 0;
     while (true) {
       const _ = _tmp$2;
-      if (_ < _bind$13) {
-        const m = _bind$14[_];
-        const _bind$15 = _M0MPB3Map3getGsRP38HLyyy0568evalloop6engine8CaseSpecE(spec_by_id, m.case_id);
-        if (_bind$15 === undefined) {
+      if (_ < _bind$14) {
+        const m = _bind$15[_];
+        const _bind$16 = _M0MPB3Map3getGsRP38HLyyy0568evalloop6engine8CaseSpecE(spec_by_id, m.case_id);
+        if (_bind$16 === undefined) {
           const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p = "unknown case_id '";
           _string_builder.val = `${_string_builder.val}${_p}`;
@@ -51760,7 +51848,7 @@
           _string_builder.val = `${_string_builder.val}${_p$2}`;
           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
         } else {
-          const _Some = _bind$15;
+          const _Some = _bind$16;
           const _spec = _Some;
           if (_M0MPB3Map8containsGsbE(seen, m.case_id)) {
             const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -51780,14 +51868,14 @@
         break;
       }
     }
-    const _bind$15 = self.config.cases;
-    const _bind$16 = _bind$15.len;
-    const _bind$17 = _bind$15.buf;
+    const _bind$16 = self.config.cases;
+    const _bind$17 = _bind$16.len;
+    const _bind$18 = _bind$16.buf;
     let _tmp$3 = 0;
     while (true) {
       const _ = _tmp$3;
-      if (_ < _bind$16) {
-        const spec = _bind$17[_];
+      if (_ < _bind$17) {
+        const spec = _bind$18[_];
         if (!_M0MPB3Map8containsGsbE(seen, spec.case_id)) {
           const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p = "missing evaluation measurements for configured case ";
@@ -51813,12 +51901,12 @@
     let _try_err;
     _L: {
       _L$2: {
-        const _bind$18 = _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat15CaseMeasurementE(sanitized.buf, 0, sanitized.len), effective_aba_cfg, allow_unverified, _M0MP38HLyyy0568evalloop6engine16ExperimentConfig24effective__scoring__mode(self.config));
-        if (_bind$18.$tag === 1) {
-          const _ok = _bind$18;
+        const _bind$19 = _M0FP38HLyyy0568evalloop4stat29evaluate__multi__case_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat15CaseMeasurementE(sanitized.buf, 0, sanitized.len), effective_aba_cfg, allow_unverified, _M0MP38HLyyy0568evalloop6engine16ExperimentConfig24effective__scoring__mode(self.config));
+        if (_bind$19.$tag === 1) {
+          const _ok = _bind$19;
           result = _ok._0;
         } else {
-          const _err = _bind$18;
+          const _err = _bind$19;
           _try_err = _err._0;
           break _L$2;
         }
@@ -51829,22 +51917,22 @@
     let active_job;
     if (_needs_start_eval) {
       if (job_id === undefined) {
-        const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
-        if (_bind$18.$tag === 1) {
-          const _ok = _bind$18;
+        const _bind$19 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
+        if (_bind$19.$tag === 1) {
+          const _ok = _bind$19;
           active_job = _ok._0;
         } else {
-          return _bind$18;
+          return _bind$19;
         }
       } else {
         const _Some = job_id;
         const _id = _Some;
-        const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
-        if (_bind$18.$tag === 1) {
-          const _ok = _bind$18;
+        const _bind$19 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
+        if (_bind$19.$tag === 1) {
+          const _ok = _bind$19;
           active_job = _ok._0;
         } else {
-          return _bind$18;
+          return _bind$19;
         }
       }
     } else {
@@ -51862,14 +51950,14 @@
     _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind13EvalCompleted(active_job, _hyp_id, _hyp_track, result, allow_unverified, _M0MPC15array5Array4copyGUsdEE(new_bottlenecks)), timestamp_ms);
     _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contract(self, active_job, _hyp_id, observed_mechanisms, timestamp_ms);
     const medians = new _M0TPB5ArrayGUsdEE([], 0);
-    const _bind$18 = result.cases;
-    const _bind$19 = _bind$18.len;
-    const _bind$20 = _bind$18.buf;
+    const _bind$19 = result.cases;
+    const _bind$20 = _bind$19.len;
+    const _bind$21 = _bind$19.buf;
     let _tmp$4 = 0;
     while (true) {
       const _ = _tmp$4;
-      if (_ < _bind$19) {
-        const c = _bind$20[_];
+      if (_ < _bind$20) {
+        const c = _bind$21[_];
         _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(medians, { _0: c.case_id, _1: c.aba.candidate_median });
         _tmp$4 = _ + 1 | 0;
         continue;
@@ -51881,10 +51969,10 @@
     const _tmp$6 = result.weighted_baseline;
     const _tmp$7 = result.weighted_candidate;
     const _tmp$8 = result.weighted_rel_gain;
-    const _bind$21 = result.cases;
-    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unified(self, _hyp_id, _hyp_track, _tmp$5, _tmp$6, _tmp$7, _tmp$8, medians, _M0FP38HLyyy0568evalloop6engine27aggregate__accuracy__status(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat14CaseEvaluationE(_bind$21.buf, 0, _bind$21.len)), result, undefined, result.reason, new_bottlenecks, timestamp_ms, _M0DTPC16option6OptionGdE4None__, undefined, undefined));
+    const _bind$22 = result.cases;
+    return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unified(self, _hyp_id, _hyp_track, _tmp$5, _tmp$6, _tmp$7, _tmp$8, medians, _M0FP38HLyyy0568evalloop6engine27aggregate__accuracy__status(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat14CaseEvaluationE(_bind$22.buf, 0, _bind$22.len)), result, undefined, result.reason, new_bottlenecks, timestamp_ms, _M0DTPC16option6OptionGdE4None__, undefined, undefined));
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(self, measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, allow_unverified$46$opt, new_bottlenecks$46$opt, environment, observed_mechanisms, timestamp_ms$46$opt) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(self, measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, allow_unverified$46$opt, new_bottlenecks$46$opt, environment, observed_mechanisms, timestamp_ms$46$opt) {
     const allow_unverified = allow_unverified$46$opt === -1 ? false : allow_unverified$46$opt;
     let new_bottlenecks;
     if (new_bottlenecks$46$opt === undefined) {
@@ -51900,9 +51988,9 @@
       const _Some = timestamp_ms$46$opt;
       timestamp_ms = _Some;
     }
-    return _M0MP38HLyyy0568evalloop6engine16ExperimentEngine21evaluate__aba_2einner(self, measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, allow_unverified, new_bottlenecks, environment, observed_mechanisms, timestamp_ms);
+    return _M0MP38HLyyy0568evalloop6engine16ExperimentEngine21evaluate__aba_2einner(self, measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, allow_unverified, new_bottlenecks, environment, observed_mechanisms, timestamp_ms);
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine22evaluate__abba_2einner(self, blocks, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, accuracy_status, allow_unverified, min_blocks, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine22evaluate__abba_2einner(self, blocks, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, accuracy_status, allow_unverified, min_blocks, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
     const _bind = self.config.metrics;
     if (_bind === undefined) {
     } else {
@@ -51934,17 +52022,24 @@
     } else {
       return _bind$5;
     }
-    const _bind$6 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
-    let _bind$7;
+    const _bind$6 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
     if (_bind$6.$tag === 1) {
       const _ok = _bind$6;
-      _bind$7 = _ok._0;
+      _ok._0;
     } else {
       return _bind$6;
     }
-    if (_bind$7 === undefined) {
+    const _bind$7 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
+    let _bind$8;
+    if (_bind$7.$tag === 1) {
+      const _ok = _bind$7;
+      _bind$8 = _ok._0;
     } else {
-      const _Some = _bind$7;
+      return _bind$7;
+    }
+    if (_bind$8 === undefined) {
+    } else {
+      const _Some = _bind$8;
       const _env_dec = _Some;
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(_env_dec);
     }
@@ -51957,14 +52052,14 @@
       _string_builder.val = `${_string_builder.val}${_p$2}`;
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
     }
-    const _bind$8 = self.config.cases;
-    if (0 >= _bind$8.len) {
+    const _bind$9 = self.config.cases;
+    if (0 >= _bind$9.len) {
       $panic();
     }
-    const spec = _bind$8.buf[0];
-    const _bind$9 = spec.role;
+    const spec = _bind$9.buf[0];
+    const _bind$10 = spec.role;
     let _tmp;
-    if (_bind$9 === 0) {
+    if (_bind$10 === 0) {
       _tmp = true;
     } else {
       _tmp = false;
@@ -52004,12 +52099,12 @@
     let _try_err;
     _L: {
       _L$2: {
-        const _bind$10 = _M0FP38HLyyy0568evalloop4stat37evaluate__interleaved__blocks_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat16InterleavedBlockE(blocks.buf, 0, blocks.len), self.config.direction, self.config.aba.min_abs_gain, self.config.aba.min_rel_gain, spec.max_regression_ratio, eff_alpha, min_blocks, self.config.aba.bootstrap_resamples, _M0FP38HLyyy0568evalloop4stat12derive__seed(self.config.aba.seed, `abba:${spec.case_id}`));
-        if (_bind$10.$tag === 1) {
-          const _ok = _bind$10;
+        const _bind$11 = _M0FP38HLyyy0568evalloop4stat37evaluate__interleaved__blocks_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat16InterleavedBlockE(blocks.buf, 0, blocks.len), self.config.direction, self.config.aba.min_abs_gain, self.config.aba.min_rel_gain, spec.max_regression_ratio, eff_alpha, min_blocks, self.config.aba.bootstrap_resamples, _M0FP38HLyyy0568evalloop4stat12derive__seed(self.config.aba.seed, `abba:${spec.case_id}`));
+        if (_bind$11.$tag === 1) {
+          const _ok = _bind$11;
           res = _ok._0;
         } else {
-          const _err = _bind$10;
+          const _err = _bind$11;
           _try_err = _err._0;
           break _L$2;
         }
@@ -52020,22 +52115,22 @@
     let active_job;
     if (_needs_start_eval) {
       if (job_id === undefined) {
-        const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
-        if (_bind$10.$tag === 1) {
-          const _ok = _bind$10;
+        const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
+        if (_bind$11.$tag === 1) {
+          const _ok = _bind$11;
           active_job = _ok._0;
         } else {
-          return _bind$10;
+          return _bind$11;
         }
       } else {
         const _Some = job_id;
         const _id = _Some;
-        const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
-        if (_bind$10.$tag === 1) {
-          const _ok = _bind$10;
+        const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
+        if (_bind$11.$tag === 1) {
+          const _ok = _bind$11;
           active_job = _ok._0;
         } else {
-          return _bind$10;
+          return _bind$11;
         }
       }
     } else {
@@ -52052,12 +52147,12 @@
     _M0MPB3Map3setGsbE(self.completed_job_ids, active_job, true);
     _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind17AbbaEvalCompleted(active_job, _hyp_id, _hyp_track, spec.case_id, res, accuracy_status, allow_unverified, _M0MPC15array5Array4copyGUsdEE(new_bottlenecks)), timestamp_ms);
     _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contract(self, active_job, _hyp_id, observed_mechanisms, timestamp_ms);
-    const _bind$10 = _M0FP38HLyyy0568evalloop6engine23abba__to__stat__verdict(spec.case_id, res, accuracy_status, allow_unverified);
-    const _sv = _bind$10._0;
-    const _stat_reason = _bind$10._1;
+    const _bind$11 = _M0FP38HLyyy0568evalloop6engine23abba__to__stat__verdict(spec.case_id, res, accuracy_status, allow_unverified);
+    const _sv = _bind$11._0;
+    const _stat_reason = _bind$11._1;
     return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unified(self, _hyp_id, _hyp_track, _sv, res.baseline_median, res.candidate_median, res.rel_gain, new _M0TPB5ArrayGUsdEE([{ _0: spec.case_id, _1: res.candidate_median }], 1), accuracy_status, undefined, res, _stat_reason, new_bottlenecks, timestamp_ms, _M0DTPC16option6OptionGdE4None__, undefined, undefined));
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(self, blocks, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, accuracy_status$46$opt, allow_unverified$46$opt, min_blocks$46$opt, new_bottlenecks$46$opt, environment, observed_mechanisms, timestamp_ms$46$opt) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(self, blocks, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, accuracy_status$46$opt, allow_unverified$46$opt, min_blocks$46$opt, new_bottlenecks$46$opt, environment, observed_mechanisms, timestamp_ms$46$opt) {
     let accuracy_status;
     if (accuracy_status$46$opt === undefined) {
       accuracy_status = 2;
@@ -52087,7 +52182,7 @@
       const _Some = timestamp_ms$46$opt;
       timestamp_ms = _Some;
     }
-    return _M0MP38HLyyy0568evalloop6engine16ExperimentEngine22evaluate__abba_2einner(self, blocks, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, accuracy_status, allow_unverified, min_blocks, new_bottlenecks, environment, observed_mechanisms, timestamp_ms);
+    return _M0MP38HLyyy0568evalloop6engine16ExperimentEngine22evaluate__abba_2einner(self, blocks, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, accuracy_status, allow_unverified, min_blocks, new_bottlenecks, environment, observed_mechanisms, timestamp_ms);
   }
   function _M0FP38HLyyy0568evalloop6engine33paired__binary__to__stat__verdict(case_id, res) {
     _L: {
@@ -52112,7 +52207,7 @@
     }
     return { _0: new _M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict20InsufficientEvidence(new _M0TPB5ArrayGsE([case_id], 1)), _1: res.reason };
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine32evaluate__paired__binary_2einner(self, counts, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, union_items, missing_in_candidate, missing_in_baseline, min_coverage, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine32evaluate__paired__binary_2einner(self, counts, case_id, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, union_items, missing_in_candidate, missing_in_baseline, min_coverage, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
     const _bind = self.config.metrics;
     if (_bind === undefined) {
     } else {
@@ -52144,17 +52239,24 @@
     } else {
       return _bind$5;
     }
-    const _bind$6 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
-    let _bind$7;
+    const _bind$6 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
     if (_bind$6.$tag === 1) {
       const _ok = _bind$6;
-      _bind$7 = _ok._0;
+      _ok._0;
     } else {
       return _bind$6;
     }
-    if (_bind$7 === undefined) {
+    const _bind$7 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
+    let _bind$8;
+    if (_bind$7.$tag === 1) {
+      const _ok = _bind$7;
+      _bind$8 = _ok._0;
     } else {
-      const _Some = _bind$7;
+      return _bind$7;
+    }
+    if (_bind$8 === undefined) {
+    } else {
+      const _Some = _bind$8;
       const _env_dec = _Some;
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(_env_dec);
     }
@@ -52167,14 +52269,14 @@
       _string_builder.val = `${_string_builder.val}${_p$2}`;
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
     }
-    const _bind$8 = self.config.cases;
-    if (0 >= _bind$8.len) {
+    const _bind$9 = self.config.cases;
+    if (0 >= _bind$9.len) {
       $panic();
     }
-    const spec = _bind$8.buf[0];
-    const _bind$9 = spec.role;
+    const spec = _bind$9.buf[0];
+    const _bind$10 = spec.role;
     let _tmp;
-    if (_bind$9 === 0) {
+    if (_bind$10 === 0) {
       _tmp = true;
     } else {
       _tmp = false;
@@ -52188,9 +52290,9 @@
       _string_builder.val = `${_string_builder.val}${_p$2}`;
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
     }
-    const _bind$10 = self.config.direction;
+    const _bind$11 = self.config.direction;
     let _tmp$2;
-    if (_bind$10 === 1) {
+    if (_bind$11 === 1) {
       _tmp$2 = true;
     } else {
       _tmp$2 = false;
@@ -52228,12 +52330,12 @@
       let _try_err;
       _L: {
         _L$2: {
-          const _bind$11 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(counts, eff_alpha, eff_min_abs, spec.max_regression_ratio, undefined, missing_in_candidate, missing_in_baseline, min_coverage);
-          if (_bind$11.$tag === 1) {
-            const _ok = _bind$11;
+          const _bind$12 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(counts, eff_alpha, eff_min_abs, spec.max_regression_ratio, undefined, missing_in_candidate, missing_in_baseline, min_coverage);
+          if (_bind$12.$tag === 1) {
+            const _ok = _bind$12;
             res = _ok._0;
           } else {
-            const _err = _bind$11;
+            const _err = _bind$12;
             _try_err = _err._0;
             break _L$2;
           }
@@ -52247,12 +52349,12 @@
       let _try_err;
       _L: {
         _L$2: {
-          const _bind$11 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(counts, eff_alpha, eff_min_abs, spec.max_regression_ratio, _u, missing_in_candidate, missing_in_baseline, min_coverage);
-          if (_bind$11.$tag === 1) {
-            const _ok = _bind$11;
+          const _bind$12 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(counts, eff_alpha, eff_min_abs, spec.max_regression_ratio, _u, missing_in_candidate, missing_in_baseline, min_coverage);
+          if (_bind$12.$tag === 1) {
+            const _ok = _bind$12;
             res = _ok._0;
           } else {
-            const _err = _bind$11;
+            const _err = _bind$12;
             _try_err = _err._0;
             break _L$2;
           }
@@ -52264,22 +52366,22 @@
     let active_job;
     if (_needs_start_eval) {
       if (job_id === undefined) {
-        const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
-        if (_bind$11.$tag === 1) {
-          const _ok = _bind$11;
+        const _bind$12 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
+        if (_bind$12.$tag === 1) {
+          const _ok = _bind$12;
           active_job = _ok._0;
         } else {
-          return _bind$11;
+          return _bind$12;
         }
       } else {
         const _Some = job_id;
         const _id = _Some;
-        const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
-        if (_bind$11.$tag === 1) {
-          const _ok = _bind$11;
+        const _bind$12 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
+        if (_bind$12.$tag === 1) {
+          const _ok = _bind$12;
           active_job = _ok._0;
         } else {
-          return _bind$11;
+          return _bind$12;
         }
       }
     } else {
@@ -52296,9 +52398,9 @@
     _M0MPB3Map3setGsbE(self.completed_job_ids, active_job, true);
     _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind25PairedBinaryEvalCompleted(active_job, _hyp_id, _hyp_track, spec.case_id, res, _M0MPC15array5Array4copyGUsdEE(new_bottlenecks)), timestamp_ms);
     _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27verify__mechanism__contract(self, active_job, _hyp_id, observed_mechanisms, timestamp_ms);
-    const _bind$11 = _M0FP38HLyyy0568evalloop6engine33paired__binary__to__stat__verdict(spec.case_id, res);
-    const _sv = _bind$11._0;
-    const _stat_reason = _bind$11._1;
+    const _bind$12 = _M0FP38HLyyy0568evalloop6engine33paired__binary__to__stat__verdict(spec.case_id, res);
+    const _sv = _bind$12._0;
+    const _stat_reason = _bind$12._1;
     const dec = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15settle__unified(self, _hyp_id, _hyp_track, _sv, res.baseline_pass_rate, res.candidate_pass_rate, res.baseline_pass_rate > 1e-12 ? res.pass_rate_diff / res.baseline_pass_rate : res.pass_rate_diff, new _M0TPB5ArrayGUsdEE([{ _0: spec.case_id, _1: res.candidate_pass_rate }], 1), 0, undefined, undefined, _stat_reason, new_bottlenecks, timestamp_ms, _M0DTPC16option6OptionGdE4None__, undefined, undefined);
     return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(dec.statistical_verdict, dec.contract_outcome, dec.final_decision, dec.weighted_baseline, dec.weighted_candidate, dec.weighted_rel_gain, dec.accuracy_status, dec.aba_detail, dec.abba_detail, res, dec.multi_objective_detail, dec.reason));
   }
@@ -53246,13 +53348,13 @@
               _M0MPB13StringBuilder13write__objectGsE(_string_builder, _mechanism_tag);
               const _p$4 = "' (misses: [";
               _string_builder.val = `${_string_builder.val}${_p$4}`;
-              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(_misses, _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17929));
+              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(_misses, _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17958));
               const _p$5 = "], leaks: [";
               _string_builder.val = `${_string_builder.val}${_p$5}`;
-              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(_leaks, _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17930));
+              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(_leaks, _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17959));
               const _p$6 = "], missing_telemetry: [";
               _string_builder.val = `${_string_builder.val}${_p$6}`;
-              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(miss_tel, _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17931));
+              _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(miss_tel, _M0FP38HLyyy0568evalloop6engine29replay__engine__from__entriesN6recordS17960));
               const _p$7 = "])";
               _string_builder.val = `${_string_builder.val}${_p$7}`;
               engine.last_mechanism_failure = _string_builder.val;
@@ -53855,8 +53957,8 @@
             return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(_M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict6NoGain__, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome13NotApplicable__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(reason), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, reason));
           }
           if (_M0MP38HLyyy0568evalloop6engine16ExperimentConfig17requires__holdout(self.config)) {
-            _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "pareto_tradeoff_holdout_blocked", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18264, timestamp_ms);
-            return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(_M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict6NoGain__, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome13NotApplicable__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18264), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18264));
+            _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "pareto_tradeoff_holdout_blocked", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18293, timestamp_ms);
+            return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(_M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict6NoGain__, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome13NotApplicable__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18293), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6reasonS18293));
           }
           const _bind$8 = self.last_mechanism_failure;
           if (_bind$8 === undefined) {
@@ -53887,7 +53989,7 @@
                 const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p$3 = "candidate is Pareto-dominated by existing frontier snapshot(s): ";
                 _string_builder$2.val = `${_string_builder$2.val}${_p$3}`;
-                _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0MPC15array5Array4joinGsE(_dom_ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18260));
+                _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0MPC15array5Array4joinGsE(_dom_ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18289));
                 const reason = _string_builder$2.val;
                 _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "pareto_dominated", reason, timestamp_ms);
                 return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(_M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict6NoGain__, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome13NotApplicable__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(reason), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, reason));
@@ -53902,8 +54004,8 @@
           }
           if (_M0MP38HLyyy0568evalloop6engine16ExperimentConfig22requires__confirmation(self.config) && !self.awaiting_confirmation) {
             if (self.evals_used >= self.config.max_evals) {
-              _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "confirmation_budget_exhausted", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18265, timestamp_ms);
-              return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(_M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict7Promote__, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome9Satisfied__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18265), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18265));
+              _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "confirmation_budget_exhausted", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18294, timestamp_ms);
+              return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(_M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict7Promote__, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome9Satisfied__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18294), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN9b__reasonS18294));
             }
             const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$3 = "initial Pareto trade-off cleared falsification and constraint checks (";
@@ -53962,7 +54064,7 @@
           const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$3 = "constraints violated: ";
           _string_builder$2.val = `${_string_builder$2.val}${_p$3}`;
-          _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0MPC15array5Array4joinGsE(_ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18261));
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0MPC15array5Array4joinGsE(_ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18290));
           const msg = _string_builder$2.val;
           _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "constraint_violated", msg, timestamp_ms);
           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(new _M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict7Regress(_ids), _M0DTP38HLyyy0568evalloop6engine15ContractOutcome13NotApplicable__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(msg), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, msg));
@@ -53973,7 +54075,7 @@
           const _string_builder$3 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$4 = "constraints uncertain under bootstrap CI: ";
           _string_builder$3.val = `${_string_builder$3.val}${_p$4}`;
-          _M0MPB13StringBuilder13write__objectGsE(_string_builder$3, _M0MPC15array5Array4joinGsE(_ids$2, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18262));
+          _M0MPB13StringBuilder13write__objectGsE(_string_builder$3, _M0MPC15array5Array4joinGsE(_ids$2, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18291));
           const msg$2 = _string_builder$3.val;
           _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "constraint_uncertain", msg$2, timestamp_ms);
           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(new _M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict20InsufficientEvidence(_ids$2), _M0DTP38HLyyy0568evalloop6engine15ContractOutcome13NotApplicable__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(msg$2), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, msg$2));
@@ -54039,7 +54141,7 @@
                 const _string_builder$4 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p$6 = "candidate is Pareto-dominated by existing frontier snapshot(s): ";
                 _string_builder$4.val = `${_string_builder$4.val}${_p$6}`;
-                _M0MPB13StringBuilder13write__objectGsE(_string_builder$4, _M0MPC15array5Array4joinGsE(_dom_ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18263));
+                _M0MPB13StringBuilder13write__objectGsE(_string_builder$4, _M0MPC15array5Array4joinGsE(_dom_ids, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24settle__multi__objectiveN6recordS18292));
                 const reason = _string_builder$4.val;
                 _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(self, hyp_id, hyp_track, "pareto_dominated", reason, timestamp_ms);
                 return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine18EvaluationDecision(_M0DTP38HLyyy0568evalloop6engine18StatisticalVerdict6NoGain__, _M0DTP38HLyyy0568evalloop6engine15ContractOutcome13NotApplicable__, new _M0DTP38HLyyy0568evalloop6engine13FinalDecision6Revert(reason), res.anchor_baseline, res.anchor_candidate, res.anchor_rel_gain, accuracy_status, undefined, undefined, undefined, res, reason));
@@ -54221,7 +54323,7 @@
         case 0: {
           const _bind$8 = engine.pending_holdout_promotion;
           if (_bind$8 === undefined) {
-            _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(engine, _hyp_id, _track, "holdout_rejected", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine26recover__from__wal_2einnerN6r__msgS18366, timestamp_ms);
+            _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25revert__active__candidate(engine, _hyp_id, _track, "holdout_rejected", _M0MP38HLyyy0568evalloop6engine16ExperimentEngine26recover__from__wal_2einnerN6r__msgS18395, timestamp_ms);
             return new _M0DTPC16result6ResultGURP38HLyyy0568evalloop6engine16ExperimentEngineRP38HLyyy0568evalloop6engine15RecoveryOutcomeERP38HLyyy0568evalloop6engine11EngineErrorE2Ok({ _0: engine, _1: new _M0DTP38HLyyy0568evalloop6engine15RecoveryOutcome20SettledCompletedEval(_job_id, "reverted") });
           } else {
             const _Some$2 = _bind$8;
@@ -54342,7 +54444,7 @@
     return new _M0DTPC16result6ResultGURP38HLyyy0568evalloop6engine16ExperimentEngineRP38HLyyy0568evalloop6engine15RecoveryOutcomeERP38HLyyy0568evalloop6engine11EngineErrorE2Ok({ _0: engine, _1: _M0DTP38HLyyy0568evalloop6engine15RecoveryOutcome5Clean__ });
   }
   function _M0FP38HLyyy0568evalloop6engine20classify__halt__kind(reason) {
-    return _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18481) ? 1 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18482) ? 0 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18483) ? 2 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18484) ? 3 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18485) ? 4 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18486) ? 5 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18487) ? 6 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18488) ? 7 : 8;
+    return _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18510) ? 1 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18511) ? 0 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18512) ? 2 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18513) ? 3 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18514) ? 4 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18515) ? 5 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18516) ? 6 : _M0MPC16string6String11has__prefix(reason, _M0FP38HLyyy0568evalloop6engine20classify__halt__kindN6recordS18517) ? 7 : 8;
   }
   function _M0MP38HLyyy0568evalloop6engine11EnginePhase15semantic__label(self) {
     if (self.$tag === 7) {
@@ -54470,7 +54572,7 @@
         if (_bind$4.$tag === 1) {
           if (_bind$5.$tag === 1) {
             if (self.promotions_count === 0) {
-              cumulative_rel_gain = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18512;
+              cumulative_rel_gain = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18541;
             } else {
               const _bind$6 = self.config.direction;
               if (_bind$6 === 0) {
@@ -54554,7 +54656,7 @@
     }
     const _tmp$30 = _tmp$29;
     const _bind$7 = self.pending_holdout_promotion;
-    const _tmp$31 = _bind$7 === undefined ? -1 : _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18513;
+    const _tmp$31 = _bind$7 === undefined ? -1 : _M0MP38HLyyy0568evalloop6engine16ExperimentEngine6statusN6constrS18542;
     const _tmp$32 = self.pinned_holdout_suite_hash;
     let _tmp$33;
     const _p$6 = self.pinned_metric_modalities;
@@ -55156,7 +55258,7 @@
     }
     return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine15SessionEvalPlanRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(new _M0TP38HLyyy0568evalloop6engine15SessionEvalPlan(self.config.session_id, _M0MP38HLyyy0568evalloop6engine11EnginePhase15semantic__label(self.phase), self.evals_used, evals_rem, self.config.aba.alpha, self.alpha_spent, next_alpha, self.config.aba.require_significance, self.config.aba.min_abs_gain, self.config.aba.min_rel_gain, cases_n, primary_count, abba_ok, statistically_feasible, can_start_new, can_settle_active, budget_available, accuracy_configured, est_suite_runs, rec_suite_runs, stat_plan, ready, warnings, summary));
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34evaluate__multi__objective_2einner(self, measurements, paired_binary_measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, accuracy_status, allow_unverified, objective_non_inferiority_margin, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34evaluate__multi__objective_2einner(self, measurements, paired_binary_measurements, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, accuracy_status, allow_unverified, objective_non_inferiority_margin, new_bottlenecks, environment, observed_mechanisms, timestamp_ms) {
     const _bind = self.config.metrics;
     if (_bind === undefined) {
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("ExperimentConfig.metrics must be configured before calling evaluate_multi_objective"));
@@ -55189,15 +55291,22 @@
       } else {
         return _bind$5;
       }
-      const _bind$6 = [];
-      const meas_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat17MetricMeasurementEE(_bind$6, 0, 0), undefined);
-      const _bind$7 = measurements.len;
-      const _bind$8 = measurements.buf;
+      const _bind$6 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
+      if (_bind$6.$tag === 1) {
+        const _ok = _bind$6;
+        _ok._0;
+      } else {
+        return _bind$6;
+      }
+      const _bind$7 = [];
+      const meas_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat17MetricMeasurementEE(_bind$7, 0, 0), undefined);
+      const _bind$8 = measurements.len;
+      const _bind$9 = measurements.buf;
       let _tmp = 0;
       while (true) {
         const _ = _tmp;
-        if (_ < _bind$7) {
-          const m = _bind$8[_];
+        if (_ < _bind$8) {
+          const m = _bind$9[_];
           _M0MPB3Map3setGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(meas_by_id, m.metric_id, m);
           _tmp = _ + 1 | 0;
           continue;
@@ -55205,15 +55314,15 @@
           break;
         }
       }
-      const _bind$9 = [];
-      const pb_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementEE(_bind$9, 0, 0), undefined);
-      const _bind$10 = paired_binary_measurements.len;
-      const _bind$11 = paired_binary_measurements.buf;
+      const _bind$10 = [];
+      const pb_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementEE(_bind$10, 0, 0), undefined);
+      const _bind$11 = paired_binary_measurements.len;
+      const _bind$12 = paired_binary_measurements.buf;
       let _tmp$2 = 0;
       while (true) {
         const _ = _tmp$2;
-        if (_ < _bind$10) {
-          const pm = _bind$11[_];
+        if (_ < _bind$11) {
+          const pm = _bind$12[_];
           _M0MPB3Map3setGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(pb_by_id, pm.metric_id, pm);
           _tmp$2 = _ + 1 | 0;
           continue;
@@ -55223,15 +55332,15 @@
       }
       const warmup_chk = _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__warmup__drop(self.config.aba);
       const min_eff_chk = _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__min__samples(self.config.aba);
-      const _bind$12 = _specs.len;
-      const _bind$13 = _specs.buf;
+      const _bind$13 = _specs.len;
+      const _bind$14 = _specs.buf;
       let _tmp$3 = 0;
       while (true) {
         const _ = _tmp$3;
-        if (_ < _bind$12) {
-          const s = _bind$13[_];
-          const _bind$14 = s.modality;
-          if (_bind$14 === undefined) {
+        if (_ < _bind$13) {
+          const s = _bind$14[_];
+          const _bind$15 = s.modality;
+          if (_bind$15 === undefined) {
             if (!_M0MPB3Map8containsGsRP38HLyyy0568evalloop4stat14MetricModalityE(self.pinned_metric_modalities, s.metric_id)) {
               if (_M0MPB3Map8containsGsbE(self.legacy_untyped_mo_metrics, s.metric_id)) {
                 const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -55244,12 +55353,12 @@
               }
             }
           }
-          const _bind$15 = s.modality;
+          const _bind$16 = s.modality;
           let required_mod;
-          if (_bind$15 === undefined) {
+          if (_bind$16 === undefined) {
             required_mod = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat14MetricModalityE(self.pinned_metric_modalities, s.metric_id);
           } else {
-            const _Some$2 = _bind$15;
+            const _Some$2 = _bind$16;
             const _m = _Some$2;
             required_mod = _m;
           }
@@ -55277,10 +55386,10 @@
                 return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
               }
             } else {
-              const _bind$16 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(meas_by_id, s.metric_id);
-              if (_bind$16 === undefined) {
+              const _bind$17 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(meas_by_id, s.metric_id);
+              if (_bind$17 === undefined) {
               } else {
-                const _Some$3 = _bind$16;
+                const _Some$3 = _bind$17;
                 const _m = _Some$3;
                 switch (_req) {
                   case 0: {
@@ -55293,11 +55402,11 @@
                     return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                   }
                   case 1: {
-                    const _bind$17 = s.role;
+                    const _bind$18 = s.role;
                     let is_scalar_det;
-                    if (_bind$17.$tag === 1) {
-                      const _bind$18 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
-                      switch (_bind$18) {
+                    if (_bind$18.$tag === 1) {
+                      const _bind$19 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
+                      switch (_bind$19) {
                         case 4: {
                           is_scalar_det = true;
                           break;
@@ -55343,17 +55452,17 @@
           break;
         }
       }
-      const _bind$14 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
-      let _bind$15;
-      if (_bind$14.$tag === 1) {
-        const _ok = _bind$14;
-        _bind$15 = _ok._0;
+      const _bind$15 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24check__eval__environment(self, _hyp_id, _hyp_track, environment, _active_job_opt, timestamp_ms);
+      let _bind$16;
+      if (_bind$15.$tag === 1) {
+        const _ok = _bind$15;
+        _bind$16 = _ok._0;
       } else {
-        return _bind$14;
+        return _bind$15;
       }
-      if (_bind$15 === undefined) {
+      if (_bind$16 === undefined) {
       } else {
-        const _Some$2 = _bind$15;
+        const _Some$2 = _bind$16;
         const _env_dec = _Some$2;
         return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionRP38HLyyy0568evalloop6engine11EngineErrorE2Ok(_env_dec);
       }
@@ -55369,12 +55478,12 @@
       let _try_err;
       _L: {
         _L$2: {
-          const _bind$16 = _M0FP38HLyyy0568evalloop4stat34evaluate__multi__objective_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat10MetricSpecE(_specs.buf, 0, _specs.len), new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat17MetricMeasurementE(measurements.buf, 0, measurements.len), new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(paired_binary_measurements.buf, 0, paired_binary_measurements.len), effective_cfg, accuracy_status, allow_unverified, objective_non_inferiority_margin, self.pinned_metric_modalities);
-          if (_bind$16.$tag === 1) {
-            const _ok = _bind$16;
+          const _bind$17 = _M0FP38HLyyy0568evalloop4stat34evaluate__multi__objective_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat10MetricSpecE(_specs.buf, 0, _specs.len), new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat17MetricMeasurementE(measurements.buf, 0, measurements.len), new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(paired_binary_measurements.buf, 0, paired_binary_measurements.len), effective_cfg, accuracy_status, allow_unverified, objective_non_inferiority_margin, self.pinned_metric_modalities);
+          if (_bind$17.$tag === 1) {
+            const _ok = _bind$17;
             res = _ok._0;
           } else {
-            const _err = _bind$16;
+            const _err = _bind$17;
             _try_err = _err._0;
             break _L$2;
           }
@@ -55385,22 +55494,22 @@
       let active_job;
       if (_needs_start_eval) {
         if (job_id === undefined) {
-          const _bind$16 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
-          if (_bind$16.$tag === 1) {
-            const _ok = _bind$16;
+          const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, undefined, timestamp_ms);
+          if (_bind$17.$tag === 1) {
+            const _ok = _bind$17;
             active_job = _ok._0;
           } else {
-            return _bind$16;
+            return _bind$17;
           }
         } else {
           const _Some$2 = job_id;
           const _id = _Some$2;
-          const _bind$16 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
-          if (_bind$16.$tag === 1) {
-            const _ok = _bind$16;
+          const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(self, _id, timestamp_ms);
+          if (_bind$17.$tag === 1) {
+            const _ok = _bind$17;
             active_job = _ok._0;
           } else {
-            return _bind$16;
+            return _bind$17;
           }
         }
       } else {
@@ -55415,19 +55524,19 @@
       self.stat_tests_conducted = self.stat_tests_conducted + 1 | 0;
       self.last_multi_objective_result = res;
       _M0MPB3Map3setGsbE(self.completed_job_ids, active_job, true);
-      const _bind$16 = res.metrics;
-      const _bind$17 = _bind$16.len;
-      const _bind$18 = _bind$16.buf;
+      const _bind$17 = res.metrics;
+      const _bind$18 = _bind$17.len;
+      const _bind$19 = _bind$17.buf;
       let _tmp$4 = 0;
       while (true) {
         const _ = _tmp$4;
-        if (_ < _bind$17) {
-          const m = _bind$18[_];
+        if (_ < _bind$18) {
+          const m = _bind$19[_];
           if (!_M0MPB3Map8containsGsRP38HLyyy0568evalloop4stat14MetricModalityE(self.pinned_metric_modalities, m.metric_id)) {
-            const _bind$19 = _M0FP38HLyyy0568evalloop4stat21infer__eval__modality(m);
-            if (_bind$19 === undefined) {
+            const _bind$20 = _M0FP38HLyyy0568evalloop4stat21infer__eval__modality(m);
+            if (_bind$20 === undefined) {
             } else {
-              const _Some$2 = _bind$19;
+              const _Some$2 = _bind$20;
               const _mod = _Some$2;
               _M0MPB3Map3setGsRP38HLyyy0568evalloop4stat14MetricModalityE(self.pinned_metric_modalities, m.metric_id, _mod);
             }
@@ -55537,7 +55646,7 @@
       }
     }
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einner(self, holdout_cases, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, allow_unverified, environment, manifest_sha256, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einner(self, holdout_cases, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, allow_unverified, environment, manifest_sha256, timestamp_ms) {
     const _bind = self.phase;
     if (_bind.$tag === 6) {
       const _AwaitingHoldout = _bind;
@@ -55559,21 +55668,28 @@
       } else {
         return _bind$3;
       }
-      const _bind$4 = self.config.metrics;
-      if (_bind$4 === undefined) {
+      const _bind$4 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
+      if (_bind$4.$tag === 1) {
+        const _ok = _bind$4;
+        _ok._0;
+      } else {
+        return _bind$4;
+      }
+      const _bind$5 = self.config.metrics;
+      if (_bind$5 === undefined) {
       } else {
         return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("session has ExperimentConfig.metrics configured for heterogeneous multi-objective evaluation; legacy single-direction evaluate_holdout cannot enforce per-metric directions or HardConstraint limits — use evaluate_multi_objective_holdout"));
       }
-      const _bind$5 = self.pending_holdout_promotion;
-      if (_bind$5 === undefined) {
+      const _bind$6 = self.pending_holdout_promotion;
+      if (_bind$6 === undefined) {
         return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(_M0DTPC15error5Error62HLyyy056_2fevalloop_2fengine_2eEngineError_2eNoActiveCandidate__);
       } else {
-        const _Some = _bind$5;
+        const _Some = _bind$6;
         const _pending = _Some;
-        const _bind$6 = self.pending_holdout_settlement;
-        if (_bind$6 === undefined) {
+        const _bind$7 = self.pending_holdout_settlement;
+        if (_bind$7 === undefined) {
         } else {
-          const _Some$2 = _bind$6;
+          const _Some$2 = _bind$7;
           const _x = _Some$2;
           const _prev_job = _x._0;
           const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -55585,11 +55701,11 @@
           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error57HLyyy056_2fevalloop_2fengine_2eEngineError_2eInvalidPhase(_string_builder.val, "AwaitingHoldout(unsettled HoldoutEvaluated)"));
         }
         _L: {
-          const _bind$7 = self.config.holdout;
-          if (_bind$7 === undefined) {
+          const _bind$8 = self.config.holdout;
+          if (_bind$8 === undefined) {
             break _L;
           } else {
-            const _Some$2 = _bind$7;
+            const _Some$2 = _bind$8;
             const _hp = _Some$2;
             if (_hp.enabled) {
               if (_M0FP38HLyyy0568evalloop4gate9is__blank(job_id)) {
@@ -55607,15 +55723,15 @@
               if (holdout_cases.len === 0) {
                 return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("holdout_cases must be non-empty"));
               }
-              const _bind$8 = [];
-              const seen_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$8, 0, 0), undefined);
-              const _bind$9 = holdout_cases.len;
-              const _bind$10 = holdout_cases.buf;
+              const _bind$9 = [];
+              const seen_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$9, 0, 0), undefined);
+              const _bind$10 = holdout_cases.len;
+              const _bind$11 = holdout_cases.buf;
               let _tmp = 0;
               while (true) {
                 const _ = _tmp;
-                if (_ < _bind$9) {
-                  const hc = _bind$10[_];
+                if (_ < _bind$10) {
+                  const hc = _bind$11[_];
                   if (_M0MPB3Map8containsGsbE(seen_ids, hc.case_id)) {
                     return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("duplicate case_id inside holdout suite"));
                   }
@@ -55640,10 +55756,10 @@
                   break;
                 }
               }
-              const _bind$11 = self.baseline_environment;
-              if (_bind$11 === undefined) {
+              const _bind$12 = self.baseline_environment;
+              if (_bind$12 === undefined) {
               } else {
-                const _Some$3 = _bind$11;
+                const _Some$3 = _bind$12;
                 const _base_env = _Some$3;
                 if (_M0MP38HLyyy0568evalloop6engine16ExperimentConfig28enforces__environment__match(self.config)) {
                   if (environment === undefined) {
@@ -55665,7 +55781,7 @@
                       const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                       const _p = "environment fingerprint drift: ";
                       _string_builder.val = `${_string_builder.val}${_p}`;
-                      _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(diffs, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einnerN6recordS18783));
+                      _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(diffs, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einnerN6recordS18814));
                       const drift_reason = _string_builder.val;
                       _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind24EnvironmentDriftDetected(base_digest, cur_digest, diffs), timestamp_ms);
                       _M0MPB3Map3setGsbE(self.completed_job_ids, job_id, true);
@@ -55687,16 +55803,16 @@
                 }
               }
               const suite_hash = _M0FP38HLyyy0568evalloop6engine29compute__holdout__suite__hash(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat15CaseMeasurementE(holdout_cases.buf, 0, holdout_cases.len));
-              const _bind$12 = [];
-              const dev_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$12, 0, 0), undefined);
-              const _bind$13 = self.config.cases;
-              const _bind$14 = _bind$13.len;
-              const _bind$15 = _bind$13.buf;
+              const _bind$13 = [];
+              const dev_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$13, 0, 0), undefined);
+              const _bind$14 = self.config.cases;
+              const _bind$15 = _bind$14.len;
+              const _bind$16 = _bind$14.buf;
               let _tmp$2 = 0;
               while (true) {
                 const _ = _tmp$2;
-                if (_ < _bind$14) {
-                  const c = _bind$15[_];
+                if (_ < _bind$15) {
+                  const c = _bind$16[_];
                   _M0MPB3Map3setGsbE(dev_ids, c.case_id, true);
                   _tmp$2 = _ + 1 | 0;
                   continue;
@@ -55705,13 +55821,13 @@
                 }
               }
               let has_overlap = false;
-              const _bind$16 = holdout_cases.len;
-              const _bind$17 = holdout_cases.buf;
+              const _bind$17 = holdout_cases.len;
+              const _bind$18 = holdout_cases.buf;
               let _tmp$3 = 0;
               while (true) {
                 const _ = _tmp$3;
-                if (_ < _bind$16) {
-                  const hc = _bind$17[_];
+                if (_ < _bind$17) {
+                  const hc = _bind$18[_];
                   if (_M0MPB3Map8containsGsbE(dev_ids, hc.case_id)) {
                     has_overlap = true;
                     break;
@@ -55725,11 +55841,11 @@
               let expected_suite_hash;
               _L$2: {
                 _L$3: {
-                  const _bind$18 = _hp.suite_hash;
-                  if (_bind$18 === undefined) {
+                  const _bind$19 = _hp.suite_hash;
+                  if (_bind$19 === undefined) {
                     break _L$3;
                   } else {
-                    const _Some$3 = _bind$18;
+                    const _Some$3 = _bind$19;
                     const _expected = _Some$3;
                     if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_expected)) {
                       expected_suite_hash = _expected;
@@ -55749,12 +55865,12 @@
                 const _expected = _Some$3;
                 suite_hash_mismatch = !(_expected === suite_hash);
               }
-              const _bind$18 = _hp.manifest_sha256;
+              const _bind$19 = _hp.manifest_sha256;
               let manifest_mismatch;
-              if (_bind$18 === undefined) {
+              if (_bind$19 === undefined) {
                 manifest_mismatch = false;
               } else {
-                const _Some$3 = _bind$18;
+                const _Some$3 = _bind$19;
                 const _expected_m = _Some$3;
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_expected_m)) {
                   if (manifest_sha256 === undefined) {
@@ -55793,13 +55909,13 @@
                     let w_sq_sum = 0;
                     let w_infl_sq_sum = 0;
                     const warmup = _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__warmup__drop(self.config.aba);
-                    const _bind$19 = holdout_cases.len;
-                    const _bind$20 = holdout_cases.buf;
+                    const _bind$20 = holdout_cases.len;
+                    const _bind$21 = holdout_cases.buf;
                     let _tmp$4 = 0;
                     while (true) {
                       const _ = _tmp$4;
-                      if (_ < _bind$19) {
-                        const hc = _bind$20[_];
+                      if (_ < _bind$20) {
+                        const hc = _bind$21[_];
                         const acc = _M0MP38HLyyy0568evalloop4stat15CaseMeasurement19effective__accuracy(hc);
                         switch (acc) {
                           case 1: {
@@ -55819,17 +55935,17 @@
                         let _try_err;
                         _L$3: {
                           _L$4: {
-                            const _bind$21 = hc.a1;
-                            const _tmp$6 = new _M0TPB9ArrayViewGdE(_bind$21.buf, 0, _bind$21.len);
-                            const _bind$22 = hc.b;
-                            const _tmp$7 = new _M0TPB9ArrayViewGdE(_bind$22.buf, 0, _bind$22.len);
-                            const _bind$23 = hc.a2;
-                            const _bind$24 = _M0FP38HLyyy0568evalloop4stat21evaluate__aba_2einner(_tmp$6, _tmp$7, new _M0TPB9ArrayViewGdE(_bind$23.buf, 0, _bind$23.len), case_cfg);
-                            if (_bind$24.$tag === 1) {
-                              const _ok = _bind$24;
+                            const _bind$22 = hc.a1;
+                            const _tmp$6 = new _M0TPB9ArrayViewGdE(_bind$22.buf, 0, _bind$22.len);
+                            const _bind$23 = hc.b;
+                            const _tmp$7 = new _M0TPB9ArrayViewGdE(_bind$23.buf, 0, _bind$23.len);
+                            const _bind$24 = hc.a2;
+                            const _bind$25 = _M0FP38HLyyy0568evalloop4stat21evaluate__aba_2einner(_tmp$6, _tmp$7, new _M0TPB9ArrayViewGdE(_bind$24.buf, 0, _bind$24.len), case_cfg);
+                            if (_bind$25.$tag === 1) {
+                              const _ok = _bind$25;
                               aba = _ok._0;
                             } else {
-                              const _err = _bind$24;
+                              const _err = _bind$25;
                               _try_err = _err._0;
                               break _L$4;
                             }
@@ -55837,8 +55953,8 @@
                           }
                           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err));
                         }
-                        const _bind$21 = aba.verdict;
-                        if (_bind$21 === 4) {
+                        const _bind$22 = aba.verdict;
+                        if (_bind$22 === 4) {
                           has_insufficient = true;
                         } else {
                           if (aba.drift_exceeded) {
@@ -55848,13 +55964,13 @@
                             let _try_err$2;
                             _L$4: {
                               _L$5: {
-                                const _bind$22 = hc.a1;
-                                const _bind$23 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$22.buf, 0, _bind$22.len), warmup);
-                                if (_bind$23.$tag === 1) {
-                                  const _ok = _bind$23;
+                                const _bind$23 = hc.a1;
+                                const _bind$24 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$23.buf, 0, _bind$23.len), warmup);
+                                if (_bind$24.$tag === 1) {
+                                  const _ok = _bind$24;
                                   t1 = _ok._0;
                                 } else {
-                                  const _err = _bind$23;
+                                  const _err = _bind$24;
                                   _try_err$2 = _err._0;
                                   break _L$5;
                                 }
@@ -55866,13 +55982,13 @@
                             let _try_err$3;
                             _L$5: {
                               _L$6: {
-                                const _bind$22 = hc.b;
-                                const _bind$23 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$22.buf, 0, _bind$22.len), warmup);
-                                if (_bind$23.$tag === 1) {
-                                  const _ok = _bind$23;
+                                const _bind$23 = hc.b;
+                                const _bind$24 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$23.buf, 0, _bind$23.len), warmup);
+                                if (_bind$24.$tag === 1) {
+                                  const _ok = _bind$24;
                                   tb = _ok._0;
                                 } else {
-                                  const _err = _bind$23;
+                                  const _err = _bind$24;
                                   _try_err$3 = _err._0;
                                   break _L$6;
                                 }
@@ -55884,13 +56000,13 @@
                             let _try_err$4;
                             _L$6: {
                               _L$7: {
-                                const _bind$22 = hc.a2;
-                                const _bind$23 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$22.buf, 0, _bind$22.len), warmup);
-                                if (_bind$23.$tag === 1) {
-                                  const _ok = _bind$23;
+                                const _bind$23 = hc.a2;
+                                const _bind$24 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$23.buf, 0, _bind$23.len), warmup);
+                                if (_bind$24.$tag === 1) {
+                                  const _ok = _bind$24;
                                   t2 = _ok._0;
                                 } else {
-                                  const _err = _bind$23;
+                                  const _err = _bind$24;
                                   _try_err$4 = _err._0;
                                   break _L$7;
                                 }
@@ -55899,13 +56015,13 @@
                               return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err$4));
                             }
                             const pooled_a = _M0MPC15array5Array13Array_2einnerGdE(t1.len + t2.len | 0);
-                            const _bind$22 = t1.len;
-                            const _bind$23 = t1.buf;
+                            const _bind$23 = t1.len;
+                            const _bind$24 = t1.buf;
                             let _tmp$6 = 0;
                             while (true) {
                               const _$2 = _tmp$6;
-                              if (_$2 < _bind$22) {
-                                const v = _bind$23[_$2];
+                              if (_$2 < _bind$23) {
+                                const v = _bind$24[_$2];
                                 _M0MPC15array5Array4pushGdE(pooled_a, v);
                                 _tmp$6 = _$2 + 1 | 0;
                                 continue;
@@ -55913,13 +56029,13 @@
                                 break;
                               }
                             }
-                            const _bind$24 = t2.len;
-                            const _bind$25 = t2.buf;
+                            const _bind$25 = t2.len;
+                            const _bind$26 = t2.buf;
                             let _tmp$7 = 0;
                             while (true) {
                               const _$2 = _tmp$7;
-                              if (_$2 < _bind$24) {
-                                const v = _bind$25[_$2];
+                              if (_$2 < _bind$25) {
+                                const v = _bind$26[_$2];
                                 _M0MPC15array5Array4pushGdE(pooled_a, v);
                                 _tmp$7 = _$2 + 1 | 0;
                                 continue;
@@ -55931,12 +56047,12 @@
                             let _try_err$5;
                             _L$7: {
                               _L$8: {
-                                const _bind$26 = _M0FP38HLyyy0568evalloop4stat27bootstrap__diff__ci_2einner(new _M0TPB9ArrayViewGdE(pooled_a.buf, 0, pooled_a.len), new _M0TPB9ArrayViewGdE(tb.buf, 0, tb.len), self.config.direction, self.config.aba.bootstrap_resamples, 1 - self.config.aba.alpha, _M0FP38HLyyy0568evalloop4stat12derive__seed(self.config.aba.seed, `holdout-ni:${hc.case_id}`));
-                                if (_bind$26.$tag === 1) {
-                                  const _ok = _bind$26;
+                                const _bind$27 = _M0FP38HLyyy0568evalloop4stat27bootstrap__diff__ci_2einner(new _M0TPB9ArrayViewGdE(pooled_a.buf, 0, pooled_a.len), new _M0TPB9ArrayViewGdE(tb.buf, 0, tb.len), self.config.direction, self.config.aba.bootstrap_resamples, 1 - self.config.aba.alpha, _M0FP38HLyyy0568evalloop4stat12derive__seed(self.config.aba.seed, `holdout-ni:${hc.case_id}`));
+                                if (_bind$27.$tag === 1) {
+                                  const _ok = _bind$27;
                                   ci_pool = _ok._0;
                                 } else {
-                                  const _err = _bind$26;
+                                  const _err = _bind$27;
                                   _try_err$5 = _err._0;
                                   break _L$8;
                                 }
@@ -55966,8 +56082,8 @@
                             const m1 = _M0FP38HLyyy0568evalloop6engine11array__mean(new _M0TPB9ArrayViewGdE(t1.buf, 0, t1.len));
                             const mb = _M0FP38HLyyy0568evalloop6engine11array__mean(new _M0TPB9ArrayViewGdE(tb.buf, 0, tb.len));
                             const m2 = _M0FP38HLyyy0568evalloop6engine11array__mean(new _M0TPB9ArrayViewGdE(t2.buf, 0, t2.len));
-                            const _bind$26 = self.config.direction;
-                            if (_bind$26 === 0) {
+                            const _bind$27 = self.config.direction;
+                            if (_bind$27 === 0) {
                               const ctrl_mean = _M0MPC16double6Double3max(m1, m2);
                               if (ctrl_mean > 0 && mb > ctrl_mean * (1 + _hp.max_tail_regression_ratio)) {
                                 has_tail_regress = true;
@@ -56003,12 +56119,12 @@
                       let _try_err;
                       _L$3: {
                         _L$4: {
-                          const _bind$21 = _M0FP38HLyyy0568evalloop4stat42bootstrap__pooled__multi__case__ci_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat15CaseMeasurementE(holdout_cases.buf, 0, holdout_cases.len), self.config.direction, agg_mode, warmup, self.config.aba.bootstrap_resamples, 1 - self.config.aba.alpha, _M0FP38HLyyy0568evalloop4stat12derive__seed(self.config.aba.seed, "holdout-agg"));
-                          if (_bind$21.$tag === 1) {
-                            const _ok = _bind$21;
+                          const _bind$22 = _M0FP38HLyyy0568evalloop4stat42bootstrap__pooled__multi__case__ci_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat15CaseMeasurementE(holdout_cases.buf, 0, holdout_cases.len), self.config.direction, agg_mode, warmup, self.config.aba.bootstrap_resamples, 1 - self.config.aba.alpha, _M0FP38HLyyy0568evalloop4stat12derive__seed(self.config.aba.seed, "holdout-agg"));
+                          if (_bind$22.$tag === 1) {
+                            const _ok = _bind$22;
                             agg_ci = _ok._0;
                           } else {
-                            const _err = _bind$21;
+                            const _err = _bind$22;
                             _try_err = _err._0;
                             break _L$4;
                           }
@@ -56073,42 +56189,42 @@
                   }
                 }
               }
-              const _bind$19 = verdict;
-              if (_bind$19 === 1) {
+              const _bind$20 = verdict;
+              if (_bind$20 === 1) {
                 if (_retests_used >= _hp.max_retests) {
                   verdict = 2;
                 }
               }
               _M0FP38HLyyy0568evalloop6engine17verdict__severity(verdict);
-              const _bind$20 = self.pinned_holdout_suite_hash;
-              if (_bind$20 === undefined) {
-                const _bind$21 = category;
+              const _bind$21 = self.pinned_holdout_suite_hash;
+              if (_bind$21 === undefined) {
+                const _bind$22 = category;
                 let _tmp$4;
-                if (_bind$21 === 1) {
+                if (_bind$22 === 1) {
                   _tmp$4 = true;
                 } else {
                   _tmp$4 = false;
                 }
                 if (!_tmp$4) {
-                  const _bind$22 = category;
+                  const _bind$23 = category;
                   let _tmp$5;
-                  if (_bind$22 === 3) {
+                  if (_bind$23 === 3) {
                     _tmp$5 = true;
                   } else {
                     _tmp$5 = false;
                   }
                   if (!_tmp$5) {
-                    const _bind$23 = category;
+                    const _bind$24 = category;
                     let _tmp$6;
-                    if (_bind$23 === 2) {
+                    if (_bind$24 === 2) {
                       _tmp$6 = true;
                     } else {
                       _tmp$6 = false;
                     }
                     if (!_tmp$6) {
-                      const _bind$24 = category;
+                      const _bind$25 = category;
                       let _tmp$7;
-                      if (_bind$24 === 12) {
+                      if (_bind$25 === 12) {
                         _tmp$7 = true;
                       } else {
                         _tmp$7 = false;
@@ -56123,8 +56239,8 @@
               _M0MPB3Map3setGsbE(self.completed_job_ids, job_id, true);
               self.pending_holdout_settlement = undefined;
               _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind16HoldoutEvaluated(job_id, _hypothesis_id, _track, verdict, category, holdout_cases.len, suite_hash), timestamp_ms);
-              const _bind$21 = verdict;
-              switch (_bind$21) {
+              const _bind$22 = verdict;
+              switch (_bind$22) {
                 case 0: {
                   const _p_hyp = _pending._0;
                   const _p_track = _pending._1;
@@ -56234,7 +56350,7 @@
     }
     return _M0FP38HLyyy0568evalloop6ledger19compute__json__hash(new _M0DTPC14json4Json5Array(items));
   }
-  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einner(self, holdout_cases, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, allow_unverified, environment, manifest_sha256, timestamp_ms) {
+  function _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einner(self, holdout_cases, job_id, baseline_snapshot_id, baseline_artifact_sha256, candidate_artifact_sha256, dataset_sha256, evaluator_sha256, allow_unverified, environment, manifest_sha256, timestamp_ms) {
     const _bind = self.config.metrics;
     if (_bind === undefined) {
       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("ExperimentConfig.metrics must be configured for evaluate_multi_objective_holdout; use evaluate_holdout for single-direction suites"));
@@ -56262,16 +56378,23 @@
         } else {
           return _bind$4;
         }
-        const _bind$5 = self.pending_holdout_promotion;
-        if (_bind$5 === undefined) {
+        const _bind$5 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34validate__eval__provenance__hashes(self, dataset_sha256, evaluator_sha256);
+        if (_bind$5.$tag === 1) {
+          const _ok = _bind$5;
+          _ok._0;
+        } else {
+          return _bind$5;
+        }
+        const _bind$6 = self.pending_holdout_promotion;
+        if (_bind$6 === undefined) {
           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(_M0DTPC15error5Error62HLyyy056_2fevalloop_2fengine_2eEngineError_2eNoActiveCandidate__);
         } else {
-          const _Some$2 = _bind$5;
+          const _Some$2 = _bind$6;
           const _pending = _Some$2;
-          const _bind$6 = self.pending_holdout_settlement;
-          if (_bind$6 === undefined) {
+          const _bind$7 = self.pending_holdout_settlement;
+          if (_bind$7 === undefined) {
           } else {
-            const _Some$3 = _bind$6;
+            const _Some$3 = _bind$7;
             const _x = _Some$3;
             const _prev_job = _x._0;
             const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -56283,11 +56406,11 @@
             return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error57HLyyy056_2fevalloop_2fengine_2eEngineError_2eInvalidPhase(_string_builder.val, "AwaitingHoldout(unsettled HoldoutEvaluated)"));
           }
           _L: {
-            const _bind$7 = self.config.holdout;
-            if (_bind$7 === undefined) {
+            const _bind$8 = self.config.holdout;
+            if (_bind$8 === undefined) {
               break _L;
             } else {
-              const _Some$3 = _bind$7;
+              const _Some$3 = _bind$8;
               const _hp = _Some$3;
               if (_hp.enabled) {
                 if (_M0FP38HLyyy0568evalloop4gate9is__blank(job_id)) {
@@ -56305,15 +56428,15 @@
                 if (holdout_cases.len === 0) {
                   return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("holdout_cases must be non-empty"));
                 }
-                const _bind$8 = [];
-                const spec_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$8, 0, 0), undefined);
-                const _bind$9 = _specs.len;
-                const _bind$10 = _specs.buf;
+                const _bind$9 = [];
+                const spec_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$9, 0, 0), undefined);
+                const _bind$10 = _specs.len;
+                const _bind$11 = _specs.buf;
                 let _tmp = 0;
                 while (true) {
                   const _ = _tmp;
-                  if (_ < _bind$9) {
-                    const s = _bind$10[_];
+                  if (_ < _bind$10) {
+                    const s = _bind$11[_];
                     _M0MPB3Map3setGsbE(spec_ids, s.metric_id, true);
                     _tmp = _ + 1 | 0;
                     continue;
@@ -56321,19 +56444,19 @@
                     break;
                   }
                 }
-                const _bind$11 = [];
-                const seen_cases = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$11, 0, 0), undefined);
+                const _bind$12 = [];
+                const seen_cases = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$12, 0, 0), undefined);
                 const case_meas_maps = _M0MPC15array5Array13Array_2einnerGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseE(holdout_cases.len);
                 const case_pb_maps = _M0MPC15array5Array13Array_2einnerGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseE(holdout_cases.len);
-                const _bind$12 = [];
-                const spec_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat10MetricSpecE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat10MetricSpecEE(_bind$12, 0, 0), undefined);
-                const _bind$13 = _specs.len;
-                const _bind$14 = _specs.buf;
+                const _bind$13 = [];
+                const spec_by_id = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat10MetricSpecE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat10MetricSpecEE(_bind$13, 0, 0), undefined);
+                const _bind$14 = _specs.len;
+                const _bind$15 = _specs.buf;
                 let _tmp$2 = 0;
                 while (true) {
                   const _ = _tmp$2;
-                  if (_ < _bind$13) {
-                    const s = _bind$14[_];
+                  if (_ < _bind$14) {
+                    const s = _bind$15[_];
                     _M0MPB3Map3setGsRP38HLyyy0568evalloop4stat10MetricSpecE(spec_by_id, s.metric_id, s);
                     _tmp$2 = _ + 1 | 0;
                     continue;
@@ -56341,13 +56464,13 @@
                     break;
                   }
                 }
-                const _bind$15 = holdout_cases.len;
-                const _bind$16 = holdout_cases.buf;
+                const _bind$16 = holdout_cases.len;
+                const _bind$17 = holdout_cases.buf;
                 let _tmp$3 = 0;
                 while (true) {
                   const _ = _tmp$3;
-                  if (_ < _bind$15) {
-                    const hc = _bind$16[_];
+                  if (_ < _bind$16) {
+                    const hc = _bind$17[_];
                     if (_M0FP38HLyyy0568evalloop4gate9is__blank(hc.case_id)) {
                       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch("holdout case_id must be non-empty"));
                     }
@@ -56369,16 +56492,16 @@
                       _M0MPB13StringBuilder13write__objectGdE(_string_builder, 1e-06);
                       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                     }
-                    const _bind$17 = [];
-                    const mmap = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat17MetricMeasurementEE(_bind$17, 0, 0), undefined);
-                    const _bind$18 = hc.measurements;
-                    const _bind$19 = _bind$18.len;
-                    const _bind$20 = _bind$18.buf;
+                    const _bind$18 = [];
+                    const mmap = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat17MetricMeasurementEE(_bind$18, 0, 0), undefined);
+                    const _bind$19 = hc.measurements;
+                    const _bind$20 = _bind$19.len;
+                    const _bind$21 = _bind$19.buf;
                     let _tmp$5 = 0;
                     while (true) {
                       const _$2 = _tmp$5;
-                      if (_$2 < _bind$19) {
-                        const m = _bind$20[_$2];
+                      if (_$2 < _bind$20) {
+                        const m = _bind$21[_$2];
                         if (!_M0MPB3Map8containsGsbE(spec_ids, m.metric_id)) {
                           const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                           const _p$2 = "holdout case references unknown metric_id '";
@@ -56404,18 +56527,18 @@
                         break;
                       }
                     }
-                    const _bind$21 = [];
-                    const pmap = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementEE(_bind$21, 0, 0), undefined);
-                    const _bind$22 = _M0MPC16option6Option10unwrap__orGRPC16string10StringViewE(hc.paired_binary_measurements, new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE([], 0));
-                    const _bind$23 = _bind$22.len;
-                    const _bind$24 = _bind$22.buf;
+                    const _bind$22 = [];
+                    const pmap = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementEE(_bind$22, 0, 0), undefined);
+                    const _bind$23 = _M0MPC16option6Option10unwrap__orGRPC16string10StringViewE(hc.paired_binary_measurements, new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE([], 0));
+                    const _bind$24 = _bind$23.len;
+                    const _bind$25 = _bind$23.buf;
                     let _tmp$6 = 0;
                     while (true) {
                       const _$2 = _tmp$6;
-                      if (_$2 < _bind$23) {
-                        const pm = _bind$24[_$2];
-                        const _bind$25 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat10MetricSpecE(spec_by_id, pm.metric_id);
-                        if (_bind$25 === undefined) {
+                      if (_$2 < _bind$24) {
+                        const pm = _bind$25[_$2];
+                        const _bind$26 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat10MetricSpecE(spec_by_id, pm.metric_id);
+                        if (_bind$26 === undefined) {
                           const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                           const _p$2 = "holdout case references unknown paired binary metric_id '";
                           _string_builder.val = `${_string_builder.val}${_p$2}`;
@@ -56424,7 +56547,7 @@
                           _string_builder.val = `${_string_builder.val}${_p$3}`;
                           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                         } else {
-                          const _Some$4 = _bind$25;
+                          const _Some$4 = _bind$26;
                           const _sp = _Some$4;
                           if (_M0MPB3Map8containsGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(mmap, pm.metric_id) || _M0MPB3Map8containsGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(pmap, pm.metric_id)) {
                             const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -56435,9 +56558,9 @@
                             _string_builder.val = `${_string_builder.val}${_p$3}`;
                             return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                           }
-                          const _bind$26 = _sp.direction;
+                          const _bind$27 = _sp.direction;
                           let _tmp$7;
-                          if (_bind$26 === 1) {
+                          if (_bind$27 === 1) {
                             _tmp$7 = true;
                           } else {
                             _tmp$7 = false;
@@ -56451,12 +56574,12 @@
                             _string_builder.val = `${_string_builder.val}${_p$3}`;
                             return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                           }
-                          const _bind$27 = _sp.role;
-                          if (_bind$27.$tag === 1) {
-                            const _bind$28 = _sp.constraint_stat;
-                            if (_bind$28 === undefined) {
+                          const _bind$28 = _sp.role;
+                          if (_bind$28.$tag === 1) {
+                            const _bind$29 = _sp.constraint_stat;
+                            if (_bind$29 === undefined) {
                             } else {
-                              const _Some$5 = _bind$28;
+                              const _Some$5 = _bind$29;
                               const _x = _Some$5;
                               switch (_x) {
                                 case 0: {
@@ -56486,13 +56609,13 @@
                         break;
                       }
                     }
-                    const _bind$25 = _specs.len;
-                    const _bind$26 = _specs.buf;
+                    const _bind$26 = _specs.len;
+                    const _bind$27 = _specs.buf;
                     let _tmp$7 = 0;
                     while (true) {
                       const _$2 = _tmp$7;
-                      if (_$2 < _bind$25) {
-                        const s = _bind$26[_$2];
+                      if (_$2 < _bind$26) {
+                        const s = _bind$27[_$2];
                         if (!_M0MPB3Map8containsGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(mmap, s.metric_id) && !_M0MPB3Map8containsGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(pmap, s.metric_id)) {
                           const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                           const _p$2 = "holdout case is missing measurements for configured metric_id '";
@@ -56516,20 +56639,20 @@
                     break;
                   }
                 }
-                const _bind$17 = _specs.len;
-                const _bind$18 = _specs.buf;
+                const _bind$18 = _specs.len;
+                const _bind$19 = _specs.buf;
                 let _tmp$4 = 0;
                 while (true) {
                   const _ = _tmp$4;
-                  if (_ < _bind$17) {
-                    const s = _bind$18[_];
+                  if (_ < _bind$18) {
+                    const s = _bind$19[_];
                     let saw_cont = false;
                     let saw_pb = false;
-                    const _bind$19 = holdout_cases.len;
+                    const _bind$20 = holdout_cases.len;
                     let _tmp$5 = 0;
                     while (true) {
                       const i = _tmp$5;
-                      if (i < _bind$19) {
+                      if (i < _bind$20) {
                         if (i < 0 || i >= case_meas_maps.len) {
                           $panic();
                         }
@@ -56565,20 +56688,20 @@
                 }
                 const ho_warmup_chk = _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__warmup__drop(self.config.aba);
                 const ho_min_eff_chk = _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__min__samples(self.config.aba);
-                const _bind$19 = [];
-                const resolved_modalities = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat14MetricModalityE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat14MetricModalityEE(_bind$19, 0, 0), undefined);
-                const _bind$20 = _specs.len;
-                const _bind$21 = _specs.buf;
+                const _bind$20 = [];
+                const resolved_modalities = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4stat14MetricModalityE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4stat14MetricModalityEE(_bind$20, 0, 0), undefined);
+                const _bind$21 = _specs.len;
+                const _bind$22 = _specs.buf;
                 let _tmp$5 = 0;
                 while (true) {
                   const _ = _tmp$5;
-                  if (_ < _bind$20) {
-                    const s = _bind$21[_];
-                    const _bind$22 = s.modality;
+                  if (_ < _bind$21) {
+                    const s = _bind$22[_];
+                    const _bind$23 = s.modality;
                     let expected_mod;
-                    if (_bind$22 === undefined) {
-                      const _bind$23 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat14MetricModalityE(self.pinned_metric_modalities, s.metric_id);
-                      if (_bind$23 === undefined) {
+                    if (_bind$23 === undefined) {
+                      const _bind$24 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat14MetricModalityE(self.pinned_metric_modalities, s.metric_id);
+                      if (_bind$24 === undefined) {
                         const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                         const _p = "metric '";
                         _string_builder.val = `${_string_builder.val}${_p}`;
@@ -56587,19 +56710,19 @@
                         _string_builder.val = `${_string_builder.val}${_p$2}`;
                         return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                       } else {
-                        const _Some$4 = _bind$23;
+                        const _Some$4 = _bind$24;
                         expected_mod = _Some$4;
                       }
                     } else {
-                      const _Some$4 = _bind$22;
+                      const _Some$4 = _bind$23;
                       expected_mod = _Some$4;
                     }
                     _M0MPB3Map3setGsRP38HLyyy0568evalloop4stat14MetricModalityE(resolved_modalities, s.metric_id, expected_mod);
-                    const _bind$23 = holdout_cases.len;
+                    const _bind$24 = holdout_cases.len;
                     let _tmp$6 = 0;
                     while (true) {
                       const i = _tmp$6;
-                      if (i < _bind$23) {
+                      if (i < _bind$24) {
                         if (i < 0 || i >= case_pb_maps.len) {
                           $panic();
                         }
@@ -56638,11 +56761,11 @@
                               return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error59HLyyy056_2fevalloop_2fengine_2eEngineError_2eConfigMismatch(_string_builder.val));
                             }
                             case 1: {
-                              const _bind$24 = s.role;
+                              const _bind$25 = s.role;
                               let is_scalar_det;
-                              if (_bind$24.$tag === 1) {
-                                const _bind$25 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
-                                switch (_bind$25) {
+                              if (_bind$25.$tag === 1) {
+                                const _bind$26 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
+                                switch (_bind$26) {
                                   case 4: {
                                     is_scalar_det = true;
                                     break;
@@ -56679,11 +56802,11 @@
                               break;
                             }
                             default: {
-                              const _bind$25 = s.role;
+                              const _bind$26 = s.role;
                               let is_scalar_det$2;
-                              if (_bind$25.$tag === 1) {
-                                const _bind$26 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
-                                switch (_bind$26) {
+                              if (_bind$26.$tag === 1) {
+                                const _bind$27 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
+                                switch (_bind$27) {
                                   case 4: {
                                     is_scalar_det$2 = true;
                                     break;
@@ -56728,10 +56851,10 @@
                   }
                 }
                 const suite_hash = _M0FP38HLyyy0568evalloop6engine33compute__mo__holdout__suite__hash(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseE(holdout_cases.buf, 0, holdout_cases.len));
-                const _bind$22 = self.baseline_environment;
-                if (_bind$22 === undefined) {
+                const _bind$23 = self.baseline_environment;
+                if (_bind$23 === undefined) {
                 } else {
-                  const _Some$4 = _bind$22;
+                  const _Some$4 = _bind$23;
                   const _base_env = _Some$4;
                   if (_M0MP38HLyyy0568evalloop6engine16ExperimentConfig28enforces__environment__match(self.config)) {
                     if (environment === undefined) {
@@ -56752,7 +56875,7 @@
                         const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                         const _p = "environment fingerprint drift: ";
                         _string_builder.val = `${_string_builder.val}${_p}`;
-                        _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(diffs, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6recordS18978));
+                        _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(diffs, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6recordS19011));
                         const drift_reason = _string_builder.val;
                         _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind24EnvironmentDriftDetected(base_digest, cur_digest, diffs), timestamp_ms);
                         _M0MPB3Map3setGsbE(self.completed_job_ids, job_id, true);
@@ -56773,16 +56896,16 @@
                     }
                   }
                 }
-                const _bind$23 = [];
-                const dev_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$23, 0, 0), undefined);
-                const _bind$24 = self.config.cases;
-                const _bind$25 = _bind$24.len;
-                const _bind$26 = _bind$24.buf;
+                const _bind$24 = [];
+                const dev_ids = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$24, 0, 0), undefined);
+                const _bind$25 = self.config.cases;
+                const _bind$26 = _bind$25.len;
+                const _bind$27 = _bind$25.buf;
                 let _tmp$6 = 0;
                 while (true) {
                   const _ = _tmp$6;
-                  if (_ < _bind$25) {
-                    const c = _bind$26[_];
+                  if (_ < _bind$26) {
+                    const c = _bind$27[_];
                     _M0MPB3Map3setGsbE(dev_ids, c.case_id, true);
                     _tmp$6 = _ + 1 | 0;
                     continue;
@@ -56790,13 +56913,13 @@
                     break;
                   }
                 }
-                const _bind$27 = _specs.len;
-                const _bind$28 = _specs.buf;
+                const _bind$28 = _specs.len;
+                const _bind$29 = _specs.buf;
                 let _tmp$7 = 0;
                 while (true) {
                   const _ = _tmp$7;
-                  if (_ < _bind$27) {
-                    const s = _bind$28[_];
+                  if (_ < _bind$28) {
+                    const s = _bind$29[_];
                     _M0MPB3Map3setGsbE(dev_ids, s.metric_id, true);
                     _tmp$7 = _ + 1 | 0;
                     continue;
@@ -56805,13 +56928,13 @@
                   }
                 }
                 let has_overlap = false;
-                const _bind$29 = holdout_cases.len;
-                const _bind$30 = holdout_cases.buf;
+                const _bind$30 = holdout_cases.len;
+                const _bind$31 = holdout_cases.buf;
                 let _tmp$8 = 0;
                 while (true) {
                   const _ = _tmp$8;
-                  if (_ < _bind$29) {
-                    const hc = _bind$30[_];
+                  if (_ < _bind$30) {
+                    const hc = _bind$31[_];
                     if (_M0MPB3Map8containsGsbE(dev_ids, hc.case_id)) {
                       has_overlap = true;
                       break;
@@ -56825,11 +56948,11 @@
                 let expected_suite_hash;
                 _L$2: {
                   _L$3: {
-                    const _bind$31 = _hp.suite_hash;
-                    if (_bind$31 === undefined) {
+                    const _bind$32 = _hp.suite_hash;
+                    if (_bind$32 === undefined) {
                       break _L$3;
                     } else {
-                      const _Some$4 = _bind$31;
+                      const _Some$4 = _bind$32;
                       const _expected = _Some$4;
                       if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_expected)) {
                         expected_suite_hash = _expected;
@@ -56849,12 +56972,12 @@
                   const _expected = _Some$4;
                   suite_hash_mismatch = !(_expected === suite_hash);
                 }
-                const _bind$31 = _hp.manifest_sha256;
+                const _bind$32 = _hp.manifest_sha256;
                 let manifest_mismatch;
-                if (_bind$31 === undefined) {
+                if (_bind$32 === undefined) {
                   manifest_mismatch = false;
                 } else {
-                  const _Some$4 = _bind$31;
+                  const _Some$4 = _bind$32;
                   const _expected_m = _Some$4;
                   if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_expected_m)) {
                     if (manifest_sha256 === undefined) {
@@ -56894,20 +57017,20 @@
                       const warmup = _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__warmup__drop(self.config.aba);
                       const confidence = 1 - self.config.aba.alpha;
                       _M0MP38HLyyy0568evalloop4stat9AbaConfig23effective__min__samples(self.config.aba);
-                      const _bind$32 = [];
-                      const obj_w_sq = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$32, 0, 0), undefined);
                       const _bind$33 = [];
-                      const obj_w_infl_sq = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$33, 0, 0), undefined);
+                      const obj_w_sq = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$33, 0, 0), undefined);
                       const _bind$34 = [];
-                      const sum_samples_by_metric = _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$34, 0, 0), undefined);
+                      const obj_w_infl_sq = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$34, 0, 0), undefined);
                       const _bind$35 = [];
-                      const pb_pooled_by_metric = _M0MPB3Map3MapGsUiiiiiiidEE(new _M0TPB9ArrayViewGUsUiiiiiiidEEE(_bind$35, 0, 0), undefined);
+                      const sum_samples_by_metric = _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$35, 0, 0), undefined);
+                      const _bind$36 = [];
+                      const pb_pooled_by_metric = _M0MPB3Map3MapGsUiiiiiiidEE(new _M0TPB9ArrayViewGUsUiiiiiiidEEE(_bind$36, 0, 0), undefined);
                       const order_idx = _M0MPC15array5Array13Array_2einnerGiE(holdout_cases.len);
-                      const _bind$36 = holdout_cases.len;
+                      const _bind$37 = holdout_cases.len;
                       let _tmp$9 = 0;
                       while (true) {
                         const i = _tmp$9;
-                        if (i < _bind$36) {
+                        if (i < _bind$37) {
                           _M0MPC15array5Array4pushGiE(order_idx, i);
                           _tmp$9 = i + 1 | 0;
                           continue;
@@ -56925,13 +57048,13 @@
                         }
                         return _M0MPC16string6String16lexical__compare(_tmp$10, holdout_cases.buf[b].case_id);
                       });
-                      const _bind$37 = order_idx.len;
-                      const _bind$38 = order_idx.buf;
+                      const _bind$38 = order_idx.len;
+                      const _bind$39 = order_idx.buf;
                       let _tmp$10 = 0;
                       while (true) {
                         const _ = _tmp$10;
-                        if (_ < _bind$37) {
-                          const i = _bind$38[_];
+                        if (_ < _bind$38) {
+                          const i = _bind$39[_];
                           if (i < 0 || i >= holdout_cases.len) {
                             $panic();
                           }
@@ -56957,39 +57080,39 @@
                             $panic();
                           }
                           const pmap = case_pb_maps.buf[i];
-                          const _bind$39 = _specs.len;
-                          const _bind$40 = _specs.buf;
+                          const _bind$40 = _specs.len;
+                          const _bind$41 = _specs.buf;
                           let _tmp$11 = 0;
                           while (true) {
                             const _$2 = _tmp$11;
-                            if (_$2 < _bind$39) {
-                              const s = _bind$40[_$2];
+                            if (_$2 < _bind$40) {
+                              const s = _bind$41[_$2];
                               _L$3: {
-                                const _bind$41 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(pmap, s.metric_id);
-                                if (_bind$41 === undefined) {
+                                const _bind$42 = _M0MPB3Map3getGsRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE(pmap, s.metric_id);
+                                if (_bind$42 === undefined) {
                                 } else {
-                                  const _Some$4 = _bind$41;
+                                  const _Some$4 = _bind$42;
                                   const _pm = _Some$4;
-                                  const _bind$42 = s.role;
+                                  const _bind$43 = s.role;
                                   let pb_max_reg;
-                                  if (_bind$42.$tag === 2) {
-                                    const _GuardConstraint = _bind$42;
+                                  if (_bind$43.$tag === 2) {
+                                    const _GuardConstraint = _bind$43;
                                     pb_max_reg = _GuardConstraint._0;
                                   } else {
                                     pb_max_reg = _hp.max_case_regression_ratio;
                                   }
-                                  const _bind$43 = _pm.union_items;
+                                  const _bind$44 = _pm.union_items;
                                   let pb_res;
-                                  if (_bind$43 === undefined) {
+                                  if (_bind$44 === undefined) {
                                     let _try_err;
                                     _L$4: {
                                       _L$5: {
-                                        const _bind$44 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(_pm.counts, self.config.aba.alpha, s.min_abs_gain, pb_max_reg, undefined, _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_candidate, 0), _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_baseline, 0), _M0MPC16option6Option10unwrap__orGdE(_pm.min_coverage, 1));
-                                        if (_bind$44.$tag === 1) {
-                                          const _ok = _bind$44;
+                                        const _bind$45 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(_pm.counts, self.config.aba.alpha, s.min_abs_gain, pb_max_reg, undefined, _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_candidate, 0), _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_baseline, 0), _M0MPC16option6Option10unwrap__orGdE(_pm.min_coverage, 1));
+                                        if (_bind$45.$tag === 1) {
+                                          const _ok = _bind$45;
                                           pb_res = _ok._0;
                                         } else {
-                                          const _err = _bind$44;
+                                          const _err = _bind$45;
                                           _try_err = _err._0;
                                           break _L$5;
                                         }
@@ -56998,17 +57121,17 @@
                                       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err));
                                     }
                                   } else {
-                                    const _Some$5 = _bind$43;
+                                    const _Some$5 = _bind$44;
                                     const _u = _Some$5;
                                     let _try_err;
                                     _L$4: {
                                       _L$5: {
-                                        const _bind$44 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(_pm.counts, self.config.aba.alpha, s.min_abs_gain, pb_max_reg, _u, _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_candidate, 0), _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_baseline, 0), _M0MPC16option6Option10unwrap__orGdE(_pm.min_coverage, 1));
-                                        if (_bind$44.$tag === 1) {
-                                          const _ok = _bind$44;
+                                        const _bind$45 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(_pm.counts, self.config.aba.alpha, s.min_abs_gain, pb_max_reg, _u, _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_candidate, 0), _M0MPC16option6Option10unwrap__orGiE(_pm.missing_in_baseline, 0), _M0MPC16option6Option10unwrap__orGdE(_pm.min_coverage, 1));
+                                        if (_bind$45.$tag === 1) {
+                                          const _ok = _bind$45;
                                           pb_res = _ok._0;
                                         } else {
-                                          const _err = _bind$44;
+                                          const _err = _bind$45;
                                           _try_err = _err._0;
                                           break _L$5;
                                         }
@@ -57019,33 +57142,33 @@
                                   }
                                   _L$4: {
                                     _L$5: {
-                                      const _bind$44 = pb_res.verdict;
-                                      if (_bind$44 === 3) {
+                                      const _bind$45 = pb_res.verdict;
+                                      if (_bind$45 === 3) {
                                         break _L$5;
                                       } else {
-                                        const _bind$45 = pb_res.verdict;
-                                        if (_bind$45 === 4) {
+                                        const _bind$46 = pb_res.verdict;
+                                        if (_bind$46 === 4) {
                                           break _L$5;
                                         } else {
                                           const base_denom = _M0MPC16double6Double3max(pb_res.baseline_pass_rate, 1e-12);
                                           const reg_low = -pb_res.ci_high / base_denom;
                                           const reg_high = -pb_res.ci_low / base_denom;
-                                          const _bind$46 = s.role;
-                                          switch (_bind$46.$tag) {
+                                          const _bind$47 = s.role;
+                                          switch (_bind$47.$tag) {
                                             case 1: {
-                                              const _HardConstraint = _bind$46;
+                                              const _HardConstraint = _bind$47;
                                               const _limit = _HardConstraint._0;
                                               const cand_pass = pb_res.counts.both_pass + pb_res.counts.cand_only_pass | 0;
                                               let ci;
                                               let _try_err;
                                               _L$6: {
                                                 _L$7: {
-                                                  const _bind$47 = _M0FP38HLyyy0568evalloop4stat30wilson__proportion__ci_2einner(cand_pass, pb_res.total, confidence);
-                                                  if (_bind$47.$tag === 1) {
-                                                    const _ok = _bind$47;
+                                                  const _bind$48 = _M0FP38HLyyy0568evalloop4stat30wilson__proportion__ci_2einner(cand_pass, pb_res.total, confidence);
+                                                  if (_bind$48.$tag === 1) {
+                                                    const _ok = _bind$48;
                                                     ci = _ok._0;
                                                   } else {
-                                                    const _err = _bind$47;
+                                                    const _err = _bind$48;
                                                     _try_err = _err._0;
                                                     break _L$7;
                                                   }
@@ -57063,7 +57186,7 @@
                                               break;
                                             }
                                             case 2: {
-                                              const _GuardConstraint = _bind$46;
+                                              const _GuardConstraint = _bind$47;
                                               const _max_regression_ratio = _GuardConstraint._0;
                                               if (reg_low > _max_regression_ratio) {
                                                 has_case_regress = true;
@@ -57082,7 +57205,7 @@
                                                   has_uncertain = true;
                                                 }
                                               }
-                                              const prev = _M0MPC16option6Option10unwrap__orGRPC16string10StringViewE(_M0MPB3Map3getGsUiiiiiiidEE(pb_pooled_by_metric, s.metric_id), _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN5tupleS18979);
+                                              const prev = _M0MPC16option6Option10unwrap__orGRPC16string10StringViewE(_M0MPB3Map3getGsUiiiiiiidEE(pb_pooled_by_metric, s.metric_id), _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN5tupleS19012);
                                               const cov_min = _M0MPC16double6Double3min(prev._7, _M0MPC16option6Option10unwrap__orGdE(_pm.min_coverage, 1));
                                               _M0MPB3Map3setGsUiiiiiiidEE(pb_pooled_by_metric, s.metric_id, { _0: prev._0 + _pm.counts.both_pass | 0, _1: prev._1 + _pm.counts.base_only_pass | 0, _2: prev._2 + _pm.counts.cand_only_pass | 0, _3: prev._3 + _pm.counts.both_fail | 0, _4: prev._4 + pb_res.union_items | 0, _5: prev._5 + pb_res.missing_in_candidate | 0, _6: prev._6 + pb_res.missing_in_baseline | 0, _7: cov_min });
                                             }
@@ -57124,12 +57247,12 @@
                                   let _try_err;
                                   _L$4: {
                                     _L$5: {
-                                      const _bind$42 = _M0FP38HLyyy0568evalloop4stat6median(new _M0TPB9ArrayViewGdE(t1.buf, 0, t1.len));
-                                      if (_bind$42.$tag === 1) {
-                                        const _ok = _bind$42;
+                                      const _bind$43 = _M0FP38HLyyy0568evalloop4stat6median(new _M0TPB9ArrayViewGdE(t1.buf, 0, t1.len));
+                                      if (_bind$43.$tag === 1) {
+                                        const _ok = _bind$43;
                                         m1 = _ok._0;
                                       } else {
-                                        const _err = _bind$42;
+                                        const _err = _bind$43;
                                         _try_err = _err._0;
                                         break _L$5;
                                       }
@@ -57141,12 +57264,12 @@
                                   let _try_err$2;
                                   _L$5: {
                                     _L$6: {
-                                      const _bind$42 = _M0FP38HLyyy0568evalloop4stat6median(new _M0TPB9ArrayViewGdE(t2.buf, 0, t2.len));
-                                      if (_bind$42.$tag === 1) {
-                                        const _ok = _bind$42;
+                                      const _bind$43 = _M0FP38HLyyy0568evalloop4stat6median(new _M0TPB9ArrayViewGdE(t2.buf, 0, t2.len));
+                                      if (_bind$43.$tag === 1) {
+                                        const _ok = _bind$43;
                                         m2 = _ok._0;
                                       } else {
-                                        const _err = _bind$42;
+                                        const _err = _bind$43;
                                         _try_err$2 = _err._0;
                                         break _L$6;
                                       }
@@ -57158,29 +57281,29 @@
                                   if (Math.abs(m2 - m1) / denom > self.config.aba.max_drift_ratio) {
                                     has_drift = true;
                                   } else {
-                                    const _bind$42 = s.role;
-                                    if (_bind$42.$tag === 1) {
-                                      const _HardConstraint = _bind$42;
+                                    const _bind$43 = s.role;
+                                    if (_bind$43.$tag === 1) {
+                                      const _HardConstraint = _bind$43;
                                       const _limit = _HardConstraint._0;
                                       const eff_stat = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
                                       if (eff_stat === 6) {
-                                        const _bind$43 = _M0MPB3Map3getGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id);
+                                        const _bind$44 = _M0MPB3Map3getGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id);
                                         let bucket;
-                                        if (_bind$43 === undefined) {
+                                        if (_bind$44 === undefined) {
                                           const xs = new _M0TPB5ArrayGdE([], 0);
                                           _M0MPB3Map3setGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id, xs);
                                           bucket = xs;
                                         } else {
-                                          const _Some$4 = _bind$43;
+                                          const _Some$4 = _bind$44;
                                           bucket = _Some$4;
                                         }
-                                        const _bind$44 = tb.len;
-                                        const _bind$45 = tb.buf;
+                                        const _bind$45 = tb.len;
+                                        const _bind$46 = tb.buf;
                                         let _tmp$12 = 0;
                                         while (true) {
                                           const _$3 = _tmp$12;
-                                          if (_$3 < _bind$44) {
-                                            const v = _bind$45[_$3];
+                                          if (_$3 < _bind$45) {
+                                            const v = _bind$46[_$3];
                                             _M0MPC15array5Array4pushGdE(bucket, v);
                                             _tmp$12 = _$3 + 1 | 0;
                                             continue;
@@ -57189,7 +57312,7 @@
                                           }
                                         }
                                       } else {
-                                        let _bind$43;
+                                        let _bind$44;
                                         let _try_err$3;
                                         _L$6: {
                                           _L$7: {
@@ -57203,12 +57326,12 @@
                                             const _p$2 = ":";
                                             _string_builder.val = `${_string_builder.val}${_p$2}`;
                                             _M0MPB13StringBuilder13write__objectGsE(_string_builder, s.metric_id);
-                                            const _bind$44 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(_tmp$12, _tmp$13, _limit, eff_stat, 1, 2000, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$14, _string_builder.val));
-                                            if (_bind$44.$tag === 1) {
-                                              const _ok = _bind$44;
-                                              _bind$43 = _ok._0;
+                                            const _bind$45 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(_tmp$12, _tmp$13, _limit, eff_stat, 1, 2000, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$14, _string_builder.val));
+                                            if (_bind$45.$tag === 1) {
+                                              const _ok = _bind$45;
+                                              _bind$44 = _ok._0;
                                             } else {
-                                              const _err = _bind$44;
+                                              const _err = _bind$45;
                                               _try_err$3 = _err._0;
                                               break _L$7;
                                             }
@@ -57216,7 +57339,7 @@
                                           }
                                           return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err$3));
                                         }
-                                        const _st = _bind$43._0;
+                                        const _st = _bind$44._0;
                                         switch (_st) {
                                           case 1: {
                                             has_case_regress = true;
@@ -57250,17 +57373,17 @@
                                 let _try_err;
                                 _L$4: {
                                   _L$5: {
-                                    const _bind$42 = m.a1;
-                                    const _tmp$16 = new _M0TPB9ArrayViewGdE(_bind$42.buf, 0, _bind$42.len);
-                                    const _bind$43 = m.b;
-                                    const _tmp$17 = new _M0TPB9ArrayViewGdE(_bind$43.buf, 0, _bind$43.len);
-                                    const _bind$44 = m.a2;
-                                    const _bind$45 = _M0FP38HLyyy0568evalloop4stat21evaluate__aba_2einner(_tmp$16, _tmp$17, new _M0TPB9ArrayViewGdE(_bind$44.buf, 0, _bind$44.len), m_cfg);
-                                    if (_bind$45.$tag === 1) {
-                                      const _ok = _bind$45;
+                                    const _bind$43 = m.a1;
+                                    const _tmp$16 = new _M0TPB9ArrayViewGdE(_bind$43.buf, 0, _bind$43.len);
+                                    const _bind$44 = m.b;
+                                    const _tmp$17 = new _M0TPB9ArrayViewGdE(_bind$44.buf, 0, _bind$44.len);
+                                    const _bind$45 = m.a2;
+                                    const _bind$46 = _M0FP38HLyyy0568evalloop4stat21evaluate__aba_2einner(_tmp$16, _tmp$17, new _M0TPB9ArrayViewGdE(_bind$45.buf, 0, _bind$45.len), m_cfg);
+                                    if (_bind$46.$tag === 1) {
+                                      const _ok = _bind$46;
                                       aba = _ok._0;
                                     } else {
-                                      const _err = _bind$45;
+                                      const _err = _bind$46;
                                       _try_err = _err._0;
                                       break _L$5;
                                     }
@@ -57268,8 +57391,8 @@
                                   }
                                   return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err));
                                 }
-                                const _bind$42 = aba.verdict;
-                                if (_bind$42 === 4) {
+                                const _bind$43 = aba.verdict;
+                                if (_bind$43 === 4) {
                                   has_insufficient = true;
                                 } else {
                                   if (aba.drift_exceeded) {
@@ -57279,13 +57402,13 @@
                                     let _try_err$2;
                                     _L$5: {
                                       _L$6: {
-                                        const _bind$43 = m.a1;
-                                        const _bind$44 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$43.buf, 0, _bind$43.len), warmup);
-                                        if (_bind$44.$tag === 1) {
-                                          const _ok = _bind$44;
+                                        const _bind$44 = m.a1;
+                                        const _bind$45 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$44.buf, 0, _bind$44.len), warmup);
+                                        if (_bind$45.$tag === 1) {
+                                          const _ok = _bind$45;
                                           t1 = _ok._0;
                                         } else {
-                                          const _err = _bind$44;
+                                          const _err = _bind$45;
                                           _try_err$2 = _err._0;
                                           break _L$6;
                                         }
@@ -57297,13 +57420,13 @@
                                     let _try_err$3;
                                     _L$6: {
                                       _L$7: {
-                                        const _bind$43 = m.b;
-                                        const _bind$44 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$43.buf, 0, _bind$43.len), warmup);
-                                        if (_bind$44.$tag === 1) {
-                                          const _ok = _bind$44;
+                                        const _bind$44 = m.b;
+                                        const _bind$45 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$44.buf, 0, _bind$44.len), warmup);
+                                        if (_bind$45.$tag === 1) {
+                                          const _ok = _bind$45;
                                           tb = _ok._0;
                                         } else {
-                                          const _err = _bind$44;
+                                          const _err = _bind$45;
                                           _try_err$3 = _err._0;
                                           break _L$7;
                                         }
@@ -57315,13 +57438,13 @@
                                     let _try_err$4;
                                     _L$7: {
                                       _L$8: {
-                                        const _bind$43 = m.a2;
-                                        const _bind$44 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$43.buf, 0, _bind$43.len), warmup);
-                                        if (_bind$44.$tag === 1) {
-                                          const _ok = _bind$44;
+                                        const _bind$44 = m.a2;
+                                        const _bind$45 = _M0FP38HLyyy0568evalloop4stat12drop__warmup(new _M0TPB9ArrayViewGdE(_bind$44.buf, 0, _bind$44.len), warmup);
+                                        if (_bind$45.$tag === 1) {
+                                          const _ok = _bind$45;
                                           t2 = _ok._0;
                                         } else {
-                                          const _err = _bind$44;
+                                          const _err = _bind$45;
                                           _try_err$4 = _err._0;
                                           break _L$8;
                                         }
@@ -57336,30 +57459,30 @@
                                     } else {
                                       infl = 1;
                                     }
-                                    const _bind$43 = s.role;
-                                    switch (_bind$43.$tag) {
+                                    const _bind$44 = s.role;
+                                    switch (_bind$44.$tag) {
                                       case 1: {
-                                        const _HardConstraint = _bind$43;
+                                        const _HardConstraint = _bind$44;
                                         const _limit = _HardConstraint._0;
                                         const eff_stat = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
                                         if (eff_stat === 6) {
-                                          const _bind$44 = _M0MPB3Map3getGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id);
+                                          const _bind$45 = _M0MPB3Map3getGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id);
                                           let bucket;
-                                          if (_bind$44 === undefined) {
+                                          if (_bind$45 === undefined) {
                                             const xs = new _M0TPB5ArrayGdE([], 0);
                                             _M0MPB3Map3setGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id, xs);
                                             bucket = xs;
                                           } else {
-                                            const _Some$4 = _bind$44;
+                                            const _Some$4 = _bind$45;
                                             bucket = _Some$4;
                                           }
-                                          const _bind$45 = tb.len;
-                                          const _bind$46 = tb.buf;
+                                          const _bind$46 = tb.len;
+                                          const _bind$47 = tb.buf;
                                           let _tmp$16 = 0;
                                           while (true) {
                                             const _$3 = _tmp$16;
-                                            if (_$3 < _bind$45) {
-                                              const v = _bind$46[_$3];
+                                            if (_$3 < _bind$46) {
+                                              const v = _bind$47[_$3];
                                               _M0MPC15array5Array4pushGdE(bucket, v);
                                               _tmp$16 = _$3 + 1 | 0;
                                               continue;
@@ -57368,7 +57491,7 @@
                                             }
                                           }
                                         } else {
-                                          let _bind$44;
+                                          let _bind$45;
                                           let _try_err$5;
                                           _L$8: {
                                             _L$9: {
@@ -57383,12 +57506,12 @@
                                               const _p$4 = ":";
                                               _string_builder$2.val = `${_string_builder$2.val}${_p$4}`;
                                               _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, s.metric_id);
-                                              const _bind$45 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(_tmp$16, _tmp$17, _limit, eff_stat, infl, _tmp$18, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$19, _string_builder$2.val));
-                                              if (_bind$45.$tag === 1) {
-                                                const _ok = _bind$45;
-                                                _bind$44 = _ok._0;
+                                              const _bind$46 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(_tmp$16, _tmp$17, _limit, eff_stat, infl, _tmp$18, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$19, _string_builder$2.val));
+                                              if (_bind$46.$tag === 1) {
+                                                const _ok = _bind$46;
+                                                _bind$45 = _ok._0;
                                               } else {
-                                                const _err = _bind$45;
+                                                const _err = _bind$46;
                                                 _try_err$5 = _err._0;
                                                 break _L$9;
                                               }
@@ -57396,7 +57519,7 @@
                                             }
                                             return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err$5));
                                           }
-                                          const _st = _bind$44._0;
+                                          const _st = _bind$45._0;
                                           switch (_st) {
                                             case 1: {
                                               has_case_regress = true;
@@ -57411,16 +57534,16 @@
                                         break;
                                       }
                                       case 2: {
-                                        const _GuardConstraint = _bind$43;
+                                        const _GuardConstraint = _bind$44;
                                         const _max_regression_ratio = _GuardConstraint._0;
                                         const pooled_a = _M0MPC15array5Array13Array_2einnerGdE(t1.len + t2.len | 0);
-                                        const _bind$44 = t1.len;
-                                        const _bind$45 = t1.buf;
+                                        const _bind$45 = t1.len;
+                                        const _bind$46 = t1.buf;
                                         let _tmp$16 = 0;
                                         while (true) {
                                           const _$3 = _tmp$16;
-                                          if (_$3 < _bind$44) {
-                                            const v = _bind$45[_$3];
+                                          if (_$3 < _bind$45) {
+                                            const v = _bind$46[_$3];
                                             _M0MPC15array5Array4pushGdE(pooled_a, v);
                                             _tmp$16 = _$3 + 1 | 0;
                                             continue;
@@ -57428,13 +57551,13 @@
                                             break;
                                           }
                                         }
-                                        const _bind$46 = t2.len;
-                                        const _bind$47 = t2.buf;
+                                        const _bind$47 = t2.len;
+                                        const _bind$48 = t2.buf;
                                         let _tmp$17 = 0;
                                         while (true) {
                                           const _$3 = _tmp$17;
-                                          if (_$3 < _bind$46) {
-                                            const v = _bind$47[_$3];
+                                          if (_$3 < _bind$47) {
+                                            const v = _bind$48[_$3];
                                             _M0MPC15array5Array4pushGdE(pooled_a, v);
                                             _tmp$17 = _$3 + 1 | 0;
                                             continue;
@@ -57458,12 +57581,12 @@
                                             const _p$4 = ":";
                                             _string_builder$2.val = `${_string_builder$2.val}${_p$4}`;
                                             _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, s.metric_id);
-                                            const _bind$48 = _M0FP38HLyyy0568evalloop4stat27bootstrap__diff__ci_2einner(_tmp$18, _tmp$19, _tmp$20, _tmp$21, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$22, _string_builder$2.val));
-                                            if (_bind$48.$tag === 1) {
-                                              const _ok = _bind$48;
+                                            const _bind$49 = _M0FP38HLyyy0568evalloop4stat27bootstrap__diff__ci_2einner(_tmp$18, _tmp$19, _tmp$20, _tmp$21, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$22, _string_builder$2.val));
+                                            if (_bind$49.$tag === 1) {
+                                              const _ok = _bind$49;
                                               ci_pool = _ok._0;
                                             } else {
-                                              const _err = _bind$48;
+                                              const _err = _bind$49;
                                               _try_err$5 = _err._0;
                                               break _L$9;
                                             }
@@ -57485,13 +57608,13 @@
                                       }
                                       default: {
                                         const pooled_a$2 = _M0MPC15array5Array13Array_2einnerGdE(t1.len + t2.len | 0);
-                                        const _bind$48 = t1.len;
-                                        const _bind$49 = t1.buf;
+                                        const _bind$49 = t1.len;
+                                        const _bind$50 = t1.buf;
                                         let _tmp$18 = 0;
                                         while (true) {
                                           const _$3 = _tmp$18;
-                                          if (_$3 < _bind$48) {
-                                            const v = _bind$49[_$3];
+                                          if (_$3 < _bind$49) {
+                                            const v = _bind$50[_$3];
                                             _M0MPC15array5Array4pushGdE(pooled_a$2, v);
                                             _tmp$18 = _$3 + 1 | 0;
                                             continue;
@@ -57499,13 +57622,13 @@
                                             break;
                                           }
                                         }
-                                        const _bind$50 = t2.len;
-                                        const _bind$51 = t2.buf;
+                                        const _bind$51 = t2.len;
+                                        const _bind$52 = t2.buf;
                                         let _tmp$19 = 0;
                                         while (true) {
                                           const _$3 = _tmp$19;
-                                          if (_$3 < _bind$50) {
-                                            const v = _bind$51[_$3];
+                                          if (_$3 < _bind$51) {
+                                            const v = _bind$52[_$3];
                                             _M0MPC15array5Array4pushGdE(pooled_a$2, v);
                                             _tmp$19 = _$3 + 1 | 0;
                                             continue;
@@ -57529,12 +57652,12 @@
                                             const _p$4 = ":";
                                             _string_builder$2.val = `${_string_builder$2.val}${_p$4}`;
                                             _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, s.metric_id);
-                                            const _bind$52 = _M0FP38HLyyy0568evalloop4stat27bootstrap__diff__ci_2einner(_tmp$20, _tmp$21, _tmp$22, _tmp$23, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$24, _string_builder$2.val));
-                                            if (_bind$52.$tag === 1) {
-                                              const _ok = _bind$52;
+                                            const _bind$53 = _M0FP38HLyyy0568evalloop4stat27bootstrap__diff__ci_2einner(_tmp$20, _tmp$21, _tmp$22, _tmp$23, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$24, _string_builder$2.val));
+                                            if (_bind$53.$tag === 1) {
+                                              const _ok = _bind$53;
                                               ci_pool$2 = _ok._0;
                                             } else {
-                                              const _err = _bind$52;
+                                              const _err = _bind$53;
                                               _try_err$6 = _err._0;
                                               break _L$10;
                                             }
@@ -57559,8 +57682,8 @@
                                         const m1 = _M0FP38HLyyy0568evalloop6engine11array__mean(new _M0TPB9ArrayViewGdE(t1.buf, 0, t1.len));
                                         const mb = _M0FP38HLyyy0568evalloop6engine11array__mean(new _M0TPB9ArrayViewGdE(tb.buf, 0, tb.len));
                                         const m2 = _M0FP38HLyyy0568evalloop6engine11array__mean(new _M0TPB9ArrayViewGdE(t2.buf, 0, t2.len));
-                                        const _bind$52 = s.direction;
-                                        if (_bind$52 === 0) {
+                                        const _bind$53 = s.direction;
+                                        if (_bind$53 === 0) {
                                           const ctrl_mean = _M0MPC16double6Double3max(m1, m2);
                                           if (ctrl_mean > 0 && mb > ctrl_mean * (1 + _hp.max_tail_regression_ratio)) {
                                             has_tail_regress = true;
@@ -57600,26 +57723,26 @@
                         }
                       }
                       if (!has_insufficient && !has_drift) {
-                        const _bind$39 = _specs.len;
-                        const _bind$40 = _specs.buf;
+                        const _bind$40 = _specs.len;
+                        const _bind$41 = _specs.buf;
                         let _tmp$11 = 0;
                         while (true) {
                           const _ = _tmp$11;
-                          if (_ < _bind$39) {
-                            const s = _bind$40[_];
-                            const _bind$41 = s.role;
-                            if (_bind$41.$tag === 1) {
-                              const _HardConstraint = _bind$41;
+                          if (_ < _bind$40) {
+                            const s = _bind$41[_];
+                            const _bind$42 = s.role;
+                            if (_bind$42.$tag === 1) {
+                              const _HardConstraint = _bind$42;
                               const _limit = _HardConstraint._0;
-                              const _bind$42 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
-                              if (_bind$42 === 6) {
-                                const _bind$43 = _M0MPB3Map3getGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id);
-                                if (_bind$43 === undefined) {
+                              const _bind$43 = _M0MP38HLyyy0568evalloop4stat10MetricSpec27effective__constraint__stat(s);
+                              if (_bind$43 === 6) {
+                                const _bind$44 = _M0MPB3Map3getGsRPB5ArrayGdEE(sum_samples_by_metric, s.metric_id);
+                                if (_bind$44 === undefined) {
                                 } else {
-                                  const _Some$4 = _bind$43;
+                                  const _Some$4 = _bind$44;
                                   const _all_tb = _Some$4;
                                   if (!(_all_tb.len === 0)) {
-                                    let _bind$44;
+                                    let _bind$45;
                                     let _try_err;
                                     _L$3: {
                                       _L$4: {
@@ -57630,12 +57753,12 @@
                                         const _p = "mo-ho-hard-sum:";
                                         _string_builder.val = `${_string_builder.val}${_p}`;
                                         _M0MPB13StringBuilder13write__objectGsE(_string_builder, s.metric_id);
-                                        const _bind$45 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(_tmp$12, _tmp$13, _limit, 6, 1, 2000, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$14, _string_builder.val));
-                                        if (_bind$45.$tag === 1) {
-                                          const _ok = _bind$45;
-                                          _bind$44 = _ok._0;
+                                        const _bind$46 = _M0FP38HLyyy0568evalloop4stat34evaluate__hard__constraint_2einner(_tmp$12, _tmp$13, _limit, 6, 1, 2000, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$14, _string_builder.val));
+                                        if (_bind$46.$tag === 1) {
+                                          const _ok = _bind$46;
+                                          _bind$45 = _ok._0;
                                         } else {
-                                          const _err = _bind$45;
+                                          const _err = _bind$46;
                                           _try_err = _err._0;
                                           break _L$4;
                                         }
@@ -57643,7 +57766,7 @@
                                       }
                                       return new _M0DTPC16result6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultRP38HLyyy0568evalloop6engine11EngineErrorE3Err(new _M0DTPC15error5Error56HLyyy056_2fevalloop_2fengine_2eEngineError_2eStatFailure(_try_err));
                                     }
-                                    const _st = _bind$44._0;
+                                    const _st = _bind$45._0;
                                     switch (_st) {
                                       case 1: {
                                         has_case_regress = true;
@@ -57667,17 +57790,17 @@
                       }
                       if (!has_insufficient && !has_drift) {
                         const agg_mode = _M0MPC16option6Option10unwrap__orGRP38HLyyy0568evalloop4stat11ScoringModeE(_hp.scoring_mode, 1);
-                        const _bind$39 = _specs.len;
-                        const _bind$40 = _specs.buf;
+                        const _bind$40 = _specs.len;
+                        const _bind$41 = _specs.buf;
                         let _tmp$11 = 0;
                         while (true) {
                           const _ = _tmp$11;
-                          if (_ < _bind$39) {
-                            const s = _bind$40[_];
+                          if (_ < _bind$40) {
+                            const s = _bind$41[_];
                             _L$3: {
-                              const _bind$41 = s.role;
+                              const _bind$42 = s.role;
                               let _tmp$12;
-                              if (_bind$41.$tag === 0) {
+                              if (_bind$42.$tag === 0) {
                                 _tmp$12 = true;
                               } else {
                                 _tmp$12 = false;
@@ -57685,10 +57808,10 @@
                               if (!_tmp$12) {
                                 break _L$3;
                               }
-                              const _bind$42 = _M0MPB3Map3getGsUiiiiiiidEE(pb_pooled_by_metric, s.metric_id);
-                              if (_bind$42 === undefined) {
+                              const _bind$43 = _M0MPB3Map3getGsUiiiiiiidEE(pb_pooled_by_metric, s.metric_id);
+                              if (_bind$43 === undefined) {
                               } else {
-                                const _Some$4 = _bind$42;
+                                const _Some$4 = _bind$43;
                                 const _x = _Some$4;
                                 const _n11 = _x._0;
                                 const _n10 = _x._1;
@@ -57702,12 +57825,12 @@
                                 let _try_err;
                                 _L$4: {
                                   _L$5: {
-                                    const _bind$43 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(new _M0TP38HLyyy0568evalloop4stat18PairedBinaryCounts(_n11, _n10, _n01, _n00), self.config.aba.alpha, s.min_abs_gain, _hp.max_aggregate_regression_ratio, _u_tot, _miss_c, _miss_b, _cov_min);
-                                    if (_bind$43.$tag === 1) {
-                                      const _ok = _bind$43;
+                                    const _bind$44 = _M0FP38HLyyy0568evalloop4stat40evaluate__paired__binary__counts_2einner(new _M0TP38HLyyy0568evalloop4stat18PairedBinaryCounts(_n11, _n10, _n01, _n00), self.config.aba.alpha, s.min_abs_gain, _hp.max_aggregate_regression_ratio, _u_tot, _miss_c, _miss_b, _cov_min);
+                                    if (_bind$44.$tag === 1) {
+                                      const _ok = _bind$44;
                                       pooled_pb = _ok._0;
                                     } else {
-                                      const _err = _bind$43;
+                                      const _err = _bind$44;
                                       _try_err = _err._0;
                                       break _L$5;
                                     }
@@ -57717,12 +57840,12 @@
                                 }
                                 _L$5: {
                                   _L$6: {
-                                    const _bind$43 = pooled_pb.verdict;
-                                    if (_bind$43 === 3) {
+                                    const _bind$44 = pooled_pb.verdict;
+                                    if (_bind$44 === 3) {
                                       break _L$6;
                                     } else {
-                                      const _bind$44 = pooled_pb.verdict;
-                                      if (_bind$44 === 4) {
+                                      const _bind$45 = pooled_pb.verdict;
+                                      if (_bind$45 === 4) {
                                         break _L$6;
                                       } else {
                                         const base_denom = _M0MPC16double6Double3max(pooled_pb.baseline_pass_rate, 1e-12);
@@ -57744,13 +57867,13 @@
                                 break _L$3;
                               }
                               const obj_cases = _M0MPC15array5Array13Array_2einnerGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseE(holdout_cases.len);
-                              const _bind$43 = order_idx.len;
-                              const _bind$44 = order_idx.buf;
+                              const _bind$44 = order_idx.len;
+                              const _bind$45 = order_idx.buf;
                               let _tmp$13 = 0;
                               while (true) {
                                 const _$2 = _tmp$13;
-                                if (_$2 < _bind$43) {
-                                  const i = _bind$44[_$2];
+                                if (_$2 < _bind$44) {
+                                  const i = _bind$45[_$2];
                                   if (i < 0 || i >= holdout_cases.len) {
                                     $panic();
                                   }
@@ -57759,7 +57882,7 @@
                                     $panic();
                                   }
                                   const m = _M0MPB3Map2atGsRP38HLyyy0568evalloop4stat17MetricMeasurementE(case_meas_maps.buf[i], s.metric_id);
-                                  _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(obj_cases, new _M0TP38HLyyy0568evalloop4stat15CaseMeasurement(hc.case_id, hc.weight, 0, true, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6constrS18980, _hp.max_case_regression_ratio, m.a1, m.b, m.a2));
+                                  _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(obj_cases, new _M0TP38HLyyy0568evalloop4stat15CaseMeasurement(hc.case_id, hc.weight, 0, true, _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einnerN6constrS19013, _hp.max_case_regression_ratio, m.a1, m.b, m.a2));
                                   _tmp$13 = _$2 + 1 | 0;
                                   continue;
                                 } else {
@@ -57778,12 +57901,12 @@
                                   const _p = "mo-holdout-agg:";
                                   _string_builder.val = `${_string_builder.val}${_p}`;
                                   _M0MPB13StringBuilder13write__objectGsE(_string_builder, s.metric_id);
-                                  const _bind$45 = _M0FP38HLyyy0568evalloop4stat42bootstrap__pooled__multi__case__ci_2einner(_tmp$14, _tmp$15, agg_mode, warmup, _tmp$16, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$17, _string_builder.val));
-                                  if (_bind$45.$tag === 1) {
-                                    const _ok = _bind$45;
+                                  const _bind$46 = _M0FP38HLyyy0568evalloop4stat42bootstrap__pooled__multi__case__ci_2einner(_tmp$14, _tmp$15, agg_mode, warmup, _tmp$16, confidence, _M0FP38HLyyy0568evalloop4stat12derive__seed(_tmp$17, _string_builder.val));
+                                  if (_bind$46.$tag === 1) {
+                                    const _ok = _bind$46;
                                     agg_ci = _ok._0;
                                   } else {
-                                    const _err = _bind$45;
+                                    const _err = _bind$46;
                                     _try_err = _err._0;
                                     break _L$5;
                                   }
@@ -57858,42 +57981,42 @@
                     }
                   }
                 }
-                const _bind$32 = verdict;
-                if (_bind$32 === 1) {
+                const _bind$33 = verdict;
+                if (_bind$33 === 1) {
                   if (_retests_used >= _hp.max_retests) {
                     verdict = 2;
                   }
                 }
                 _M0FP38HLyyy0568evalloop6engine17verdict__severity(verdict);
-                const _bind$33 = self.pinned_holdout_suite_hash;
-                if (_bind$33 === undefined) {
-                  const _bind$34 = category;
+                const _bind$34 = self.pinned_holdout_suite_hash;
+                if (_bind$34 === undefined) {
+                  const _bind$35 = category;
                   let _tmp$9;
-                  if (_bind$34 === 1) {
+                  if (_bind$35 === 1) {
                     _tmp$9 = true;
                   } else {
                     _tmp$9 = false;
                   }
                   if (!_tmp$9) {
-                    const _bind$35 = category;
+                    const _bind$36 = category;
                     let _tmp$10;
-                    if (_bind$35 === 3) {
+                    if (_bind$36 === 3) {
                       _tmp$10 = true;
                     } else {
                       _tmp$10 = false;
                     }
                     if (!_tmp$10) {
-                      const _bind$36 = category;
+                      const _bind$37 = category;
                       let _tmp$11;
-                      if (_bind$36 === 2) {
+                      if (_bind$37 === 2) {
                         _tmp$11 = true;
                       } else {
                         _tmp$11 = false;
                       }
                       if (!_tmp$11) {
-                        const _bind$37 = category;
+                        const _bind$38 = category;
                         let _tmp$12;
-                        if (_bind$37 === 12) {
+                        if (_bind$38 === 12) {
                           _tmp$12 = true;
                         } else {
                           _tmp$12 = false;
@@ -57908,8 +58031,8 @@
                 _M0MPB3Map3setGsbE(self.completed_job_ids, job_id, true);
                 self.pending_holdout_settlement = undefined;
                 _M0MP38HLyyy0568evalloop6ledger9WalLedger14append_2einner(self.wal, new _M0DTP38HLyyy0568evalloop6ledger15LedgerEventKind16HoldoutEvaluated(job_id, _hypothesis_id, _track, verdict, category, holdout_cases.len, suite_hash), timestamp_ms);
-                const _bind$34 = verdict;
-                switch (_bind$34) {
+                const _bind$35 = verdict;
+                switch (_bind$35) {
                   case 0: {
                     const _p_hyp = _pending._0;
                     const _p_track = _pending._1;
@@ -58042,7 +58165,7 @@
                               if (t.verdict === "mechanism_mismatch") {
                                 mech_mismatch = mech_mismatch + 1 | 0;
                               } else {
-                                if (_M0MPC16string6String11has__prefix(t.verdict, _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19441)) {
+                                if (_M0MPC16string6String11has__prefix(t.verdict, _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19476)) {
                                   build_fail = build_fail + 1 | 0;
                                 }
                               }
@@ -58100,7 +58223,7 @@
         } else {
           goal_done = false;
         }
-        const dominant = holdout_rej > 0 && (holdout_rej >= regress && (holdout_rej >= mech_mismatch && holdout_rej >= no_gain)) ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19442 : mech_mismatch > 0 && (mech_mismatch >= regress && mech_mismatch >= no_gain) ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19443 : regress >= no_gain && regress > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19444 : no_gain > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19445 : acc_fail > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19446 : build_fail > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19447 : gate_rej > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19448 : undefined;
+        const dominant = holdout_rej > 0 && (holdout_rej >= regress && (holdout_rej >= mech_mismatch && holdout_rej >= no_gain)) ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19477 : mech_mismatch > 0 && (mech_mismatch >= regress && mech_mismatch >= no_gain) ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19478 : regress >= no_gain && regress > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19479 : no_gain > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19480 : acc_fail > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19481 : build_fail > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19482 : gate_rej > 0 ? _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6constrS19483 : undefined;
         let rec;
         if (locked) {
           _L: {
@@ -58294,7 +58417,7 @@
       const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
       const _p = "Available tracks for next hypothesis: ";
       _string_builder.val = `${_string_builder.val}${_p}`;
-      _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(avail, _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19449));
+      _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(avail, _M0FP38HLyyy0568evalloop6engine17diagnose__sessionN6recordS19484));
       const _p$2 = ".";
       _string_builder.val = `${_string_builder.val}${_p$2}`;
       _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(next_actions, _string_builder.val);
@@ -58347,18 +58470,18 @@
         const _MalformedCsv = _x_447;
         const _$42$arg_448 = _MalformedCsv._0;
         const _$42$arg_449 = _MalformedCsv._1;
-        return _M0MPC15debug4Repr4ctor("MalformedCsv", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19526, _1: _M0IPC13int3IntPC15debug5Debug8to__repr(_$42$arg_448) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19527, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_449) }], 2));
+        return _M0MPC15debug4Repr4ctor("MalformedCsv", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19561, _1: _M0IPC13int3IntPC15debug5Debug8to__repr(_$42$arg_448) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19562, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_449) }], 2));
       }
       case 29: {
         const _MissingColumn = _x_447;
         const _$42$arg_450 = _MissingColumn._0;
-        return _M0MPC15debug4Repr4ctor("MissingColumn", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19528, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_450) }], 1));
+        return _M0MPC15debug4Repr4ctor("MissingColumn", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19563, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_450) }], 1));
       }
       case 28: {
         const _InvalidNumber = _x_447;
         const _$42$arg_451 = _InvalidNumber._0;
         const _$42$arg_452 = _InvalidNumber._1;
-        return _M0MPC15debug4Repr4ctor("InvalidNumber", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19529, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_451) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19530, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_452) }], 2));
+        return _M0MPC15debug4Repr4ctor("InvalidNumber", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19564, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_451) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19565, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_452) }], 2));
       }
       case 27: {
         const _MalformedJson = _x_447;
@@ -58396,18 +58519,18 @@
         const _MalformedCsv = _x_447;
         const _$42$arg_448 = _MalformedCsv._0;
         const _$42$arg_449 = _MalformedCsv._1;
-        return _M0MPC15debug4Repr4ctor("MalformedCsv", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19550GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC13int3IntPC15debug5Debug8to__repr(_$42$arg_448) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19551GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_449) }], 2));
+        return _M0MPC15debug4Repr4ctor("MalformedCsv", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19585GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC13int3IntPC15debug5Debug8to__repr(_$42$arg_448) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19586GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_449) }], 2));
       }
       case 29: {
         const _MissingColumn = _x_447;
         const _$42$arg_450 = _MissingColumn._0;
-        return _M0MPC15debug4Repr4ctor("MissingColumn", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19552GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_450) }], 1));
+        return _M0MPC15debug4Repr4ctor("MissingColumn", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19587GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_450) }], 1));
       }
       case 28: {
         const _InvalidNumber = _x_447;
         const _$42$arg_451 = _InvalidNumber._0;
         const _$42$arg_452 = _InvalidNumber._1;
-        return _M0MPC15debug4Repr4ctor("InvalidNumber", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19553GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_451) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19554GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_452) }], 2));
+        return _M0MPC15debug4Repr4ctor("InvalidNumber", new _M0TPB5ArrayGUOsRPC15debug4ReprEE([{ _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19588GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_451) }, { _0: _M0IP38HLyyy0568evalloop6ingest11IngestErrorPC15debug5Debug8to__reprN6constrS19589GRP38HLyyy0568evalloop6ingest11IngestErrorE, _1: _M0IPC16string6StringPC15debug5Debug8to__repr(_$42$arg_452) }], 2));
       }
       case 27: {
         const _MalformedJson = _x_447;
@@ -58927,7 +59050,7 @@
   function _M0FP38HLyyy0568evalloop6ingest18parse__csv__double(raw, loc) {
     const trimmed = _M0MPC16string10StringView9to__owned(_M0MPC16string6String4trim(raw, undefined));
     let cleaned;
-    if (_M0MPC16string6String11has__suffix(trimmed, _M0FP38HLyyy0568evalloop6ingest18parse__csv__doubleN6recordS19703)) {
+    if (_M0MPC16string6String11has__suffix(trimmed, _M0FP38HLyyy0568evalloop6ingest18parse__csv__doubleN6recordS19738)) {
       const _bind = trimmed.length - 1 | 0;
       const _bind$2 = trimmed.length;
       const _bind$3 = _M0MPC16string6String28unsafe__clamp__start__offset(trimmed, 0, _bind$2, 0);
@@ -59305,7 +59428,7 @@
     let total_with_pass = 0;
     let passed_count = 0;
     let line_no = 0;
-    const _it = _M0MPC16string6String5split(raw_jsonl, _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6recordS19820);
+    const _it = _M0MPC16string6String5split(raw_jsonl, _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6recordS19855);
     while (true) {
       const _bind$2 = _M0MPB4Iter4nextGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_it);
       if (_bind$2 === undefined) {
@@ -59394,11 +59517,11 @@
                       const _x = _Some$2;
                       switch (_x.$tag) {
                         case 1: {
-                          val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19821;
+                          val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19856;
                           break;
                         }
                         case 2: {
-                          val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19822;
+                          val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19857;
                           break;
                         }
                         default: {
@@ -59424,11 +59547,11 @@
                     const _x = _Some$2;
                     switch (_x.$tag) {
                       case 1: {
-                        val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19823;
+                        val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19858;
                         break;
                       }
                       case 2: {
-                        val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19824;
+                        val_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19859;
                         break;
                       }
                       default: {
@@ -59529,7 +59652,7 @@
                   }
                   break _L$7;
                 }
-                err_key_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19825;
+                err_key_opt = _M0FP38HLyyy0568evalloop6ingest32ingest__llm__eval__jsonl_2einnerN6constrS19860;
               }
             } else {
               err_key_opt = undefined;
@@ -59625,7 +59748,7 @@
     }
     const rows = new _M0TPB5ArrayGUOsbEE([], 0);
     let line_no = 0;
-    const _it = _M0MPC16string6String5split(raw_jsonl, _M0FP38HLyyy0568evalloop6ingest22parse__llm__pass__rowsN6recordS19912);
+    const _it = _M0MPC16string6String5split(raw_jsonl, _M0FP38HLyyy0568evalloop6ingest22parse__llm__pass__rowsN6recordS19947);
     while (true) {
       const _bind = _M0MPB4Iter4nextGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_it);
       if (_bind === undefined) {
@@ -60245,9 +60368,9 @@
     if (trimmed === "" || (trimmed === "." || trimmed === "$")) {
       return new _M0DTPC16result6ResultGRPC14json4JsonRP38HLyyy0568evalloop6ingest11IngestErrorE2Ok(root);
     }
-    const normalized = _M0MPC16string6String12replace__all(_M0MPC16string6String12replace__all(trimmed, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20095, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20096), _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20097, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20098);
+    const normalized = _M0MPC16string6String12replace__all(_M0MPC16string6String12replace__all(trimmed, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20130, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20131), _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20132, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20133);
     let cur = root;
-    const _it = _M0MPC16string6String5split(normalized, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20099);
+    const _it = _M0MPC16string6String5split(normalized, _M0FP38HLyyy0568evalloop6ingest19extract__json__pathN6recordS20134);
     while (true) {
       const _bind = _M0MPB4Iter4nextGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_it);
       if (_bind === undefined) {
@@ -60426,7 +60549,7 @@
     }
     const samples = new _M0TPB5ArrayGdE([], 0);
     let line_no = 0;
-    const _it = _M0MPC16string6String5split(raw_jsonl, _M0FP38HLyyy0568evalloop6ingest30ingest__generic__jsonl_2einnerN6recordS20151);
+    const _it = _M0MPC16string6String5split(raw_jsonl, _M0FP38HLyyy0568evalloop6ingest30ingest__generic__jsonl_2einnerN6recordS20186);
     while (true) {
       const _bind = _M0MPB4Iter4nextGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_it);
       if (_bind === undefined) {
@@ -61069,7 +61192,7 @@
       const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
       const _p = "matched: ";
       _string_builder.val = `${_string_builder.val}${_p}`;
-      _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(notes, _M0FP38HLyyy0568evalloop2kb20score__entry_2einnerN6recordS20313));
+      _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MPC15array5Array4joinGsE(notes, _M0FP38HLyyy0568evalloop2kb20score__entry_2einnerN6recordS20348));
       explanation = _string_builder.val;
     }
     return new _M0TP38HLyyy0568evalloop2kb13ScoredKbMatch(entry, score, _matched_tags, explanation);
@@ -61767,11 +61890,11 @@
     _string_builder.val = `${_string_builder.val}${_p}`;
     return _string_builder.val;
   }
-  function _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20561(plot_w, pts, inner_w, max_x, x) {
+  function _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20596(plot_w, pts, inner_w, max_x, x) {
     return pts.len === 1 ? 64 + plot_w / 2 : 88 + (x + 0) / max_x * inner_w;
   }
   function _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einner(status, width, height, theme, show_title) {
-    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20536 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20537;
+    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20571 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20572;
     const w = width < 460 ? 460 : width;
     const raw_h = !show_title && height === 284 ? 252 : height;
     const h = raw_h < 220 ? 220 : raw_h;
@@ -62096,7 +62219,7 @@
         if (p._2 === "promoted") {
           running_best = p._1;
         }
-        const bx = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20561(plot_w, pts, inner_w, max_x, p._0);
+        const bx = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20596(plot_w, pts, inner_w, max_x, p._0);
         const _p$19 = running_best;
         const by = pad_t + (hi - _p$19) / (hi - lo) * plot_h;
         _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(best_coords, { _0: bx, _1: by });
@@ -62118,11 +62241,11 @@
       if (_bind$12 < 0 || _bind$12 >= pts.len) {
         $panic();
       }
-      const last_x = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20561(plot_w, pts, inner_w, max_x, pts.buf[_bind$12]._0);
+      const last_x = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20596(plot_w, pts, inner_w, max_x, pts.buf[_bind$12]._0);
       if (0 >= pts.len) {
         $panic();
       }
-      const first_x = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20561(plot_w, pts, inner_w, max_x, pts.buf[0]._0);
+      const first_x = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20596(plot_w, pts, inner_w, max_x, pts.buf[0]._0);
       const base_y = pad_t + plot_h;
       const _string_builder$4 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
       _M0MPB13StringBuilder13write__objectGsE(_string_builder$4, _M0FP38HLyyy0568evalloop6report10fmt__fixed(last_x, 1));
@@ -62142,7 +62265,7 @@
       _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, pal.good_soft);
       const _p$22 = "\" fill-opacity=\"0.09\" points=\"";
       _string_builder$6.val = `${_string_builder$6.val}${_p$22}`;
-      _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, _M0MPC15array5Array4joinGsE(area_pts, _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20563));
+      _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, _M0MPC15array5Array4joinGsE(area_pts, _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20598));
       const _p$23 = "\"/>\n";
       _string_builder$6.val = `${_string_builder$6.val}${_p$23}`;
       const _p$24 = _string_builder$6.val;
@@ -62153,7 +62276,7 @@
       _M0MPB13StringBuilder13write__objectGsE(_string_builder$7, pal.good);
       const _p$26 = "\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"";
       _string_builder$7.val = `${_string_builder$7.val}${_p$26}`;
-      _M0MPB13StringBuilder13write__objectGsE(_string_builder$7, _M0MPC15array5Array4joinGsE(best_poly, _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20564));
+      _M0MPB13StringBuilder13write__objectGsE(_string_builder$7, _M0MPC15array5Array4joinGsE(best_poly, _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN6recordS20599));
       const _p$27 = "\"/>\n";
       _string_builder$7.val = `${_string_builder$7.val}${_p$27}`;
       const _p$28 = _string_builder$7.val;
@@ -62238,7 +62361,7 @@
               const _$2 = _tmp$8;
               if (_$2 < _bind$17) {
                 const p = _bind$18[_$2];
-                const px = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20561(plot_w, pts, inner_w, max_x, p._0);
+                const px = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20596(plot_w, pts, inner_w, max_x, p._0);
                 const _p$19 = p._1;
                 const py = pad_t + (hi - _p$19) / (hi - lo) * plot_h;
                 if (px >= rx - 22 && (px <= rx + 116 + 22 && (py >= ry - 22 && py <= ry + 24 + 22))) {
@@ -62315,7 +62438,7 @@
       const _ = _tmp$6;
       if (_ < _bind$13) {
         const p = _bind$14[_];
-        const px = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20561(plot_w, pts, inner_w, max_x, p._0);
+        const px = _M0FP38HLyyy0568evalloop6report31render__trajectory__svg_2einnerN2sxS20596(plot_w, pts, inner_w, max_x, p._0);
         const _p$19 = p._1;
         const py = pad_t + (hi - _p$19) / (hi - lo) * plot_h;
         if (p._2 === "promoted") {
@@ -62515,7 +62638,7 @@
     return sb.val;
   }
   function _M0FP38HLyyy0568evalloop6report27render__tracks__svg_2einner(tracks, width, theme) {
-    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20536 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20537;
+    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20571 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20572;
     const w = width < 440 ? 440 : width;
     const n = tracks.len === 0 ? 1 : tracks.len;
     const h = (52 + (Math.imul(n, 46) | 0) | 0) + 18 | 0;
@@ -62745,7 +62868,7 @@
     }
   }
   function _M0FP38HLyyy0568evalloop6report38render__aba__distribution__svg_2einner(case_id, aba, width, height, theme, direction, max_regression_ratio, samples_a1, samples_b, samples_a2, show_title) {
-    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20536 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20537;
+    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20571 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20572;
     const w = width < 440 ? 440 : width;
     const raw_h = !show_title && height === 286 ? 236 : height;
     const h = raw_h < 220 ? 220 : raw_h;
@@ -63463,10 +63586,10 @@
     const show_title = show_title$46$opt === -1 ? true : show_title$46$opt;
     return _M0FP38HLyyy0568evalloop6report38render__aba__distribution__svg_2einner(case_id, aba, width, height, theme, direction, max_regression_ratio, samples_a1, samples_b, samples_a2, show_title);
   }
-  function _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20956(pad_t, plot_h, lo, hi, y) {
+  function _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20991(pad_t, plot_h, lo, hi, y) {
     return pad_t + (hi - y) / _M0MPC16double6Double3max(hi - lo, 1e-09) * plot_h;
   }
-  function _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN16fmt__signed__valS20957(v) {
+  function _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN16fmt__signed__valS20992(v) {
     const s = _M0FP38HLyyy0568evalloop6report10fmt__fixed(v, 2);
     let _tmp;
     if (v > 0) {
@@ -63486,7 +63609,7 @@
     }
   }
   function _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einner(case_id, abba, blocks, accuracy_passed, width, height, theme, show_title, show_footer) {
-    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20536 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20537;
+    const pal = theme === "dark" ? _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20571 : _M0FP38HLyyy0568evalloop6report12palette__forN6recordS20572;
     const w = width < 480 ? 480 : width;
     const raw_h = !show_title && (!show_footer && height === 228) ? 196 : !show_title && height === 228 ? 200 : height;
     const h = raw_h < 186 ? 186 : raw_h;
@@ -63734,8 +63857,8 @@
         break;
       }
     }
-    const y_bmed = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20956(pad_t, plot_h, lo, hi, abba.baseline_median);
-    const y_cmed = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20956(pad_t, plot_h, lo, hi, abba.candidate_median);
+    const y_bmed = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20991(pad_t, plot_h, lo, hi, abba.baseline_median);
+    const y_cmed = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20991(pad_t, plot_h, lo, hi, abba.candidate_median);
     const _string_builder$4 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
     const _p$19 = "  <line x1=\"";
     _string_builder$4.val = `${_string_builder$4.val}${_p$19}`;
@@ -63787,8 +63910,8 @@
       if (idx < _bind$3) {
         const blk = _bind$4[idx];
         const cx = 64 + (idx + 0 + 0.5) * step_x;
-        const yb = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20956(pad_t, plot_h, lo, hi, blk.baseline_value);
-        const yc = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20956(pad_t, plot_h, lo, hi, blk.candidate_value);
+        const yb = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20991(pad_t, plot_h, lo, hi, blk.baseline_value);
+        const yc = _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN2syS20991(pad_t, plot_h, lo, hi, blk.candidate_value);
         const _string_builder$6 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
         const _p$33 = "  <line x1=\"";
         _string_builder$6.val = `${_string_builder$6.val}${_p$33}`;
@@ -64014,10 +64137,10 @@
         _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, ci_lbl);
         const _p$37 = " CI [";
         _string_builder$6.val = `${_string_builder$6.val}${_p$37}`;
-        _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN16fmt__signed__valS20957(abba.bootstrap_gain.low));
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN16fmt__signed__valS20992(abba.bootstrap_gain.low));
         const _p$38 = ", ";
         _string_builder$6.val = `${_string_builder$6.val}${_p$38}`;
-        _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN16fmt__signed__valS20957(abba.bootstrap_gain.high));
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$6, _M0FP38HLyyy0568evalloop6report33render__abba__blocks__svg_2einnerN16fmt__signed__valS20992(abba.bootstrap_gain.high));
         const _p$39 = "] ms";
         _string_builder$6.val = `${_string_builder$6.val}${_p$39}`;
         footer = _string_builder$6.val;
@@ -65971,7 +66094,7 @@
           }
           break _L;
         }
-        return _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21479;
+        return _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21514;
       }
       let min_cov;
       _L$2: {
@@ -66397,7 +66520,7 @@
         return new _M0DTPB6ResultGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementsE2Ok(new _M0TP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurement(metric_id, c, union_opt, miss_c, miss_b, min_cov));
       }
     } else {
-      return _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21480;
+      return _M0FP38HLyyy0568evalloop3mcp23parse__pb__metric__jsonN6constrS21515;
     }
   }
   function _M0FP38HLyyy0568evalloop3mcp24parse__pb__metric__array(j) {
@@ -66430,7 +66553,7 @@
       }
       return new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementEsE2Ok(out);
     } else {
-      return _M0FP38HLyyy0568evalloop3mcp24parse__pb__metric__arrayN6constrS21611;
+      return _M0FP38HLyyy0568evalloop3mcp24parse__pb__metric__arrayN6constrS21646;
     }
   }
   function _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__json(j) {
@@ -66466,7 +66589,7 @@
                 }
                 break _L;
               }
-              return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21626;
+              return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21661;
             }
             let weight;
             _L$2: {
@@ -66486,7 +66609,7 @@
                 }
                 break _L$2;
               }
-              return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21627;
+              return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21662;
             }
             let acc_opt;
             _L$3: {
@@ -66584,7 +66707,7 @@
             }
             _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(out, new _M0TP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCase(case_id, weight, acc_opt, meas, pbs));
           } else {
-            return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21628;
+            return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21663;
           }
           _tmp = _ + 1 | 0;
           continue;
@@ -66594,7 +66717,7 @@
       }
       return new _M0DTPB6ResultGRPB5ArrayGRP38HLyyy0568evalloop6engine25MultiObjectiveHoldoutCaseEsE2Ok(out);
     } else {
-      return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21629;
+      return _M0FP38HLyyy0568evalloop3mcp31parse__mo__holdout__cases__jsonN6constrS21664;
     }
   }
   function _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer3new(kb) {
@@ -66671,7 +66794,7 @@
       sid_opt = self.active_session_id;
     }
     if (sid_opt === undefined) {
-      return _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer15resolve__engineN6constrS21696;
+      return _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer15resolve__engineN6constrS21731;
     } else {
       const _Some = sid_opt;
       const _sid = _Some;
@@ -67253,7 +67376,7 @@
                 }
                 break _L$10;
               }
-              res = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6constrS21729;
+              res = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6constrS21764;
             }
           }
         } else {
@@ -67512,12 +67635,54 @@
           }
           art_opt = undefined;
         }
+        let ds_sha_opt;
+        _L$12: {
+          _L$13: {
+            const _bind$24 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$24 === undefined) {
+              break _L$13;
+            } else {
+              const _Some = _bind$24;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt = _s;
+              } else {
+                break _L$13;
+              }
+            }
+            break _L$12;
+          }
+          ds_sha_opt = undefined;
+        }
+        let ev_sha_opt;
+        _L$13: {
+          _L$14: {
+            const _bind$24 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$24 === undefined) {
+              break _L$14;
+            } else {
+              const _Some = _bind$24;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt = _s;
+              } else {
+                break _L$14;
+              }
+            }
+            break _L$13;
+          }
+          ev_sha_opt = undefined;
+        }
         const ts$2 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let cal_res;
         let _try_err$6;
-        _L$12: {
-          _L$13: {
-            const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, snapshot_id, case_samples, bottlenecks, env_opt, art_opt, ts$2);
+        _L$14: {
+          _L$15: {
+            const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, snapshot_id, case_samples, bottlenecks, env_opt, art_opt, ds_sha_opt, ev_sha_opt, ts$2);
             let _tmp$2;
             if (_bind$24.$tag === 1) {
               const _ok = _bind$24;
@@ -67525,10 +67690,10 @@
             } else {
               const _err = _bind$24;
               _try_err$6 = _err._0;
-              break _L$13;
+              break _L$15;
             }
             cal_res = new _M0DTPB6ResultGdsE2Ok(_tmp$2);
-            break _L$12;
+            break _L$14;
           }
           const _string_builder$4 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$4 = "calibration error: ";
@@ -67571,8 +67736,8 @@
         }
         let hyp;
         let _try_err$7;
-        _L$13: {
-          _L$14: {
+        _L$15: {
+          _L$16: {
             const _bind$26 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop4gate10HypothesisE(hyp_json, undefined);
             if (_bind$26.$tag === 1) {
               const _ok = _bind$26;
@@ -67580,9 +67745,9 @@
             } else {
               const _err = _bind$26;
               _try_err$7 = _err._0;
-              break _L$14;
+              break _L$16;
             }
-            break _L$13;
+            break _L$15;
           }
           const _string_builder$4 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$4 = "invalid Hypothesis schema: ";
@@ -67591,20 +67756,20 @@
           return _M0FP38HLyyy0568evalloop3mcp9tool__err(_string_builder$4.val);
         }
         let art_opt$2;
-        _L$14: {
-          _L$15: {
+        _L$16: {
+          _L$17: {
             const _bind$26 = _M0MPB3Map3getGsRPC14json4JsonE(args, "artifact_digest");
             if (_bind$26 === undefined) {
-              break _L$15;
+              break _L$17;
             } else {
               const _Some = _bind$26;
               const _x = _Some;
               if (_x.$tag === 0) {
-                break _L$15;
+                break _L$17;
               } else {
                 let _try_err$8;
-                _L$16: {
-                  _L$17: {
+                _L$18: {
+                  _L$19: {
                     const _bind$27 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger14ArtifactDigestE(_x, undefined);
                     if (_bind$27.$tag === 1) {
                       const _ok = _bind$27;
@@ -67612,9 +67777,9 @@
                     } else {
                       const _err = _bind$27;
                       _try_err$8 = _err._0;
-                      break _L$17;
+                      break _L$19;
                     }
-                    break _L$16;
+                    break _L$18;
                   }
                   const _string_builder$4 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                   const _p$4 = "invalid 'artifact_digest': ";
@@ -67624,14 +67789,56 @@
                 }
               }
             }
-            break _L$14;
+            break _L$16;
           }
           art_opt$2 = undefined;
         }
+        let ds_sha_opt$2;
+        _L$17: {
+          _L$18: {
+            const _bind$26 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$26 === undefined) {
+              break _L$18;
+            } else {
+              const _Some = _bind$26;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt$2 = _s;
+              } else {
+                break _L$18;
+              }
+            }
+            break _L$17;
+          }
+          ds_sha_opt$2 = undefined;
+        }
+        let ev_sha_opt$2;
+        _L$18: {
+          _L$19: {
+            const _bind$26 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$26 === undefined) {
+              break _L$19;
+            } else {
+              const _Some = _bind$26;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt$2 = _s;
+              } else {
+                break _L$19;
+              }
+            }
+            break _L$18;
+          }
+          ev_sha_opt$2 = undefined;
+        }
         const ts$3 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let _try_err$8;
-        _L$15: {
-          const _bind$26 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng$2, hyp, art_opt$2, ts$3);
+        _L$19: {
+          const _bind$26 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng$2, hyp, art_opt$2, ds_sha_opt$2, ev_sha_opt$2, ts$3);
           let _bind$27;
           if (_bind$26.$tag === 1) {
             const _ok = _bind$26;
@@ -67639,7 +67846,7 @@
           } else {
             const _err = _bind$26;
             _try_err$8 = _err._0;
-            break _L$15;
+            break _L$19;
           }
           const _bind$28 = [{ _0: "decision", _1: _M0FPC14json8to__jsonGRP38HLyyy0568evalloop4gate17AdmissionDecisionE(_bind$27) }, { _0: "status", _1: _M0FPC14json8to__jsonGRP38HLyyy0568evalloop6engine12EngineStatusE(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine6status(eng$2)) }];
           const _p$4 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$28, 0, 2), undefined);
@@ -67665,11 +67872,11 @@
         }
         const ts$4 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let res$2;
-        _L$16: {
-          _L$17: {
+        _L$20: {
+          _L$21: {
             const _bind$27 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$27 === undefined) {
-              break _L$17;
+              break _L$21;
             } else {
               const _Some = _bind$27;
               const _x = _Some;
@@ -67678,8 +67885,8 @@
                 const _jid = _String._0;
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_jid)) {
                   let _try_err$9;
-                  _L$18: {
-                    _L$19: {
+                  _L$22: {
+                    _L$23: {
                       const _bind$28 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(eng$3, _jid, ts$4);
                       let _tmp$2;
                       if (_bind$28.$tag === 1) {
@@ -67688,10 +67895,10 @@
                       } else {
                         const _err = _bind$28;
                         _try_err$9 = _err._0;
-                        break _L$19;
+                        break _L$23;
                       }
                       res$2 = new _M0DTPB6ResultGssE2Ok(_tmp$2);
-                      break _L$18;
+                      break _L$22;
                     }
                     const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                     const _p$5 = "start_eval error: ";
@@ -67700,17 +67907,17 @@
                     res$2 = new _M0DTPB6ResultGssE3Err(_string_builder$5.val);
                   }
                 } else {
-                  break _L$17;
+                  break _L$21;
                 }
               } else {
-                break _L$17;
+                break _L$21;
               }
             }
-            break _L$16;
+            break _L$20;
           }
           let _try_err$9;
-          _L$18: {
-            _L$19: {
+          _L$22: {
+            _L$23: {
               const _bind$27 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine19start__eval_2einner(eng$3, undefined, ts$4);
               let _tmp$2;
               if (_bind$27.$tag === 1) {
@@ -67719,10 +67926,10 @@
               } else {
                 const _err = _bind$27;
                 _try_err$9 = _err._0;
-                break _L$19;
+                break _L$23;
               }
               res$2 = new _M0DTPB6ResultGssE2Ok(_tmp$2);
-              break _L$18;
+              break _L$22;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "start_eval error: ";
@@ -67756,11 +67963,11 @@
           return _M0FP38HLyyy0568evalloop3mcp9tool__err(_m);
         }
         let stage;
-        _L$17: {
-          _L$18: {
+        _L$21: {
+          _L$22: {
             const _bind$28 = _M0MPB3Map3getGsRPC14json4JsonE(args, "stage");
             if (_bind$28 === undefined) {
-              break _L$18;
+              break _L$22;
             } else {
               const _Some = _bind$28;
               const _x = _Some;
@@ -67768,19 +67975,19 @@
                 const _String = _x;
                 stage = _String._0;
               } else {
-                break _L$18;
+                break _L$22;
               }
             }
-            break _L$17;
+            break _L$21;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required string 'stage'");
         }
         let message;
-        _L$18: {
-          _L$19: {
+        _L$22: {
+          _L$23: {
             const _bind$28 = _M0MPB3Map3getGsRPC14json4JsonE(args, "message");
             if (_bind$28 === undefined) {
-              break _L$19;
+              break _L$23;
             } else {
               const _Some = _bind$28;
               const _x = _Some;
@@ -67788,16 +67995,16 @@
                 const _String = _x;
                 message = _String._0;
               } else {
-                break _L$19;
+                break _L$23;
               }
             }
-            break _L$18;
+            break _L$22;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required string 'message'");
         }
         let job_id;
-        _L$19: {
-          _L$20: {
+        _L$23: {
+          _L$24: {
             const _bind$28 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$28 === undefined) {
               return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required non-empty string 'job_id'");
@@ -67810,21 +68017,21 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   job_id = _s;
                 } else {
-                  break _L$20;
+                  break _L$24;
                 }
               } else {
-                break _L$20;
+                break _L$24;
               }
             }
-            break _L$19;
+            break _L$23;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("required 'job_id' must be a non-empty string");
         }
         const ts$5 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let res$3;
         let _try_err$9;
-        _L$20: {
-          _L$21: {
+        _L$24: {
+          _L$25: {
             const _bind$28 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine29record__eval__failure_2einner(eng$4, stage, message, job_id, ts$5);
             let _tmp$2;
             if (_bind$28.$tag === 1) {
@@ -67833,10 +68040,10 @@
             } else {
               const _err = _bind$28;
               _try_err$9 = _err._0;
-              break _L$21;
+              break _L$25;
             }
             res$3 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine11EnginePhasesE2Ok(_tmp$2);
-            break _L$20;
+            break _L$24;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "record_eval_failure error: ";
@@ -67869,11 +68076,11 @@
           return _M0FP38HLyyy0568evalloop3mcp9tool__err(_m);
         }
         let req_job;
-        _L$21: {
-          _L$22: {
+        _L$25: {
+          _L$26: {
             const _bind$29 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$29 === undefined) {
-              break _L$22;
+              break _L$26;
             } else {
               const _Some = _bind$29;
               const _x = _Some;
@@ -67883,13 +68090,13 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   req_job = _s;
                 } else {
-                  break _L$22;
+                  break _L$26;
                 }
               } else {
-                break _L$22;
+                break _L$26;
               }
             }
-            break _L$21;
+            break _L$25;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required non-empty string 'job_id'");
         }
@@ -67955,11 +68162,11 @@
       }
       case "evalloop_ingest_benchmark": {
         let fmt;
-        _L$22: {
-          _L$23: {
+        _L$26: {
+          _L$27: {
             const _bind$31 = _M0MPB3Map3getGsRPC14json4JsonE(args, "format");
             if (_bind$31 === undefined) {
-              break _L$23;
+              break _L$27;
             } else {
               const _Some = _bind$31;
               const _x = _Some;
@@ -67968,19 +68175,19 @@
                 const _s = _String._0;
                 fmt = _M0MPC16string10StringView9to__owned(_M0MPC16string10StringView9to__lower(_M0MPC16string6String4trim(_s, undefined)));
               } else {
-                break _L$23;
+                break _L$27;
               }
             }
-            break _L$22;
+            break _L$26;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required string 'format'");
         }
         let content;
-        _L$23: {
-          _L$24: {
+        _L$27: {
+          _L$28: {
             const _bind$31 = _M0MPB3Map3getGsRPC14json4JsonE(args, "content");
             if (_bind$31 === undefined) {
-              break _L$24;
+              break _L$28;
             } else {
               const _Some = _bind$31;
               const _x = _Some;
@@ -67988,10 +68195,10 @@
                 const _String = _x;
                 content = _String._0;
               } else {
-                break _L$24;
+                break _L$28;
               }
             }
-            break _L$23;
+            break _L$27;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required string 'content'");
         }
@@ -68046,56 +68253,56 @@
         }
         let res$4;
         let _try_err$10;
-        _L$24: {
-          _L$25: {
-            _L$26: {
-              _L$27: {
-                _L$28: {
-                  _L$29: {
-                    _L$30: {
-                      _L$31: {
-                        _L$32: {
-                          _L$33: {
-                            _L$34: {
-                              _L$35: {
-                                _L$36: {
-                                  _L$37: {
+        _L$28: {
+          _L$29: {
+            _L$30: {
+              _L$31: {
+                _L$32: {
+                  _L$33: {
+                    _L$34: {
+                      _L$35: {
+                        _L$36: {
+                          _L$37: {
+                            _L$38: {
+                              _L$39: {
+                                _L$40: {
+                                  _L$41: {
                                     switch (fmt) {
                                       case "generic_csv": {
-                                        break _L$37;
+                                        break _L$41;
                                       }
                                       case "csv": {
-                                        break _L$37;
+                                        break _L$41;
                                       }
                                       case "hyperfine_json": {
-                                        break _L$35;
+                                        break _L$39;
                                       }
                                       case "hyperfine": {
-                                        break _L$35;
+                                        break _L$39;
                                       }
                                       case "llm_eval_jsonl": {
-                                        break _L$33;
+                                        break _L$37;
                                       }
                                       case "llm_jsonl": {
-                                        break _L$33;
+                                        break _L$37;
                                       }
                                       case "generic_json": {
-                                        break _L$31;
+                                        break _L$35;
                                       }
                                       case "json": {
-                                        break _L$31;
+                                        break _L$35;
                                       }
                                       case "generic_jsonl": {
-                                        break _L$29;
+                                        break _L$33;
                                       }
                                       case "jsonl": {
-                                        break _L$29;
+                                        break _L$33;
                                       }
                                       case "ascend_msprof": {
-                                        break _L$27;
+                                        break _L$31;
                                       }
                                       case "nvidia_ncu": {
-                                        break _L$27;
+                                        break _L$31;
                                       }
                                       default: {
                                         const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -68107,14 +68314,14 @@
                                         res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE3Err(_string_builder$5.val);
                                       }
                                     }
-                                    break _L$36;
+                                    break _L$40;
                                   }
                                   let metric_col;
-                                  _L$38: {
-                                    _L$39: {
+                                  _L$42: {
+                                    _L$43: {
                                       const _bind$34 = _M0MPB3Map3getGsRPC14json4JsonE(args, "metric_column");
                                       if (_bind$34 === undefined) {
-                                        break _L$39;
+                                        break _L$43;
                                       } else {
                                         const _Some = _bind$34;
                                         const _x = _Some;
@@ -68122,10 +68329,10 @@
                                           const _String = _x;
                                           metric_col = _String._0;
                                         } else {
-                                          break _L$39;
+                                          break _L$43;
                                         }
                                       }
-                                      break _L$38;
+                                      break _L$42;
                                     }
                                     return _M0FP38HLyyy0568evalloop3mcp9tool__err("generic_csv requires 'metric_column'");
                                   }
@@ -68137,8 +68344,8 @@
                                     const _Some = _bind$34;
                                     const _j = _Some;
                                     let _try_err$11;
-                                    _L$39: {
-                                      _L$40: {
+                                    _L$43: {
+                                      _L$44: {
                                         const _bind$35 = _M0FPC14json10from__jsonGRPB5ArrayGRP38HLyyy0568evalloop6ingest9CsvFilterEE(_j, undefined);
                                         if (_bind$35.$tag === 1) {
                                           const _ok = _bind$35;
@@ -68146,9 +68353,9 @@
                                         } else {
                                           const _err = _bind$35;
                                           _try_err$11 = _err._0;
-                                          break _L$40;
+                                          break _L$44;
                                         }
-                                        break _L$39;
+                                        break _L$43;
                                       }
                                       filters = new _M0TPB5ArrayGRP38HLyyy0568evalloop6ingest9CsvFilterE([], 0);
                                     }
@@ -68161,8 +68368,8 @@
                                     const _Some = _bind$35;
                                     const _j = _Some;
                                     let _try_err$11;
-                                    _L$39: {
-                                      _L$40: {
+                                    _L$43: {
+                                      _L$44: {
                                         const _bind$36 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
                                         if (_bind$36.$tag === 1) {
                                           const _ok = _bind$36;
@@ -68170,9 +68377,9 @@
                                         } else {
                                           const _err = _bind$36;
                                           _try_err$11 = _err._0;
-                                          break _L$40;
+                                          break _L$44;
                                         }
-                                        break _L$39;
+                                        break _L$43;
                                       }
                                       bn_cols = new _M0TPB5ArrayGsE([], 0);
                                     }
@@ -68185,11 +68392,11 @@
                                   } else {
                                     const _err = _bind$36;
                                     _try_err$10 = _err._0;
-                                    break _L$25;
+                                    break _L$29;
                                   }
                                   res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE2Ok(_tmp$2);
                                 }
-                                break _L$34;
+                                break _L$38;
                               }
                               const _bind$34 = _M0MPB3Map3getGsRPC14json4JsonE(args, "command_index");
                               let cmd_idx;
@@ -68225,11 +68432,11 @@
                                   scale_ms = true;
                                 }
                               }
-                              _L$36: {
-                                _L$37: {
+                              _L$40: {
+                                _L$41: {
                                   const _bind$36 = _M0MPB3Map3getGsRPC14json4JsonE(args, "command_filter");
                                   if (_bind$36 === undefined) {
-                                    break _L$37;
+                                    break _L$41;
                                   } else {
                                     const _Some = _bind$36;
                                     const _x = _Some;
@@ -68246,17 +68453,17 @@
                                         } else {
                                           const _err = _bind$37;
                                           _try_err$10 = _err._0;
-                                          break _L$25;
+                                          break _L$29;
                                         }
                                         res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE2Ok(_tmp$2);
                                       } else {
-                                        break _L$37;
+                                        break _L$41;
                                       }
                                     } else {
-                                      break _L$37;
+                                      break _L$41;
                                     }
                                   }
-                                  break _L$36;
+                                  break _L$40;
                                 }
                                 const _bind$36 = _M0FP38HLyyy0568evalloop6ingest31ingest__hyperfine__json_2einner(content, cmd_idx, undefined, scale_ms, warmup_drop$2);
                                 let _tmp$2;
@@ -68266,22 +68473,22 @@
                                 } else {
                                   const _err = _bind$36;
                                   _try_err$10 = _err._0;
-                                  break _L$25;
+                                  break _L$29;
                                 }
                                 res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE2Ok(_tmp$2);
                               }
                             }
-                            break _L$32;
+                            break _L$36;
                           }
                           let llm_m;
-                          _L$34: {
-                            _L$35: {
-                              _L$36: {
-                                _L$37: {
-                                  _L$38: {
+                          _L$38: {
+                            _L$39: {
+                              _L$40: {
+                                _L$41: {
+                                  _L$42: {
                                     const _bind$34 = _M0MPB3Map3getGsRPC14json4JsonE(args, "llm_metric");
                                     if (_bind$34 === undefined) {
-                                      break _L$35;
+                                      break _L$39;
                                     } else {
                                       const _Some = _bind$34;
                                       const _x = _Some;
@@ -68290,32 +68497,32 @@
                                         const _x$2 = _String._0;
                                         switch (_x$2) {
                                           case "PassFlag": {
-                                            break _L$38;
+                                            break _L$42;
                                           }
                                           case "pass": {
-                                            break _L$38;
+                                            break _L$42;
                                           }
                                           case "LatencyMs": {
-                                            break _L$37;
+                                            break _L$41;
                                           }
                                           case "latency_ms": {
-                                            break _L$37;
+                                            break _L$41;
                                           }
                                           default: {
-                                            break _L$35;
+                                            break _L$39;
                                           }
                                         }
                                       } else {
-                                        break _L$35;
+                                        break _L$39;
                                       }
                                     }
                                   }
                                   llm_m = 1;
-                                  break _L$36;
+                                  break _L$40;
                                 }
                                 llm_m = 2;
                               }
-                              break _L$34;
+                              break _L$38;
                             }
                             llm_m = 0;
                           }
@@ -68341,11 +68548,11 @@
                           } else {
                             const _err = _bind$35;
                             _try_err$10 = _err._0;
-                            break _L$25;
+                            break _L$29;
                           }
                           res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE2Ok(_tmp$2);
                         }
-                        break _L$30;
+                        break _L$34;
                       }
                       const _bind$34 = _M0MPB3Map3getGsRPC14json4JsonE(args, "path");
                       let path;
@@ -68362,11 +68569,11 @@
                         }
                       }
                       let mname;
-                      _L$32: {
-                        _L$33: {
+                      _L$36: {
+                        _L$37: {
                           const _bind$35 = _M0MPB3Map3getGsRPC14json4JsonE(args, "metric_column");
                           if (_bind$35 === undefined) {
-                            break _L$33;
+                            break _L$37;
                           } else {
                             const _Some = _bind$35;
                             const _x = _Some;
@@ -68377,13 +68584,13 @@
                               if (!((_p$5.end - _p$5.start | 0) === 0)) {
                                 mname = _s;
                               } else {
-                                break _L$33;
+                                break _L$37;
                               }
                             } else {
-                              break _L$33;
+                              break _L$37;
                             }
                           }
-                          break _L$32;
+                          break _L$36;
                         }
                         mname = path === "" ? "metric" : path;
                       }
@@ -68395,18 +68602,18 @@
                       } else {
                         const _err = _bind$35;
                         _try_err$10 = _err._0;
-                        break _L$25;
+                        break _L$29;
                       }
                       res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE2Ok(_tmp$2);
                     }
-                    break _L$28;
+                    break _L$32;
                   }
                   let path;
-                  _L$30: {
-                    _L$31: {
+                  _L$34: {
+                    _L$35: {
                       const _bind$34 = _M0MPB3Map3getGsRPC14json4JsonE(args, "path");
                       if (_bind$34 === undefined) {
-                        break _L$31;
+                        break _L$35;
                       } else {
                         const _Some = _bind$34;
                         const _x = _Some;
@@ -68414,10 +68621,10 @@
                           const _String = _x;
                           path = _String._0;
                         } else {
-                          break _L$31;
+                          break _L$35;
                         }
                       }
-                      break _L$30;
+                      break _L$34;
                     }
                     return _M0FP38HLyyy0568evalloop3mcp9tool__err("generic_jsonl requires 'path'");
                   }
@@ -68429,11 +68636,11 @@
                   } else {
                     const _err = _bind$34;
                     _try_err$10 = _err._0;
-                    break _L$25;
+                    break _L$29;
                   }
                   res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE2Ok(_tmp$2);
                 }
-                break _L$26;
+                break _L$30;
               }
               const _bind$34 = _M0MPB3Map3getGsRPC14json4JsonE(args, "target_name");
               let target;
@@ -68457,11 +68664,11 @@
               } else {
                 const _err = _bind$35;
                 _try_err$10 = _err._0;
-                break _L$25;
+                break _L$29;
               }
               res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6ingest12IngestResultsE2Ok(_tmp$2);
             }
-            break _L$24;
+            break _L$28;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "ingest error: ";
@@ -68501,8 +68708,8 @@
         }
         let measurements;
         let _try_err$11;
-        _L$25: {
-          _L$26: {
+        _L$29: {
+          _L$30: {
             const _bind$36 = _M0FPC14json10from__jsonGRPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementEE(meas_json, undefined);
             if (_bind$36.$tag === 1) {
               const _ok = _bind$36;
@@ -68510,9 +68717,9 @@
             } else {
               const _err = _bind$36;
               _try_err$11 = _err._0;
-              break _L$26;
+              break _L$30;
             }
-            break _L$25;
+            break _L$29;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "invalid CaseMeasurement array: ";
@@ -68528,8 +68735,8 @@
           const _Some = _bind$36;
           const _j = _Some;
           let _try_err$12;
-          _L$26: {
-            _L$27: {
+          _L$30: {
+            _L$31: {
               const _bind$37 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$37.$tag === 1) {
                 const _ok = _bind$37;
@@ -68537,9 +68744,9 @@
               } else {
                 const _err = _bind$37;
                 _try_err$12 = _err._0;
-                break _L$27;
+                break _L$31;
               }
-              break _L$26;
+              break _L$30;
             }
             new_bottlenecks = new _M0TPB5ArrayGsE([], 0);
           }
@@ -68567,8 +68774,8 @@
           const _Some = _bind$38;
           const _j = _Some;
           let _try_err$12;
-          _L$26: {
-            _L$27: {
+          _L$30: {
+            _L$31: {
               const _bind$39 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$39.$tag === 1) {
                 const _ok = _bind$39;
@@ -68576,9 +68783,9 @@
               } else {
                 const _err = _bind$39;
                 _try_err$12 = _err._0;
-                break _L$27;
+                break _L$31;
               }
-              break _L$26;
+              break _L$30;
             }
             tags = new _M0TPB5ArrayGsE([], 0);
           }
@@ -68604,8 +68811,8 @@
           const _Some = _bind$40;
           const _j = _Some;
           let _try_err$12;
-          _L$26: {
-            _L$27: {
+          _L$30: {
+            _L$31: {
               const _bind$41 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger22EnvironmentFingerprintE(_j, undefined);
               if (_bind$41.$tag === 1) {
                 const _ok = _bind$41;
@@ -68613,9 +68820,9 @@
               } else {
                 const _err = _bind$41;
                 _try_err$12 = _err._0;
-                break _L$27;
+                break _L$31;
               }
-              break _L$26;
+              break _L$30;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'environment': ";
@@ -68632,8 +68839,8 @@
           const _Some = _bind$41;
           const _j = _Some;
           let _try_err$12;
-          _L$26: {
-            _L$27: {
+          _L$30: {
+            _L$31: {
               const _bind$42 = _M0FPC14json10from__jsonGRPB3MapGsRPB5ArrayGsEEE(_j, undefined);
               if (_bind$42.$tag === 1) {
                 const _ok = _bind$42;
@@ -68641,9 +68848,9 @@
               } else {
                 const _err = _bind$42;
                 _try_err$12 = _err._0;
-                break _L$27;
+                break _L$31;
               }
-              break _L$26;
+              break _L$30;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'observed_mechanisms': ";
@@ -68653,11 +68860,11 @@
           }
         }
         let job_id_opt;
-        _L$26: {
-          _L$27: {
+        _L$30: {
+          _L$31: {
             const _bind$42 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$42 === undefined) {
-              break _L$27;
+              break _L$31;
             } else {
               const _Some = _bind$42;
               const _x = _Some;
@@ -68667,22 +68874,22 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   job_id_opt = _s;
                 } else {
-                  break _L$27;
+                  break _L$31;
                 }
               } else {
-                break _L$27;
+                break _L$31;
               }
             }
-            break _L$26;
+            break _L$30;
           }
           job_id_opt = undefined;
         }
         let ref_opt;
-        _L$27: {
-          _L$28: {
+        _L$31: {
+          _L$32: {
             const _bind$42 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_snapshot_id");
             if (_bind$42 === undefined) {
-              break _L$28;
+              break _L$32;
             } else {
               const _Some = _bind$42;
               const _x = _Some;
@@ -68691,19 +68898,19 @@
                 const _s = _String._0;
                 ref_opt = _s;
               } else {
-                break _L$28;
+                break _L$32;
               }
             }
-            break _L$27;
+            break _L$31;
           }
           ref_opt = undefined;
         }
         let base_art_opt;
-        _L$28: {
-          _L$29: {
+        _L$32: {
+          _L$33: {
             const _bind$42 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_artifact_sha256");
             if (_bind$42 === undefined) {
-              break _L$29;
+              break _L$33;
             } else {
               const _Some = _bind$42;
               const _x = _Some;
@@ -68712,19 +68919,19 @@
                 const _s = _String._0;
                 base_art_opt = _s;
               } else {
-                break _L$29;
+                break _L$33;
               }
             }
-            break _L$28;
+            break _L$32;
           }
           base_art_opt = undefined;
         }
         let cand_art_opt;
-        _L$29: {
-          _L$30: {
+        _L$33: {
+          _L$34: {
             const _bind$42 = _M0MPB3Map3getGsRPC14json4JsonE(args, "candidate_artifact_sha256");
             if (_bind$42 === undefined) {
-              break _L$30;
+              break _L$34;
             } else {
               const _Some = _bind$42;
               const _x = _Some;
@@ -68733,19 +68940,61 @@
                 const _s = _String._0;
                 cand_art_opt = _s;
               } else {
-                break _L$30;
+                break _L$34;
               }
             }
-            break _L$29;
+            break _L$33;
           }
           cand_art_opt = undefined;
+        }
+        let ds_sha_opt$3;
+        _L$34: {
+          _L$35: {
+            const _bind$42 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$42 === undefined) {
+              break _L$35;
+            } else {
+              const _Some = _bind$42;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt$3 = _s;
+              } else {
+                break _L$35;
+              }
+            }
+            break _L$34;
+          }
+          ds_sha_opt$3 = undefined;
+        }
+        let ev_sha_opt$3;
+        _L$35: {
+          _L$36: {
+            const _bind$42 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$42 === undefined) {
+              break _L$36;
+            } else {
+              const _Some = _bind$42;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt$3 = _s;
+              } else {
+                break _L$36;
+              }
+            }
+            break _L$35;
+          }
+          ev_sha_opt$3 = undefined;
         }
         const ts$6 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let eval_res;
         let _try_err$12;
-        _L$30: {
-          _L$31: {
-            const _bind$42 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine21evaluate__aba_2einner(eng$6, measurements, job_id_opt, ref_opt, base_art_opt, cand_art_opt, allow_unverified, new_bottlenecks, env_opt$2, mech_opt, ts$6);
+        _L$36: {
+          _L$37: {
+            const _bind$42 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine21evaluate__aba_2einner(eng$6, measurements, job_id_opt, ref_opt, base_art_opt, cand_art_opt, ds_sha_opt$3, ev_sha_opt$3, allow_unverified, new_bottlenecks, env_opt$2, mech_opt, ts$6);
             let _tmp$2;
             if (_bind$42.$tag === 1) {
               const _ok = _bind$42;
@@ -68753,10 +69002,10 @@
             } else {
               const _err = _bind$42;
               _try_err$12 = _err._0;
-              break _L$31;
+              break _L$37;
             }
             eval_res = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionsE2Ok(_tmp$2);
-            break _L$30;
+            break _L$36;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "evaluation error: ";
@@ -68805,8 +69054,8 @@
         }
         let blocks$2;
         let _try_err$13;
-        _L$31: {
-          _L$32: {
+        _L$37: {
+          _L$38: {
             const _bind$44 = _M0FPC14json10from__jsonGRPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockEE(blocks_json$2, undefined);
             if (_bind$44.$tag === 1) {
               const _ok = _bind$44;
@@ -68814,9 +69063,9 @@
             } else {
               const _err = _bind$44;
               _try_err$13 = _err._0;
-              break _L$32;
+              break _L$38;
             }
-            break _L$31;
+            break _L$37;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "invalid InterleavedBlock array: ";
@@ -68826,13 +69075,13 @@
         }
         let accuracy_status;
         let other;
-        _L$32: {
-          _L$33: {
-            _L$34: {
-              _L$35: {
+        _L$38: {
+          _L$39: {
+            _L$40: {
+              _L$41: {
                 const _bind$44 = _M0MPB3Map3getGsRPC14json4JsonE(args, "accuracy_status");
                 if (_bind$44 === undefined) {
-                  break _L$35;
+                  break _L$41;
                 } else {
                   const _Some = _bind$44;
                   const _x = _Some;
@@ -68849,23 +69098,23 @@
                         break;
                       }
                       case "Unverified": {
-                        break _L$35;
+                        break _L$41;
                       }
                       default: {
                         other = _x;
-                        break _L$33;
+                        break _L$39;
                       }
                     }
                   } else {
                     other = _x;
-                    break _L$33;
+                    break _L$39;
                   }
                 }
-                break _L$34;
+                break _L$40;
               }
               accuracy_status = 2;
             }
-            break _L$32;
+            break _L$38;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "invalid accuracy_status '";
@@ -68911,8 +69160,8 @@
           const _Some = _bind$46;
           const _j = _Some;
           let _try_err$14;
-          _L$33: {
-            _L$34: {
+          _L$39: {
+            _L$40: {
               const _bind$47 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$47.$tag === 1) {
                 const _ok = _bind$47;
@@ -68920,9 +69169,9 @@
               } else {
                 const _err = _bind$47;
                 _try_err$14 = _err._0;
-                break _L$34;
+                break _L$40;
               }
-              break _L$33;
+              break _L$39;
             }
             new_bottlenecks$2 = new _M0TPB5ArrayGsE([], 0);
           }
@@ -68950,8 +69199,8 @@
           const _Some = _bind$48;
           const _j = _Some;
           let _try_err$14;
-          _L$33: {
-            _L$34: {
+          _L$39: {
+            _L$40: {
               const _bind$49 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$49.$tag === 1) {
                 const _ok = _bind$49;
@@ -68959,19 +69208,19 @@
               } else {
                 const _err = _bind$49;
                 _try_err$14 = _err._0;
-                break _L$34;
+                break _L$40;
               }
-              break _L$33;
+              break _L$39;
             }
             tags$2 = new _M0TPB5ArrayGsE([], 0);
           }
         }
         let case_id_opt;
-        _L$33: {
-          _L$34: {
+        _L$39: {
+          _L$40: {
             const _bind$49 = _M0MPB3Map3getGsRPC14json4JsonE(args, "case_id");
             if (_bind$49 === undefined) {
-              break _L$34;
+              break _L$40;
             } else {
               const _Some = _bind$49;
               const _x = _Some;
@@ -68981,22 +69230,22 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   case_id_opt = _s;
                 } else {
-                  break _L$34;
+                  break _L$40;
                 }
               } else {
-                break _L$34;
+                break _L$40;
               }
             }
-            break _L$33;
+            break _L$39;
           }
           case_id_opt = undefined;
         }
         let job_id_opt$2;
-        _L$34: {
-          _L$35: {
+        _L$40: {
+          _L$41: {
             const _bind$49 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$49 === undefined) {
-              break _L$35;
+              break _L$41;
             } else {
               const _Some = _bind$49;
               const _x = _Some;
@@ -69006,13 +69255,13 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   job_id_opt$2 = _s;
                 } else {
-                  break _L$35;
+                  break _L$41;
                 }
               } else {
-                break _L$35;
+                break _L$41;
               }
             }
-            break _L$34;
+            break _L$40;
           }
           job_id_opt$2 = undefined;
         }
@@ -69024,8 +69273,8 @@
           const _Some = _bind$49;
           const _j = _Some;
           let _try_err$14;
-          _L$35: {
-            _L$36: {
+          _L$41: {
+            _L$42: {
               const _bind$50 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger22EnvironmentFingerprintE(_j, undefined);
               if (_bind$50.$tag === 1) {
                 const _ok = _bind$50;
@@ -69033,9 +69282,9 @@
               } else {
                 const _err = _bind$50;
                 _try_err$14 = _err._0;
-                break _L$36;
+                break _L$42;
               }
-              break _L$35;
+              break _L$41;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'environment': ";
@@ -69052,8 +69301,8 @@
           const _Some = _bind$50;
           const _j = _Some;
           let _try_err$14;
-          _L$35: {
-            _L$36: {
+          _L$41: {
+            _L$42: {
               const _bind$51 = _M0FPC14json10from__jsonGRPB3MapGsRPB5ArrayGsEEE(_j, undefined);
               if (_bind$51.$tag === 1) {
                 const _ok = _bind$51;
@@ -69061,9 +69310,9 @@
               } else {
                 const _err = _bind$51;
                 _try_err$14 = _err._0;
-                break _L$36;
+                break _L$42;
               }
-              break _L$35;
+              break _L$41;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'observed_mechanisms': ";
@@ -69073,11 +69322,11 @@
           }
         }
         let ref_opt$2;
-        _L$35: {
-          _L$36: {
+        _L$41: {
+          _L$42: {
             const _bind$51 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_snapshot_id");
             if (_bind$51 === undefined) {
-              break _L$36;
+              break _L$42;
             } else {
               const _Some = _bind$51;
               const _x = _Some;
@@ -69086,19 +69335,19 @@
                 const _s = _String._0;
                 ref_opt$2 = _s;
               } else {
-                break _L$36;
+                break _L$42;
               }
             }
-            break _L$35;
+            break _L$41;
           }
           ref_opt$2 = undefined;
         }
         let base_art_opt$2;
-        _L$36: {
-          _L$37: {
+        _L$42: {
+          _L$43: {
             const _bind$51 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_artifact_sha256");
             if (_bind$51 === undefined) {
-              break _L$37;
+              break _L$43;
             } else {
               const _Some = _bind$51;
               const _x = _Some;
@@ -69107,19 +69356,19 @@
                 const _s = _String._0;
                 base_art_opt$2 = _s;
               } else {
-                break _L$37;
+                break _L$43;
               }
             }
-            break _L$36;
+            break _L$42;
           }
           base_art_opt$2 = undefined;
         }
         let cand_art_opt$2;
-        _L$37: {
-          _L$38: {
+        _L$43: {
+          _L$44: {
             const _bind$51 = _M0MPB3Map3getGsRPC14json4JsonE(args, "candidate_artifact_sha256");
             if (_bind$51 === undefined) {
-              break _L$38;
+              break _L$44;
             } else {
               const _Some = _bind$51;
               const _x = _Some;
@@ -69128,19 +69377,61 @@
                 const _s = _String._0;
                 cand_art_opt$2 = _s;
               } else {
-                break _L$38;
+                break _L$44;
               }
             }
-            break _L$37;
+            break _L$43;
           }
           cand_art_opt$2 = undefined;
+        }
+        let ds_sha_opt$4;
+        _L$44: {
+          _L$45: {
+            const _bind$51 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$51 === undefined) {
+              break _L$45;
+            } else {
+              const _Some = _bind$51;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt$4 = _s;
+              } else {
+                break _L$45;
+              }
+            }
+            break _L$44;
+          }
+          ds_sha_opt$4 = undefined;
+        }
+        let ev_sha_opt$4;
+        _L$45: {
+          _L$46: {
+            const _bind$51 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$51 === undefined) {
+              break _L$46;
+            } else {
+              const _Some = _bind$51;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt$4 = _s;
+              } else {
+                break _L$46;
+              }
+            }
+            break _L$45;
+          }
+          ev_sha_opt$4 = undefined;
         }
         const ts$7 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let eval_res$2;
         let _try_err$14;
-        _L$38: {
-          _L$39: {
-            const _bind$51 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine22evaluate__abba_2einner(eng$7, blocks$2, case_id_opt, job_id_opt$2, ref_opt$2, base_art_opt$2, cand_art_opt$2, accuracy_status, allow_unverified$2, min_blocks$2, new_bottlenecks$2, env_opt$3, mech_opt$2, ts$7);
+        _L$46: {
+          _L$47: {
+            const _bind$51 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine22evaluate__abba_2einner(eng$7, blocks$2, case_id_opt, job_id_opt$2, ref_opt$2, base_art_opt$2, cand_art_opt$2, ds_sha_opt$4, ev_sha_opt$4, accuracy_status, allow_unverified$2, min_blocks$2, new_bottlenecks$2, env_opt$3, mech_opt$2, ts$7);
             let _tmp$2;
             if (_bind$51.$tag === 1) {
               const _ok = _bind$51;
@@ -69148,10 +69439,10 @@
             } else {
               const _err = _bind$51;
               _try_err$14 = _err._0;
-              break _L$39;
+              break _L$47;
             }
             eval_res$2 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionsE2Ok(_tmp$2);
-            break _L$38;
+            break _L$46;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "abba evaluation error: ";
@@ -69191,11 +69482,11 @@
           return _M0FP38HLyyy0568evalloop3mcp9tool__err(_m);
         }
         let job_id$2;
-        _L$39: {
-          _L$40: {
+        _L$47: {
+          _L$48: {
             const _bind$52 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$52 === undefined) {
-              break _L$40;
+              break _L$48;
             } else {
               const _Some = _bind$52;
               const _x = _Some;
@@ -69205,13 +69496,13 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   job_id$2 = _s;
                 } else {
-                  break _L$40;
+                  break _L$48;
                 }
               } else {
-                break _L$40;
+                break _L$48;
               }
             }
-            break _L$39;
+            break _L$47;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required non-empty string 'job_id'");
         }
@@ -69225,8 +69516,8 @@
         }
         let measurements$2;
         let _try_err$15;
-        _L$40: {
-          _L$41: {
+        _L$48: {
+          _L$49: {
             const _bind$53 = _M0FPC14json10from__jsonGRPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementEE(meas_json$2, undefined);
             if (_bind$53.$tag === 1) {
               const _ok = _bind$53;
@@ -69234,9 +69525,9 @@
             } else {
               const _err = _bind$53;
               _try_err$15 = _err._0;
-              break _L$41;
+              break _L$49;
             }
-            break _L$40;
+            break _L$48;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "invalid holdout CaseMeasurement array: ";
@@ -69265,8 +69556,8 @@
           const _Some = _bind$54;
           const _j = _Some;
           let _try_err$16;
-          _L$41: {
-            _L$42: {
+          _L$49: {
+            _L$50: {
               const _bind$55 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger22EnvironmentFingerprintE(_j, undefined);
               if (_bind$55.$tag === 1) {
                 const _ok = _bind$55;
@@ -69274,9 +69565,9 @@
               } else {
                 const _err = _bind$55;
                 _try_err$16 = _err._0;
-                break _L$42;
+                break _L$50;
               }
-              break _L$41;
+              break _L$49;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'environment': ";
@@ -69308,8 +69599,8 @@
           const _Some = _bind$56;
           const _j = _Some;
           let _try_err$16;
-          _L$41: {
-            _L$42: {
+          _L$49: {
+            _L$50: {
               const _bind$57 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$57.$tag === 1) {
                 const _ok = _bind$57;
@@ -69317,19 +69608,19 @@
               } else {
                 const _err = _bind$57;
                 _try_err$16 = _err._0;
-                break _L$42;
+                break _L$50;
               }
-              break _L$41;
+              break _L$49;
             }
             tags$3 = new _M0TPB5ArrayGsE([], 0);
           }
         }
         let manifest_opt;
-        _L$41: {
-          _L$42: {
+        _L$49: {
+          _L$50: {
             const _bind$57 = _M0MPB3Map3getGsRPC14json4JsonE(args, "manifest_sha256");
             if (_bind$57 === undefined) {
-              break _L$42;
+              break _L$50;
             } else {
               const _Some = _bind$57;
               const _x = _Some;
@@ -69339,22 +69630,22 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   manifest_opt = _s;
                 } else {
-                  break _L$42;
+                  break _L$50;
                 }
               } else {
-                break _L$42;
+                break _L$50;
               }
             }
-            break _L$41;
+            break _L$49;
           }
           manifest_opt = undefined;
         }
         let ref_opt$3;
-        _L$42: {
-          _L$43: {
+        _L$50: {
+          _L$51: {
             const _bind$57 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_snapshot_id");
             if (_bind$57 === undefined) {
-              break _L$43;
+              break _L$51;
             } else {
               const _Some = _bind$57;
               const _x = _Some;
@@ -69363,19 +69654,19 @@
                 const _s = _String._0;
                 ref_opt$3 = _s;
               } else {
-                break _L$43;
+                break _L$51;
               }
             }
-            break _L$42;
+            break _L$50;
           }
           ref_opt$3 = undefined;
         }
         let base_art_opt$3;
-        _L$43: {
-          _L$44: {
+        _L$51: {
+          _L$52: {
             const _bind$57 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_artifact_sha256");
             if (_bind$57 === undefined) {
-              break _L$44;
+              break _L$52;
             } else {
               const _Some = _bind$57;
               const _x = _Some;
@@ -69384,19 +69675,19 @@
                 const _s = _String._0;
                 base_art_opt$3 = _s;
               } else {
-                break _L$44;
+                break _L$52;
               }
             }
-            break _L$43;
+            break _L$51;
           }
           base_art_opt$3 = undefined;
         }
         let cand_art_opt$3;
-        _L$44: {
-          _L$45: {
+        _L$52: {
+          _L$53: {
             const _bind$57 = _M0MPB3Map3getGsRPC14json4JsonE(args, "candidate_artifact_sha256");
             if (_bind$57 === undefined) {
-              break _L$45;
+              break _L$53;
             } else {
               const _Some = _bind$57;
               const _x = _Some;
@@ -69405,19 +69696,61 @@
                 const _s = _String._0;
                 cand_art_opt$3 = _s;
               } else {
-                break _L$45;
+                break _L$53;
               }
             }
-            break _L$44;
+            break _L$52;
           }
           cand_art_opt$3 = undefined;
+        }
+        let ds_sha_opt$5;
+        _L$53: {
+          _L$54: {
+            const _bind$57 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$57 === undefined) {
+              break _L$54;
+            } else {
+              const _Some = _bind$57;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt$5 = _s;
+              } else {
+                break _L$54;
+              }
+            }
+            break _L$53;
+          }
+          ds_sha_opt$5 = undefined;
+        }
+        let ev_sha_opt$5;
+        _L$54: {
+          _L$55: {
+            const _bind$57 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$57 === undefined) {
+              break _L$55;
+            } else {
+              const _Some = _bind$57;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt$5 = _s;
+              } else {
+                break _L$55;
+              }
+            }
+            break _L$54;
+          }
+          ev_sha_opt$5 = undefined;
         }
         const ts$8 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let hold_res;
         let _try_err$16;
-        _L$45: {
-          _L$46: {
-            const _bind$57 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einner(eng$8, measurements$2, job_id$2, ref_opt$3, base_art_opt$3, cand_art_opt$3, allow_unverified$3, env_opt$4, manifest_opt, ts$8);
+        _L$55: {
+          _L$56: {
+            const _bind$57 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25evaluate__holdout_2einner(eng$8, measurements$2, job_id$2, ref_opt$3, base_art_opt$3, cand_art_opt$3, ds_sha_opt$5, ev_sha_opt$5, allow_unverified$3, env_opt$4, manifest_opt, ts$8);
             let _tmp$2;
             if (_bind$57.$tag === 1) {
               const _ok = _bind$57;
@@ -69425,10 +69758,10 @@
             } else {
               const _err = _bind$57;
               _try_err$16 = _err._0;
-              break _L$46;
+              break _L$56;
             }
             hold_res = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultsE2Ok(_tmp$2);
-            break _L$45;
+            break _L$55;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "holdout evaluation error: ";
@@ -69466,11 +69799,11 @@
           return _M0FP38HLyyy0568evalloop3mcp9tool__err(_m);
         }
         let job_id$3;
-        _L$46: {
-          _L$47: {
+        _L$56: {
+          _L$57: {
             const _bind$58 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$58 === undefined) {
-              break _L$47;
+              break _L$57;
             } else {
               const _Some = _bind$58;
               const _x = _Some;
@@ -69480,13 +69813,13 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   job_id$3 = _s;
                 } else {
-                  break _L$47;
+                  break _L$57;
                 }
               } else {
-                break _L$47;
+                break _L$57;
               }
             }
-            break _L$46;
+            break _L$56;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required non-empty string 'job_id'");
         }
@@ -69533,8 +69866,8 @@
           const _Some = _bind$61;
           const _j = _Some;
           let _try_err$17;
-          _L$47: {
-            _L$48: {
+          _L$57: {
+            _L$58: {
               const _bind$62 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger22EnvironmentFingerprintE(_j, undefined);
               if (_bind$62.$tag === 1) {
                 const _ok = _bind$62;
@@ -69542,9 +69875,9 @@
               } else {
                 const _err = _bind$62;
                 _try_err$17 = _err._0;
-                break _L$48;
+                break _L$58;
               }
-              break _L$47;
+              break _L$57;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'environment': ";
@@ -69576,8 +69909,8 @@
           const _Some = _bind$63;
           const _j = _Some;
           let _try_err$17;
-          _L$47: {
-            _L$48: {
+          _L$57: {
+            _L$58: {
               const _bind$64 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$64.$tag === 1) {
                 const _ok = _bind$64;
@@ -69585,19 +69918,19 @@
               } else {
                 const _err = _bind$64;
                 _try_err$17 = _err._0;
-                break _L$48;
+                break _L$58;
               }
-              break _L$47;
+              break _L$57;
             }
             tags$4 = new _M0TPB5ArrayGsE([], 0);
           }
         }
         let manifest_opt$2;
-        _L$47: {
-          _L$48: {
+        _L$57: {
+          _L$58: {
             const _bind$64 = _M0MPB3Map3getGsRPC14json4JsonE(args, "manifest_sha256");
             if (_bind$64 === undefined) {
-              break _L$48;
+              break _L$58;
             } else {
               const _Some = _bind$64;
               const _x = _Some;
@@ -69607,22 +69940,22 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   manifest_opt$2 = _s;
                 } else {
-                  break _L$48;
+                  break _L$58;
                 }
               } else {
-                break _L$48;
+                break _L$58;
               }
             }
-            break _L$47;
+            break _L$57;
           }
           manifest_opt$2 = undefined;
         }
         let ref_opt$4;
-        _L$48: {
-          _L$49: {
+        _L$58: {
+          _L$59: {
             const _bind$64 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_snapshot_id");
             if (_bind$64 === undefined) {
-              break _L$49;
+              break _L$59;
             } else {
               const _Some = _bind$64;
               const _x = _Some;
@@ -69631,19 +69964,19 @@
                 const _s = _String._0;
                 ref_opt$4 = _s;
               } else {
-                break _L$49;
+                break _L$59;
               }
             }
-            break _L$48;
+            break _L$58;
           }
           ref_opt$4 = undefined;
         }
         let base_art_opt$4;
-        _L$49: {
-          _L$50: {
+        _L$59: {
+          _L$60: {
             const _bind$64 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_artifact_sha256");
             if (_bind$64 === undefined) {
-              break _L$50;
+              break _L$60;
             } else {
               const _Some = _bind$64;
               const _x = _Some;
@@ -69652,19 +69985,19 @@
                 const _s = _String._0;
                 base_art_opt$4 = _s;
               } else {
-                break _L$50;
+                break _L$60;
               }
             }
-            break _L$49;
+            break _L$59;
           }
           base_art_opt$4 = undefined;
         }
         let cand_art_opt$4;
-        _L$50: {
-          _L$51: {
+        _L$60: {
+          _L$61: {
             const _bind$64 = _M0MPB3Map3getGsRPC14json4JsonE(args, "candidate_artifact_sha256");
             if (_bind$64 === undefined) {
-              break _L$51;
+              break _L$61;
             } else {
               const _Some = _bind$64;
               const _x = _Some;
@@ -69673,19 +70006,61 @@
                 const _s = _String._0;
                 cand_art_opt$4 = _s;
               } else {
-                break _L$51;
+                break _L$61;
               }
             }
-            break _L$50;
+            break _L$60;
           }
           cand_art_opt$4 = undefined;
+        }
+        let ds_sha_opt$6;
+        _L$61: {
+          _L$62: {
+            const _bind$64 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$64 === undefined) {
+              break _L$62;
+            } else {
+              const _Some = _bind$64;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt$6 = _s;
+              } else {
+                break _L$62;
+              }
+            }
+            break _L$61;
+          }
+          ds_sha_opt$6 = undefined;
+        }
+        let ev_sha_opt$6;
+        _L$62: {
+          _L$63: {
+            const _bind$64 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$64 === undefined) {
+              break _L$63;
+            } else {
+              const _Some = _bind$64;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt$6 = _s;
+              } else {
+                break _L$63;
+              }
+            }
+            break _L$62;
+          }
+          ev_sha_opt$6 = undefined;
         }
         const ts$9 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let hold_res$2;
         let _try_err$17;
-        _L$51: {
-          _L$52: {
-            const _bind$64 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einner(eng$9, holdout_cases, job_id$3, ref_opt$4, base_art_opt$4, cand_art_opt$4, allow_unverified$4, env_opt$5, manifest_opt$2, ts$9);
+        _L$63: {
+          _L$64: {
+            const _bind$64 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine43evaluate__multi__objective__holdout_2einner(eng$9, holdout_cases, job_id$3, ref_opt$4, base_art_opt$4, cand_art_opt$4, ds_sha_opt$6, ev_sha_opt$6, allow_unverified$4, env_opt$5, manifest_opt$2, ts$9);
             let _tmp$2;
             if (_bind$64.$tag === 1) {
               const _ok = _bind$64;
@@ -69693,10 +70068,10 @@
             } else {
               const _err = _bind$64;
               _try_err$17 = _err._0;
-              break _L$52;
+              break _L$64;
             }
             hold_res$2 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine22SanitizedHoldoutResultsE2Ok(_tmp$2);
-            break _L$51;
+            break _L$63;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "multi-objective holdout evaluation error: ";
@@ -69737,15 +70112,15 @@
         let union_opt;
         let miss_c;
         let miss_b;
-        _L$52: {
+        _L$64: {
           const _bind$65 = _M0MPB3Map3getGsRPC14json4JsonE(args, "counts");
           if (_bind$65 === undefined) {
             let base_arr;
-            _L$53: {
-              _L$54: {
+            _L$65: {
+              _L$66: {
                 const _bind$66 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_items");
                 if (_bind$66 === undefined) {
-                  break _L$54;
+                  break _L$66;
                 } else {
                   const _Some = _bind$66;
                   const _x = _Some;
@@ -69753,19 +70128,19 @@
                     const _Array = _x;
                     base_arr = _Array._0;
                   } else {
-                    break _L$54;
+                    break _L$66;
                   }
                 }
-                break _L$53;
+                break _L$65;
               }
               return _M0FP38HLyyy0568evalloop3mcp9tool__err("provide either 'counts' or ('baseline_items' and 'candidate_items')");
             }
             let cand_arr;
-            _L$54: {
-              _L$55: {
+            _L$66: {
+              _L$67: {
                 const _bind$66 = _M0MPB3Map3getGsRPC14json4JsonE(args, "candidate_items");
                 if (_bind$66 === undefined) {
-                  break _L$55;
+                  break _L$67;
                 } else {
                   const _Some = _bind$66;
                   const _x = _Some;
@@ -69773,10 +70148,10 @@
                     const _Array = _x;
                     cand_arr = _Array._0;
                   } else {
-                    break _L$55;
+                    break _L$67;
                   }
                 }
-                break _L$54;
+                break _L$66;
               }
               return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required 'candidate_items' array when 'counts' is omitted");
             }
@@ -69791,43 +70166,43 @@
               const _ = _tmp$2;
               if (_ < _bind$68) {
                 const j = _bind$69[_];
-                _L$55: {
-                  _L$56: {
+                _L$67: {
+                  _L$68: {
                     if (j.$tag === 6) {
                       const _Object = j;
                       const _o = _Object._0;
-                      _L$57: {
-                        _L$58: {
+                      _L$69: {
+                        _L$70: {
                           const _bind$70 = _M0MPB3Map3getGsRPC14json4JsonE(_o, "id");
                           if (_bind$70 === undefined) {
-                            break _L$58;
+                            break _L$70;
                           } else {
                             const _Some = _bind$70;
                             const _x = _Some;
                             if (_x.$tag === 4) {
                               const _String = _x;
                               const _id = _String._0;
-                              _L$59: {
-                                _L$60: {
+                              _L$71: {
+                                _L$72: {
                                   let p;
-                                  _L$61: {
+                                  _L$73: {
                                     const _bind$71 = _M0MPB3Map3getGsRPC14json4JsonE(_o, "passed");
                                     if (_bind$71 === undefined) {
-                                      break _L$60;
+                                      break _L$72;
                                     } else {
                                       const _Some$2 = _bind$71;
                                       const _x$2 = _Some$2;
                                       switch (_x$2.$tag) {
                                         case 1: {
                                           p = _x$2;
-                                          break _L$61;
+                                          break _L$73;
                                         }
                                         case 2: {
                                           p = _x$2;
-                                          break _L$61;
+                                          break _L$73;
                                         }
                                         default: {
-                                          break _L$60;
+                                          break _L$72;
                                         }
                                       }
                                     }
@@ -69848,22 +70223,22 @@
                                     _tmp$3 = false;
                                   }
                                   _M0MPB3Map3setGsbE(base_map, _id, _tmp$3);
-                                  break _L$59;
+                                  break _L$71;
                                 }
-                                break _L$56;
+                                break _L$68;
                               }
                             } else {
-                              break _L$58;
+                              break _L$70;
                             }
                           }
-                          break _L$57;
+                          break _L$69;
                         }
-                        break _L$56;
+                        break _L$68;
                       }
                     } else {
-                      break _L$56;
+                      break _L$68;
                     }
-                    break _L$55;
+                    break _L$67;
                   }
                   return _M0FP38HLyyy0568evalloop3mcp9tool__err("each baseline_items element must have string 'id' and boolean 'passed'");
                 }
@@ -69880,43 +70255,43 @@
               const _ = _tmp$3;
               if (_ < _bind$70) {
                 const j = _bind$71[_];
-                _L$55: {
-                  _L$56: {
+                _L$67: {
+                  _L$68: {
                     if (j.$tag === 6) {
                       const _Object = j;
                       const _o = _Object._0;
-                      _L$57: {
-                        _L$58: {
+                      _L$69: {
+                        _L$70: {
                           const _bind$72 = _M0MPB3Map3getGsRPC14json4JsonE(_o, "id");
                           if (_bind$72 === undefined) {
-                            break _L$58;
+                            break _L$70;
                           } else {
                             const _Some = _bind$72;
                             const _x = _Some;
                             if (_x.$tag === 4) {
                               const _String = _x;
                               const _id = _String._0;
-                              _L$59: {
-                                _L$60: {
+                              _L$71: {
+                                _L$72: {
                                   let p;
-                                  _L$61: {
+                                  _L$73: {
                                     const _bind$73 = _M0MPB3Map3getGsRPC14json4JsonE(_o, "passed");
                                     if (_bind$73 === undefined) {
-                                      break _L$60;
+                                      break _L$72;
                                     } else {
                                       const _Some$2 = _bind$73;
                                       const _x$2 = _Some$2;
                                       switch (_x$2.$tag) {
                                         case 1: {
                                           p = _x$2;
-                                          break _L$61;
+                                          break _L$73;
                                         }
                                         case 2: {
                                           p = _x$2;
-                                          break _L$61;
+                                          break _L$73;
                                         }
                                         default: {
-                                          break _L$60;
+                                          break _L$72;
                                         }
                                       }
                                     }
@@ -69937,22 +70312,22 @@
                                     _tmp$4 = false;
                                   }
                                   _M0MPB3Map3setGsbE(cand_map, _id, _tmp$4);
-                                  break _L$59;
+                                  break _L$71;
                                 }
-                                break _L$56;
+                                break _L$68;
                               }
                             } else {
-                              break _L$58;
+                              break _L$70;
                             }
                           }
-                          break _L$57;
+                          break _L$69;
                         }
-                        break _L$56;
+                        break _L$68;
                       }
                     } else {
-                      break _L$56;
+                      break _L$68;
                     }
-                    break _L$55;
+                    break _L$67;
                   }
                   return _M0FP38HLyyy0568evalloop3mcp9tool__err("each candidate_items element must have string 'id' and boolean 'passed'");
                 }
@@ -70021,14 +70396,14 @@
             union_opt = union_n;
             miss_c = mc;
             miss_b = mb;
-            break _L$52;
+            break _L$64;
           } else {
             const _Some = _bind$65;
             const _cj = _Some;
             let c;
             let _try_err$18;
-            _L$53: {
-              _L$54: {
+            _L$65: {
+              _L$66: {
                 const _bind$66 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop4stat18PairedBinaryCountsE(_cj, undefined);
                 if (_bind$66.$tag === 1) {
                   const _ok = _bind$66;
@@ -70036,9 +70411,9 @@
                 } else {
                   const _err = _bind$66;
                   _try_err$18 = _err._0;
-                  break _L$54;
+                  break _L$66;
                 }
-                break _L$53;
+                break _L$65;
               }
               const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
               const _p$5 = "invalid 'counts': ";
@@ -70050,7 +70425,7 @@
             union_opt = undefined;
             miss_c = 0;
             miss_b = 0;
-            break _L$52;
+            break _L$64;
           }
         }
         const _bind$65 = _M0MPB3Map3getGsRPC14json4JsonE(args, "min_coverage");
@@ -70068,11 +70443,11 @@
           }
         }
         let case_id_opt$2;
-        _L$53: {
-          _L$54: {
+        _L$65: {
+          _L$66: {
             const _bind$66 = _M0MPB3Map3getGsRPC14json4JsonE(args, "case_id");
             if (_bind$66 === undefined) {
-              break _L$54;
+              break _L$66;
             } else {
               const _Some = _bind$66;
               const _x = _Some;
@@ -70082,22 +70457,22 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   case_id_opt$2 = _s;
                 } else {
-                  break _L$54;
+                  break _L$66;
                 }
               } else {
-                break _L$54;
+                break _L$66;
               }
             }
-            break _L$53;
+            break _L$65;
           }
           case_id_opt$2 = undefined;
         }
         let job_id_opt$3;
-        _L$54: {
-          _L$55: {
+        _L$66: {
+          _L$67: {
             const _bind$66 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$66 === undefined) {
-              break _L$55;
+              break _L$67;
             } else {
               const _Some = _bind$66;
               const _x = _Some;
@@ -70107,13 +70482,13 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   job_id_opt$3 = _s;
                 } else {
-                  break _L$55;
+                  break _L$67;
                 }
               } else {
-                break _L$55;
+                break _L$67;
               }
             }
-            break _L$54;
+            break _L$66;
           }
           job_id_opt$3 = undefined;
         }
@@ -70125,8 +70500,8 @@
           const _Some = _bind$66;
           const _j = _Some;
           let _try_err$18;
-          _L$55: {
-            _L$56: {
+          _L$67: {
+            _L$68: {
               const _bind$67 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$67.$tag === 1) {
                 const _ok = _bind$67;
@@ -70134,9 +70509,9 @@
               } else {
                 const _err = _bind$67;
                 _try_err$18 = _err._0;
-                break _L$56;
+                break _L$68;
               }
-              break _L$55;
+              break _L$67;
             }
             new_bottlenecks$3 = new _M0TPB5ArrayGsE([], 0);
           }
@@ -70164,8 +70539,8 @@
           const _Some = _bind$68;
           const _j = _Some;
           let _try_err$18;
-          _L$55: {
-            _L$56: {
+          _L$67: {
+            _L$68: {
               const _bind$69 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$69.$tag === 1) {
                 const _ok = _bind$69;
@@ -70173,9 +70548,9 @@
               } else {
                 const _err = _bind$69;
                 _try_err$18 = _err._0;
-                break _L$56;
+                break _L$68;
               }
-              break _L$55;
+              break _L$67;
             }
             tags$5 = new _M0TPB5ArrayGsE([], 0);
           }
@@ -70188,8 +70563,8 @@
           const _Some = _bind$69;
           const _j = _Some;
           let _try_err$18;
-          _L$55: {
-            _L$56: {
+          _L$67: {
+            _L$68: {
               const _bind$70 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger22EnvironmentFingerprintE(_j, undefined);
               if (_bind$70.$tag === 1) {
                 const _ok = _bind$70;
@@ -70197,9 +70572,9 @@
               } else {
                 const _err = _bind$70;
                 _try_err$18 = _err._0;
-                break _L$56;
+                break _L$68;
               }
-              break _L$55;
+              break _L$67;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'environment': ";
@@ -70216,8 +70591,8 @@
           const _Some = _bind$70;
           const _j = _Some;
           let _try_err$18;
-          _L$55: {
-            _L$56: {
+          _L$67: {
+            _L$68: {
               const _bind$71 = _M0FPC14json10from__jsonGRPB3MapGsRPB5ArrayGsEEE(_j, undefined);
               if (_bind$71.$tag === 1) {
                 const _ok = _bind$71;
@@ -70225,9 +70600,9 @@
               } else {
                 const _err = _bind$71;
                 _try_err$18 = _err._0;
-                break _L$56;
+                break _L$68;
               }
-              break _L$55;
+              break _L$67;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'observed_mechanisms': ";
@@ -70237,11 +70612,11 @@
           }
         }
         let ref_opt$5;
-        _L$55: {
-          _L$56: {
+        _L$67: {
+          _L$68: {
             const _bind$71 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_snapshot_id");
             if (_bind$71 === undefined) {
-              break _L$56;
+              break _L$68;
             } else {
               const _Some = _bind$71;
               const _x = _Some;
@@ -70250,19 +70625,19 @@
                 const _s = _String._0;
                 ref_opt$5 = _s;
               } else {
-                break _L$56;
+                break _L$68;
               }
             }
-            break _L$55;
+            break _L$67;
           }
           ref_opt$5 = undefined;
         }
         let base_art_opt$5;
-        _L$56: {
-          _L$57: {
+        _L$68: {
+          _L$69: {
             const _bind$71 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_artifact_sha256");
             if (_bind$71 === undefined) {
-              break _L$57;
+              break _L$69;
             } else {
               const _Some = _bind$71;
               const _x = _Some;
@@ -70271,19 +70646,19 @@
                 const _s = _String._0;
                 base_art_opt$5 = _s;
               } else {
-                break _L$57;
+                break _L$69;
               }
             }
-            break _L$56;
+            break _L$68;
           }
           base_art_opt$5 = undefined;
         }
         let cand_art_opt$5;
-        _L$57: {
-          _L$58: {
+        _L$69: {
+          _L$70: {
             const _bind$71 = _M0MPB3Map3getGsRPC14json4JsonE(args, "candidate_artifact_sha256");
             if (_bind$71 === undefined) {
-              break _L$58;
+              break _L$70;
             } else {
               const _Some = _bind$71;
               const _x = _Some;
@@ -70292,19 +70667,61 @@
                 const _s = _String._0;
                 cand_art_opt$5 = _s;
               } else {
-                break _L$58;
+                break _L$70;
               }
             }
-            break _L$57;
+            break _L$69;
           }
           cand_art_opt$5 = undefined;
+        }
+        let ds_sha_opt$7;
+        _L$70: {
+          _L$71: {
+            const _bind$71 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$71 === undefined) {
+              break _L$71;
+            } else {
+              const _Some = _bind$71;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt$7 = _s;
+              } else {
+                break _L$71;
+              }
+            }
+            break _L$70;
+          }
+          ds_sha_opt$7 = undefined;
+        }
+        let ev_sha_opt$7;
+        _L$71: {
+          _L$72: {
+            const _bind$71 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$71 === undefined) {
+              break _L$72;
+            } else {
+              const _Some = _bind$71;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt$7 = _s;
+              } else {
+                break _L$72;
+              }
+            }
+            break _L$71;
+          }
+          ev_sha_opt$7 = undefined;
         }
         const ts$10 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let eval_res$3;
         let _try_err$18;
-        _L$58: {
-          _L$59: {
-            const _bind$71 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine32evaluate__paired__binary_2einner(eng$10, counts, case_id_opt$2, job_id_opt$3, ref_opt$5, base_art_opt$5, cand_art_opt$5, union_opt, miss_c, miss_b, min_cov$2, new_bottlenecks$3, env_opt$6, mech_opt$3, ts$10);
+        _L$72: {
+          _L$73: {
+            const _bind$71 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine32evaluate__paired__binary_2einner(eng$10, counts, case_id_opt$2, job_id_opt$3, ref_opt$5, base_art_opt$5, cand_art_opt$5, ds_sha_opt$7, ev_sha_opt$7, union_opt, miss_c, miss_b, min_cov$2, new_bottlenecks$3, env_opt$6, mech_opt$3, ts$10);
             let _tmp$2;
             if (_bind$71.$tag === 1) {
               const _ok = _bind$71;
@@ -70312,10 +70729,10 @@
             } else {
               const _err = _bind$71;
               _try_err$18 = _err._0;
-              break _L$59;
+              break _L$73;
             }
             eval_res$3 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionsE2Ok(_tmp$2);
-            break _L$58;
+            break _L$72;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "paired binary evaluation error: ";
@@ -70362,8 +70779,8 @@
           const _Some = _bind$72;
           const _j = _Some;
           let _try_err$19;
-          _L$59: {
-            _L$60: {
+          _L$73: {
+            _L$74: {
               const _bind$73 = _M0FPC14json10from__jsonGRPB5ArrayGRP38HLyyy0568evalloop4stat17MetricMeasurementEE(_j, undefined);
               if (_bind$73.$tag === 1) {
                 const _ok = _bind$73;
@@ -70371,9 +70788,9 @@
               } else {
                 const _err = _bind$73;
                 _try_err$19 = _err._0;
-                break _L$60;
+                break _L$74;
               }
-              break _L$59;
+              break _L$73;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid MetricMeasurement array: ";
@@ -70383,16 +70800,16 @@
           }
         }
         let pb_measurements;
-        _L$59: {
-          _L$60: {
+        _L$73: {
+          _L$74: {
             const _bind$73 = _M0MPB3Map3getGsRPC14json4JsonE(args, "paired_binary_measurements");
             if (_bind$73 === undefined) {
-              break _L$60;
+              break _L$74;
             } else {
               const _Some = _bind$73;
               const _x = _Some;
               if (_x.$tag === 0) {
-                break _L$60;
+                break _L$74;
               } else {
                 const _bind$74 = _M0FP38HLyyy0568evalloop3mcp24parse__pb__metric__array(_x);
                 if (_bind$74.$tag === 1) {
@@ -70405,19 +70822,19 @@
                 }
               }
             }
-            break _L$59;
+            break _L$73;
           }
           pb_measurements = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat29PairedBinaryMetricMeasurementE([], 0);
         }
         let accuracy_status$2;
         let other$2;
-        _L$60: {
-          _L$61: {
-            _L$62: {
-              _L$63: {
+        _L$74: {
+          _L$75: {
+            _L$76: {
+              _L$77: {
                 const _bind$73 = _M0MPB3Map3getGsRPC14json4JsonE(args, "accuracy_status");
                 if (_bind$73 === undefined) {
-                  break _L$63;
+                  break _L$77;
                 } else {
                   const _Some = _bind$73;
                   const _x = _Some;
@@ -70434,23 +70851,23 @@
                         break;
                       }
                       case "Unverified": {
-                        break _L$63;
+                        break _L$77;
                       }
                       default: {
                         other$2 = _x;
-                        break _L$61;
+                        break _L$75;
                       }
                     }
                   } else {
                     other$2 = _x;
-                    break _L$61;
+                    break _L$75;
                   }
                 }
-                break _L$62;
+                break _L$76;
               }
               accuracy_status$2 = 2;
             }
-            break _L$60;
+            break _L$74;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "invalid accuracy_status '";
@@ -70488,11 +70905,11 @@
           }
         }
         let job_id_opt$4;
-        _L$61: {
-          _L$62: {
+        _L$75: {
+          _L$76: {
             const _bind$75 = _M0MPB3Map3getGsRPC14json4JsonE(args, "job_id");
             if (_bind$75 === undefined) {
-              break _L$62;
+              break _L$76;
             } else {
               const _Some = _bind$75;
               const _x = _Some;
@@ -70502,13 +70919,13 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   job_id_opt$4 = _s;
                 } else {
-                  break _L$62;
+                  break _L$76;
                 }
               } else {
-                break _L$62;
+                break _L$76;
               }
             }
-            break _L$61;
+            break _L$75;
           }
           job_id_opt$4 = undefined;
         }
@@ -70520,8 +70937,8 @@
           const _Some = _bind$75;
           const _j = _Some;
           let _try_err$19;
-          _L$62: {
-            _L$63: {
+          _L$76: {
+            _L$77: {
               const _bind$76 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$76.$tag === 1) {
                 const _ok = _bind$76;
@@ -70529,9 +70946,9 @@
               } else {
                 const _err = _bind$76;
                 _try_err$19 = _err._0;
-                break _L$63;
+                break _L$77;
               }
-              break _L$62;
+              break _L$76;
             }
             new_bottlenecks$4 = new _M0TPB5ArrayGsE([], 0);
           }
@@ -70559,8 +70976,8 @@
           const _Some = _bind$77;
           const _j = _Some;
           let _try_err$19;
-          _L$62: {
-            _L$63: {
+          _L$76: {
+            _L$77: {
               const _bind$78 = _M0FPC14json10from__jsonGRPB5ArrayGsEE(_j, undefined);
               if (_bind$78.$tag === 1) {
                 const _ok = _bind$78;
@@ -70568,9 +70985,9 @@
               } else {
                 const _err = _bind$78;
                 _try_err$19 = _err._0;
-                break _L$63;
+                break _L$77;
               }
-              break _L$62;
+              break _L$76;
             }
             tags$6 = new _M0TPB5ArrayGsE([], 0);
           }
@@ -70583,8 +71000,8 @@
           const _Some = _bind$78;
           const _j = _Some;
           let _try_err$19;
-          _L$62: {
-            _L$63: {
+          _L$76: {
+            _L$77: {
               const _bind$79 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger22EnvironmentFingerprintE(_j, undefined);
               if (_bind$79.$tag === 1) {
                 const _ok = _bind$79;
@@ -70592,9 +71009,9 @@
               } else {
                 const _err = _bind$79;
                 _try_err$19 = _err._0;
-                break _L$63;
+                break _L$77;
               }
-              break _L$62;
+              break _L$76;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'environment': ";
@@ -70611,8 +71028,8 @@
           const _Some = _bind$79;
           const _j = _Some;
           let _try_err$19;
-          _L$62: {
-            _L$63: {
+          _L$76: {
+            _L$77: {
               const _bind$80 = _M0FPC14json10from__jsonGRPB3MapGsRPB5ArrayGsEEE(_j, undefined);
               if (_bind$80.$tag === 1) {
                 const _ok = _bind$80;
@@ -70620,9 +71037,9 @@
               } else {
                 const _err = _bind$80;
                 _try_err$19 = _err._0;
-                break _L$63;
+                break _L$77;
               }
-              break _L$62;
+              break _L$76;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid 'observed_mechanisms': ";
@@ -70632,11 +71049,11 @@
           }
         }
         let ref_opt$6;
-        _L$62: {
-          _L$63: {
+        _L$76: {
+          _L$77: {
             const _bind$80 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_snapshot_id");
             if (_bind$80 === undefined) {
-              break _L$63;
+              break _L$77;
             } else {
               const _Some = _bind$80;
               const _x = _Some;
@@ -70645,19 +71062,19 @@
                 const _s = _String._0;
                 ref_opt$6 = _s;
               } else {
-                break _L$63;
+                break _L$77;
               }
             }
-            break _L$62;
+            break _L$76;
           }
           ref_opt$6 = undefined;
         }
         let base_art_opt$6;
-        _L$63: {
-          _L$64: {
+        _L$77: {
+          _L$78: {
             const _bind$80 = _M0MPB3Map3getGsRPC14json4JsonE(args, "baseline_artifact_sha256");
             if (_bind$80 === undefined) {
-              break _L$64;
+              break _L$78;
             } else {
               const _Some = _bind$80;
               const _x = _Some;
@@ -70666,19 +71083,19 @@
                 const _s = _String._0;
                 base_art_opt$6 = _s;
               } else {
-                break _L$64;
+                break _L$78;
               }
             }
-            break _L$63;
+            break _L$77;
           }
           base_art_opt$6 = undefined;
         }
         let cand_art_opt$6;
-        _L$64: {
-          _L$65: {
+        _L$78: {
+          _L$79: {
             const _bind$80 = _M0MPB3Map3getGsRPC14json4JsonE(args, "candidate_artifact_sha256");
             if (_bind$80 === undefined) {
-              break _L$65;
+              break _L$79;
             } else {
               const _Some = _bind$80;
               const _x = _Some;
@@ -70687,19 +71104,61 @@
                 const _s = _String._0;
                 cand_art_opt$6 = _s;
               } else {
-                break _L$65;
+                break _L$79;
               }
             }
-            break _L$64;
+            break _L$78;
           }
           cand_art_opt$6 = undefined;
+        }
+        let ds_sha_opt$8;
+        _L$79: {
+          _L$80: {
+            const _bind$80 = _M0MPB3Map3getGsRPC14json4JsonE(args, "dataset_sha256");
+            if (_bind$80 === undefined) {
+              break _L$80;
+            } else {
+              const _Some = _bind$80;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ds_sha_opt$8 = _s;
+              } else {
+                break _L$80;
+              }
+            }
+            break _L$79;
+          }
+          ds_sha_opt$8 = undefined;
+        }
+        let ev_sha_opt$8;
+        _L$80: {
+          _L$81: {
+            const _bind$80 = _M0MPB3Map3getGsRPC14json4JsonE(args, "evaluator_sha256");
+            if (_bind$80 === undefined) {
+              break _L$81;
+            } else {
+              const _Some = _bind$80;
+              const _x = _Some;
+              if (_x.$tag === 4) {
+                const _String = _x;
+                const _s = _String._0;
+                ev_sha_opt$8 = _s;
+              } else {
+                break _L$81;
+              }
+            }
+            break _L$80;
+          }
+          ev_sha_opt$8 = undefined;
         }
         const ts$11 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let eval_res$4;
         let _try_err$19;
-        _L$65: {
-          _L$66: {
-            const _bind$80 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34evaluate__multi__objective_2einner(eng$11, measurements$3, pb_measurements, job_id_opt$4, ref_opt$6, base_art_opt$6, cand_art_opt$6, accuracy_status$2, allow_unverified$5, obj_margin, new_bottlenecks$4, env_opt$7, mech_opt$4, ts$11);
+        _L$81: {
+          _L$82: {
+            const _bind$80 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine34evaluate__multi__objective_2einner(eng$11, measurements$3, pb_measurements, job_id_opt$4, ref_opt$6, base_art_opt$6, cand_art_opt$6, ds_sha_opt$8, ev_sha_opt$8, accuracy_status$2, allow_unverified$5, obj_margin, new_bottlenecks$4, env_opt$7, mech_opt$4, ts$11);
             let _tmp$2;
             if (_bind$80.$tag === 1) {
               const _ok = _bind$80;
@@ -70707,10 +71166,10 @@
             } else {
               const _err = _bind$80;
               _try_err$19 = _err._0;
-              break _L$66;
+              break _L$82;
             }
             eval_res$4 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine18EvaluationDecisionsE2Ok(_tmp$2);
-            break _L$65;
+            break _L$81;
           }
           const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$5 = "multi-objective evaluation error: ";
@@ -70807,8 +71266,8 @@
           }
           let items;
           let _try_err$20;
-          _L$66: {
-            _L$67: {
+          _L$82: {
+            _L$83: {
               const _bind$85 = _M0FPC14json10from__jsonGRPB5ArrayGRP38HLyyy0568evalloop4stat16PairedBinaryItemEE(items_json, undefined);
               if (_bind$85.$tag === 1) {
                 const _ok = _bind$85;
@@ -70816,9 +71275,9 @@
               } else {
                 const _err = _bind$85;
                 _try_err$20 = _err._0;
-                break _L$67;
+                break _L$83;
               }
-              break _L$66;
+              break _L$82;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid PairedBinaryItem array: ";
@@ -70842,7 +71301,7 @@
             }
           }
           let _try_err$21;
-          _L$67: {
+          _L$83: {
             const _bind$86 = _M0FP38HLyyy0568evalloop4stat44evaluate__sequential__paired__binary_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat16PairedBinaryItemE(items.buf, 0, items.len), alpha$4, fut_beta, min_abs$3, min_items);
             let _bind$87;
             if (_bind$86.$tag === 1) {
@@ -70851,7 +71310,7 @@
             } else {
               const _err = _bind$86;
               _try_err$21 = _err._0;
-              break _L$67;
+              break _L$83;
             }
             const j = _M0FPC14json8to__jsonGRP38HLyyy0568evalloop4stat16SequentialResultE(_bind$87);
             return _M0FP38HLyyy0568evalloop3mcp8tool__ok(_M0MPC14json4Json17stringify_2einner(j, false, 2, undefined), j);
@@ -70872,8 +71331,8 @@
           }
           let blocks$3;
           let _try_err$20;
-          _L$66: {
-            _L$67: {
+          _L$82: {
+            _L$83: {
               const _bind$85 = _M0FPC14json10from__jsonGRPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockEE(blocks_json$3, undefined);
               if (_bind$85.$tag === 1) {
                 const _ok = _bind$85;
@@ -70881,9 +71340,9 @@
               } else {
                 const _err = _bind$85;
                 _try_err$20 = _err._0;
-                break _L$67;
+                break _L$83;
               }
-              break _L$66;
+              break _L$82;
             }
             const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
             const _p$5 = "invalid InterleavedBlock array: ";
@@ -70892,11 +71351,11 @@
             return _M0FP38HLyyy0568evalloop3mcp9tool__err(_string_builder$5.val);
           }
           let direction$3;
-          _L$67: {
-            _L$68: {
+          _L$83: {
+            _L$84: {
               const _bind$85 = _M0MPB3Map3getGsRPC14json4JsonE(args, "direction");
               if (_bind$85 === undefined) {
-                break _L$68;
+                break _L$84;
               } else {
                 const _Some = _bind$85;
                 const _x = _Some;
@@ -70906,35 +71365,35 @@
                   if (_x$2 === "HigherIsBetter") {
                     direction$3 = 1;
                   } else {
-                    break _L$68;
+                    break _L$84;
                   }
                 } else {
-                  break _L$68;
+                  break _L$84;
                 }
               }
-              break _L$67;
+              break _L$83;
             }
             direction$3 = 0;
           }
           let null_model;
-          _L$68: {
-            _L$69: {
+          _L$84: {
+            _L$85: {
               const _bind$85 = _M0MPB3Map3getGsRPC14json4JsonE(args, "null_model");
               if (_bind$85 === undefined) {
-                break _L$69;
+                break _L$85;
               } else {
                 const _Some = _bind$85;
                 const _x = _Some;
                 switch (_x.$tag) {
                   case 0: {
-                    break _L$69;
+                    break _L$85;
                   }
                   case 4: {
                     const _String = _x;
                     const _s = _String._0;
                     let other$3;
-                    _L$70: {
-                      _L$71: {
+                    _L$86: {
+                      _L$87: {
                         const _bind$86 = _M0MPC16string10StringView9to__lower(_M0MPC16string6String4trim(_s, undefined));
                         if ((_bind$86.end - _bind$86.start | 0) === 16) {
                           const _x$2 = _bind$86.str.charCodeAt(_bind$86.start);
@@ -70972,67 +71431,67 @@
                                                           null_model = 0;
                                                         } else {
                                                           other$3 = _bind$86;
-                                                          break _L$71;
+                                                          break _L$87;
                                                         }
                                                       } else {
                                                         other$3 = _bind$86;
-                                                        break _L$71;
+                                                        break _L$87;
                                                       }
                                                     } else {
                                                       other$3 = _bind$86;
-                                                      break _L$71;
+                                                      break _L$87;
                                                     }
                                                   } else {
                                                     other$3 = _bind$86;
-                                                    break _L$71;
+                                                    break _L$87;
                                                   }
                                                 } else {
                                                   other$3 = _bind$86;
-                                                  break _L$71;
+                                                  break _L$87;
                                                 }
                                               } else {
                                                 other$3 = _bind$86;
-                                                break _L$71;
+                                                break _L$87;
                                               }
                                             } else {
                                               other$3 = _bind$86;
-                                              break _L$71;
+                                              break _L$87;
                                             }
                                           } else {
                                             other$3 = _bind$86;
-                                            break _L$71;
+                                            break _L$87;
                                           }
                                         } else {
                                           other$3 = _bind$86;
-                                          break _L$71;
+                                          break _L$87;
                                         }
                                       } else {
                                         other$3 = _bind$86;
-                                        break _L$71;
+                                        break _L$87;
                                       }
                                     } else {
                                       other$3 = _bind$86;
-                                      break _L$71;
+                                      break _L$87;
                                     }
                                   } else {
                                     other$3 = _bind$86;
-                                    break _L$71;
+                                    break _L$87;
                                   }
                                 } else {
                                   other$3 = _bind$86;
-                                  break _L$71;
+                                  break _L$87;
                                 }
                               } else {
                                 other$3 = _bind$86;
-                                break _L$71;
+                                break _L$87;
                               }
                             } else {
                               other$3 = _bind$86;
-                              break _L$71;
+                              break _L$87;
                             }
                           } else {
                             other$3 = _bind$86;
-                            break _L$71;
+                            break _L$87;
                           }
                         } else {
                           if ((_bind$86.end - _bind$86.start | 0) === 20) {
@@ -71079,90 +71538,90 @@
                                                                     null_model = 1;
                                                                   } else {
                                                                     other$3 = _bind$86;
-                                                                    break _L$71;
+                                                                    break _L$87;
                                                                   }
                                                                 } else {
                                                                   other$3 = _bind$86;
-                                                                  break _L$71;
+                                                                  break _L$87;
                                                                 }
                                                               } else {
                                                                 other$3 = _bind$86;
-                                                                break _L$71;
+                                                                break _L$87;
                                                               }
                                                             } else {
                                                               other$3 = _bind$86;
-                                                              break _L$71;
+                                                              break _L$87;
                                                             }
                                                           } else {
                                                             other$3 = _bind$86;
-                                                            break _L$71;
+                                                            break _L$87;
                                                           }
                                                         } else {
                                                           other$3 = _bind$86;
-                                                          break _L$71;
+                                                          break _L$87;
                                                         }
                                                       } else {
                                                         other$3 = _bind$86;
-                                                        break _L$71;
+                                                        break _L$87;
                                                       }
                                                     } else {
                                                       other$3 = _bind$86;
-                                                      break _L$71;
+                                                      break _L$87;
                                                     }
                                                   } else {
                                                     other$3 = _bind$86;
-                                                    break _L$71;
+                                                    break _L$87;
                                                   }
                                                 } else {
                                                   other$3 = _bind$86;
-                                                  break _L$71;
+                                                  break _L$87;
                                                 }
                                               } else {
                                                 other$3 = _bind$86;
-                                                break _L$71;
+                                                break _L$87;
                                               }
                                             } else {
                                               other$3 = _bind$86;
-                                              break _L$71;
+                                              break _L$87;
                                             }
                                           } else {
                                             other$3 = _bind$86;
-                                            break _L$71;
+                                            break _L$87;
                                           }
                                         } else {
                                           other$3 = _bind$86;
-                                          break _L$71;
+                                          break _L$87;
                                         }
                                       } else {
                                         other$3 = _bind$86;
-                                        break _L$71;
+                                        break _L$87;
                                       }
                                     } else {
                                       other$3 = _bind$86;
-                                      break _L$71;
+                                      break _L$87;
                                     }
                                   } else {
                                     other$3 = _bind$86;
-                                    break _L$71;
+                                    break _L$87;
                                   }
                                 } else {
                                   other$3 = _bind$86;
-                                  break _L$71;
+                                  break _L$87;
                                 }
                               } else {
                                 other$3 = _bind$86;
-                                break _L$71;
+                                break _L$87;
                               }
                             } else {
                               other$3 = _bind$86;
-                              break _L$71;
+                              break _L$87;
                             }
                           } else {
                             other$3 = _bind$86;
-                            break _L$71;
+                            break _L$87;
                           }
                         }
-                        break _L$70;
+                        break _L$86;
                       }
                       const _string_builder$5 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                       const _p$5 = "invalid null_model '";
@@ -71179,7 +71638,7 @@
                   }
                 }
               }
-              break _L$68;
+              break _L$84;
             }
             null_model = 0;
           }
@@ -71213,7 +71672,7 @@
             }
           }
           let _try_err$21;
-          _L$69: {
+          _L$85: {
             const _bind$87 = _M0FP38HLyyy0568evalloop4stat36evaluate__sequential__paired_2einner(new _M0TPB9ArrayViewGRP38HLyyy0568evalloop4stat16InterleavedBlockE(blocks$3.buf, 0, blocks$3.len), direction$3, null_model, alpha$4, fut_beta, min_abs$3, min_rel$3, min_blocks$3);
             let _bind$88;
             if (_bind$87.$tag === 1) {
@@ -71222,7 +71681,7 @@
             } else {
               const _err = _bind$87;
               _try_err$21 = _err._0;
-              break _L$69;
+              break _L$85;
             }
             const j = _M0FPC14json8to__jsonGRP38HLyyy0568evalloop4stat16SequentialResultE(_bind$88);
             return _M0FP38HLyyy0568evalloop3mcp8tool__ok(_M0MPC14json4Json17stringify_2einner(j, false, 2, undefined), j);
@@ -71246,11 +71705,11 @@
           return _M0FP38HLyyy0568evalloop3mcp9tool__err(_m);
         }
         let reason;
-        _L$66: {
-          _L$67: {
+        _L$82: {
+          _L$83: {
             const _bind$85 = _M0MPB3Map3getGsRPC14json4JsonE(args, "reason");
             if (_bind$85 === undefined) {
-              break _L$67;
+              break _L$83;
             } else {
               const _Some = _bind$85;
               const _x = _Some;
@@ -71258,16 +71717,16 @@
                 const _String = _x;
                 reason = _String._0;
               } else {
-                break _L$67;
+                break _L$83;
               }
             }
-            break _L$66;
+            break _L$82;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required string 'reason'");
         }
         const ts$12 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let _try_err$20;
-        _L$67: {
+        _L$83: {
           const _bind$85 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine25cancel__candidate_2einner(eng$12, reason, ts$12);
           if (_bind$85.$tag === 1) {
             const _ok = _bind$85;
@@ -71275,7 +71734,7 @@
           } else {
             const _err = _bind$85;
             _try_err$20 = _err._0;
-            break _L$67;
+            break _L$83;
           }
           const j = _M0FPC14json8to__jsonGRP38HLyyy0568evalloop6engine12EngineStatusE(_M0MP38HLyyy0568evalloop6engine16ExperimentEngine6status(eng$12));
           return _M0FP38HLyyy0568evalloop3mcp8tool__ok(_M0MPC14json4Json17stringify_2einner(j, false, 2, undefined), j);
@@ -71296,11 +71755,11 @@
           cfg_json$2 = _Some;
         }
         let wal_jsonl;
-        _L$68: {
-          _L$69: {
+        _L$84: {
+          _L$85: {
             const _bind$86 = _M0MPB3Map3getGsRPC14json4JsonE(args, "wal_jsonl");
             if (_bind$86 === undefined) {
-              break _L$69;
+              break _L$85;
             } else {
               const _Some = _bind$86;
               const _x = _Some;
@@ -71308,17 +71767,17 @@
                 const _String = _x;
                 wal_jsonl = _String._0;
               } else {
-                break _L$69;
+                break _L$85;
               }
             }
-            break _L$68;
+            break _L$84;
           }
           return _M0FP38HLyyy0568evalloop3mcp9tool__err("missing required string 'wal_jsonl'");
         }
         let cfg$3;
         let _try_err$21;
-        _L$69: {
-          _L$70: {
+        _L$85: {
+          _L$86: {
             const _bind$86 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6engine16ExperimentConfigE(cfg_json$2, undefined);
             if (_bind$86.$tag === 1) {
               const _ok = _bind$86;
@@ -71326,9 +71785,9 @@
             } else {
               const _err = _bind$86;
               _try_err$21 = _err._0;
-              break _L$70;
+              break _L$86;
             }
-            break _L$69;
+            break _L$85;
           }
           const _string_builder$6 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$6 = "invalid ExperimentConfig: ";
@@ -71338,7 +71797,7 @@
         }
         const ts$13 = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer8next__ts(self, args);
         let _try_err$22;
-        _L$70: {
+        _L$86: {
           const _bind$86 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine26recover__from__wal_2einner(cfg$3, wal_jsonl, ts$13);
           let _bind$87;
           if (_bind$86.$tag === 1) {
@@ -71347,7 +71806,7 @@
           } else {
             const _err = _bind$86;
             _try_err$22 = _err._0;
-            break _L$70;
+            break _L$86;
           }
           const _eng = _bind$87._0;
           const _outcome = _bind$87._1;
@@ -71396,11 +71855,11 @@
           }
         }
         let planned_opt;
-        _L$71: {
-          _L$72: {
+        _L$87: {
+          _L$88: {
             const _bind$89 = _M0MPB3Map3getGsRPC14json4JsonE(args, "planned_units");
             if (_bind$89 === undefined) {
-              break _L$72;
+              break _L$88;
             } else {
               const _Some = _bind$89;
               const _x = _Some;
@@ -71409,19 +71868,19 @@
                 const _d = _Number._0;
                 planned_opt = _M0MPC16double6Double7to__int(_d);
               } else {
-                break _L$72;
+                break _L$88;
               }
             }
-            break _L$71;
+            break _L$87;
           }
           planned_opt = undefined;
         }
         let min_req_opt;
-        _L$72: {
-          _L$73: {
+        _L$88: {
+          _L$89: {
             const _bind$89 = _M0MPB3Map3getGsRPC14json4JsonE(args, "min_required_units");
             if (_bind$89 === undefined) {
-              break _L$73;
+              break _L$89;
             } else {
               const _Some = _bind$89;
               const _x = _Some;
@@ -71430,10 +71889,10 @@
                 const _d = _Number._0;
                 min_req_opt = _M0MPC16double6Double7to__int(_d);
               } else {
-                break _L$73;
+                break _L$89;
               }
             }
-            break _L$72;
+            break _L$88;
           }
           min_req_opt = undefined;
         }
@@ -71473,8 +71932,8 @@
           if (planned_opt === undefined) {
             if (min_req_opt === undefined) {
               let _try_err$23;
-              _L$73: {
-                _L$74: {
+              _L$89: {
+                _L$90: {
                   const _bind$92 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24plan__evaluation_2einner(_eng, protocol, undefined, undefined, warmup_runs, accuracy_configured);
                   let _tmp$2;
                   if (_bind$92.$tag === 1) {
@@ -71483,10 +71942,10 @@
                   } else {
                     const _err = _bind$92;
                     _try_err$23 = _err._0;
-                    break _L$74;
+                    break _L$90;
                   }
                   res$5 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine15SessionEvalPlansE2Ok(_tmp$2);
-                  break _L$73;
+                  break _L$89;
                 }
                 const _string_builder$7 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p$8 = "plan error: ";
@@ -71498,8 +71957,8 @@
               const _Some = min_req_opt;
               const _m = _Some;
               let _try_err$23;
-              _L$73: {
-                _L$74: {
+              _L$89: {
+                _L$90: {
                   const _bind$92 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24plan__evaluation_2einner(_eng, protocol, undefined, _m, warmup_runs, accuracy_configured);
                   let _tmp$2;
                   if (_bind$92.$tag === 1) {
@@ -71508,10 +71967,10 @@
                   } else {
                     const _err = _bind$92;
                     _try_err$23 = _err._0;
-                    break _L$74;
+                    break _L$90;
                   }
                   res$5 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine15SessionEvalPlansE2Ok(_tmp$2);
-                  break _L$73;
+                  break _L$89;
                 }
                 const _string_builder$7 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p$8 = "plan error: ";
@@ -71525,8 +71984,8 @@
             const _u = _Some;
             if (min_req_opt === undefined) {
               let _try_err$23;
-              _L$73: {
-                _L$74: {
+              _L$89: {
+                _L$90: {
                   const _bind$92 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24plan__evaluation_2einner(_eng, protocol, _u, undefined, warmup_runs, accuracy_configured);
                   let _tmp$2;
                   if (_bind$92.$tag === 1) {
@@ -71535,10 +71994,10 @@
                   } else {
                     const _err = _bind$92;
                     _try_err$23 = _err._0;
-                    break _L$74;
+                    break _L$90;
                   }
                   res$5 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine15SessionEvalPlansE2Ok(_tmp$2);
-                  break _L$73;
+                  break _L$89;
                 }
                 const _string_builder$7 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p$8 = "plan error: ";
@@ -71550,8 +72009,8 @@
               const _Some$2 = min_req_opt;
               const _m = _Some$2;
               let _try_err$23;
-              _L$73: {
-                _L$74: {
+              _L$89: {
+                _L$90: {
                   const _bind$92 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine24plan__evaluation_2einner(_eng, protocol, _u, _m, warmup_runs, accuracy_configured);
                   let _tmp$2;
                   if (_bind$92.$tag === 1) {
@@ -71560,10 +72019,10 @@
                   } else {
                     const _err = _bind$92;
                     _try_err$23 = _err._0;
-                    break _L$74;
+                    break _L$90;
                   }
                   res$5 = new _M0DTPB6ResultGRP38HLyyy0568evalloop6engine15SessionEvalPlansE2Ok(_tmp$2);
-                  break _L$73;
+                  break _L$89;
                 }
                 const _string_builder$7 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                 const _p$8 = "plan error: ";
@@ -71586,11 +72045,11 @@
         } else {
           const _Err = _bind$91;
           const _err_msg = _Err._0;
-          _L$73: {
-            _L$74: {
+          _L$89: {
+            _L$90: {
               const _bind$92 = _M0MPB3Map3getGsRPC14json4JsonE(args, "session_id");
               if (_bind$92 === undefined) {
-                break _L$74;
+                break _L$90;
               } else {
                 const _Some = _bind$92;
                 const _x = _Some;
@@ -71600,14 +72059,14 @@
                   if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_sid)) {
                     return _M0FP38HLyyy0568evalloop3mcp9tool__err(_err_msg);
                   } else {
-                    break _L$73;
+                    break _L$89;
                   }
                 } else {
-                  break _L$74;
+                  break _L$90;
                 }
               }
             }
-            break _L$73;
+            break _L$89;
           }
           const _bind$92 = _M0MPB3Map3getGsRPC14json4JsonE(args, "alpha");
           let alpha$5;
@@ -71666,9 +72125,9 @@
               primary_cases = 1;
             }
           }
-          const def_min = _M0IPC16string10StringViewPB2Eq5equal(_M0MPC16string10StringView9to__lower(_M0MPC16string6String4trim(protocol, undefined)), _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6recordS21730) ? 3 : 4;
+          const def_min = _M0IPC16string10StringViewPB2Eq5equal(_M0MPC16string10StringView9to__lower(_M0MPC16string6String4trim(protocol, undefined)), _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer10call__toolN6recordS21765) ? 3 : 4;
           let _try_err$23;
-          _L$74: {
+          _L$90: {
             const _bind$96 = _M0FP38HLyyy0568evalloop4stat37plan__statistical__evaluation_2einner(protocol, alpha$5, req_sig$2, _M0MPC16option6Option10unwrap__orGiE(planned_opt, 6), _M0MPC16option6Option10unwrap__orGiE(min_req_opt, def_min), warmup_runs, warmup_drop$3, primary_cases);
             let _bind$97;
             if (_bind$96.$tag === 1) {
@@ -71677,7 +72136,7 @@
             } else {
               const _err = _bind$96;
               _try_err$23 = _err._0;
-              break _L$74;
+              break _L$90;
             }
             const j = _M0FPC14json8to__jsonGRP38HLyyy0568evalloop4stat14EvaluationPlanE(_bind$97);
             return _M0FP38HLyyy0568evalloop3mcp8tool__ok(_M0MPC14json4Json17stringify_2einner(j, false, 2, undefined), j);
@@ -71700,8 +72159,8 @@
         }
         let q;
         let _try_err$23;
-        _L$73: {
-          _L$74: {
+        _L$89: {
+          _L$90: {
             const _bind$93 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop2kb7KbQueryE(q_json, undefined);
             if (_bind$93.$tag === 1) {
               const _ok = _bind$93;
@@ -71709,9 +72168,9 @@
             } else {
               const _err = _bind$93;
               _try_err$23 = _err._0;
-              break _L$74;
+              break _L$90;
             }
-            break _L$73;
+            break _L$89;
           }
           const _string_builder$7 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           const _p$8 = "invalid KbQuery: ";
@@ -71758,11 +72217,11 @@
           return _M0FP38HLyyy0568evalloop3mcp9tool__err(_m);
         }
         let ds_opt;
-        _L$74: {
-          _L$75: {
+        _L$90: {
+          _L$91: {
             const _bind$96 = _M0MPB3Map3getGsRPC14json4JsonE(args, "expected_dataset_sha256");
             if (_bind$96 === undefined) {
-              break _L$75;
+              break _L$91;
             } else {
               const _Some = _bind$96;
               const _x = _Some;
@@ -71772,22 +72231,22 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   ds_opt = _s;
                 } else {
-                  break _L$75;
+                  break _L$91;
                 }
               } else {
-                break _L$75;
+                break _L$91;
               }
             }
-            break _L$74;
+            break _L$90;
           }
           ds_opt = undefined;
         }
         let ev_opt;
-        _L$75: {
-          _L$76: {
+        _L$91: {
+          _L$92: {
             const _bind$96 = _M0MPB3Map3getGsRPC14json4JsonE(args, "expected_evaluator_sha256");
             if (_bind$96 === undefined) {
-              break _L$76;
+              break _L$92;
             } else {
               const _Some = _bind$96;
               const _x = _Some;
@@ -71797,31 +72256,31 @@
                 if (!_M0FP38HLyyy0568evalloop4gate9is__blank(_s)) {
                   ev_opt = _s;
                 } else {
-                  break _L$76;
+                  break _L$92;
                 }
               } else {
-                break _L$76;
+                break _L$92;
               }
             }
-            break _L$75;
+            break _L$91;
           }
           ev_opt = undefined;
         }
         let prov_opt;
-        _L$76: {
-          _L$77: {
+        _L$92: {
+          _L$93: {
             const _bind$96 = _M0MPB3Map3getGsRPC14json4JsonE(args, "expected_provenance");
             if (_bind$96 === undefined) {
-              break _L$77;
+              break _L$93;
             } else {
               const _Some = _bind$96;
               const _x = _Some;
               if (_x.$tag === 0) {
-                break _L$77;
+                break _L$93;
               } else {
                 let _try_err$24;
-                _L$78: {
-                  _L$79: {
+                _L$94: {
+                  _L$95: {
                     const _bind$97 = _M0FPC14json10from__jsonGRP38HLyyy0568evalloop6ledger17SessionProvenanceE(_x, undefined);
                     if (_bind$97.$tag === 1) {
                       const _ok = _bind$97;
@@ -71829,9 +72288,9 @@
                     } else {
                       const _err = _bind$97;
                       _try_err$24 = _err._0;
-                      break _L$79;
+                      break _L$95;
                     }
-                    break _L$78;
+                    break _L$94;
                   }
                   const _string_builder$7 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                   const _p$11 = "invalid 'expected_provenance': ";
@@ -71841,25 +72300,25 @@
                 }
               }
             }
-            break _L$76;
+            break _L$92;
           }
           prov_opt = undefined;
         }
         let supplied;
-        _L$77: {
-          _L$78: {
+        _L$93: {
+          _L$94: {
             const _bind$96 = _M0MPB3Map3getGsRPC14json4JsonE(args, "supplied_artifacts");
             if (_bind$96 === undefined) {
-              break _L$78;
+              break _L$94;
             } else {
               const _Some = _bind$96;
               const _x = _Some;
               if (_x.$tag === 0) {
-                break _L$78;
+                break _L$94;
               } else {
                 let _try_err$24;
-                _L$79: {
-                  _L$80: {
+                _L$95: {
+                  _L$96: {
                     const _bind$97 = _M0FPC14json10from__jsonGRPB3MapGssEE(_x, undefined);
                     if (_bind$97.$tag === 1) {
                       const _ok = _bind$97;
@@ -71867,9 +72326,9 @@
                     } else {
                       const _err = _bind$97;
                       _try_err$24 = _err._0;
-                      break _L$80;
+                      break _L$96;
                     }
-                    break _L$79;
+                    break _L$95;
                   }
                   const _string_builder$7 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
                   const _p$11 = "invalid 'supplied_artifacts': ";
@@ -71879,7 +72338,7 @@
                 }
               }
             }
-            break _L$77;
+            break _L$93;
           }
           const _bind$96 = [];
           supplied = _M0MPB3Map3MapGssE(new _M0TPB9ArrayViewGUssEE(_bind$96, 0, 0), undefined);
@@ -72020,11 +72479,11 @@
             break;
           }
           case "svg_aba": {
-            _L$78: {
-              _L$79: {
+            _L$94: {
+              _L$95: {
                 const _bind$100 = eng$15.last_eval_result;
                 if (_bind$100 === undefined) {
-                  break _L$79;
+                  break _L$95;
                 } else {
                   const _Some = _bind$100;
                   const _last = _Some;
@@ -72041,10 +72500,10 @@
                     }
                     output = _M0FP38HLyyy0568evalloop6report30render__aba__distribution__svg(_tmp$3, _bind$102.buf[0].aba, undefined, undefined, theme, undefined, _M0DTPC16option6OptionGdE4None__, undefined, undefined, undefined, -1);
                   } else {
-                    break _L$79;
+                    break _L$95;
                   }
                 }
-                break _L$78;
+                break _L$94;
               }
               return _M0FP38HLyyy0568evalloop3mcp9tool__err("no completed A-B-A evaluation available yet");
             }
@@ -72113,7 +72572,7 @@
     }
     const _bind = _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer14active__engine(self);
     if (_bind === undefined) {
-      return _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer14read__resourceN6constrS23217;
+      return _M0MP38HLyyy0568evalloop3mcp17EvalLoopMcpServer14read__resourceN6constrS23364;
     } else {
       const _Some = _bind;
       const _eng = _Some;
@@ -72284,19 +72743,19 @@
     const _p$6 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$2, 0, 3), undefined);
     return new _M0DTPC14json4Json6Object(_p$6);
   }
-  function _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23261(desc) {
+  function _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23408(desc) {
     const _p = "number";
     const _bind = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p) }];
     const _p$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 1), undefined);
     return _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$2), desc);
   }
-  function _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262(desc) {
+  function _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409(desc) {
     const _p = "string";
     const _bind = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p) }];
     const _p$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 1), undefined);
     return _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$2), desc);
   }
-  function _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN9bool__arrS23263(desc) {
+  function _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN9bool__arrS23410(desc) {
     const _p = "boolean";
     const _bind = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p) }];
     const _p$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 1), undefined);
@@ -72328,39 +72787,39 @@
     const _tmp$18 = { _0: "target_metric", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Target bottleneck metric name from top_bottlenecks.") };
     const _tmp$19 = { _0: "cross_bottleneck_reason", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required justification when targeting a non-top bottleneck.") };
     const _tmp$20 = { _0: "params", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Typed parameter map matching GateConfig.param_schemas.") };
-    const _tmp$21 = { _0: "target_files", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Workspace-relative files modified by candidate.") };
+    const _tmp$21 = { _0: "target_files", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Workspace-relative files modified by candidate.") };
     const _tmp$22 = { _0: "patch_content", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Source patch or canonical diff hashed via SHA-256.") };
-    const _bind$4 = [{ _0: "expected_direction", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["LowerIsBetter", "HigherIsBetter"], 2), "Expected improvement direction.") }, { _0: "min_expected_rel_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum relative gain required; below this falsifies the hypothesis.") }, { _0: "falsify_if", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Explicit falsification criterion.") }, { _0: "guard_invariants", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Correctness invariants that must hold.") }];
+    const _bind$4 = [{ _0: "expected_direction", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["LowerIsBetter", "HigherIsBetter"], 2), "Expected improvement direction.") }, { _0: "min_expected_rel_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum relative gain required; below this falsifies the hypothesis.") }, { _0: "falsify_if", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Explicit falsification criterion.") }, { _0: "guard_invariants", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Correctness invariants that must hold.") }];
     const _tmp$23 = { _0: "falsification", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 4), undefined), new _M0TPB5ArrayGsE(["expected_direction", "min_expected_rel_gain", "falsify_if", "guard_invariants"], 4), "Enforced falsification contract.") };
-    const _bind$5 = [{ _0: "mechanism_tag", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Expected execution path or optimization mechanism tag.") }, { _0: "hit_cases", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Cases that MUST observe mechanism_tag during evaluation.") }, { _0: "forbid_cases", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Cases that MUST NOT trigger mechanism_tag (leak guard).") }];
+    const _bind$5 = [{ _0: "mechanism_tag", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Expected execution path or optimization mechanism tag.") }, { _0: "hit_cases", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Cases that MUST observe mechanism_tag during evaluation.") }, { _0: "forbid_cases", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Cases that MUST NOT trigger mechanism_tag (leak guard).") }];
     const _bind$6 = [_tmp$14, _tmp$15, _tmp$16, _tmp$17, _tmp$18, _tmp$19, _tmp$20, _tmp$21, _tmp$22, _tmp$23, { _0: "expected_mechanism", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$5, 0, 3), undefined), new _M0TPB5ArrayGsE(["mechanism_tag", "hit_cases", "forbid_cases"], 3), "Optional execution-path contract (both hit_cases and forbid_cases must be explicitly reported in observed_mechanisms; missing keys fail closed).") }];
     const hypothesis_schema = _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$6, 0, 11), undefined), new _M0TPB5ArrayGsE(["hypothesis_id", "track", "title", "mechanism", "target_metric", "params", "target_files", "patch_content", "falsification"], 9), "Structured @gate.Hypothesis JSON.");
-    const _bind$7 = [{ _0: "case_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Must match a frozen case_id from ExperimentConfig.cases.") }, { _0: "weight", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Ignored on server (overwritten from frozen config.cases).") }, { _0: "role", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Primary", "Boundary", "Guard"], 3), "Ignored on server (overwritten from frozen config.cases).") }, { _0: "accuracy_passed", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Whether correctness invariants passed on this case (fallback when accuracy_status is omitted).") }, { _0: "accuracy_status", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Passed", "Failed", "Unverified"], 3), "Optional explicit three-state correctness verification status.") }, { _0: "max_regression_ratio", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Ignored on server (overwritten from frozen config.cases).") }, { _0: "a1", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23261("Pre-candidate control window samples.") }, { _0: "b", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23261("Candidate window samples.") }, { _0: "a2", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23261("Post-candidate control window samples.") }];
+    const _bind$7 = [{ _0: "case_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Must match a frozen case_id from ExperimentConfig.cases.") }, { _0: "weight", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Ignored on server (overwritten from frozen config.cases).") }, { _0: "role", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Primary", "Boundary", "Guard"], 3), "Ignored on server (overwritten from frozen config.cases).") }, { _0: "accuracy_passed", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Whether correctness invariants passed on this case (fallback when accuracy_status is omitted).") }, { _0: "accuracy_status", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Passed", "Failed", "Unverified"], 3), "Optional explicit three-state correctness verification status.") }, { _0: "max_regression_ratio", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Ignored on server (overwritten from frozen config.cases).") }, { _0: "a1", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23408("Pre-candidate control window samples.") }, { _0: "b", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23408("Candidate window samples.") }, { _0: "a2", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23408("Post-candidate control window samples.") }];
     const measurement_schema = _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$7, 0, 9), undefined), new _M0TPB5ArrayGsE(["case_id", "accuracy_passed", "a1", "b", "a2"], 5), "One benchmark case A-B-A measurement payload.");
-    const _bind$8 = [{ _0: "a1", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23261("Pre-candidate baseline samples.") }, { _0: "b", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23261("Candidate benchmark samples.") }, { _0: "a2", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23261("Post-candidate control samples.") }, { _0: "direction", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["LowerIsBetter", "HigherIsBetter"], 2), "Optional optimization direction (default LowerIsBetter).") }, { _0: "max_drift_ratio", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional max relative drift between A1 and A2 (default 0.05).") }, { _0: "min_rel_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional minimum relative improvement threshold (default 0.01).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional significance level (default 0.05).") }, { _0: "require_significance", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Require exact/asymptotic MWU p < alpha and conservative Bootstrap CI > 0.") }, { _0: "warmup_drop", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Leading warmup samples dropped per window (default 0).") }, { _0: "min_samples_per_window", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum post-warmup samples per window (default 3).") }];
+    const _bind$8 = [{ _0: "a1", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23408("Pre-candidate baseline samples.") }, { _0: "b", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23408("Candidate benchmark samples.") }, { _0: "a2", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8num__arrS23408("Post-candidate control samples.") }, { _0: "direction", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["LowerIsBetter", "HigherIsBetter"], 2), "Optional optimization direction (default LowerIsBetter).") }, { _0: "max_drift_ratio", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional max relative drift between A1 and A2 (default 0.05).") }, { _0: "min_rel_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional minimum relative improvement threshold (default 0.01).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional significance level (default 0.05).") }, { _0: "require_significance", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Require exact/asymptotic MWU p < alpha and conservative Bootstrap CI > 0.") }, { _0: "warmup_drop", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Leading warmup samples dropped per window (default 0).") }, { _0: "min_samples_per_window", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum post-warmup samples per window (default 3).") }];
     const _tmp$24 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_analyze_samples", "Run standalone A-B-A anti-noise statistical analysis (median, consistent MAD, IQR, lag-1 autocorrelation, exact/asymptotic Mann-Whitney U, exact O((n+m)log(n+m)log R) Hodges-Lehmann, 3-window conservative Bootstrap CI, and drift circuit breaker).", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$8, 0, 10), undefined), new _M0TPB5ArrayGsE(["a1", "b", "a2"], 3));
     const _bind$9 = [{ _0: "block_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "1-based block index.") }, { _0: "order", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["AB", "BA"], 2), "Execution order within block.") }, { _0: "baseline_value", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Baseline measurement in this block.") }, { _0: "candidate_value", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Candidate measurement in this block.") }];
     const _bind$10 = [{ _0: "blocks", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(_M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$9, 0, 4), undefined), new _M0TPB5ArrayGsE(["block_id", "order", "baseline_value", "candidate_value"], 4), "Counterbalanced paired block measurement."), "Array of AB/BA interleaved blocks.") }, { _0: "direction", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["LowerIsBetter", "HigherIsBetter"], 2), "Optional optimization direction (default LowerIsBetter).") }, { _0: "min_abs_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum absolute median improvement (default 0.0).") }, { _0: "min_rel_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum relative median gain (default 0.01).") }, { _0: "max_regression_ratio", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Maximum tolerated relative regression (default 0.02).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Significance level (default 0.05).") }, { _0: "min_blocks", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum required paired blocks (default 4).") }];
     const _tmp$25 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_interleaved", "Run counterbalanced multi-block interleaved AB/BA evaluation (e.g. ABBA) using exact/asymptotic Wilcoxon Signed-Rank test and block Bootstrap CI to cancel linear thermal drift and detect order bias.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$10, 0, 7), undefined), new _M0TPB5ArrayGsE(["blocks"], 1));
     const _bind$11 = [{ _0: "both_pass", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Items passing both (n11).") }, { _0: "base_only_pass", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Regressions: baseline passed, candidate failed (n10).") }, { _0: "cand_only_pass", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Fixes: baseline failed, candidate passed (n01).") }, { _0: "both_fail", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Items failing both (n00).") }];
-    const _bind$12 = [{ _0: "counts", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$11, 0, 4), undefined), new _M0TPB5ArrayGsE(["both_pass", "base_only_pass", "cand_only_pass", "both_fail"], 4), "2x2 paired contingency counts.") }, { _0: "baseline_pass", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN9bool__arrS23263("Aligned per-item baseline pass flags.") }, { _0: "candidate_pass", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN9bool__arrS23263("Aligned per-item candidate pass flags.") }, { _0: "baseline_jsonl", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Baseline LLM eval JSONL payload (aligned by id or index).") }, { _0: "candidate_jsonl", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Candidate LLM eval JSONL payload (aligned by id or index).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Significance level (default 0.05).") }, { _0: "min_abs_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum absolute pass-rate improvement (default 0.0).") }, { _0: "max_regression", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Maximum tolerated pass-rate drop (default 0.02).") }, { _0: "min_coverage", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum matched/union item coverage required for Promote (default 1.0).") }];
+    const _bind$12 = [{ _0: "counts", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$11, 0, 4), undefined), new _M0TPB5ArrayGsE(["both_pass", "base_only_pass", "cand_only_pass", "both_fail"], 4), "2x2 paired contingency counts.") }, { _0: "baseline_pass", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN9bool__arrS23410("Aligned per-item baseline pass flags.") }, { _0: "candidate_pass", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN9bool__arrS23410("Aligned per-item candidate pass flags.") }, { _0: "baseline_jsonl", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Baseline LLM eval JSONL payload (aligned by id or index).") }, { _0: "candidate_jsonl", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Candidate LLM eval JSONL payload (aligned by id or index).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Significance level (default 0.05).") }, { _0: "min_abs_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum absolute pass-rate improvement (default 0.0).") }, { _0: "max_regression", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Maximum tolerated pass-rate drop (default 0.02).") }, { _0: "min_coverage", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum matched/union item coverage required for Promote (default 1.0).") }];
     const _tmp$26 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_paired_binary", "Run exact McNemar test and Newcombe-Wilson Method 10 paired difference CI for per-item binary pass/fail evaluations (ideal for LLM, RAG, and unit-test benchmarks). Provide either `counts`, (`baseline_pass` + `candidate_pass`), or (`baseline_jsonl` + `candidate_jsonl`).", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$12, 0, 9), undefined), new _M0TPB5ArrayGsE([], 0));
     const _bind$13 = [{ _0: "config", _1: config_schema }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
     const _tmp$27 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_init_session", "Initialize a new EvalLoop deterministic experimentation session with hash-chained WAL.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$13, 0, 2), undefined), new _M0TPB5ArrayGsE(["config"], 1));
     const _tmp$28 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id (defaults to active session).") };
     const _tmp$29 = { _0: "snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Baseline snapshot identifier (e.g., baseline-0).") };
     const _tmp$30 = { _0: "case_samples", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Map from case_id to array of numeric baseline samples.") };
-    const _tmp$31 = { _0: "bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Initial Top-K bottleneck metric names.") };
+    const _tmp$31 = { _0: "bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Initial Top-K bottleneck metric names.") };
     const _bind$14 = [{ _0: "hardware", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Hardware/SoC/CPU identifier.") }, { _0: "toolchain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Compiler/runtime/driver version string.") }, { _0: "os_kernel", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional OS/kernel version.") }, { _0: "runner_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional benchmark harness SHA-256.") }, { _0: "extra", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional key-value metadata strings.") }];
     const _tmp$32 = { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$14, 0, 5), undefined), new _M0TPB5ArrayGsE(["hardware", "toolchain", "extra"], 3), "Optional runtime EnvironmentFingerprint bound at calibration.") };
     const _bind$15 = [{ _0: "artifact_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Baseline artifact ID (must match snapshot_id).") }, { _0: "content_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Immutable content SHA-256 of the baseline artifact.") }, { _0: "media_type", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional artifact media type.") }];
-    const _bind$16 = [_tmp$28, _tmp$29, _tmp$30, _tmp$31, _tmp$32, { _0: "artifact_digest", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$15, 0, 3), undefined), new _M0TPB5ArrayGsE(["artifact_id", "content_sha256"], 2), "Optional WAL-chained baseline ArtifactDigest (required when config.require_artifact_digests is true).") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$33 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_calibrate_baseline", "Calibrate baseline weighted metric across configured benchmark cases, optionally binding an immutable runtime EnvironmentFingerprint.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$16, 0, 7), undefined), new _M0TPB5ArrayGsE(["snapshot_id", "case_samples"], 2));
+    const _bind$16 = [_tmp$28, _tmp$29, _tmp$30, _tmp$31, _tmp$32, { _0: "artifact_digest", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$15, 0, 3), undefined), new _M0TPB5ArrayGsE(["artifact_id", "content_sha256"], 2), "Optional WAL-chained baseline ArtifactDigest (required when config.require_artifact_digests is true).") }, { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before calibration.") }, { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before calibration.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
+    const _tmp$33 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_calibrate_baseline", "Calibrate baseline weighted metric across configured benchmark cases, optionally binding an immutable runtime EnvironmentFingerprint.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$16, 0, 9), undefined), new _M0TPB5ArrayGsE(["snapshot_id", "case_samples"], 2));
     const _tmp$34 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
     const _tmp$35 = { _0: "hypothesis", _1: hypothesis_schema };
     const _bind$17 = [{ _0: "artifact_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Candidate artifact ID (must match hypothesis.hypothesis_id).") }, { _0: "content_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Immutable content SHA-256 of the candidate artifact.") }, { _0: "media_type", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional artifact media type.") }];
-    const _bind$18 = [_tmp$34, _tmp$35, { _0: "artifact_digest", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$17, 0, 3), undefined), new _M0TPB5ArrayGsE(["artifact_id", "content_sha256"], 2), "Optional WAL-chained candidate ArtifactDigest (required when config.require_artifact_digests is true).") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$36 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_propose_hypothesis", "Validate and admit or reject a structured Hypothesis through the AdmissionGate (schema, bucketing, SHA-256 source fingerprint, track locks).", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$18, 0, 4), undefined), new _M0TPB5ArrayGsE(["hypothesis"], 1));
+    const _bind$18 = [_tmp$34, _tmp$35, { _0: "artifact_digest", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$17, 0, 3), undefined), new _M0TPB5ArrayGsE(["artifact_id", "content_sha256"], 2), "Optional WAL-chained candidate ArtifactDigest (required when config.require_artifact_digests is true).") }, { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before admission.") }, { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before admission.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
+    const _tmp$36 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_propose_hypothesis", "Validate and admit or reject a structured Hypothesis through the AdmissionGate (schema, bucketing, SHA-256 source fingerprint, track locks).", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$18, 0, 6), undefined), new _M0TPB5ArrayGsE(["hypothesis"], 1));
     const _bind$19 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional custom evaluation job identifier.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
     const _tmp$37 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_start_eval", "Persist an EvalStarted record in the hash-chained WAL before launching an external benchmark runner (prevents duplicate execution after crashes).", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$19, 0, 3), undefined), new _M0TPB5ArrayGsE([], 0));
     const _bind$20 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required non-empty job_id matching the active Evaluating job_id (prevents stale or anonymous callbacks from harming active jobs).") }, { _0: "stage", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Failure stage such as compile, runtime, or accuracy.") }, { _0: "message", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Diagnostic failure message.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
@@ -72371,78 +72830,82 @@
     const _tmp$41 = { _0: "content", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Raw CSV, JSON, or JSONL payload.") };
     const _tmp$42 = { _0: "metric_column", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "CSV metric column name (for generic_csv).") };
     const _bind$22 = [{ _0: "column", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Column name.") }, { _0: "op", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Equals", "Contains", "Prefix"], 3), "Filter operator.") }, { _0: "value", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Target match value.") }];
-    const _bind$23 = [_tmp$40, _tmp$41, _tmp$42, { _0: "filters", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(_M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$22, 0, 3), undefined), new _M0TPB5ArrayGsE(["column", "op", "value"], 3), "Row filter predicate."), "Optional CSV row filters.") }, { _0: "bottleneck_columns", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional numeric counter column names to rank Top-2 bottlenecks.") }, { _0: "path", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Dot/bracket JSON path (for generic_json / generic_jsonl).") }, { _0: "command_index", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Hyperfine results index (default 0).") }, { _0: "command_filter", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Hyperfine command substring selector.") }, { _0: "llm_metric", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Score", "PassFlag", "LatencyMs"], 3), "For llm_eval_jsonl: Score (default), PassFlag, or LatencyMs.") }, { _0: "min_pass_rate", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional accuracy pass-rate threshold for llm_eval_jsonl.") }, { _0: "target_name", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional op/kernel filter for CSV presets.") }, { _0: "scale", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional numeric scale multiplier (default 1.0).") }, { _0: "unit", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional metric unit string (default ms).") }, { _0: "warmup_drop", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Leading warmup samples to discard (default 0).") }];
+    const _bind$23 = [_tmp$40, _tmp$41, _tmp$42, { _0: "filters", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(_M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$22, 0, 3), undefined), new _M0TPB5ArrayGsE(["column", "op", "value"], 3), "Row filter predicate."), "Optional CSV row filters.") }, { _0: "bottleneck_columns", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional numeric counter column names to rank Top-2 bottlenecks.") }, { _0: "path", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Dot/bracket JSON path (for generic_json / generic_jsonl).") }, { _0: "command_index", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Hyperfine results index (default 0).") }, { _0: "command_filter", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Hyperfine command substring selector.") }, { _0: "llm_metric", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Score", "PassFlag", "LatencyMs"], 3), "For llm_eval_jsonl: Score (default), PassFlag, or LatencyMs.") }, { _0: "min_pass_rate", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional accuracy pass-rate threshold for llm_eval_jsonl.") }, { _0: "target_name", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional op/kernel filter for CSV presets.") }, { _0: "scale", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Optional numeric scale multiplier (default 1.0).") }, { _0: "unit", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional metric unit string (default ms).") }, { _0: "warmup_drop", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Leading warmup samples to discard (default 0).") }];
     const _tmp$43 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_ingest_benchmark", "Parse raw benchmark telemetry into normalized samples, summary stats, and Top-2 bottlenecks. Supports generic_csv, hyperfine_json, llm_eval_jsonl, generic_json, generic_jsonl, ascend_msprof, and nvidia_ncu.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$23, 0, 14), undefined), new _M0TPB5ArrayGsE(["format", "content"], 2));
-    const _bind$24 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required and must match active job_id when already in Evaluating phase.") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(measurement_schema, "Complete array of measurements covering every frozen case_id.") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status to promote (default false).") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional refreshed Top-K bottlenecks if promoted.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional map of case_id -> array of observed path tags (every case in hit_cases and forbid_cases must appear explicitly; missing keys fail closed).") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$44 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_aba", "Submit multi-case A-B-A benchmark measurements for the active candidate. Returns unified three-layer decision (statistical_verdict, contract_outcome, final_decision) while enforcing frozen weights/guardrails, three-state AccuracyStatus, hypothesis falsification, session alpha-spending, chained env-shift normalization, and KB harvesting.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$24, 0, 13), undefined), new _M0TPB5ArrayGsE(["measurements"], 1));
+    const _bind$24 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required and must match active job_id when already in Evaluating phase.") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(measurement_schema, "Complete array of measurements covering every frozen case_id.") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status to promote (default false).") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional refreshed Top-K bottlenecks if promoted.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional map of case_id -> array of observed path tags (every case in hit_cases and forbid_cases must appear explicitly; missing keys fail closed).") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
+    const _tmp$44 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_aba", "Submit multi-case A-B-A benchmark measurements for the active candidate. Returns unified three-layer decision (statistical_verdict, contract_outcome, final_decision) while enforcing frozen weights/guardrails, three-state AccuracyStatus, hypothesis falsification, session alpha-spending, chained env-shift normalization, and KB harvesting.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$24, 0, 15), undefined), new _M0TPB5ArrayGsE(["measurements"], 1));
     const _tmp$45 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
     const _tmp$46 = { _0: "case_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional configured case_id (defaults to sole case in single-case sessions).") };
     const _tmp$47 = { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required and must match active job_id when already in Evaluating phase.") };
     const _tmp$48 = { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") };
     const _tmp$49 = { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") };
     const _tmp$50 = { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") };
+    const _tmp$51 = { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.") };
+    const _tmp$52 = { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.") };
     const _bind$25 = [{ _0: "block_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "1-based block index.") }, { _0: "order", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["AB", "BA"], 2), "Execution order within block.") }, { _0: "baseline_value", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Baseline measurement in this block.") }, { _0: "candidate_value", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Candidate measurement in this block.") }];
-    const _bind$26 = [_tmp$45, _tmp$46, _tmp$47, _tmp$48, _tmp$49, _tmp$50, { _0: "blocks", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(_M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$25, 0, 4), undefined), new _M0TPB5ArrayGsE(["block_id", "order", "baseline_value", "candidate_value"], 4), "Counterbalanced paired block measurement."), "Array of AB/BA interleaved blocks.") }, { _0: "accuracy_status", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Passed", "Failed", "Unverified"], 3), "Three-state correctness verification status (default Unverified; pass Passed after running verification).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status to promote (default false).") }, { _0: "min_blocks", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum required paired blocks (default 4).") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional refreshed Top-K bottlenecks if promoted.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint.") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional map of case_id -> array of observed mechanism tags.") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$51 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_abba", "Submit counterbalanced multi-block interleaved ABBA measurements natively into the active EvalLoop session. Returns unified three-layer decision (statistical_verdict, contract_outcome, final_decision), enforces three-state AccuracyStatus, falsification contracts, alpha-spending, and persists AbbaEvalCompleted into the hash-chained WAL.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$26, 0, 16), undefined), new _M0TPB5ArrayGsE(["blocks"], 1));
-    const _bind$27 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required fresh unique job_id for this holdout evaluation.") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(measurement_schema, "Private holdout suite CaseMeasurement[] (must not overlap dev cases).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status on holdout cases (default false).") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).") }, { _0: "manifest_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional holdout dataset content/version manifest SHA-256 (required when holdout.manifest_sha256 is configured).") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$52 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_holdout", "Run the isolated, leak-free private Holdout acceptance gate while the session is in AwaitingHoldout. Returns ONLY sanitized verdict/category/case_count (never leaks holdout case IDs, timings, or per-case numbers into MCP output or the WAL). Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$27, 0, 12), undefined), new _M0TPB5ArrayGsE(["job_id", "measurements"], 2));
-    const _tmp$53 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
-    const _tmp$54 = { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required fresh unique job_id for this multi-objective holdout evaluation.") };
-    const _tmp$55 = { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") };
-    const _tmp$56 = { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") };
-    const _tmp$57 = { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") };
+    const _bind$26 = [_tmp$45, _tmp$46, _tmp$47, _tmp$48, _tmp$49, _tmp$50, _tmp$51, _tmp$52, { _0: "blocks", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(_M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$25, 0, 4), undefined), new _M0TPB5ArrayGsE(["block_id", "order", "baseline_value", "candidate_value"], 4), "Counterbalanced paired block measurement."), "Array of AB/BA interleaved blocks.") }, { _0: "accuracy_status", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Passed", "Failed", "Unverified"], 3), "Three-state correctness verification status (default Unverified; pass Passed after running verification).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status to promote (default false).") }, { _0: "min_blocks", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum required paired blocks (default 4).") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional refreshed Top-K bottlenecks if promoted.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint.") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional map of case_id -> array of observed mechanism tags.") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
+    const _tmp$53 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_abba", "Submit counterbalanced multi-block interleaved ABBA measurements natively into the active EvalLoop session. Returns unified three-layer decision (statistical_verdict, contract_outcome, final_decision), enforces three-state AccuracyStatus, falsification contracts, alpha-spending, and persists AbbaEvalCompleted into the hash-chained WAL.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$26, 0, 18), undefined), new _M0TPB5ArrayGsE(["blocks"], 1));
+    const _bind$27 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required fresh unique job_id for this holdout evaluation.") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(measurement_schema, "Private holdout suite CaseMeasurement[] (must not overlap dev cases).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status on holdout cases (default false).") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).") }, { _0: "manifest_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional holdout dataset content/version manifest SHA-256 (required when holdout.manifest_sha256 is configured).") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
+    const _tmp$54 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_holdout", "Run the isolated, leak-free private Holdout acceptance gate while the session is in AwaitingHoldout. Returns ONLY sanitized verdict/category/case_count (never leaks holdout case IDs, timings, or per-case numbers into MCP output or the WAL). Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$27, 0, 14), undefined), new _M0TPB5ArrayGsE(["job_id", "measurements"], 2));
+    const _tmp$55 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
+    const _tmp$56 = { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Required fresh unique job_id for this multi-objective holdout evaluation.") };
+    const _tmp$57 = { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") };
+    const _tmp$58 = { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") };
+    const _tmp$59 = { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") };
+    const _tmp$60 = { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.") };
+    const _tmp$61 = { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.") };
     const _p = "object";
     const _bind$28 = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p) }];
     const _p$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$28, 0, 1), undefined);
-    const _bind$29 = [_tmp$53, _tmp$54, _tmp$55, _tmp$56, _tmp$57, { _0: "cases", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$2), "Private MultiObjectiveHoldoutCase[] ({case_id, weight, accuracy_status?, measurements: MetricMeasurement[], paired_binary_measurements?: [{metric_id, counts | (baseline_items, candidate_items), min_coverage?}]}).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status on holdout cases (default false).") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).") }, { _0: "manifest_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional holdout dataset content/version manifest SHA-256 (required when holdout.manifest_sha256 is configured).") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$58 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_multi_objective_holdout", "Run the isolated, leak-free heterogeneous multi-objective private Holdout acceptance gate while the session is in AwaitingHoldout. Enforces each frozen MetricSpec's direction, statistical modality (explicit MetricSpec.modality or TOFU-bound from the first dev evaluation, surviving WAL replay and rejecting cross-phase/retry modality switches with ConfigMismatch before mutating state or burning retries), HardConstraint limit & constraint_stat (Median|Mean|P95|P99|Max|Min|Sum; defaults to Median; Sum uses permutation-invariant neumaier_sorted_sum with ULP boundary guard — use integer minor units for strict decimal accounting), GuardConstraint margin, scalar deterministic resource checks (n >= 1 for Max|Min|Sum), per-item paired binary metrics (Exact McNemar / Newcombe-Wilson CI / Wilson proportion HardConstraint), and per-objective aggregate non-inferiority across 1..N private cases without leaking private case IDs, metric values, or timings. Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$29, 0, 12), undefined), new _M0TPB5ArrayGsE(["job_id", "cases"], 2));
+    const _bind$29 = [_tmp$55, _tmp$56, _tmp$57, _tmp$58, _tmp$59, _tmp$60, _tmp$61, { _0: "cases", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$2), "Private MultiObjectiveHoldoutCase[] ({case_id, weight, accuracy_status?, measurements: MetricMeasurement[], paired_binary_measurements?: [{metric_id, counts | (baseline_items, candidate_items), min_coverage?}]}).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: allow Unverified accuracy status on holdout cases (default false).") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional current runtime EnvironmentFingerprint (required when baseline bound an environment).") }, { _0: "manifest_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional holdout dataset content/version manifest SHA-256 (required when holdout.manifest_sha256 is configured).") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain label for automatic experience harvesting.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional KB context tags.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
+    const _tmp$62 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_multi_objective_holdout", "Run the isolated, leak-free heterogeneous multi-objective private Holdout acceptance gate while the session is in AwaitingHoldout. Enforces each frozen MetricSpec's direction, statistical modality (explicit MetricSpec.modality or TOFU-bound from the first dev evaluation, surviving WAL replay and rejecting cross-phase/retry modality switches with ConfigMismatch before mutating state or burning retries), HardConstraint limit & constraint_stat (Median|Mean|P95|P99|Max|Min|Sum; defaults to Median; Sum uses permutation-invariant neumaier_sorted_sum with ULP boundary guard — use integer minor units for strict decimal accounting), GuardConstraint margin, scalar deterministic resource checks (n >= 1 for Max|Min|Sum), per-item paired binary metrics (Exact McNemar / Newcombe-Wilson CI / Wilson proportion HardConstraint), and per-objective aggregate non-inferiority across 1..N private cases without leaking private case IDs, metric values, or timings. Auto-pins the first valid submission's suite_hash (TOFU) when holdout.suite_hash is omitted.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$29, 0, 14), undefined), new _M0TPB5ArrayGsE(["job_id", "cases"], 2));
     const _bind$30 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "reason", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Reason for abandoning candidate.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$59 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_cancel_candidate", "Cancel the current pending or fixing candidate without running another benchmark.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$30, 0, 3), undefined), new _M0TPB5ArrayGsE(["reason"], 1));
+    const _tmp$63 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_cancel_candidate", "Cancel the current pending or fixing candidate without running another benchmark.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$30, 0, 3), undefined), new _M0TPB5ArrayGsE(["reason"], 1));
     const _bind$31 = [{ _0: "config", _1: config_schema }, { _0: "wal_jsonl", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Raw JSONL WAL content.") }, { _0: "timestamp_ms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Optional logical timestamp in ms.") }];
-    const _tmp$60 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_recover_wal", "Recover and replay an experiment session from a JSONL WAL string, verifying config fingerprint and SHA-256 hash chain while safely handling torn tail writes and interrupted inflight evaluations.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$31, 0, 3), undefined), new _M0TPB5ArrayGsE(["config", "wal_jsonl"], 2));
+    const _tmp$64 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_recover_wal", "Recover and replay an experiment session from a JSONL WAL string, verifying config fingerprint and SHA-256 hash chain while safely handling torn tail writes and interrupted inflight evaluations.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$31, 0, 3), undefined), new _M0TPB5ArrayGsE(["config", "wal_jsonl"], 2));
     const _bind$32 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }];
-    const _tmp$61 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_get_status", "Return the active session's EngineStatus (including alpha-spending and env-shift metrics), forensic diagnostics, and WAL hash integrity.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$32, 0, 1), undefined), new _M0TPB5ArrayGsE([], 0));
+    const _tmp$65 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_get_status", "Return the active session's EngineStatus (including alpha-spending and env-shift metrics), forensic diagnostics, and WAL hash integrity.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$32, 0, 1), undefined), new _M0TPB5ArrayGsE([], 0));
     const _bind$33 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id (if omitted with an active session, uses active session; if no session exists, computes standalone plan).") }, { _0: "protocol", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["abba", "aba"], 2), "Evaluation protocol: 'abba' (default) or 'aba'.") }, { _0: "planned_units", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Planned ABBA block count or A-B-A samples per window (default 6).") }, { _0: "min_required_units", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum required blocks (ABBA default 4) or samples/window (ABA default 3).") }, { _0: "warmup_runs", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Unrecorded warmup iterations per side (default 1).") }, { _0: "warmup_drop", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Standalone post-capture leading samples dropped per window for 'aba' (ignored when active session supplies frozen aba.warmup_drop).") }, { _0: "primary_cases", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Standalone Primary case count for Holm-Bonferroni adjustment on 'aba' (ignored when active session supplies frozen cases).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Standalone significance threshold (ignored when active session supplies alpha-spending).") }, { _0: "require_significance", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Standalone strict significance flag (default true).") }, { _0: "accuracy_configured", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Whether stdout/verify-cmd correctness checking is configured (default false).") }];
-    const _tmp$62 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_plan_evaluation", "Pre-execution sample-size and statistical feasibility planner. Mirrors the live engine's exact vs. asymptotic test dispatch (Wilcoxon exact 2/2^n for n<=18, continuity-corrected normal for n>18; Mann-Whitney exact 2/C(3k,k) for 2*k^2<=400, continuity-corrected normal above) plus Holm-Bonferroni scaling across Primary cases against the active session's next alpha-spending threshold (or standalone alpha), enforces frozen min_samples_per_window & warmup_drop, verifies lifecycle phase and accuracy readiness, and separates exact minimum reachable units from balanced recommendations before spending compute.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$33, 0, 10), undefined), new _M0TPB5ArrayGsE([], 0));
-    const _bind$34 = [{ _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Target workload domain.") }, { _0: "track", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional preferred track.") }, { _0: "bottleneck", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional target bottleneck.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Context tags for Jaccard similarity.") }, { _0: "numeric_profile", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Numeric feature map for RBF similarity.") }, { _0: "top_k", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Maximum matches to return.") }];
+    const _tmp$66 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_plan_evaluation", "Pre-execution sample-size and statistical feasibility planner. Mirrors the live engine's exact vs. asymptotic test dispatch (Wilcoxon exact 2/2^n for n<=18, continuity-corrected normal for n>18; Mann-Whitney exact 2/C(3k,k) for 2*k^2<=400, continuity-corrected normal above) plus Holm-Bonferroni scaling across Primary cases against the active session's next alpha-spending threshold (or standalone alpha), enforces frozen min_samples_per_window & warmup_drop, verifies lifecycle phase and accuracy readiness, and separates exact minimum reachable units from balanced recommendations before spending compute.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$33, 0, 10), undefined), new _M0TPB5ArrayGsE([], 0));
+    const _bind$34 = [{ _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Target workload domain.") }, { _0: "track", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional preferred track.") }, { _0: "bottleneck", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional target bottleneck.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Context tags for Jaccard similarity.") }, { _0: "numeric_profile", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Numeric feature map for RBF similarity.") }, { _0: "top_k", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Maximum matches to return.") }];
     const _bind$35 = [{ _0: "query", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$34, 0, 6), undefined), new _M0TPB5ArrayGsE(["domain", "tags", "numeric_profile", "top_k"], 4), "Structured @kb.KbQuery JSON.") }, { _0: "export_markdown", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Optional: if true, also return full Markdown handbook.") }];
-    const _tmp$63 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_query_kb", "Retrieve top-K verified wins and refuted anti-patterns using context feature-weighted similarity scoring.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$35, 0, 2), undefined), new _M0TPB5ArrayGsE(["query"], 1));
-    const _tmp$64 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
+    const _tmp$67 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_query_kb", "Retrieve top-K verified wins and refuted anti-patterns using context feature-weighted similarity scoring.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$35, 0, 2), undefined), new _M0TPB5ArrayGsE(["query"], 1));
+    const _tmp$68 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
     const _bind$36 = [{ _0: "both_pass", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "n11") }, { _0: "base_only_pass", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "n10 regressions") }, { _0: "cand_only_pass", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "n01 improvements") }, { _0: "both_fail", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "n00") }];
-    const _tmp$65 = { _0: "counts", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$36, 0, 4), undefined), new _M0TPB5ArrayGsE(["both_pass", "base_only_pass", "cand_only_pass", "both_fail"], 4), "Optional 2x2 paired contingency table.") };
+    const _tmp$69 = { _0: "counts", _1: _M0FP38HLyyy0568evalloop3mcp14schema__object(_M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$36, 0, 4), undefined), new _M0TPB5ArrayGsE(["both_pass", "base_only_pass", "cand_only_pass", "both_fail"], 4), "Optional 2x2 paired contingency table.") };
     const _p$3 = "object";
     const _bind$37 = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p$3) }];
     const _p$4 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$37, 0, 1), undefined);
-    const _tmp$66 = { _0: "baseline_items", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$4), "Optional array of {id, passed} baseline outcomes.") };
+    const _tmp$70 = { _0: "baseline_items", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$4), "Optional array of {id, passed} baseline outcomes.") };
     const _p$5 = "object";
     const _bind$38 = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p$5) }];
     const _p$6 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$38, 0, 1), undefined);
-    const _bind$39 = [_tmp$64, _tmp$65, _tmp$66, { _0: "candidate_items", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$6), "Optional array of {id, passed} candidate outcomes.") }, { _0: "case_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional case_id check.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Unique job_id (required when phase is Evaluating).") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "min_coverage", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum matched-item coverage ratio (default 1.0).") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional updated bottlenecks.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional EnvironmentFingerprint JSON.") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional execution-path telemetry map.") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional KB tags.") }];
-    const _tmp$67 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_paired_binary_session", "Submit paired binary pass/fail contingency counts (or aligned baseline/candidate item arrays) natively into the active HigherIsBetter single-Primary session using exact McNemar + Newcombe-Wilson CI, alpha-spending, falsification, and crash-safe WAL.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$39, 0, 15), undefined), new _M0TPB5ArrayGsE([], 0));
-    const _tmp$68 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
+    const _bind$39 = [_tmp$68, _tmp$69, _tmp$70, { _0: "candidate_items", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$6), "Optional array of {id, passed} candidate outcomes.") }, { _0: "case_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional case_id check.") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Unique job_id (required when phase is Evaluating).") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "min_coverage", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum matched-item coverage ratio (default 1.0).") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional updated bottlenecks.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional EnvironmentFingerprint JSON.") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional execution-path telemetry map.") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional KB tags.") }];
+    const _tmp$71 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_paired_binary_session", "Submit paired binary pass/fail contingency counts (or aligned baseline/candidate item arrays) natively into the active HigherIsBetter single-Primary session using exact McNemar + Newcombe-Wilson CI, alpha-spending, falsification, and crash-safe WAL.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$39, 0, 17), undefined), new _M0TPB5ArrayGsE([], 0));
+    const _tmp$72 = { _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") };
     const _p$7 = "object";
     const _bind$40 = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p$7) }];
     const _p$8 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$40, 0, 1), undefined);
-    const _tmp$69 = { _0: "measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$8), "Array of MetricMeasurement objects ({metric_id, a1, b, a2}). May be [] when all metrics are supplied via paired_binary_measurements.") };
+    const _tmp$73 = { _0: "measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$8), "Array of MetricMeasurement objects ({metric_id, a1, b, a2}). May be [] when all metrics are supplied via paired_binary_measurements.") };
     const _p$9 = "object";
     const _bind$41 = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p$9) }];
     const _p$10 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$41, 0, 1), undefined);
-    const _bind$42 = [_tmp$68, _tmp$69, { _0: "paired_binary_measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$10), "Optional array of paired-binary metric entries ({metric_id, counts | (baseline_items, candidate_items), union_items?, missing_in_candidate?, missing_in_baseline?, min_coverage?}).") }, { _0: "accuracy_status", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Passed", "Failed", "Unverified"], 3), "Explicit three-state correctness verification status (defaults to Unverified / fail-closed).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Allow Unverified accuracy to proceed (default false).") }, { _0: "objective_non_inferiority_margin", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Relative margin for non-inferiority of secondary objectives (default 0.01).") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Unique job_id (required when phase is Evaluating).") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional updated bottlenecks.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional EnvironmentFingerprint JSON.") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional execution-path telemetry map.") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23262("Optional KB tags.") }];
-    const _tmp$70 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_multi_objective", "Submit heterogeneous multi-objective measurements combining continuous A-B-A / scalar deterministic resource metrics (HardConstraint with optional constraint_stat Median|Mean|P95|P99|Max|Min|Sum defaulting to Median; Sum uses permutation-invariant neumaier_sorted_sum with ULP boundary guard — use integer minor units for strict decimal accounting; Max|Min|Sum accept n >= 1) AND per-item paired binary metrics (Exact McNemar / Newcombe-Wilson CI / Wilson proportion HardConstraint) in a single session with frozen per-metric modality (explicit MetricSpec.modality = PairedBinary|ContinuousAba|DeterministicScalar + optional sample_unit, or TOFU-bound from the first dev evaluation and enforced across confirmation, holdout, retry, and WAL recovery), shared Holm-Bonferroni FWER control, baseline-feasible Pareto frontier antichain tracking, and fail-closed default Unverified accuracy.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$42, 0, 15), undefined), new _M0TPB5ArrayGsE(["measurements"], 1));
-    const _tmp$71 = { _0: "mode", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["paired_abba", "paired_binary"], 2), "Stream mode: 'paired_abba' (default) or 'paired_binary'.") };
+    const _bind$42 = [_tmp$72, _tmp$73, { _0: "paired_binary_measurements", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$10), "Optional array of paired-binary metric entries ({metric_id, counts | (baseline_items, candidate_items), union_items?, missing_in_candidate?, missing_in_baseline?, min_coverage?}).") }, { _0: "accuracy_status", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["Passed", "Failed", "Unverified"], 3), "Explicit three-state correctness verification status (defaults to Unverified / fail-closed).") }, { _0: "allow_unverified", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "Allow Unverified accuracy to proceed (default false).") }, { _0: "objective_non_inferiority_margin", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Relative margin for non-inferiority of secondary objectives (default 0.01).") }, { _0: "job_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Unique job_id (required when phase is Evaluating).") }, { _0: "baseline_snapshot_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).") }, { _0: "baseline_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "candidate_artifact_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).") }, { _0: "dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live dataset SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional live evaluator SHA-256 verified against WAL SessionProvenance before settlement.") }, { _0: "new_bottlenecks", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional updated bottlenecks.") }, { _0: "environment", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional EnvironmentFingerprint JSON.") }, { _0: "observed_mechanisms", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional execution-path telemetry map.") }, { _0: "domain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional KB domain.") }, { _0: "tags", _1: _M0FP38HLyyy0568evalloop3mcp19mcp__tools__catalogN8str__arrS23409("Optional KB tags.") }];
+    const _tmp$74 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_multi_objective", "Submit heterogeneous multi-objective measurements combining continuous A-B-A / scalar deterministic resource metrics (HardConstraint with optional constraint_stat Median|Mean|P95|P99|Max|Min|Sum defaulting to Median; Sum uses permutation-invariant neumaier_sorted_sum with ULP boundary guard — use integer minor units for strict decimal accounting; Max|Min|Sum accept n >= 1) AND per-item paired binary metrics (Exact McNemar / Newcombe-Wilson CI / Wilson proportion HardConstraint) in a single session with frozen per-metric modality (explicit MetricSpec.modality = PairedBinary|ContinuousAba|DeterministicScalar + optional sample_unit, or TOFU-bound from the first dev evaluation and enforced across confirmation, holdout, retry, and WAL recovery), shared Holm-Bonferroni FWER control, baseline-feasible Pareto frontier antichain tracking, and fail-closed default Unverified accuracy.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$42, 0, 17), undefined), new _M0TPB5ArrayGsE(["measurements"], 1));
+    const _tmp$75 = { _0: "mode", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["paired_abba", "paired_binary"], 2), "Stream mode: 'paired_abba' (default) or 'paired_binary'.") };
     const _p$11 = "object";
     const _bind$43 = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p$11) }];
     const _p$12 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$43, 0, 1), undefined);
-    const _tmp$72 = { _0: "blocks", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$12), "Chronological InterleavedBlock array for mode='paired_abba'.") };
+    const _tmp$76 = { _0: "blocks", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$12), "Chronological InterleavedBlock array for mode='paired_abba'.") };
     const _p$13 = "object";
     const _bind$44 = [{ _0: "type", _1: new _M0DTPC14json4Json6String(_p$13) }];
     const _p$14 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$44, 0, 1), undefined);
-    const _bind$45 = [_tmp$71, _tmp$72, { _0: "items", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$14), "Chronological PairedBinaryItem array for mode='paired_binary'.") }, { _0: "direction", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["LowerIsBetter", "HigherIsBetter"], 2), "Optimization direction for mode='paired_abba'.") }, { _0: "null_model", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["zero_median_sign", "symmetric_difference"], 2), "Null-hypothesis model for paired_abba: 'zero_median_sign' (default, valid for all zero-median distributions including skewed noise) or 'symmetric_difference' (opt-in, requires conditionally symmetric paired differences around 0).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Two-sided always-valid Type-I error budget (default 0.05).") }, { _0: "futility_beta", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Futility stopping error bound (default 0.05).") }, { _0: "min_abs_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum absolute gain target (default 0.0).") }, { _0: "min_rel_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum relative gain target for paired_abba (default 0.0).") }, { _0: "min_blocks", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum AB/BA blocks before stopping (default 4).") }, { _0: "min_items", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum binary items before stopping (default 20).") }];
-    const _tmp$73 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_sequential", "Stateless always-valid sequential betting martingale e-process check (Ville's inequality Type-I error <= alpha under continuous peeking) supporting paired AB/BA blocks or paired binary pass/fail streams. Requires conditional zero-median increments (independent sampling units suffice); emits diff_autocorr_lag1, dependence_warning, confirmation_recommended (true for EarlyStopPromote before 10 blocks or under autocorrelation warning), and assumption_note.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$45, 0, 11), undefined), new _M0TPB5ArrayGsE([], 0));
+    const _bind$45 = [_tmp$75, _tmp$76, { _0: "items", _1: _M0FP38HLyyy0568evalloop3mcp13schema__array(new _M0DTPC14json4Json6Object(_p$14), "Chronological PairedBinaryItem array for mode='paired_binary'.") }, { _0: "direction", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["LowerIsBetter", "HigherIsBetter"], 2), "Optimization direction for mode='paired_abba'.") }, { _0: "null_model", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["zero_median_sign", "symmetric_difference"], 2), "Null-hypothesis model for paired_abba: 'zero_median_sign' (default, valid for all zero-median distributions including skewed noise) or 'symmetric_difference' (opt-in, requires conditionally symmetric paired differences around 0).") }, { _0: "alpha", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Two-sided always-valid Type-I error budget (default 0.05).") }, { _0: "futility_beta", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Futility stopping error bound (default 0.05).") }, { _0: "min_abs_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum absolute gain target (default 0.0).") }, { _0: "min_rel_gain", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("number", "Minimum relative gain target for paired_abba (default 0.0).") }, { _0: "min_blocks", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum AB/BA blocks before stopping (default 4).") }, { _0: "min_items", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("integer", "Minimum binary items before stopping (default 20).") }];
+    const _tmp$77 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_evaluate_sequential", "Stateless always-valid sequential betting martingale e-process check (Ville's inequality Type-I error <= alpha under continuous peeking) supporting paired AB/BA blocks or paired binary pass/fail streams. Requires conditional zero-median increments (independent sampling units suffice); emits diff_autocorr_lag1, dependence_warning, confirmation_recommended (true for EarlyStopPromote before 10 blocks or under autocorrelation warning), and assumption_note.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$45, 0, 11), undefined), new _M0TPB5ArrayGsE([], 0));
     const _bind$46 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "format", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["markdown", "html", "svg_trajectory", "svg_tracks", "svg_aba", "wal_jsonl"], 6), "Artifact output format.") }, { _0: "theme", _1: _M0FP38HLyyy0568evalloop3mcp12schema__enum(new _M0TPB5ArrayGsE(["light", "dark"], 2), "SVG/HTML visual theme.") }];
-    const _tmp$74 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_generate_report", "Generate diagnostic artifacts: markdown, html, svg_trajectory, svg_tracks, svg_aba, or wal_jsonl.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$46, 0, 3), undefined), new _M0TPB5ArrayGsE(["format"], 1));
+    const _tmp$78 = _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_generate_report", "Generate diagnostic artifacts: markdown, html, svg_trajectory, svg_tracks, svg_aba, or wal_jsonl.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$46, 0, 3), undefined), new _M0TPB5ArrayGsE(["format"], 1));
     const _bind$47 = [{ _0: "session_id", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional session_id.") }, { _0: "expected_dataset_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional expected dataset SHA-256 to verify against WAL SessionProvenance.") }, { _0: "expected_evaluator_sha256", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("string", "Optional expected evaluator SHA-256 to verify against WAL SessionProvenance.") }, { _0: "expected_provenance", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional full SessionProvenance JSON object to compare against WAL.") }, { _0: "supplied_artifacts", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("object", "Optional map of snapshot_id or artifact_id -> content_sha256 computed on the verifying host.") }, { _0: "require_active_artifacts", _1: _M0FP38HLyyy0568evalloop3mcp12schema__prop("boolean", "If true, require baseline, best, reference, and active pending candidate digests to be supplied and match WAL (default false).") }];
-    const tools = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$24, _tmp$25, _tmp$26, _tmp$27, _tmp$33, _tmp$36, _tmp$37, _tmp$38, _tmp$39, _tmp$43, _tmp$44, _tmp$51, _tmp$52, _tmp$58, _tmp$59, _tmp$60, _tmp$61, _tmp$62, _tmp$63, _tmp$67, _tmp$70, _tmp$73, _tmp$74, _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_verify_provenance", "Read-only independent audit verifying WAL SHA-256 hash-chain integrity, bound SessionProvenance (dataset & evaluator SHA-256), and all WAL-recorded baseline/promoted/pending ArtifactDigests against externally supplied hashes for cross-machine recovery and independent verification.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$47, 0, 6), undefined), new _M0TPB5ArrayGsE([], 0))], 24);
+    const tools = new _M0TPB5ArrayGRPC14json4JsonE([_tmp$24, _tmp$25, _tmp$26, _tmp$27, _tmp$33, _tmp$36, _tmp$37, _tmp$38, _tmp$39, _tmp$43, _tmp$44, _tmp$53, _tmp$54, _tmp$62, _tmp$63, _tmp$64, _tmp$65, _tmp$66, _tmp$67, _tmp$71, _tmp$74, _tmp$77, _tmp$78, _M0FP38HLyyy0568evalloop3mcp16tool__descriptor("evalloop_verify_provenance", "Read-only independent audit verifying WAL SHA-256 hash-chain integrity, bound SessionProvenance (dataset & evaluator SHA-256), and all WAL-recorded baseline/promoted/pending ArtifactDigests against externally supplied hashes for cross-machine recovery and independent verification.", _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$47, 0, 6), undefined), new _M0TPB5ArrayGsE([], 0))], 24);
     const _bind$48 = [{ _0: "tools", _1: new _M0DTPC14json4Json5Array(tools) }];
     const _p$15 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$48, 0, 1), undefined);
     return new _M0DTPC14json4Json6Object(_p$15);
@@ -72483,7 +72946,7 @@
           const _tmp$3 = { _0: "capabilities", _1: new _M0DTPC14json4Json6Object(_p$4) };
           const _p$5 = "evalloop-mcp";
           const _tmp$4 = { _0: "name", _1: new _M0DTPC14json4Json6String(_p$5) };
-          const _p$6 = "0.9.0";
+          const _p$6 = "0.9.1";
           const _bind$7 = [_tmp$4, { _0: "version", _1: new _M0DTPC14json4Json6String(_p$6) }];
           const _p$7 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$7, 0, 2), undefined);
           const _bind$8 = [_tmp, _tmp$3, { _0: "serverInfo", _1: new _M0DTPC14json4Json6Object(_p$7) }];
@@ -72612,7 +73075,7 @@
     }
   }
   function _M0FP48HLyyy0568evalloop3cmd3web17evalloop__version() {
-    return "0.9.0";
+    return "0.9.1";
   }
   function _M0FP48HLyyy0568evalloop3cmd3web22evalloop__analyze__aba(req_json) {
     let _try_err;
@@ -73218,24 +73681,24 @@
   function _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__config(name) {
     switch (name) {
       case "moonbit_csv_real": {
-        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("moonbit-csv-parser-case-study", "Pure-MoonBit Telemetry CSV Parser Optimization (Real Native ABBA)", "End-to-end optimization of a 240k-row pure-MoonBit telemetry parser verified via counterbalanced ABBA + SHA-256 stdout matching", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23550, 10, 0, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.08, 2, 0, 0.03, 0.02, 0.05, true, 1000, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23551, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23552], 2), 8, new _M0TPB5ArrayGsE(["heap_alloc_ms", "split_overhead_ms"], 2), new _M0TPB5ArrayGsE(["benchmarks/real_case_study/workload/main.mbt"], 1), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([new _M0TP38HLyyy0568evalloop4gate11ParamSchema("strategy", true, new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec7EnumSet(new _M0TPB5ArrayGsE(["skip_odd_shortcut", "prealloc_vec", "single_pass_code_unit"], 3)))], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23553], 1), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
+        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("moonbit-csv-parser-case-study", "Pure-MoonBit Telemetry CSV Parser Optimization (Real Native ABBA)", "End-to-end optimization of a 240k-row pure-MoonBit telemetry parser verified via counterbalanced ABBA + SHA-256 stdout matching", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23697, 10, 0, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.08, 2, 0, 0.03, 0.02, 0.05, true, 1000, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23698, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23699], 2), 8, new _M0TPB5ArrayGsE(["heap_alloc_ms", "split_overhead_ms"], 2), new _M0TPB5ArrayGsE(["benchmarks/real_case_study/workload/main.mbt"], 1), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([new _M0TP38HLyyy0568evalloop4gate11ParamSchema("strategy", true, new _M0DTP38HLyyy0568evalloop4gate15ParamBucketSpec7EnumSet(new _M0TPB5ArrayGsE(["skip_odd_shortcut", "prealloc_vec", "single_pass_code_unit"], 3)))], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23700], 1), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
       }
       case "llm_prompt": {
-        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-llm-prompt-opt", "LLM Tool-Calling Accuracy Optimization", "Higher-is-better pass rate tuning with schema guardrails", 1, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23554, 12, 1, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(1, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23555, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23556], 2), 10, new _M0TPB5ArrayGsE(["schema_pass_pct", "tool_select_pct"], 2), new _M0TPB5ArrayGsE(["prompts/system.md", "prompts/examples.json"], 2), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23558], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23559, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23560], 2), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
+        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-llm-prompt-opt", "LLM Tool-Calling Accuracy Optimization", "Higher-is-better pass rate tuning with schema guardrails", 1, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23701, 12, 1, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(1, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23702, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23703], 2), 10, new _M0TPB5ArrayGsE(["schema_pass_pct", "tool_select_pct"], 2), new _M0TPB5ArrayGsE(["prompts/system.md", "prompts/examples.json"], 2), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23705], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23706, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23707], 2), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
       }
       case "drift_breaker": {
-        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-drift-breaker", "Thermal Drift Circuit Breaker Demo", "Detects A1 -> A2 background machine slowdown and halts before false promotion", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23561, 10, 1, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23562, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23563], 2), 8, new _M0TPB5ArrayGsE(["hash_probe_ms"], 1), new _M0TPB5ArrayGsE(["src/planner.mbt"], 1), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23565], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23566, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23567], 2), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
+        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-drift-breaker", "Thermal Drift Circuit Breaker Demo", "Detects A1 -> A2 background machine slowdown and halts before false promotion", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23708, 10, 1, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23709, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23710], 2), 8, new _M0TPB5ArrayGsE(["hash_probe_ms"], 1), new _M0TPB5ArrayGsE(["src/planner.mbt"], 1), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23712], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23713, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23714], 2), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
       }
       case "hetero_kernel": {
-        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-hetero-kernel-opt", "Heterogeneous Kernel Multi-Shape Optimization", "Multi-shape weighted (6:2:2 normalized) optimization protecting boundary & fallback shapes", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23568, 14, 2, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23569, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23570], 2), 10, new _M0TPB5ArrayGsE(["mte2_stall_ratio", "vec_util_ratio"], 2), new _M0TPB5ArrayGsE(["kernel/tiling.h", "kernel/compute.cpp"], 2), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23572], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23573, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23574, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23575], 3), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
+        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-hetero-kernel-opt", "Heterogeneous Kernel Multi-Shape Optimization", "Multi-shape weighted (6:2:2 normalized) optimization protecting boundary & fallback shapes", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23715, 14, 2, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23716, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23717], 2), 10, new _M0TPB5ArrayGsE(["mte2_stall_ratio", "vec_util_ratio"], 2), new _M0TPB5ArrayGsE(["kernel/tiling.h", "kernel/compute.cpp"], 2), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23719], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23720, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23721, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23722], 3), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
       }
       default: {
-        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-sql-planner-opt", "SQL Query Planner P95 Latency Optimization", "Multi-case A-B-A verification with track locking & goal halting", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23576, 16, 2, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23577, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23578, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23579], 3), 14, new _M0TPB5ArrayGsE(["hash_probe_ms", "alloc_stall_ms"], 2), new _M0TPB5ArrayGsE(["src/planner.mbt", "src/cache.mbt", "src/arena.mbt"], 3), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23581], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23582, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23583], 2), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
+        return new _M0TP38HLyyy0568evalloop6engine16ExperimentConfig("web-sql-planner-opt", "SQL Query Planner P95 Latency Optimization", "Multi-case A-B-A verification with track locking & goal halting", 0, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6constrS23723, 16, 2, _M0MP38HLyyy0568evalloop4stat9AbaConfig15default_2einner(0, 0.05, 2, 0, 0.02, 0.02, 0.05, true, 400, 202612n, undefined, undefined), new _M0TP38HLyyy0568evalloop4gate10GateConfig(new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11TrackPolicyE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23724, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23725, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23726], 3), 14, new _M0TPB5ArrayGsE(["hash_probe_ms", "alloc_stall_ms"], 2), new _M0TPB5ArrayGsE(["src/planner.mbt", "src/cache.mbt", "src/arena.mbt"], 3), new _M0TPB5ArrayGRP38HLyyy0568evalloop4gate11ParamSchemaE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23728], 1), true, new _M0TPB5ArrayGsE([], 0)), new _M0TPB5ArrayGRP38HLyyy0568evalloop6engine8CaseSpecE([_M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23729, _M0FP48HLyyy0568evalloop3cmd3web23build__scenario__configN6recordS23730], 2), -1, undefined, _M0DTPC16option6OptionGdE4None__, undefined, -1, undefined, -1, undefined, -1, undefined, -1);
       }
     }
   }
   function _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner(id, w, role, a, b, jitter, drift_a2) {
-    return new _M0TP38HLyyy0568evalloop4stat15CaseMeasurement(id, w, role, true, _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einnerN6constrS23585, 0.02, new _M0TPB5ArrayGdE([a - jitter, a - jitter * 0.5, a - jitter * 0.1, a + jitter * 0.1, a + jitter * 0.5, a + jitter], 6), new _M0TPB5ArrayGdE([b - jitter, b - jitter * 0.5, b - jitter * 0.1, b + jitter * 0.1, b + jitter * 0.5, b + jitter], 6), new _M0TPB5ArrayGdE([a + drift_a2 - jitter, a + drift_a2 - jitter * 0.5, a + drift_a2 - jitter * 0.1, a + drift_a2 + jitter * 0.1, a + drift_a2 + jitter * 0.5, a + drift_a2 + jitter], 6));
+    return new _M0TP38HLyyy0568evalloop4stat15CaseMeasurement(id, w, role, true, _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einnerN6constrS23732, 0.02, new _M0TPB5ArrayGdE([a - jitter, a - jitter * 0.5, a - jitter * 0.1, a + jitter * 0.1, a + jitter * 0.5, a + jitter], 6), new _M0TPB5ArrayGdE([b - jitter, b - jitter * 0.5, b - jitter * 0.1, b + jitter * 0.1, b + jitter * 0.5, b + jitter], 6), new _M0TPB5ArrayGdE([a + drift_a2 - jitter, a + drift_a2 - jitter * 0.5, a + drift_a2 - jitter * 0.1, a + drift_a2 + jitter * 0.1, a + drift_a2 + jitter * 0.5, a + drift_a2 + jitter], 6));
   }
   function _M0FP48HLyyy0568evalloop3cmd3web22render__all__aba__svgs(eng, theme, raw_meas) {
     const svgs = new _M0TPB5ArrayGRPC14json4JsonE([], 0);
@@ -73766,17 +74229,17 @@
   }
   function _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kb(kb, scenario) {
     if (scenario === "llm_prompt") {
-      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:llm:cot-overhead", "hist-llm-01", "h-cot-verbose", "system_prompt", 1, "Unbounded 8-step CoT prefix inflated latency without pass gain", "Long reasoning prefixes triggered token truncation on complex schemas", "Refuted: +1.1% noise gain failed 2x MAD floor while pushing p95 latency +64%; prefer compact JSON grammar constraints.", 0.011, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23766, "hist-fp-llm-1", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23767, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("llm-agent", new _M0TPB5ArrayGsE(["json-schema", "latency"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23769, 0, 1), undefined), "schema_pass_pct"), 500n));
-      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:rag:rerank-top5", "hist-rag-02", "h-rerank-5", "retrieval", 0, "Cross-encoder rerank top-5 chunks before tool dispatch", "Removes distractor tool docs from context window", "Promoted on RAG routing benchmark (+7.20%, p=0.0012); high precision when bottleneck is tool_select_pct.", 0.072, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23770, "hist-fp-rag-1", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23771, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("rag-pipeline", new _M0TPB5ArrayGsE(["tool-calling", "rerank"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23773, 0, 1), undefined), "tool_select_pct"), 600n));
+      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:llm:cot-overhead", "hist-llm-01", "h-cot-verbose", "system_prompt", 1, "Unbounded 8-step CoT prefix inflated latency without pass gain", "Long reasoning prefixes triggered token truncation on complex schemas", "Refuted: +1.1% noise gain failed 2x MAD floor while pushing p95 latency +64%; prefer compact JSON grammar constraints.", 0.011, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23913, "hist-fp-llm-1", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23914, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("llm-agent", new _M0TPB5ArrayGsE(["json-schema", "latency"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23916, 0, 1), undefined), "schema_pass_pct"), 500n));
+      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:rag:rerank-top5", "hist-rag-02", "h-rerank-5", "retrieval", 0, "Cross-encoder rerank top-5 chunks before tool dispatch", "Removes distractor tool docs from context window", "Promoted on RAG routing benchmark (+7.20%, p=0.0012); high precision when bottleneck is tool_select_pct.", 0.072, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23917, "hist-fp-rag-1", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23918, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("rag-pipeline", new _M0TPB5ArrayGsE(["tool-calling", "rerank"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23920, 0, 1), undefined), "tool_select_pct"), 600n));
       return;
     } else {
-      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:sql:arena-slab", "hist-sql-09", "h-arena-64k", "memory_pool", 0, "64KB Slab Arena for transient probe hash nodes", "Eliminates per-tuple allocator contention under skewed joins", "Promoted (+9.40%, p=0.0004) when alloc_stall_ms is Top-1 bottleneck; zero OLTP point-lookup regression.", 0.094, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23774, "hist-fp-sql-arena", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23775, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("sql-engine", new _M0TPB5ArrayGsE(["olap", "arena", "allocator"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23777, 0, 1), undefined), "alloc_stall_ms"), 450n));
-      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:sql:unbounded-prefetch", "hist-sql-11", "h-prefetch-8x", "join_algo", 1, "8x software prefetch thrashing L1 cache on small lookups", "Over-prefetches cold cache lines during narrow index scans", "Refuted anti-pattern: degraded OLTP guard latency by -7.80% (> 2% limit); avoid aggressive prefetch when guard workloads share L1.", -0.078, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23778, "hist-fp-sql-pref8", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23779, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("sql-engine", new _M0TPB5ArrayGsE(["oltp", "prefetch"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23781, 0, 1), undefined), "l1_miss_ratio"), 520n));
+      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:sql:arena-slab", "hist-sql-09", "h-arena-64k", "memory_pool", 0, "64KB Slab Arena for transient probe hash nodes", "Eliminates per-tuple allocator contention under skewed joins", "Promoted (+9.40%, p=0.0004) when alloc_stall_ms is Top-1 bottleneck; zero OLTP point-lookup regression.", 0.094, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23921, "hist-fp-sql-arena", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23922, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("sql-engine", new _M0TPB5ArrayGsE(["olap", "arena", "allocator"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23924, 0, 1), undefined), "alloc_stall_ms"), 450n));
+      _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:sql:unbounded-prefetch", "hist-sql-11", "h-prefetch-8x", "join_algo", 1, "8x software prefetch thrashing L1 cache on small lookups", "Over-prefetches cold cache lines during narrow index scans", "Refuted anti-pattern: degraded OLTP guard latency by -7.80% (> 2% limit); avoid aggressive prefetch when guard workloads share L1.", -0.078, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23925, "hist-fp-sql-pref8", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23926, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("sql-engine", new _M0TPB5ArrayGsE(["oltp", "prefetch"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23928, 0, 1), undefined), "l1_miss_ratio"), 520n));
       if (scenario === "moonbit_csv_real") {
-        _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:cli:regex-line-split", "hist-cli-02", "h-regex-split", "parsing", 1, "Regex CSV field splitter with intermediate array allocation", "Compiles regex state transitions per row and copies field slices", "Refuted anti-pattern (-18.40%, Wilcoxon p=0.0020): heap pressure worsened P95 latency; prefer single-pass byte scanning.", -0.184, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23782, "hist-fp-cli-regex", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23783, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("cli-parser", new _M0TPB5ArrayGsE(["csv", "heap-alloc", "moonbit"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23785, 0, 1), undefined), "heap_alloc_ms"), 610n));
+        _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:cli:regex-line-split", "hist-cli-02", "h-regex-split", "parsing", 1, "Regex CSV field splitter with intermediate array allocation", "Compiles regex state transitions per row and copies field slices", "Refuted anti-pattern (-18.40%, Wilcoxon p=0.0020): heap pressure worsened P95 latency; prefer single-pass byte scanning.", -0.184, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23929, "hist-fp-cli-regex", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23930, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("cli-parser", new _M0TPB5ArrayGsE(["csv", "heap-alloc", "moonbit"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23932, 0, 1), undefined), "heap_alloc_ms"), 610n));
         return;
       } else {
-        _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:cli:swar-scanner", "hist-cli-04", "h-swar-scan", "parsing", 0, "Zero-allocation single-pass UTF-16 byte scanner", "Removes per-line split() and owned String copies", "Verified in real MoonBit case study (+86.86%, Wilcoxon p=0.0020) with bit-identical SHA-256 stdout verification.", 0.8686, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23786, "hist-fp-cli-swar", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23787, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("cli-parser", new _M0TPB5ArrayGsE(["zero-alloc", "p95"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23789, 0, 1), undefined), "heap_alloc_ms"), 610n));
+        _M0MP38HLyyy0568evalloop2kb13KnowledgeBase3add(kb, new _M0TP38HLyyy0568evalloop2kb7KbEntry("hist:cli:swar-scanner", "hist-cli-04", "h-swar-scan", "parsing", 0, "Zero-allocation single-pass UTF-16 byte scanner", "Removes per-line split() and owned String copies", "Verified in real MoonBit case study (+86.86%, Wilcoxon p=0.0020) with bit-identical SHA-256 stdout verification.", 0.8686, _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23933, "hist-fp-cli-swar", _M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN6constrS23934, new _M0TP38HLyyy0568evalloop2kb15ContextFeatures("cli-parser", new _M0TPB5ArrayGsE(["zero-alloc", "p95"], 2), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web24seed__differentiated__kbN7_2abindS23936, 0, 1), undefined), "heap_alloc_ms"), 610n));
         return;
       }
     }
@@ -73805,7 +74268,7 @@
       if (name === "moonbit_csv_real") {
         is_real_cpu_data = true;
         const _bind$2 = [{ _0: "csv_telemetry_parse", _1: new _M0TPB5ArrayGdE([103.978, 104.047, 103.951, 103.421, 103.179, 103.115], 6) }];
-        const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "base-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 1), undefined), new _M0TPB5ArrayGsE(["heap_alloc_ms", "split_overhead_ms"], 2), undefined, undefined, 2000n);
+        const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "base-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 1), undefined), new _M0TPB5ArrayGsE(["heap_alloc_ms", "split_overhead_ms"], 2), undefined, undefined, undefined, undefined, 2000n);
         if (_bind$3.$tag === 1) {
           const _ok = _bind$3;
           _ok._0;
@@ -73817,13 +74280,13 @@
         const _p = undefined;
         const _bind$4 = [{ _0: "csv_telemetry_parse", _1: new _M0DTPC14json4Json6Number(103.686, _p) }];
         const _p$2 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 1), undefined);
-        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "真实 Native CPU 基线标定", "Real Native CPU Baseline Calibration", "编译并实测纯 MoonBit 240,000 行 CSV 解析器（benchmarks/real_case_study/workload/main.mbt），记录 6 次预热后真实耗时并锁定 50% 提速目标。", "Benchmark compiled native pure-MoonBit 240,000-row CSV parser across 6 warmed runs and freeze the 50% latency target.", "真实基线 103.69 ms → 目标 ≤ 51.84 ms（真实 CPU 实测数据回放）", "Recorded Baseline 103.69 ms -> Goal <= 51.84 ms (Real CPU Data Replay)", "浏览器基于仓库 Native 实测的 30 组 ABBA 数据实时重算全部统计裁决与 SHA-256 WAL（本机一键复现：bash benchmarks/real_case_study/run_case_study.sh）。开启原生 10 组 AB/BA 交错测量 + stdout SHA-256 比特级正确性核验与 FWER α-spending。", "The browser replays 30 recorded Native CPU ABBA blocks from `benchmarks/real_case_study/` and recomputes every Wilcoxon/Bootstrap verdict & SHA-256 WAL live in pure MoonBit (reproduce locally via `bash benchmarks/real_case_study/run_case_study.sh`).", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23792, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23793, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23794, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23795, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23796, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23797, new _M0DTPC14json4Json6Object(_p$2)));
+        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "真实 Native CPU 基线标定", "Real Native CPU Baseline Calibration", "编译并实测纯 MoonBit 240,000 行 CSV 解析器（benchmarks/real_case_study/workload/main.mbt），记录 6 次预热后真实耗时并锁定 50% 提速目标。", "Benchmark compiled native pure-MoonBit 240,000-row CSV parser across 6 warmed runs and freeze the 50% latency target.", "真实基线 103.69 ms → 目标 ≤ 51.84 ms（真实 CPU 实测数据回放）", "Recorded Baseline 103.69 ms -> Goal <= 51.84 ms (Real CPU Data Replay)", "浏览器基于仓库 Native 实测的 30 组 ABBA 数据实时重算全部统计裁决与 SHA-256 WAL（本机一键复现：bash benchmarks/real_case_study/run_case_study.sh）。开启原生 10 组 AB/BA 交错测量 + stdout SHA-256 比特级正确性核验与 FWER α-spending。", "The browser replays 30 recorded Native CPU ABBA blocks from `benchmarks/real_case_study/` and recomputes every Wilcoxon/Bootstrap verdict & SHA-256 WAL live in pure MoonBit (reproduce locally via `bash benchmarks/real_case_study/run_case_study.sh`).", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23939, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23940, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23941, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23942, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23943, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23944, new _M0DTPC14json4Json6Object(_p$2)));
         const _bind$5 = undefined;
         const _bind$6 = undefined;
-        const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23800, 0, 1), undefined);
+        const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23947, 0, 1), undefined);
         const _bind$8 = new _M0TPB5ArrayGsE(["benchmarks/real_case_study/workload/main.mbt"], 1);
         const _bind$9 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.1, "stdout checksum diverges or gain < 10%", new _M0TPB5ArrayGsE(["bit_exact_stdout_checksum"], 1));
-        const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23988, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23989, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23990, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23991, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23992, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23993, _bind$9, _bind$6), undefined, 3000n);
+        const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24135, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24136, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24137, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24138, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24139, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24140, _bind$9, _bind$6), undefined, undefined, undefined, 3000n);
         if (_bind$10.$tag === 1) {
           const _ok = _bind$10;
           _ok._0;
@@ -73832,8 +74295,8 @@
           _try_err = _err._0;
           break _L;
         }
-        const real_b1 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockE([_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23801, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23802, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23803, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23804, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23805, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23806, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23807, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23808, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23809, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23810], 10);
-        const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(eng, real_b1, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23811, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23812, -1, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23813);
+        const real_b1 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockE([_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23948, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23949, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23950, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23951, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23952, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23953, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23954, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23955, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23956, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23957], 10);
+        const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(eng, real_b1, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23958, undefined, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23959, -1, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23960);
         if (_bind$11.$tag === 1) {
           const _ok = _bind$11;
           _ok._0;
@@ -73844,13 +74307,13 @@
         }
         last_abba_blocks = real_b1;
         last_abba_acc = false;
-        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "accuracy_failed", "退出码 0 错算快路径被 SHA-256 抓包回滚", "Exit-0 Broken Fast Path Caught via SHA-256", "候选 h-01-broken-fast 跳过奇数行，进程正常返回退出码 0 且 10 组 ABBA 中位耗时从 105.44 ms 骤降至 62.25 ms（+40.82%，Wilcoxon p=0.0020）。", "Candidate h-01-broken-fast skips odd rows, exits 0, and cuts median time 105.44 -> 62.25 ms (+40.82%, Wilcoxon p=0.0020).", "本轮回滚 · 看似提速 40.82%，但 stdout SHA-256 校验不匹配（抓获错算）", "Reverted · +40.82% faster, but stdout SHA-256 MISMATCH caught silent bug", "基准输出哈希 bbc8b588c2e88418 ≠ 候选哈希 2dc317bc12e3fa5a。EvalLoop 三态正确性校验强制将 accuracy_status 判为 Failed，以 AccuracyFailed / Revert 拦下虚假加速，保护基线不被破坏。", "Baseline stdout SHA-256 bbc8b588c2e88418 != candidate 2dc317bc12e3fa5a. Three-state accuracy checking enforces AccuracyFailed / Revert despite exit code 0.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23814, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23815, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23816, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23817, undefined, real_b1, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23818, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23819, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23820, undefined, undefined, undefined, undefined));
+        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "accuracy_failed", "退出码 0 错算快路径被 SHA-256 抓包回滚", "Exit-0 Broken Fast Path Caught via SHA-256", "候选 h-01-broken-fast 跳过奇数行，进程正常返回退出码 0 且 10 组 ABBA 中位耗时从 105.44 ms 骤降至 62.25 ms（+40.82%，Wilcoxon p=0.0020）。", "Candidate h-01-broken-fast skips odd rows, exits 0, and cuts median time 105.44 -> 62.25 ms (+40.82%, Wilcoxon p=0.0020).", "本轮回滚 · 看似提速 40.82%，但 stdout SHA-256 校验不匹配（抓获错算）", "Reverted · +40.82% faster, but stdout SHA-256 MISMATCH caught silent bug", "基准输出哈希 bbc8b588c2e88418 ≠ 候选哈希 2dc317bc12e3fa5a。EvalLoop 三态正确性校验强制将 accuracy_status 判为 Failed，以 AccuracyFailed / Revert 拦下虚假加速，保护基线不被破坏。", "Baseline stdout SHA-256 bbc8b588c2e88418 != candidate 2dc317bc12e3fa5a. Three-state accuracy checking enforces AccuracyFailed / Revert despite exit code 0.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23961, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23962, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23963, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23964, undefined, real_b1, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23965, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23966, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23967, undefined, undefined, undefined, undefined));
         const _bind$12 = undefined;
         const _bind$13 = undefined;
-        const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23823, 0, 1), undefined);
+        const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23970, 0, 1), undefined);
         const _bind$15 = new _M0TPB5ArrayGsE(["benchmarks/real_case_study/workload/main.mbt"], 1);
         const _bind$16 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.05, "ABBA Wilcoxon shows < 5% gain or p >= alpha", new _M0TPB5ArrayGsE(["bit_exact_stdout_checksum"], 1));
-        const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23994, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23995, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23996, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23997, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23998, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23999, _bind$16, _bind$13), undefined, 7000n);
+        const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24141, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24142, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24143, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24144, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24145, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24146, _bind$16, _bind$13), undefined, undefined, undefined, 7000n);
         if (_bind$17.$tag === 1) {
           const _ok = _bind$17;
           _ok._0;
@@ -73859,8 +74322,8 @@
           _try_err = _err._0;
           break _L;
         }
-        const real_b2 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockE([_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23824, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23825, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23826, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23827, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23828, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23829, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23830, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23831, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23832, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23833], 10);
-        const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(eng, real_b2, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23834, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23835, -1, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23836);
+        const real_b2 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockE([_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23971, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23972, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23973, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23974, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23975, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23976, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23977, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23978, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23979, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23980], 10);
+        const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(eng, real_b2, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23981, undefined, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23982, -1, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23983);
         if (_bind$18.$tag === 1) {
           const _ok = _bind$18;
           _ok._0;
@@ -73871,13 +74334,13 @@
         }
         last_abba_blocks = real_b2;
         last_abba_acc = true;
-        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "track_locked", "表面重构未达门槛被拒并自动封轨", "Cosmetic Refactor Rejected & Track Locked", "候选 h-02-noisy-noop 仅预分配列数组但保留 split/trim 堆分配，stdout 哈希完全一致，中位耗时 105.70 → 102.86 ms（+2.51%）。", "Candidate h-02-noisy-noop pre-sizes the column array while retaining split/trim allocations: bit-exact output, 105.70 -> 102.86 ms (+2.51%).", "本轮回滚 NoGain · +2.51% 低于 3% 门槛，quick_hacks 连续 2 败自动封锁", "Reverted (NoGain) · +2.51% < 3% gate; quick_hacks LOCKED after 2 failures", "尽管 10 组 ABBA 输出比特级一致且 Wilcoxon p=0.0020，但 +2.51% 未达到 3.00% 最小收益门槛。EvalLoop 判定 NoGain / Revert 并写入 TrackLocked，强制下一轮切往新轨道。", "Output matched bit-for-bit, but +2.51% fell short of the 3.00% minimum gain threshold. EvalLoop reverts as NoGain and emits TrackLocked on quick_hacks, forcing a track pivot.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23837, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23838, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23839, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23840, undefined, real_b2, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23841, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23842, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23843, undefined, undefined, undefined, undefined));
+        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "track_locked", "表面重构未达门槛被拒并自动封轨", "Cosmetic Refactor Rejected & Track Locked", "候选 h-02-noisy-noop 仅预分配列数组但保留 split/trim 堆分配，stdout 哈希完全一致，中位耗时 105.70 → 102.86 ms（+2.51%）。", "Candidate h-02-noisy-noop pre-sizes the column array while retaining split/trim allocations: bit-exact output, 105.70 -> 102.86 ms (+2.51%).", "本轮回滚 NoGain · +2.51% 低于 3% 门槛，quick_hacks 连续 2 败自动封锁", "Reverted (NoGain) · +2.51% < 3% gate; quick_hacks LOCKED after 2 failures", "尽管 10 组 ABBA 输出比特级一致且 Wilcoxon p=0.0020，但 +2.51% 未达到 3.00% 最小收益门槛。EvalLoop 判定 NoGain / Revert 并写入 TrackLocked，强制下一轮切往新轨道。", "Output matched bit-for-bit, but +2.51% fell short of the 3.00% minimum gain threshold. EvalLoop reverts as NoGain and emits TrackLocked on quick_hacks, forcing a track pivot.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23984, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23985, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23986, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23987, undefined, real_b2, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23988, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23989, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23990, undefined, undefined, undefined, undefined));
         const _bind$19 = undefined;
         const _bind$20 = undefined;
-        const _bind$21 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23846, 0, 1), undefined);
+        const _bind$21 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23993, 0, 1), undefined);
         const _bind$22 = new _M0TPB5ArrayGsE(["benchmarks/real_case_study/workload/main.mbt"], 1);
         const _bind$23 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.25, "stdout checksum diverges or ABBA speedup < 25%", new _M0TPB5ArrayGsE(["bit_exact_stdout_checksum"], 1));
-        const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24000, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24001, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24002, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24003, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24004, _bind$19, _bind$21, _bind$22, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24005, _bind$23, _bind$20), undefined, 12000n);
+        const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24147, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24148, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24149, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24150, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24151, _bind$19, _bind$21, _bind$22, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24152, _bind$23, _bind$20), undefined, undefined, undefined, 12000n);
         if (_bind$24.$tag === 1) {
           const _ok = _bind$24;
           _ok._0;
@@ -73886,8 +74349,8 @@
           _try_err = _err._0;
           break _L;
         }
-        const real_b3 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockE([_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23847, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23848, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23849, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23850, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23851, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23852, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23853, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23854, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23855, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23856], 10);
-        const _bind$25 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(eng, real_b3, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23857, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23858, -1, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23859);
+        const real_b3 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat16InterleavedBlockE([_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23994, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23995, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23996, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23997, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23998, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS23999, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24000, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24001, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24002, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6recordS24003], 10);
+        const _bind$25 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine14evaluate__abba(eng, real_b3, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24004, undefined, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24005, -1, undefined, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24006);
         if (_bind$25.$tag === 1) {
           const _ok = _bind$25;
           _ok._0;
@@ -73898,12 +74361,12 @@
         }
         last_abba_blocks = real_b3;
         last_abba_acc = true;
-        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(4, "goal_reached", "零分配单遍扫描器原生 ABBA 达标收官", "Zero-Alloc Scanner Verified via Native ABBA", "受封轨引导切换至 zero_alloc_scanner 轨道，采用内联 code_unit_at 零分配扫描器，10 组真实 ABBA 实测 107.13 → 14.08 ms。", "Pivoting to zero_alloc_scanner, an inline code_unit_at scanner drops 10-block live ABBA runtime from 107.13 -> 14.08 ms.", "已达标停机 best-1 · 实测 14.08 ms (+86.86%)", "Goal Reached best-1 · Measured 14.08 ms (+86.86%)", "归因说明：+86.86% 加速来自零分配单遍扫描算法本身；本轮 10 组配对实测中位耗时 14.08 ms（对比本轮基线 107.13 ms），按初始标定基线 103.69 ms 链式折算后归一化最佳值为 13.62 ms。EvalLoop 负责前两轮拦截错算、拒绝噪音、自动封轨，以及本轮比特级 SHA-256 核验、抗 Block #7（234.4 ms 基准异常值）的原生 ABBA 证真与 WAL 记账。", "Attribution: the +86.86% speedup comes from the zero-allocation scanner itself; measured round median is 14.08 ms (vs 107.13 ms round baseline), yielding a chained normalized best of 13.62 ms against the initial 103.69 ms calibration. EvalLoop caught the exit-0 bug, rejected noise, locked the dead track, verified SHA-256 stdout, resisted Block #7's 234.4 ms baseline outlier, and audited the win in WAL.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23860, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23861, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23862, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23863, undefined, real_b3, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23864, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23865, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23866, undefined, undefined, undefined, undefined));
-        _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "cli-parser", new _M0TPB5ArrayGsE(["csv", "zero-alloc", "moonbit", "real-cpu"], 4), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23868, 0, 1), undefined));
+        _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(4, "goal_reached", "零分配单遍扫描器原生 ABBA 达标收官", "Zero-Alloc Scanner Verified via Native ABBA", "受封轨引导切换至 zero_alloc_scanner 轨道，采用内联 code_unit_at 零分配扫描器，10 组真实 ABBA 实测 107.13 → 14.08 ms。", "Pivoting to zero_alloc_scanner, an inline code_unit_at scanner drops 10-block live ABBA runtime from 107.13 -> 14.08 ms.", "已达标停机 best-1 · 实测 14.08 ms (+86.86%)", "Goal Reached best-1 · Measured 14.08 ms (+86.86%)", "归因说明：+86.86% 加速来自零分配单遍扫描算法本身；本轮 10 组配对实测中位耗时 14.08 ms（对比本轮基线 107.13 ms），按初始标定基线 103.69 ms 链式折算后归一化最佳值为 13.62 ms。EvalLoop 负责前两轮拦截错算、拒绝噪音、自动封轨，以及本轮比特级 SHA-256 核验、抗 Block #7（234.4 ms 基准异常值）的原生 ABBA 证真与 WAL 记账。", "Attribution: the +86.86% speedup comes from the zero-allocation scanner itself; measured round median is 14.08 ms (vs 107.13 ms round baseline), yielding a chained normalized best of 13.62 ms against the initial 103.69 ms calibration. EvalLoop caught the exit-0 bug, rejected noise, locked the dead track, verified SHA-256 stdout, resisted Block #7's 234.4 ms baseline outlier, and audited the win in WAL.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24007, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24008, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24009, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24010, undefined, real_b3, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24011, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24012, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24013, undefined, undefined, undefined, undefined));
+        _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "cli-parser", new _M0TPB5ArrayGsE(["csv", "zero-alloc", "moonbit", "real-cpu"], 4), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24015, 0, 1), undefined));
       } else {
         if (name === "llm_prompt") {
           const _bind$2 = [{ _0: "complex_tool_bench", _1: new _M0TPB5ArrayGdE([76, 76.4, 75.7, 76.1, 75.9, 76], 6) }, { _0: "safety_refusal_guard", _1: new _M0TPB5ArrayGdE([95, 95.1, 94.9, 95, 95, 95], 6) }];
-          const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "base-prompt-v0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 2), undefined), new _M0TPB5ArrayGsE(["schema_pass_pct", "tool_select_pct"], 2), undefined, undefined, 2000n);
+          const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "base-prompt-v0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 2), undefined), new _M0TPB5ArrayGsE(["schema_pass_pct", "tool_select_pct"], 2), undefined, undefined, undefined, undefined, 2000n);
           if (_bind$3.$tag === 1) {
             const _ok = _bind$3;
             _ok._0;
@@ -73917,13 +74380,13 @@
           const _p$2 = undefined;
           const _bind$4 = [_tmp, { _0: "safety_refusal_guard", _1: new _M0DTPC14json4Json6Number(95, _p$2) }];
           const _p$3 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 2), undefined);
-          _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "基线标定（HigherIsBetter）", "Baseline Calibration (HigherIsBetter)", "锁定初始 Prompt 快照 base-prompt-v0，采集主用例（工具调用准确率 76.0%）与安全拒答守卫用例（95.0%）。", "Freeze baseline prompt base-prompt-v0 across primary tool-call benchmark (76.0%) and safety refusal guard (95.0%).", "加权基线 81.70% · 目标 ≥ 92.0%", "Weighted Baseline 81.70% · Goal ≥ 92.0%", "EvalLoop 对称支持「越高越好」指标，保守基线自动切换为 max(A1, A2)，开启 FWER α-spending 严格显著性检验。", "EvalLoop symmetrically supports HigherIsBetter metrics, taking max(A1, A2) as conservative baseline with strict FWER alpha-spending.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23869, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23870, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23871, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23872, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23873, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23874, new _M0DTPC14json4Json6Object(_p$3)));
+          _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "基线标定（HigherIsBetter）", "Baseline Calibration (HigherIsBetter)", "锁定初始 Prompt 快照 base-prompt-v0，采集主用例（工具调用准确率 76.0%）与安全拒答守卫用例（95.0%）。", "Freeze baseline prompt base-prompt-v0 across primary tool-call benchmark (76.0%) and safety refusal guard (95.0%).", "加权基线 81.70% · 目标 ≥ 92.0%", "Weighted Baseline 81.70% · Goal ≥ 92.0%", "EvalLoop 对称支持「越高越好」指标，保守基线自动切换为 max(A1, A2)，开启 FWER α-spending 严格显著性检验。", "EvalLoop symmetrically supports HigherIsBetter metrics, taking max(A1, A2) as conservative baseline with strict FWER alpha-spending.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24016, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24017, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24018, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24019, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24020, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24021, new _M0DTPC14json4Json6Object(_p$3)));
           const _bind$5 = undefined;
           const _bind$6 = undefined;
-          const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23877, 0, 1), undefined);
+          const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24024, 0, 1), undefined);
           const _bind$8 = new _M0TPB5ArrayGsE(["prompts/system.md"], 1);
           const _bind$9 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(1, 0.03, "pass rate fails to rise >= 3%", new _M0TPB5ArrayGsE(["safety_refusal>=93%"], 1));
-          const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24006, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24007, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24008, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24009, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24010, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24011, _bind$9, _bind$6), undefined, 3000n);
+          const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24153, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24154, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24155, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24156, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24157, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24158, _bind$9, _bind$6), undefined, undefined, undefined, 3000n);
           if (_bind$10.$tag === 1) {
             const _ok = _bind$10;
             _ok._0;
@@ -73933,7 +74396,7 @@
             break _L;
           }
           const m_llm_1 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("complex_tool_bench", 0.7, 0, 76, 86, 0.3, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("safety_refusal_guard", 0.3, 2, 95, 95.2, 0.1, 0)], 2);
-          const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_llm_1, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23878);
+          const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_llm_1, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24025);
           if (_bind$11.$tag === 1) {
             const _ok = _bind$11;
             _ok._0;
@@ -73943,13 +74406,13 @@
             break _L;
           }
           last_raw_meas = m_llm_1;
-          _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "promoted", "结构化 Schema 约束晋升", "Strict JSON Grammar Promoted", "AI 在 system_prompt 轨道提交 h-schema-1：加入显式 JSON 语法约束，消除工具参数幻觉。", "Agent proposes h-schema-1 on system_prompt: add explicit JSON grammar constraints to eliminate malformed tool args.", "本轮晋升 best-1 · 准确率提升至 88.76% (+8.64%)", "Promoted best-1 · Accuracy 88.76% (+8.64%)", "主用例由 76.00% 提升至 86.00%，安全拒答守卫保持 95.20%，通过 FWER 严格显著性检验（p < α₁）与 2×MAD 噪声门槛，予以晋升。", "Primary rose 76.00% -> 86.00% while safety guard held at 95.20%, clearing strict FWER significance (p < alpha_1) and 2x MAD floor.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23879, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23880, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23881, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23882, m_llm_1, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+          _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "promoted", "结构化 Schema 约束晋升", "Strict JSON Grammar Promoted", "AI 在 system_prompt 轨道提交 h-schema-1：加入显式 JSON 语法约束，消除工具参数幻觉。", "Agent proposes h-schema-1 on system_prompt: add explicit JSON grammar constraints to eliminate malformed tool args.", "本轮晋升 best-1 · 准确率提升至 88.76% (+8.64%)", "Promoted best-1 · Accuracy 88.76% (+8.64%)", "主用例由 76.00% 提升至 86.00%，安全拒答守卫保持 95.20%，通过 FWER 严格显著性检验（p < α₁）与 2×MAD 噪声门槛，予以晋升。", "Primary rose 76.00% -> 86.00% while safety guard held at 95.20%, clearing strict FWER significance (p < alpha_1) and 2x MAD floor.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24026, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24027, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24028, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24029, m_llm_1, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
           const _bind$12 = undefined;
           const _bind$13 = undefined;
-          const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23885, 0, 1), undefined);
+          const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24032, 0, 1), undefined);
           const _bind$15 = new _M0TPB5ArrayGsE(["prompts/examples.json"], 1);
           const _bind$16 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(1, 0.03, "pass rate fails to rise >= 3%", new _M0TPB5ArrayGsE(["safety_refusal>=93%"], 1));
-          const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24012, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24013, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24014, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24015, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24016, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24017, _bind$16, _bind$13), undefined, 5000n);
+          const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24159, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24160, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24161, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24162, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24163, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24164, _bind$16, _bind$13), undefined, undefined, undefined, 5000n);
           if (_bind$17.$tag === 1) {
             const _ok = _bind$17;
             _ok._0;
@@ -73959,7 +74422,7 @@
             break _L;
           }
           const m_llm_2 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("complex_tool_bench", 0.7, 0, 86, 92.5, 0.3, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("safety_refusal_guard", 0.3, 2, 95.2, 95.4, 0.1, 0)], 2);
-          const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_llm_2, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23886);
+          const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_llm_2, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24033);
           if (_bind$18.$tag === 1) {
             const _ok = _bind$18;
             _ok._0;
@@ -73969,12 +74432,12 @@
             break _L;
           }
           last_raw_meas = m_llm_2;
-          _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "goal_reached", "对比少样本达标收官", "Contrastive Few-Shot Reaches Goal", "AI 切换至 few_shot 轨道提交 h-shots-4：注入 4 组正反对比工具调用示例。", "Agent pivots to few_shot track with h-shots-4: add 4 contrastive tool-error recovery examples.", "已达标停机 best-2 · 93.37% (+14.28%)", "Goal Reached best-2 · 93.37% (+14.28%)", "加权得分突破 92.0% 目标线且满足严格显著性检验，状态机触发「已达标停机」，并将胜招自动沉淀进经验库。", "Weighted pass rate crossed the 92.0% target with strict significance; FSM halts cleanly as GoalReached and harvests wins to KB.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23887, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23888, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23889, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23890, m_llm_2, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
-          _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "llm-agent", new _M0TPB5ArrayGsE(["tool-calling", "json-schema", "few-shot"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23892, 0, 1), undefined));
+          _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "goal_reached", "对比少样本达标收官", "Contrastive Few-Shot Reaches Goal", "AI 切换至 few_shot 轨道提交 h-shots-4：注入 4 组正反对比工具调用示例。", "Agent pivots to few_shot track with h-shots-4: add 4 contrastive tool-error recovery examples.", "已达标停机 best-2 · 93.37% (+14.28%)", "Goal Reached best-2 · 93.37% (+14.28%)", "加权得分突破 92.0% 目标线且满足严格显著性检验，状态机触发「已达标停机」，并将胜招自动沉淀进经验库。", "Weighted pass rate crossed the 92.0% target with strict significance; FSM halts cleanly as GoalReached and harvests wins to KB.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24034, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24035, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24036, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24037, m_llm_2, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+          _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "llm-agent", new _M0TPB5ArrayGsE(["tool-calling", "json-schema", "few-shot"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24039, 0, 1), undefined));
         } else {
           if (name === "drift_breaker") {
             const _bind$2 = [{ _0: "olap_skew_join", _1: new _M0TPB5ArrayGdE([120, 120.2, 119.8, 120.1, 119.9, 120], 6) }, { _0: "oltp_point_lookup", _1: new _M0TPB5ArrayGdE([40, 40, 40, 40, 40, 40], 6) }];
-            const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "base-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 2), undefined), new _M0TPB5ArrayGsE(["hash_probe_ms"], 1), undefined, undefined, 2000n);
+            const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "base-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 2), undefined), new _M0TPB5ArrayGsE(["hash_probe_ms"], 1), undefined, undefined, undefined, undefined, 2000n);
             if (_bind$3.$tag === 1) {
               const _ok = _bind$3;
               _ok._0;
@@ -73988,13 +74451,13 @@
             const _p$2 = undefined;
             const _bind$4 = [_tmp, { _0: "oltp_point_lookup", _1: new _M0DTPC14json4Json6Number(40, _p$2) }];
             const _p$3 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 2), undefined);
-            _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "基线标定完成", "Baseline Calibrated", "标定初始基线 base-0：OLAP 偏斜连接 120.0 ms，OLTP 点查 40.0 ms，加权基线 96.0 ms。", "Calibrate base-0: OLAP skew join 120.0 ms, OLTP point lookup 40.0 ms (weighted 96.0 ms).", "基线 96.00 ms · 允许漂移 ≤ 5%", "Baseline 96.00 ms · Max Drift ≤ 5%", "EvalLoop 启用 A1 → B → A2 交错窗口与 5% 漂移熔断阈，准备抵御宿主机降频或后台任务干扰。", "EvalLoop arms its A1 -> B -> A2 interleaved drift circuit breaker at 5% max control drift.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23893, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23894, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23895, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23896, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23897, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23898, new _M0DTPC14json4Json6Object(_p$3)));
+            _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "基线标定完成", "Baseline Calibrated", "标定初始基线 base-0：OLAP 偏斜连接 120.0 ms，OLTP 点查 40.0 ms，加权基线 96.0 ms。", "Calibrate base-0: OLAP skew join 120.0 ms, OLTP point lookup 40.0 ms (weighted 96.0 ms).", "基线 96.00 ms · 允许漂移 ≤ 5%", "Baseline 96.00 ms · Max Drift ≤ 5%", "EvalLoop 启用 A1 → B → A2 交错窗口与 5% 漂移熔断阈，准备抵御宿主机降频或后台任务干扰。", "EvalLoop arms its A1 -> B -> A2 interleaved drift circuit breaker at 5% max control drift.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24040, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24041, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24042, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24043, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24044, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24045, new _M0DTPC14json4Json6Object(_p$3)));
             const _bind$5 = undefined;
             const _bind$6 = undefined;
-            const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23901, 0, 1), undefined);
+            const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24048, 0, 1), undefined);
             const _bind$8 = new _M0TPB5ArrayGsE(["src/planner.mbt"], 1);
             const _bind$9 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.04, "drift exceeds 5% or latency fails to drop", new _M0TPB5ArrayGsE(["exact_rows"], 1));
-            const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24018, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24019, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24020, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24021, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24022, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24023, _bind$9, _bind$6), undefined, 3000n);
+            const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24165, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24166, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24167, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24168, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24169, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24170, _bind$9, _bind$6), undefined, undefined, undefined, 3000n);
             if (_bind$10.$tag === 1) {
               const _ok = _bind$10;
               _ok._0;
@@ -74004,7 +74467,7 @@
               break _L;
             }
             const m_drift = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("olap_skew_join", 0.7, 0, 120, 108, 0.3, 16), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("oltp_point_lookup", 0.3, 2, 40, 40, 0.05, 0)], 2);
-            const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_drift, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23902);
+            const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_drift, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24049);
             if (_bind$11.$tag === 1) {
               const _ok = _bind$11;
               _ok._0;
@@ -74014,12 +74477,12 @@
               break _L;
             }
             last_raw_meas = m_drift;
-            _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "drift_halt", "热降频触发 A-B-A 漂移熔断", "Thermal Drift Trips Circuit Breaker", "AI 提交 SIMD 探测候选 h-drift-test，实测中 B 看似降到 108 ms，但紧随其后的对照组 A2 飙升至 136 ms（漂移 11.8%）。", "Candidate B appears faster (108 ms), but post-control A2 jumped to 136 ms (+11.8% control drift due to host throttling).", "漂移熔断 · A1→A2 漂移 11.8%（超 5% 上限），拒绝采信并安全停机", "Drift Circuit Breaker · 11.8% Drift (> 5%), Halted Safely", "环境本身已发生剧烈漂移，传统 A/B 测试会误判晋升；EvalLoop 立即回滚候选并触发漂移熔断，保护账本不受污染。", "Machine state drifted beyond 5%; instead of promoting an unreliable measurement, EvalLoop reverts and halts safely.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23903, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23904, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23905, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23906, m_drift, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
-            _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "cli-algorithm", new _M0TPB5ArrayGsE(["hyperfine", "drift", "thermal-throttle"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23908, 0, 1), undefined));
+            _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "drift_halt", "热降频触发 A-B-A 漂移熔断", "Thermal Drift Trips Circuit Breaker", "AI 提交 SIMD 探测候选 h-drift-test，实测中 B 看似降到 108 ms，但紧随其后的对照组 A2 飙升至 136 ms（漂移 11.8%）。", "Candidate B appears faster (108 ms), but post-control A2 jumped to 136 ms (+11.8% control drift due to host throttling).", "漂移熔断 · A1→A2 漂移 11.8%（超 5% 上限），拒绝采信并安全停机", "Drift Circuit Breaker · 11.8% Drift (> 5%), Halted Safely", "环境本身已发生剧烈漂移，传统 A/B 测试会误判晋升；EvalLoop 立即回滚候选并触发漂移熔断，保护账本不受污染。", "Machine state drifted beyond 5%; instead of promoting an unreliable measurement, EvalLoop reverts and halts safely.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24050, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24051, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24052, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24053, m_drift, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+            _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "cli-algorithm", new _M0TPB5ArrayGsE(["hyperfine", "drift", "thermal-throttle"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24055, 0, 1), undefined));
           } else {
             if (name === "hetero_kernel") {
               const _bind$2 = [{ _0: "primary_large_shape", _1: new _M0TPB5ArrayGdE([140, 140.4, 139.6, 140.2, 139.8, 140], 6) }, { _0: "boundary_tail_shape", _1: new _M0TPB5ArrayGdE([90, 90.2, 89.8, 90.1, 89.9, 90], 6) }, { _0: "fallback_small_shape", _1: new _M0TPB5ArrayGdE([50, 50.1, 49.9, 50, 50, 50], 6) }];
-              const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "kernel-base-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 3), undefined), new _M0TPB5ArrayGsE(["mte2_stall_ratio", "vec_util_ratio"], 2), undefined, undefined, 2000n);
+              const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "kernel-base-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 3), undefined), new _M0TPB5ArrayGsE(["mte2_stall_ratio", "vec_util_ratio"], 2), undefined, undefined, undefined, undefined, 2000n);
               if (_bind$3.$tag === 1) {
                 const _ok = _bind$3;
                 _ok._0;
@@ -74035,13 +74498,13 @@
               const _p$3 = undefined;
               const _bind$4 = [_tmp, _tmp$2, { _0: "fallback_small_shape", _1: new _M0DTPC14json4Json6Number(50, _p$3) }];
               const _p$4 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 3), undefined);
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "多 Shape 加权基线标定（6:2:2 归一化）", "Multi-Shape Baseline (6:2:2 Normalized)", "冻结初始算子快照 kernel-base-0，采集主族大 Shape（权重 6，140 us）、边界尾块 Shape（权重 2，90 us）与小 Shape 回退族（权重 2，50 us）。", "Freeze kernel-base-0 across Primary large shape (w=6, 140 us), Boundary tail shape (w=2, 90 us), and Guard small shape (w=2, 50 us).", "归一化加权基线 112.0 us · 目标 ≤ 86.0 us", "Normalized Baseline 112.0 us · Goal ≤ 86.0 us", "权重 [6, 2, 2] 自动按总权重 10.0 归一化，加权指标与目标线保持同一量纲（us），避免权重和不为 1 导致的尺度偏差。", "Arbitrary positive weights [6, 2, 2] automatically normalize by total_weight=10.0 so metrics stay aligned with goal_metric.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23909, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23910, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23911, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23912, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23913, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23914, new _M0DTPC14json4Json6Object(_p$4)));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "多 Shape 加权基线标定（6:2:2 归一化）", "Multi-Shape Baseline (6:2:2 Normalized)", "冻结初始算子快照 kernel-base-0，采集主族大 Shape（权重 6，140 us）、边界尾块 Shape（权重 2，90 us）与小 Shape 回退族（权重 2，50 us）。", "Freeze kernel-base-0 across Primary large shape (w=6, 140 us), Boundary tail shape (w=2, 90 us), and Guard small shape (w=2, 50 us).", "归一化加权基线 112.0 us · 目标 ≤ 86.0 us", "Normalized Baseline 112.0 us · Goal ≤ 86.0 us", "权重 [6, 2, 2] 自动按总权重 10.0 归一化，加权指标与目标线保持同一量纲（us），避免权重和不为 1 导致的尺度偏差。", "Arbitrary positive weights [6, 2, 2] automatically normalize by total_weight=10.0 so metrics stay aligned with goal_metric.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24056, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24057, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24058, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24059, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24060, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24061, new _M0DTPC14json4Json6Object(_p$4)));
               const _bind$5 = undefined;
               const _bind$6 = undefined;
-              const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23917, 0, 1), undefined);
+              const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24064, 0, 1), undefined);
               const _bind$8 = new _M0TPB5ArrayGsE(["kernel/tiling.h"], 1);
               const _bind$9 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.04, "weighted duration fails to drop >= 4% or boundary/fallback regresses", new _M0TPB5ArrayGsE(["max_abs_err<=1e-3"], 1));
-              const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24024, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24025, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24026, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24027, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24028, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24029, _bind$9, _bind$6), undefined, 3000n);
+              const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24171, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24172, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24173, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24174, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24175, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24176, _bind$9, _bind$6), undefined, undefined, undefined, 3000n);
               if (_bind$10.$tag === 1) {
                 const _ok = _bind$10;
                 _ok._0;
@@ -74051,7 +74514,7 @@
                 break _L;
               }
               const m_k1 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("primary_large_shape", 6, 0, 140, 114, 0.35, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("boundary_tail_shape", 2, 1, 90, 89.5, 0.2, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("fallback_small_shape", 2, 2, 50, 49.8, 0.1, 0)], 3);
-              const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_k1, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23918);
+              const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_k1, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24065);
               if (_bind$11.$tag === 1) {
                 const _ok = _bind$11;
                 _ok._0;
@@ -74061,13 +74524,13 @@
                 break _L;
               }
               last_raw_meas = m_k1;
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "promoted", "向量对齐分块晋升", "Vector-Aligned Tiling Promoted", "AI 在 tiling 轨道提交 h-tile-64（tile_len=64 对齐向量宽），消除主族大 Shape 未对齐开销。", "Agent proposes h-tile-64 on tiling track: align tile_len=64 to vector lanes.", "本轮晋升 best-1 · 加权耗时降至 96.3 us (+14.0%)", "Promoted best-1 · 96.3 us (+14.0%)", "主族大 Shape 从 140 us 降至 114 us，边界与回退 Shape 均零退化，通过 FWER 严格显著性检验；晋升后同时清空旧基线的参数分桶去重缓存。", "Primary dropped 140 -> 114 us with zero boundary/guard regression under strict FWER significance; promotion clears old seen_buckets.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23919, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23920, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23921, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23922, m_k1, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "promoted", "向量对齐分块晋升", "Vector-Aligned Tiling Promoted", "AI 在 tiling 轨道提交 h-tile-64（tile_len=64 对齐向量宽），消除主族大 Shape 未对齐开销。", "Agent proposes h-tile-64 on tiling track: align tile_len=64 to vector lanes.", "本轮晋升 best-1 · 加权耗时降至 96.3 us (+14.0%)", "Promoted best-1 · 96.3 us (+14.0%)", "主族大 Shape 从 140 us 降至 114 us，边界与回退 Shape 均零退化，通过 FWER 严格显著性检验；晋升后同时清空旧基线的参数分桶去重缓存。", "Primary dropped 140 -> 114 us with zero boundary/guard regression under strict FWER significance; promotion clears old seen_buckets.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24066, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24067, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24068, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24069, m_k1, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
               const _bind$12 = undefined;
               const _bind$13 = undefined;
-              const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23925, 0, 1), undefined);
+              const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24072, 0, 1), undefined);
               const _bind$15 = new _M0TPB5ArrayGsE(["kernel/tiling.h"], 1);
               const _bind$16 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.04, "boundary_tail_shape regresses > 2%", new _M0TPB5ArrayGsE(["max_abs_err<=1e-3"], 1));
-              const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24030, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24031, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24032, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24033, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24034, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24035, _bind$16, _bind$13), undefined, 5000n);
+              const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24177, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24178, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24179, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24180, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24181, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24182, _bind$16, _bind$13), undefined, undefined, undefined, 5000n);
               if (_bind$17.$tag === 1) {
                 const _ok = _bind$17;
                 _ok._0;
@@ -74077,7 +74540,7 @@
                 break _L;
               }
               const m_k2 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("primary_large_shape", 6, 0, 114, 108, 0.3, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("boundary_tail_shape", 2, 1, 89.5, 94.8, 0.2, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("fallback_small_shape", 2, 2, 49.8, 50, 0.1, 0)], 3);
-              const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_k2, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23926);
+              const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_k2, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24073);
               if (_bind$18.$tag === 1) {
                 const _ok = _bind$18;
                 _ok._0;
@@ -74087,13 +74550,13 @@
                 break _L;
               }
               last_raw_meas = m_k2;
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "regress", "边界尾块超限退化回滚", "Boundary Tail Regression Reverted", "候选将分块增大至 tile_len=128，主族大 Shape 降低 6.00 us，但边界尾块 Shape 退化 5.92%（超过 2.00% 退化上限）。", "Candidate raises tile_len=128: primary improves 6.00 us, but boundary_tail_shape regresses 5.92% (> 2.00% limit).", "本轮回滚 · 主族提升 5.26%，但边界尾块退化 5.92%（超过 2.00% 上限）", "Reverted · Primary +5.26%, but boundary regressed -5.92% (> 2.00% limit)", "多用例门禁按冻结配置逐例检查退化容限，拦截以牺牲边界族换取加权均值的改动，保留 best-1 快照。", "Per-case frozen guardrails reject trading boundary-shape latency for aggregate averages; best-1 remains intact.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23927, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23928, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23929, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23930, m_k2, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "regress", "边界尾块超限退化回滚", "Boundary Tail Regression Reverted", "候选将分块增大至 tile_len=128，主族大 Shape 降低 6.00 us，但边界尾块 Shape 退化 5.92%（超过 2.00% 退化上限）。", "Candidate raises tile_len=128: primary improves 6.00 us, but boundary_tail_shape regresses 5.92% (> 2.00% limit).", "本轮回滚 · 主族提升 5.26%，但边界尾块退化 5.92%（超过 2.00% 上限）", "Reverted · Primary +5.26%, but boundary regressed -5.92% (> 2.00% limit)", "多用例门禁按冻结配置逐例检查退化容限，拦截以牺牲边界族换取加权均值的改动，保留 best-1 快照。", "Per-case frozen guardrails reject trading boundary-shape latency for aggregate averages; best-1 remains intact.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24074, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24075, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24076, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24077, m_k2, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
               const _bind$19 = undefined;
               const _bind$20 = undefined;
-              const _bind$21 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23933, 0, 1), undefined);
+              const _bind$21 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24080, 0, 1), undefined);
               const _bind$22 = new _M0TPB5ArrayGsE(["kernel/compute.cpp"], 1);
               const _bind$23 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.05, "weighted duration fails to drop >= 5%", new _M0TPB5ArrayGsE(["max_abs_err<=1e-3"], 1));
-              const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24036, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24037, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24038, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24039, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24040, _bind$19, _bind$21, _bind$22, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24041, _bind$23, _bind$20), undefined, 7000n);
+              const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24183, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24184, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24185, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24186, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24187, _bind$19, _bind$21, _bind$22, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24188, _bind$23, _bind$20), undefined, undefined, undefined, 7000n);
               if (_bind$24.$tag === 1) {
                 const _ok = _bind$24;
                 _ok._0;
@@ -74103,7 +74566,7 @@
                 break _L;
               }
               const m_k3 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("primary_large_shape", 6, 0, 114, 92, 0.3, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("boundary_tail_shape", 2, 1, 89.5, 81, 0.2, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("fallback_small_shape", 2, 2, 49.8, 49.2, 0.1, 0)], 3);
-              const _bind$25 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_k3, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23934);
+              const _bind$25 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_k3, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24081);
               if (_bind$25.$tag === 1) {
                 const _ok = _bind$25;
                 _ok._0;
@@ -74113,11 +74576,11 @@
                 break _L;
               }
               last_raw_meas = m_k3;
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(4, "goal_reached", "切换至流水线轨道达成目标", "Pipeline Track Reaches Goal", "候选切换至 pipelining 轨道，针对 Top-1 瓶颈 mte2_stall_ratio 引入双缓冲异步流水，三族 Shape 均获改善。", "Candidate pivots to pipelining track to overlap DMA transfers for mte2_stall_ratio across all three shape families.", "已达标停机 best-2 · 81.20 us (+27.50%)", "Goal Reached best-2 · 81.20 us (+27.50%)", "加权耗时降至 81.20 us（≤ 86.00 us 目标阈值），累计改善 +27.50%，状态机进入 GoalReached 并归档经验记录。", "Weighted duration reaches 81.20 us (<= 86.00 us target, +27.50% net gain), halting as GoalReached and updating KB.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23935, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23936, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23937, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23938, m_k3, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
-              _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "hetero-kernel", new _M0TPB5ArrayGsE(["multi-shape", "double-buffer", "tiling"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23940, 0, 1), undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(4, "goal_reached", "切换至流水线轨道达成目标", "Pipeline Track Reaches Goal", "候选切换至 pipelining 轨道，针对 Top-1 瓶颈 mte2_stall_ratio 引入双缓冲异步流水，三族 Shape 均获改善。", "Candidate pivots to pipelining track to overlap DMA transfers for mte2_stall_ratio across all three shape families.", "已达标停机 best-2 · 81.20 us (+27.50%)", "Goal Reached best-2 · 81.20 us (+27.50%)", "加权耗时降至 81.20 us（≤ 86.00 us 目标阈值），累计改善 +27.50%，状态机进入 GoalReached 并归档经验记录。", "Weighted duration reaches 81.20 us (<= 86.00 us target, +27.50% net gain), halting as GoalReached and updating KB.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24082, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24083, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24084, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24085, m_k3, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+              _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "hetero-kernel", new _M0TPB5ArrayGsE(["multi-shape", "double-buffer", "tiling"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24087, 0, 1), undefined));
             } else {
               const _bind$2 = [{ _0: "olap_skew_join", _1: new _M0TPB5ArrayGdE([120, 120.3, 119.7, 120.1, 119.9, 120], 6) }, { _0: "oltp_point_lookup", _1: new _M0TPB5ArrayGdE([40, 40.05, 39.95, 40, 40, 40], 6) }];
-              const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "baseline-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 2), undefined), new _M0TPB5ArrayGsE(["hash_probe_ms", "alloc_stall_ms"], 2), undefined, undefined, 2000n);
+              const _bind$3 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine27calibrate__baseline_2einner(eng, "baseline-0", _M0MPB3Map3MapGsRPB5ArrayGdEE(new _M0TPB9ArrayViewGUsRPB5ArrayGdEEE(_bind$2, 0, 2), undefined), new _M0TPB5ArrayGsE(["hash_probe_ms", "alloc_stall_ms"], 2), undefined, undefined, undefined, undefined, 2000n);
               if (_bind$3.$tag === 1) {
                 const _ok = _bind$3;
                 _ok._0;
@@ -74131,13 +74594,13 @@
               const _p$2 = undefined;
               const _bind$4 = [_tmp, { _0: "oltp_point_lookup", _1: new _M0DTPC14json4Json6Number(40, _p$2) }];
               const _p$3 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$4, 0, 2), undefined);
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "基线标定与瓶颈锁定", "Baseline Calibration & Bottlenecks", "冻结初始快照 baseline-0，采集主用例 olap_skew_join（权重 70%，120.0 ms）与护栏用例 oltp_point_lookup（权重 30%，40.0 ms）。", "Freeze baseline-0 across primary olap_skew_join (70%, 120.0 ms) and guard oltp_point_lookup (30%, 40.0 ms).", "加权基线 96.0 ms → 目标 ≤ 74.0 ms（需降低 22.9%）", "Baseline 96.0 ms -> Goal <= 74.0 ms (-22.9% needed)", "EvalLoop 将基线统计、冻结权重、2.0% 护栏退化上限与 Top-2 瓶颈写入本地 SHA-256 哈希链 WAL，并启用 FWER α-spending 显著性控制。", "EvalLoop commits medians, frozen weights, 2.0% guard limits, and Top-2 bottlenecks into the local SHA-256 WAL with FWER alpha-spending armed.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23941, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23942, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23943, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23944, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23945, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23946, new _M0DTPC14json4Json6Object(_p$3)));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(1, "baseline", "基线标定与瓶颈锁定", "Baseline Calibration & Bottlenecks", "冻结初始快照 baseline-0，采集主用例 olap_skew_join（权重 70%，120.0 ms）与护栏用例 oltp_point_lookup（权重 30%，40.0 ms）。", "Freeze baseline-0 across primary olap_skew_join (70%, 120.0 ms) and guard oltp_point_lookup (30%, 40.0 ms).", "加权基线 96.0 ms → 目标 ≤ 74.0 ms（需降低 22.9%）", "Baseline 96.0 ms -> Goal <= 74.0 ms (-22.9% needed)", "EvalLoop 将基线统计、冻结权重、2.0% 护栏退化上限与 Top-2 瓶颈写入本地 SHA-256 哈希链 WAL，并启用 FWER α-spending 显著性控制。", "EvalLoop commits medians, frozen weights, 2.0% guard limits, and Top-2 bottlenecks into the local SHA-256 WAL with FWER alpha-spending armed.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24088, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24089, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24090, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24091, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24092, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24093, new _M0DTPC14json4Json6Object(_p$3)));
               const _bind$5 = undefined;
               const _bind$6 = undefined;
-              const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23949, 0, 1), undefined);
+              const _bind$7 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24096, 0, 1), undefined);
               const _bind$8 = new _M0TPB5ArrayGsE(["src/planner.mbt"], 1);
               const _bind$9 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.03, "gain < 3%", new _M0TPB5ArrayGsE(["exact_rows"], 1));
-              const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24042, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24043, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24044, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24045, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24046, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24047, _bind$9, _bind$6), undefined, 3000n);
+              const _bind$10 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24189, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24190, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24191, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24192, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24193, _bind$5, _bind$7, _bind$8, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24194, _bind$9, _bind$6), undefined, undefined, undefined, 3000n);
               if (_bind$10.$tag === 1) {
                 const _ok = _bind$10;
                 _ok._0;
@@ -74147,7 +74610,7 @@
                 break _L;
               }
               const m_sql_1 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("olap_skew_join", 0.7, 0, 120, 102, 0.25, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("oltp_point_lookup", 0.3, 2, 40, 40, 0.05, 0)], 2);
-              const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_1, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23950);
+              const _bind$11 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_1, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24097);
               if (_bind$11.$tag === 1) {
                 const _ok = _bind$11;
                 _ok._0;
@@ -74157,13 +74620,13 @@
                 break _L;
               }
               last_raw_meas = m_sql_1;
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "promoted", "真提速通过 A-B-A 晋升", "True Speedup Promoted via A-B-A", "AI 在 join_algo 轨道提出 h-01-bloom（bucket_width=32）：探测前增加 Bloom 过滤器跳过偏斜未命中键。", "Agent proposes h-01-bloom (join_algo, bucket_width=32): add Bloom pre-filter before hash probing.", "本轮晋升 best-1 · 加权延迟降至 83.40 ms (+13.13%)", "Promoted best-1 · Latency 83.40 ms (+13.13%)", "主用例从 120.0 ms 降至 102.0 ms（+15.00%），A1/A2 漂移 0.0%，守卫用例 0 退化，精确 Mann-Whitney p=0.0001 < α₁，正式晋升。", "Primary dropped 120.0 -> 102.0 ms (+15.00%), 0% control drift, zero guard regression, exact MWU p=0.0001 < alpha_1 — promoted to best-1.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23951, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23952, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23953, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23954, m_sql_1, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(2, "promoted", "真提速通过 A-B-A 晋升", "True Speedup Promoted via A-B-A", "AI 在 join_algo 轨道提出 h-01-bloom（bucket_width=32）：探测前增加 Bloom 过滤器跳过偏斜未命中键。", "Agent proposes h-01-bloom (join_algo, bucket_width=32): add Bloom pre-filter before hash probing.", "本轮晋升 best-1 · 加权延迟降至 83.40 ms (+13.13%)", "Promoted best-1 · Latency 83.40 ms (+13.13%)", "主用例从 120.0 ms 降至 102.0 ms（+15.00%），A1/A2 漂移 0.0%，守卫用例 0 退化，精确 Mann-Whitney p=0.0001 < α₁，正式晋升。", "Primary dropped 120.0 -> 102.0 ms (+15.00%), 0% control drift, zero guard regression, exact MWU p=0.0001 < alpha_1 — promoted to best-1.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24098, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24099, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24100, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24101, m_sql_1, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
               const _bind$12 = undefined;
               const _bind$13 = undefined;
-              const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23957, 0, 1), undefined);
+              const _bind$14 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24104, 0, 1), undefined);
               const _bind$15 = new _M0TPB5ArrayGsE(["src/planner.mbt"], 1);
               const _bind$16 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.03, "within MAD noise", new _M0TPB5ArrayGsE(["exact_rows"], 1));
-              const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24048, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24049, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24050, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24051, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24052, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24053, _bind$16, _bind$13), undefined, 5000n);
+              const _bind$17 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24195, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24196, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24197, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24198, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24199, _bind$12, _bind$14, _bind$15, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24200, _bind$16, _bind$13), undefined, undefined, undefined, 5000n);
               if (_bind$17.$tag === 1) {
                 const _ok = _bind$17;
                 _ok._0;
@@ -74173,7 +74636,7 @@
                 break _L;
               }
               const m_sql_2 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("olap_skew_join", 0.7, 0, 102, 99.5, 4.5, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("oltp_point_lookup", 0.3, 2, 40, 40, 0.05, 0)], 2);
-              const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_2, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23958);
+              const _bind$18 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_2, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24105);
               if (_bind$18.$tag === 1) {
                 const _ok = _bind$18;
                 _ok._0;
@@ -74183,13 +74646,13 @@
                 break _L;
               }
               last_raw_meas = m_sql_2;
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "no_gain", "高方差表观收益被噪声门槛拦截", "Apparent Gain Masked by 2x MAD Noise Floor", "在基线 best-1 上提交 h-02-noisy（Robin-Hood 探测，width=64），表观中位数从 102.00 ms 降至 99.50 ms。", "On best-1, candidate submits h-02-noisy (Robin-Hood, width=64); sample median shifts 102.00 -> 99.50 ms.", "本轮回滚 NoGain · 表观提速被 2×MAD 高方差噪声掩盖", "Reverted (NoGain) · Shift Masked by 2x MAD Noise Floor", "样本离散度过高，2×一致 MAD 噪声门槛与严格显著性检验均未通过；系统保留 best-1，登记参数桶 b4，并记录 join_algo 连败 1/2。", "High sample dispersion places the 2x consistent MAD noise floor above the shift and fails significance; best-1 kept, bucket b4 logged, streak 1/2.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23959, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23960, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23961, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23962, m_sql_2, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(3, "no_gain", "高方差表观收益被噪声门槛拦截", "Apparent Gain Masked by 2x MAD Noise Floor", "在基线 best-1 上提交 h-02-noisy（Robin-Hood 探测，width=64），表观中位数从 102.00 ms 降至 99.50 ms。", "On best-1, candidate submits h-02-noisy (Robin-Hood, width=64); sample median shifts 102.00 -> 99.50 ms.", "本轮回滚 NoGain · 表观提速被 2×MAD 高方差噪声掩盖", "Reverted (NoGain) · Shift Masked by 2x MAD Noise Floor", "样本离散度过高，2×一致 MAD 噪声门槛与严格显著性检验均未通过；系统保留 best-1，登记参数桶 b4，并记录 join_algo 连败 1/2。", "High sample dispersion places the 2x consistent MAD noise floor above the shift and fails significance; best-1 kept, bucket b4 logged, streak 1/2.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24106, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24107, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24108, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24109, m_sql_2, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
               const _bind$19 = undefined;
               const _bind$20 = undefined;
-              const _bind$21 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23965, 0, 1), undefined);
+              const _bind$21 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24112, 0, 1), undefined);
               const _bind$22 = new _M0TPB5ArrayGsE(["src/planner.mbt"], 1);
               const _bind$23 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.03, "gain < 3%", new _M0TPB5ArrayGsE(["exact_rows"], 1));
-              const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24054, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24055, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24056, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24057, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24058, _bind$19, _bind$21, _bind$22, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24059, _bind$23, _bind$20), undefined, 7000n);
+              const _bind$24 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24201, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24202, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24203, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24204, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24205, _bind$19, _bind$21, _bind$22, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24206, _bind$23, _bind$20), undefined, undefined, undefined, 7000n);
               if (_bind$24.$tag === 1) {
                 const _ok = _bind$24;
                 _ok._0;
@@ -74215,13 +74678,13 @@
               const _p$11 = undefined;
               const _bind$25 = [_tmp$2, _tmp$3, _tmp$4, _tmp$5, _tmp$6, _tmp$7, _tmp$8, { _0: "evals_saved", _1: new _M0DTPC14json4Json6Number(1, _p$11) }];
               const _p$12 = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind$25, 0, 8), undefined);
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(4, "gate_rejected", "重复参数桶由门禁预检拦截（0 算力）", "Duplicate Bucket Blocked by Gate (0 Evals)", "候选提交微调提案 h-03-dup（将刚失败的 bucket_width=64 调整为 71，仍落入步长 16 的同一区间 [64, 80)）。", "Candidate proposes h-03-dup (nudging failed bucket_width 64 -> 71, still inside step-16 bucket [64, 80)).", "门禁直接拦截 · 重复参数桶 [64, 80) → b4，跳过测量（0 算力消耗）", "Gate Blocked · Duplicate Bucket [64, 80) -> b4, Evaluation Skipped (0 Evals)", "分桶规则将 64 与 71 映射至同一键 join_algo:b4；AdmissionGate 在编译与压测前直接拒收，避免重复消耗基准配额与 α 预算。", "Step-16 bucketing maps both 64 and 71 to join_algo:b4 on best-1; AdmissionGate rejects before benchmarking, saving 1 evaluation and alpha budget.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23966, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23967, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23968, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23969, undefined, undefined, -1, undefined, undefined, new _M0DTPC14json4Json6Object(_p$12), undefined, undefined, undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(4, "gate_rejected", "重复参数桶由门禁预检拦截（0 算力）", "Duplicate Bucket Blocked by Gate (0 Evals)", "候选提交微调提案 h-03-dup（将刚失败的 bucket_width=64 调整为 71，仍落入步长 16 的同一区间 [64, 80)）。", "Candidate proposes h-03-dup (nudging failed bucket_width 64 -> 71, still inside step-16 bucket [64, 80)).", "门禁直接拦截 · 重复参数桶 [64, 80) → b4，跳过测量（0 算力消耗）", "Gate Blocked · Duplicate Bucket [64, 80) -> b4, Evaluation Skipped (0 Evals)", "分桶规则将 64 与 71 映射至同一键 join_algo:b4；AdmissionGate 在编译与压测前直接拒收，避免重复消耗基准配额与 α 预算。", "Step-16 bucketing maps both 64 and 71 to join_algo:b4 on best-1; AdmissionGate rejects before benchmarking, saving 1 evaluation and alpha budget.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24113, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24114, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24115, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24116, undefined, undefined, -1, undefined, undefined, new _M0DTPC14json4Json6Object(_p$12), undefined, undefined, undefined));
               const _bind$26 = undefined;
               const _bind$27 = undefined;
-              const _bind$28 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23972, 0, 1), undefined);
+              const _bind$28 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24119, 0, 1), undefined);
               const _bind$29 = new _M0TPB5ArrayGsE(["src/planner.mbt"], 1);
               const _bind$30 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.03, "guard regresses > 2%", new _M0TPB5ArrayGsE(["exact_rows"], 1));
-              const _bind$31 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24060, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24061, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24062, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24063, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24064, _bind$26, _bind$28, _bind$29, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24065, _bind$30, _bind$27), undefined, 8000n);
+              const _bind$31 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24207, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24208, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24209, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24210, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24211, _bind$26, _bind$28, _bind$29, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24212, _bind$30, _bind$27), undefined, undefined, undefined, 8000n);
               if (_bind$31.$tag === 1) {
                 const _ok = _bind$31;
                 _ok._0;
@@ -74231,7 +74694,7 @@
                 break _L;
               }
               const m_sql_3 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("olap_skew_join", 0.7, 0, 102, 96, 0.25, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("oltp_point_lookup", 0.3, 2, 40, 42.6, 0.05, 0)], 2);
-              const _bind$32 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_3, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23973);
+              const _bind$32 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_3, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24120);
               if (_bind$32.$tag === 1) {
                 const _ok = _bind$32;
                 _ok._0;
@@ -74241,13 +74704,13 @@
                 break _L;
               }
               last_raw_meas = m_sql_3;
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(5, "track_locked", "护栏用例退化回滚并自动封轨", "Guard Regression Reverted & Track Locked", "候选在 join_algo 提交 4 倍预取 h-04-guard-reg：主用例从 102.0 降至 96.0 ms（+5.88%），但护栏用例 oltp_point_lookup 从 40.0 恶化至 42.6 ms（-6.50%，突破 40.80 ms 红线）。", "Candidate submits 4x prefetch h-04-guard-reg on join_algo: primary improves 102.0 -> 96.0 ms (+5.88%), but guard degrades 40.0 -> 42.6 ms (-6.50%, exceeding 40.80 ms limit).", "本轮回滚 · 整体性能提升 4.10%，但护栏用例退化 6.50%（超过 2.00% 上限）", "Reverted · Overall +4.10%, but guard regressed -6.50% (exceeds 2.00% limit)", "保留当前最佳 best-1（83.40 ms）。冻结护栏规则按逐例检查拦截了“以牺牲点查换均值”的危险提交；同时 join_algo 连续 2 次失败触发自动封锁（LOCKED），下轮强制引导换轨。", "Preserved best-1 (83.40 ms). Frozen per-case guardrails vetoed trading OLTP latency for aggregate gains; 2 consecutive failures automatically LOCKED 'join_algo', forcing a track pivot.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23974, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23975, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23976, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23977, m_sql_3, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(5, "track_locked", "护栏用例退化回滚并自动封轨", "Guard Regression Reverted & Track Locked", "候选在 join_algo 提交 4 倍预取 h-04-guard-reg：主用例从 102.0 降至 96.0 ms（+5.88%），但护栏用例 oltp_point_lookup 从 40.0 恶化至 42.6 ms（-6.50%，突破 40.80 ms 红线）。", "Candidate submits 4x prefetch h-04-guard-reg on join_algo: primary improves 102.0 -> 96.0 ms (+5.88%), but guard degrades 40.0 -> 42.6 ms (-6.50%, exceeding 40.80 ms limit).", "本轮回滚 · 整体性能提升 4.10%，但护栏用例退化 6.50%（超过 2.00% 上限）", "Reverted · Overall +4.10%, but guard regressed -6.50% (exceeds 2.00% limit)", "保留当前最佳 best-1（83.40 ms）。冻结护栏规则按逐例检查拦截了“以牺牲点查换均值”的危险提交；同时 join_algo 连续 2 次失败触发自动封锁（LOCKED），下轮强制引导换轨。", "Preserved best-1 (83.40 ms). Frozen per-case guardrails vetoed trading OLTP latency for aggregate gains; 2 consecutive failures automatically LOCKED 'join_algo', forcing a track pivot.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24121, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24122, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24123, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24124, m_sql_3, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
               const _bind$33 = undefined;
               const _bind$34 = undefined;
-              const _bind$35 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23980, 0, 1), undefined);
+              const _bind$35 = _M0MPB3Map3MapGsRP38HLyyy0568evalloop4gate10ParamValueE(new _M0TPB9ArrayViewGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24127, 0, 1), undefined);
               const _bind$36 = new _M0TPB5ArrayGsE(["src/cache.mbt"], 1);
               const _bind$37 = new _M0TP38HLyyy0568evalloop4gate17FalsificationSpec(0, 0.04, "gain < 4%", new _M0TPB5ArrayGsE(["exact_rows"], 1));
-              const _bind$38 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24066, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24067, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24068, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24069, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24070, _bind$33, _bind$35, _bind$36, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24071, _bind$37, _bind$34), undefined, 10000n);
+              const _bind$38 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine15propose_2einner(eng, new _M0TP38HLyyy0568evalloop4gate10Hypothesis(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24213, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24214, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24215, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24216, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24217, _bind$33, _bind$35, _bind$36, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24218, _bind$37, _bind$34), undefined, undefined, undefined, 10000n);
               if (_bind$38.$tag === 1) {
                 const _ok = _bind$38;
                 _ok._0;
@@ -74257,7 +74720,7 @@
                 break _L;
               }
               const m_sql_4 = new _M0TPB5ArrayGRP38HLyyy0568evalloop4stat15CaseMeasurementE([_M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("olap_skew_join", 0.7, 0, 102, 86, 0.25, 0), _M0FP48HLyyy0568evalloop3cmd3web16mk__case_2einner("oltp_point_lookup", 0.3, 2, 40, 38.5, 0.05, 0)], 2);
-              const _bind$39 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_4, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23981);
+              const _bind$39 = _M0MP38HLyyy0568evalloop6engine16ExperimentEngine13evaluate__aba(eng, m_sql_4, undefined, undefined, undefined, undefined, undefined, undefined, -1, undefined, undefined, undefined, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24128);
               if (_bind$39.$tag === 1) {
                 const _ok = _bind$39;
                 _ok._0;
@@ -74267,8 +74730,8 @@
                 break _L;
               }
               last_raw_meas = m_sql_4;
-              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(6, "goal_reached", "切换至缓存轨道并达成目标", "Pivot to Caching Track & Goal Reached", "受封轨策略引导，候选切换至 caching 轨道提交 h-05-lru（热点分区 LRU 计划缓存），主用例与护栏用例同步提速。", "Guided by track locking, candidate pivots to 'caching' with h-05-lru (hot partition LRU cache), accelerating both primary and guard workloads.", "已达标停机 best-2 · 加权延迟降至 71.75 ms (+25.26%)", "Goal Reached best-2 · Latency 71.75 ms (+25.26%)", "加权耗时降至 71.75 ms（满足 ≤ 74.00 ms 目标线），通过 FWER 严格显著性检验；状态机进入 GoalReached 终止态，并将全部实测胜招与反例归档至经验库。", "Weighted latency reaches 71.75 ms (<= 74.00 ms target, +25.26% net gain) under strict FWER significance; engine halts as GoalReached and updates KB.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23982, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23983, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23984, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS23985, m_sql_4, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
-              _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "sql-engine", new _M0TPB5ArrayGsE(["olap", "skew-join", "p95"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS23987, 0, 1), undefined));
+              _M0MPC15array5Array4pushGRP38HLyyy0568evalloop6ledger11TrialRecordE(steps, _M0FP48HLyyy0568evalloop3cmd3web13capture__step(6, "goal_reached", "切换至缓存轨道并达成目标", "Pivot to Caching Track & Goal Reached", "受封轨策略引导，候选切换至 caching 轨道提交 h-05-lru（热点分区 LRU 计划缓存），主用例与护栏用例同步提速。", "Guided by track locking, candidate pivots to 'caching' with h-05-lru (hot partition LRU cache), accelerating both primary and guard workloads.", "已达标停机 best-2 · 加权延迟降至 71.75 ms (+25.26%)", "Goal Reached best-2 · Latency 71.75 ms (+25.26%)", "加权耗时降至 71.75 ms（满足 ≤ 74.00 ms 目标线），通过 FWER 严格显著性检验；状态机进入 GoalReached 终止态，并将全部实测胜招与反例归档至经验库。", "Weighted latency reaches 71.75 ms (<= 74.00 ms target, +25.26% net gain) under strict FWER significance; engine halts as GoalReached and updates KB.", eng, theme, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24129, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24130, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24131, _M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN6constrS24132, m_sql_4, undefined, -1, undefined, undefined, undefined, undefined, undefined, undefined));
+              _M0MP38HLyyy0568evalloop2kb13KnowledgeBase29harvest__from__engine_2einner(kb, eng, "sql-engine", new _M0TPB5ArrayGsE(["olap", "skew-join", "p95"], 3), _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_M0FP48HLyyy0568evalloop3cmd3web31evalloop__run__scenario__themedN7_2abindS24134, 0, 1), undefined));
             }
           }
         }
@@ -74567,7 +75030,7 @@
         _M0MPB13StringBuilder13write__objectGsE(_string_builder$15, _M0MPC16string10StringView9to__owned(new _M0TPC16string10StringView(_actual_digest, _bind$8, _bind$9)));
         const _p$38 = " (";
         _string_builder$15.val = `${_string_builder$15.val}${_p$38}`;
-        _M0MPB13StringBuilder13write__objectGsE(_string_builder$15, _M0MPC15array5Array4joinGsE(_changed_fields, _M0FP48HLyyy0568evalloop3cmd3web24event__tag__and__summaryN6recordS24188));
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$15, _M0MPC15array5Array4joinGsE(_changed_fields, _M0FP48HLyyy0568evalloop3cmd3web24event__tag__and__summaryN6recordS24335));
         const _p$39 = ")";
         _string_builder$15.val = `${_string_builder$15.val}${_p$39}`;
         return { _0: "EnvironmentDrift", _1: _string_builder$15.val };
@@ -74685,7 +75148,7 @@
     const nodes = new _M0TPB5ArrayGRPC14json4JsonE([], 0);
     const raw_lines = new _M0TPB5ArrayGUisEE([], 0);
     let line_no = 0;
-    const _it = _M0MPC16string6String5split(wal_jsonl, _M0FP48HLyyy0568evalloop3cmd3web22evalloop__inspect__walN6recordS24301);
+    const _it = _M0MPC16string6String5split(wal_jsonl, _M0FP48HLyyy0568evalloop3cmd3web22evalloop__inspect__walN6recordS24448);
     while (true) {
       const _bind = _M0MPB4Iter4nextGUsRP38HLyyy0568evalloop4gate10ParamValueEE(_it);
       if (_bind === undefined) {
@@ -75054,7 +75517,7 @@
                 break;
               }
               case "llm_eval_jsonl": {
-                const _bind$4 = _M0FP38HLyyy0568evalloop6ingest24ingest__llm__eval__jsonl(content, undefined, warmup_drop, _M0FP48HLyyy0568evalloop3cmd3web22evalloop__ingest__demoN6constrS24386);
+                const _bind$4 = _M0FP38HLyyy0568evalloop6ingest24ingest__llm__eval__jsonl(content, undefined, warmup_drop, _M0FP48HLyyy0568evalloop3cmd3web22evalloop__ingest__demoN6constrS24533);
                 if (_bind$4.$tag === 1) {
                   const _ok = _bind$4;
                   res = _ok._0;
@@ -75741,7 +76204,7 @@
         const _bind$5 = _M0MPB3Map3getGsRPC14json4JsonE(_obj, "config");
         let base_cfg;
         if (_bind$5 === undefined) {
-          base_cfg = _M0MP38HLyyy0568evalloop4stat9AbaConfig7default(undefined, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0FP48HLyyy0568evalloop3cmd3web41evalloop__evaluate__multi__objective__webN6constrS24549, undefined, undefined, undefined, undefined);
+          base_cfg = _M0MP38HLyyy0568evalloop4stat9AbaConfig7default(undefined, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGdE4None__, _M0FP48HLyyy0568evalloop3cmd3web41evalloop__evaluate__multi__objective__webN6constrS24696, undefined, undefined, undefined, undefined);
         } else {
           const _Some = _bind$5;
           const _cj = _Some;
