@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from .client import EvalLoopError, EvalLoopMcpClient, EvalLoopProtocolError, EvalLoopStateError
-from .provenance import SessionProvenanceSpec, sha256_file, sha256_tree
+from .provenance import SessionProvenanceSpec, sha256_file, sha256_tree, stat_signature_tree
 from .types import (
     AbaSamples,
     Candidate,
@@ -39,6 +40,8 @@ DEFAULT_TRACKS = (
 )
 
 _GENERATED_SNAPSHOT_RE = re.compile(r"best-[1-9][0-9]*")
+_ROUND_JOB_RE = re.compile(r"-r([1-9][0-9]*)-")
+_VALID_INPUT_CHECK_MODES = ("full", "stat_fast")
 _ACTIVE_PENDING_PHASES = (
     "PendingCandidate",
     "AwaitingConfirmation",
@@ -46,6 +49,26 @@ _ACTIVE_PENDING_PHASES = (
     "Fixing",
     "Evaluating",
 )
+
+
+def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
+    """Atomically write JSON via temp file + fsync + os.replace so partial writes never corrupt state."""
+    encoded = json.dumps(payload, indent=2) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.parent / f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
+    try:
+        with tmp.open("w", encoding="utf-8") as fh:
+            fh.write(encoded)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+        raise
 
 
 def _head(val: Any) -> str:
@@ -155,14 +178,20 @@ class EvalLoop:
         provenance: Mapping[str, str] | None = None,
         session_provenance: SessionProvenanceSpec | None = None,
         require_artifact_digests: bool = True,
+        input_check_mode: str = "full",
         _resume_state: dict[str, Any] | None = None,
     ) -> None:
+        if input_check_mode not in _VALID_INPUT_CHECK_MODES:
+            raise ValueError(
+                f"Unsupported input_check_mode {input_check_mode!r}; expected one of {_VALID_INPUT_CHECK_MODES}"
+            )
         if _GENERATED_SNAPSHOT_RE.fullmatch(baseline.id):
             raise ValueError(
                 f"Baseline id {baseline.id!r} collides with the engine's generated 'best-N' snapshot namespace"
             )
         self._evaluate_fn = evaluate
         self._fingerprint_fn = fingerprint_fn
+        self._input_check_mode = input_check_mode
         self._temp_dir: tempfile.TemporaryDirectory[str] | None = None
         if run_dir is None:
             self._temp_dir = tempfile.TemporaryDirectory(prefix="evalloop_sdk_")
@@ -187,6 +216,14 @@ class EvalLoop:
             str(k): str(v) for k, v in (provenance or {}).items()
         }
         self._session_provenance: SessionProvenanceSpec | None = session_provenance
+        self._dataset_source: Path | None = (
+            session_provenance._dataset_source if session_provenance is not None else None
+        )
+        self._evaluator_source: Path | None = (
+            session_provenance._evaluator_source if session_provenance is not None else None
+        )
+        self._dataset_stat_sig: tuple[tuple[str, int, int, int], ...] | None = None
+        self._evaluator_stat_sig: tuple[tuple[str, int, int, int], ...] | None = None
 
         if _resume_state is not None:
             self._config: dict[str, Any] = _resume_state["config"]
@@ -208,6 +245,24 @@ class EvalLoop:
                 self._session_provenance = SessionProvenanceSpec.from_engine_json(
                     self._config["provenance"]
                 )
+                exp_sp = _resume_state.get("expected_session_provenance")
+                self._dataset_source = (
+                    _resume_state.get("dataset_source")
+                    or (exp_sp._dataset_source if exp_sp is not None else None)
+                    or self._dataset_source
+                )
+                self._evaluator_source = (
+                    _resume_state.get("evaluator_source")
+                    or (exp_sp._evaluator_source if exp_sp is not None else None)
+                    or self._evaluator_source
+                )
+                if exp_sp is None and (
+                    self._dataset_source is None or self._evaluator_source is None
+                ):
+                    raise EvalLoopStateError(
+                        "Provenance-bound session requires both `dataset_path` and `evaluator_path`, "
+                        "or an explicit `session_provenance` spec, when calling EvalLoop.resume()."
+                    )
             wal_text = (self.run_dir / "session.wal.jsonl").read_text(encoding="utf-8")
             self._client = EvalLoopMcpClient(binary, run_dir=self.run_dir)
             try:
@@ -216,6 +271,7 @@ class EvalLoop:
                 )
                 self.recovery_outcome = _head(rec.get("recovery_outcome", "Unknown"))
                 self._last_status: dict[str, Any] = rec["status"]
+                self._check_local_inputs(force_full=True)
                 self._validate_restored_bindings(
                     wal_text=wal_text,
                     pending_id=_resume_state.get("pending_candidate_id"),
@@ -265,11 +321,13 @@ class EvalLoop:
             require_artifact_digests=require_artifact_digests,
         )
 
+        self._check_local_inputs(force_full=True)
         baseline_digest = self._digest_of(baseline)
         self._client = EvalLoopMcpClient(binary, run_dir=self.run_dir)
         try:
             self._client.call_tool("evalloop_init_session", {"config": self._config})
             cal_obs = baseline_observation or self._evaluate_fn(baseline, baseline, "calibrate")
+            live_ds_sha, live_ev_sha = self._check_local_inputs()
             cal_samples = self._extract_baseline_samples(cal_obs, warmup_drop=warmup_drop)
             cal_args: dict[str, Any] = {
                 "snapshot_id": baseline.id,
@@ -280,6 +338,10 @@ class EvalLoop:
                     "content_sha256": baseline_digest,
                 },
             }
+            if live_ds_sha is not None:
+                cal_args["dataset_sha256"] = live_ds_sha
+            if live_ev_sha is not None:
+                cal_args["evaluator_sha256"] = live_ev_sha
             if cal_obs.environment is not None:
                 cal_args["environment"] = cal_obs.environment
             cal_res = self._client.call_tool("evalloop_calibrate_baseline", cal_args)
@@ -290,6 +352,57 @@ class EvalLoop:
         except BaseException:
             self.close()
             raise
+
+    def _check_one_local_input(
+        self,
+        *,
+        kind: str,
+        path: Path | None,
+        expected_sha: str,
+        cached_sig: tuple[tuple[str, int, int, int], ...] | None,
+        force_full: bool,
+    ) -> tuple[str | None, tuple[tuple[str, int, int, int], ...] | None]:
+        if path is None:
+            return None, cached_sig
+        try:
+            if not force_full and self._input_check_mode == "stat_fast" and cached_sig is not None:
+                cur_sig = stat_signature_tree(path)
+                if cur_sig == cached_sig:
+                    return expected_sha, cached_sig
+            actual_sha = sha256_tree(path)
+            new_sig = stat_signature_tree(path)
+        except FileNotFoundError as exc:
+            raise EvalLoopStateError(
+                f"Bound {kind} path is missing during live session: {path}"
+            ) from exc
+        if actual_sha != expected_sha:
+            raise EvalLoopStateError(
+                f"{kind}_sha256 mismatch with session provenance "
+                f"(WAL binds {expected_sha[:24]}..., current disk has {actual_sha[:24]}...); "
+                "refusing to settle results from modified inputs."
+            )
+        return actual_sha, new_sig
+
+    def _check_local_inputs(self, *, force_full: bool = False) -> tuple[str | None, str | None]:
+        """Re-verify bound local dataset & evaluator files against WAL SessionProvenance."""
+        spec = self._session_provenance
+        if spec is None:
+            return None, None
+        ds_sha, self._dataset_stat_sig = self._check_one_local_input(
+            kind="dataset",
+            path=self._dataset_source,
+            expected_sha=spec.dataset_sha256,
+            cached_sig=self._dataset_stat_sig,
+            force_full=force_full,
+        )
+        ev_sha, self._evaluator_stat_sig = self._check_one_local_input(
+            kind="evaluator",
+            path=self._evaluator_source,
+            expected_sha=spec.evaluator_sha256,
+            cached_sig=self._evaluator_stat_sig,
+            force_full=force_full,
+        )
+        return ds_sha, ev_sha
 
     def _uses_wal_artifact_digests(self) -> bool:
         return bool(
@@ -361,7 +474,7 @@ class EvalLoop:
         cfg: dict[str, Any] = {
             "session_id": session_id,
             "title": title,
-            "description": "Managed by EvalLoop Python SDK v0.9.0",
+            "description": "Managed by EvalLoop Python SDK v0.9.1",
             "direction": self._primary_direction,
             "max_evals": int(max_evals),
             "max_fix_attempts": int(max_fix_attempts),
@@ -478,7 +591,7 @@ class EvalLoop:
 
     def _save_manifest(self) -> None:
         manifest = {
-            "sdk_version": "0.9.0",
+            "sdk_version": "0.9.1",
             "mode": self.mode,
             "baseline_id": self.baseline.id,
             "config": self._config,
@@ -496,9 +609,7 @@ class EvalLoop:
                 else None
             ),
         }
-        (self.run_dir / "sdk_manifest.json").write_text(
-            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-        )
+        _atomic_write_json(self.run_dir / "sdk_manifest.json", manifest)
 
     def _bound_candidate(
         self,
@@ -718,14 +829,48 @@ class EvalLoop:
     ) -> dict[str, Any]:
         """Run read-only engine `evalloop_verify_provenance` on the current session."""
         args: dict[str, Any] = {"require_active_artifacts": bool(require_active_artifacts)}
+        used_default_ds = False
+        used_default_ev = False
+        if dataset_path is None and expected_dataset_sha256 is None and expected_session_provenance is None:
+            dataset_path = self._dataset_source
+            used_default_ds = dataset_path is not None
+        if evaluator_path is None and expected_evaluator_sha256 is None and expected_session_provenance is None:
+            evaluator_path = self._evaluator_source
+            used_default_ev = evaluator_path is not None
+
+        extra_mismatches: list[str] = []
+        ds_scope = "not_checked"
         if dataset_path is not None:
-            args["expected_dataset_sha256"] = sha256_tree(dataset_path)
+            try:
+                args["expected_dataset_sha256"] = sha256_tree(dataset_path)
+                ds_scope = "live_path_hashed"
+            except FileNotFoundError:
+                if not used_default_ds:
+                    raise
+                extra_mismatches.append(f"bound dataset path missing: {dataset_path}")
+                ds_scope = "live_path_missing"
         elif expected_dataset_sha256 is not None:
             args["expected_dataset_sha256"] = expected_dataset_sha256
+            ds_scope = "explicit_digest"
+        elif expected_session_provenance is not None:
+            ds_scope = "explicit_digest"
+
+        ev_scope = "not_checked"
         if evaluator_path is not None:
-            args["expected_evaluator_sha256"] = sha256_tree(evaluator_path)
+            try:
+                args["expected_evaluator_sha256"] = sha256_tree(evaluator_path)
+                ev_scope = "live_path_hashed"
+            except FileNotFoundError:
+                if not used_default_ev:
+                    raise
+                extra_mismatches.append(f"bound evaluator path missing: {evaluator_path}")
+                ev_scope = "live_path_missing"
         elif expected_evaluator_sha256 is not None:
             args["expected_evaluator_sha256"] = expected_evaluator_sha256
+            ev_scope = "explicit_digest"
+        elif expected_session_provenance is not None:
+            ev_scope = "explicit_digest"
+
         if expected_session_provenance is not None:
             args["expected_provenance"] = expected_session_provenance.to_engine_json()
 
@@ -748,7 +893,17 @@ class EvalLoop:
                 else:
                     raise TypeError(f"Unsupported artifact value for {key!r}: {type(val).__name__}")
         args["supplied_artifacts"] = resolved
-        return self._client.call_tool("evalloop_verify_provenance", args)
+        res = self._client.call_tool("evalloop_verify_provenance", args)
+        if extra_mismatches:
+            res["mismatches"] = list(res.get("mismatches") or []) + extra_mismatches
+            res["verified"] = False
+            res["provenance_matched"] = False
+        res["verification_scope"] = {
+            "dataset": ds_scope,
+            "evaluator": ev_scope,
+            "artifacts": "live_hashed",
+        }
+        return res
 
     def _clear_pending(self) -> None:
         self._pending_candidate = None
@@ -802,7 +957,9 @@ class EvalLoop:
         job_suffix = "confirm" if is_confirmation else "dev"
         job_id = f"{candidate.id}-r{r_idx}-{job_suffix}"
 
+        self._check_local_inputs()
         obs_dev = self._evaluate_fn(ref_cand, candidate, "dev")
+        live_ds_sha, live_ev_sha = self._check_local_inputs()
         meas, pbs = self._pack_observation(obs_dev)
 
         if is_confirmation:
@@ -820,6 +977,10 @@ class EvalLoop:
         if self._uses_wal_artifact_digests():
             dev_args["baseline_artifact_sha256"] = self._digest_of(ref_cand)
             dev_args["candidate_artifact_sha256"] = self._digest_of(candidate)
+        if live_ds_sha is not None:
+            dev_args["dataset_sha256"] = live_ds_sha
+        if live_ev_sha is not None:
+            dev_args["evaluator_sha256"] = live_ev_sha
         if obs_dev.environment is not None:
             dev_args["environment"] = obs_dev.environment
         if obs_dev.observed_mechanisms is not None:
@@ -918,6 +1079,7 @@ class EvalLoop:
 
         ref_snap = self.expected_reference_snapshot_id
         ref_cand = self.current_reference
+        live_ds_sha, live_ev_sha = self._check_local_inputs()
         cand_digest = self._digest_of(candidate)
 
         default_min_gain = float(self._metric_specs[0].get("min_rel_gain", 0.01))
@@ -949,6 +1111,10 @@ class EvalLoop:
                 "artifact_id": candidate.id,
                 "content_sha256": cand_digest,
             }
+        if live_ds_sha is not None:
+            prop_args["dataset_sha256"] = live_ds_sha
+        if live_ev_sha is not None:
+            prop_args["evaluator_sha256"] = live_ev_sha
         prop_res = self._client.call_tool("evalloop_propose_hypothesis", prop_args)
         self._last_status = prop_res["status"]
         admit = prop_res.get("admission", prop_res.get("decision"))
@@ -1009,7 +1175,9 @@ class EvalLoop:
         ref_snap: str,
         job_id: str,
     ) -> tuple[dict[str, Any], str, str, str, str]:
+        self._check_local_inputs()
         obs_ho = self._evaluate_fn(ref_cand, candidate, "holdout")
+        live_ds_sha, live_ev_sha = self._check_local_inputs()
         ho_meas, ho_pbs = self._pack_observation(obs_ho)
         ho_case: dict[str, Any] = {
             "case_id": "sdk_private_holdout",
@@ -1026,6 +1194,10 @@ class EvalLoop:
         if self._uses_wal_artifact_digests():
             ho_args["baseline_artifact_sha256"] = self._digest_of(ref_cand)
             ho_args["candidate_artifact_sha256"] = self._digest_of(candidate)
+        if live_ds_sha is not None:
+            ho_args["dataset_sha256"] = live_ds_sha
+        if live_ev_sha is not None:
+            ho_args["evaluator_sha256"] = live_ev_sha
         if self.holdout_manifest_sha256:
             ho_args["manifest_sha256"] = self.holdout_manifest_sha256
         if obs_ho.environment is not None:
@@ -1149,6 +1321,17 @@ class EvalLoop:
         ready to transfer to another host for independent verification or `EvalLoop.resume()`.
         """
         st = self.status()
+        self._check_local_inputs(force_full=True)
+        spec = self._session_provenance
+        if spec is not None:
+            if dataset_path is not None and sha256_tree(dataset_path) != spec.dataset_sha256:
+                raise EvalLoopStateError(
+                    "Supplied dataset_path for export_bundle() disagrees with WAL session provenance."
+                )
+            if evaluator_path is not None and sha256_tree(evaluator_path) != spec.evaluator_sha256:
+                raise EvalLoopStateError(
+                    "Supplied evaluator_path for export_bundle() disagrees with WAL session provenance."
+                )
         out = Path(bundle_dir)
         out.mkdir(parents=True, exist_ok=True)
         shutil.copy2(self.run_dir / "session.wal.jsonl", out / "session.wal.jsonl")
@@ -1186,8 +1369,18 @@ class EvalLoop:
             _copy_portable_path(ep, dst_ev)
             bundled_evaluator = {"rel_path": rel_ev, "evaluator_sha256": sha256_tree(dst_ev)}
 
+        if spec is not None:
+            if bundled_dataset and bundled_dataset["dataset_sha256"] != spec.dataset_sha256:
+                raise EvalLoopStateError(
+                    "Exported dataset copy disagrees with WAL session provenance; aborting bundle export."
+                )
+            if bundled_evaluator and bundled_evaluator["evaluator_sha256"] != spec.evaluator_sha256:
+                raise EvalLoopStateError(
+                    "Exported evaluator copy disagrees with WAL session provenance; aborting bundle export."
+                )
+
         bundle_manifest = {
-            "bundle_version": "0.9.0",
+            "bundle_version": "0.9.1",
             "session_id": st["session_id"],
             "phase": _head(st.get("phase")),
             "best_snapshot_id": st.get("best_snapshot_id"),
@@ -1328,7 +1521,261 @@ class EvalLoop:
                 res["best_snapshot_id"] = st.get("best_snapshot_id")
                 res["best_metric"] = st.get("best_metric")
                 res["last_raw_best_metric"] = st.get("last_raw_best_metric")
+                res["verification_scope"] = {
+                    "dataset": "live_path_hashed" if has_ds_check else "not_checked",
+                    "evaluator": "live_path_hashed" if has_ev_check else "not_checked",
+                    "artifacts": "live_hashed",
+                }
                 return res
+
+    @classmethod
+    def repair_manifest(
+        cls,
+        run_dir: str | Path,
+        *,
+        candidates_by_id: Mapping[str, Candidate],
+        binary: str | Path | None = None,
+        fingerprint_fn: Callable[[Candidate], str] | None = None,
+        dataset_path: str | Path | None = None,
+        evaluator_path: str | Path | None = None,
+        session_provenance: SessionProvenanceSpec | None = None,
+        provenance: Mapping[str, str] | None = None,
+        holdout_manifest_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        """Rebuild a lagging, missing, or corrupted `sdk_manifest.json` strictly from `session.wal.jsonl`.
+
+        Keeps `EvalLoop.resume()` fail-closed by default while providing an explicit,
+        WAL-authoritative recovery step when a crash or disk-full error prevented
+        `sdk_manifest.json` from updating after a WAL commit. Refuses to repair if any
+        active snapshot, pending candidate, or bound dataset/evaluator disagrees with the WAL.
+        """
+        rdir = Path(run_dir)
+        wal_path = rdir / "session.wal.jsonl"
+        if not wal_path.exists():
+            raise FileNotFoundError(f"Cannot repair SDK manifest without session.wal.jsonl at {wal_path}")
+        wal_text = wal_path.read_text(encoding="utf-8")
+        wal_lines = [ln for ln in wal_text.splitlines() if ln.strip()]
+        if not wal_lines:
+            raise EvalLoopStateError(f"Empty WAL at {wal_path}; cannot repair SDK manifest")
+        try:
+            first_entry = json.loads(wal_lines[0])
+            ev0 = first_entry["event"]
+            if not isinstance(ev0, list) or len(ev0) < 2 or ev0[0] != "SessionInit":
+                raise EvalLoopStateError("WAL genesis entry is not SessionInit")
+            cfg = ev0[1]["config_json"]
+            if not isinstance(cfg, dict):
+                raise EvalLoopStateError("WAL SessionInit missing config_json object")
+        except EvalLoopStateError:
+            raise
+        except Exception as exc:
+            raise EvalLoopStateError(f"Failed to parse WAL genesis SessionInit: {exc}") from exc
+
+        for key, obj in candidates_by_id.items():
+            if not isinstance(obj, Candidate) or key != obj.id:
+                actual_id = obj.id if isinstance(obj, Candidate) else type(obj).__name__
+                raise EvalLoopStateError(
+                    f"candidates_by_id key {key!r} disagrees with Candidate.id {actual_id!r}"
+                )
+
+        existing_manifest: dict[str, Any] = {}
+        man_path = rdir / "sdk_manifest.json"
+        if man_path.exists():
+            try:
+                parsed = json.loads(man_path.read_text(encoding="utf-8"))
+                if isinstance(parsed, dict):
+                    existing_manifest = parsed
+            except Exception:
+                existing_manifest = {}
+
+        with tempfile.TemporaryDirectory(prefix="evalloop_repair_") as td:
+            with EvalLoopMcpClient(binary, run_dir=Path(td)) as cli:
+                rec = cli.call_tool("evalloop_recover_wal", {"config": cfg, "wal_jsonl": wal_text})
+                rec_outcome = _head(rec.get("recovery_outcome", "Unknown"))
+                if rec_outcome != "Clean":
+                    raise EvalLoopStateError(
+                        f"Cannot repair SDK manifest while WAL recovery_outcome is {rec_outcome!r} (expected 'Clean')"
+                    )
+                st = rec["status"]
+                base_id = st.get("initial_baseline_snapshot_id")
+                if not isinstance(base_id, str) or not base_id:
+                    raise EvalLoopStateError(
+                        "WAL has no calibrated baseline snapshot; cannot repair SDK manifest"
+                    )
+                if base_id not in candidates_by_id:
+                    raise EvalLoopStateError(
+                        f"candidates_by_id is missing WAL baseline candidate {base_id!r}"
+                    )
+
+                # Reconstruct authoritative snapshot -> candidate bindings, WAL artifact digests & round counter
+                bindings: dict[str, str] = {base_id: base_id}
+                wal_digests: dict[str, str] = {}
+                max_round = int(existing_manifest.get("round_counter", 0) or 0)
+                eval_event_count = 0
+                for line in wal_lines:
+                    evt = json.loads(line)["event"]
+                    etype = evt[0]
+                    epayload = evt[1] if len(evt) > 1 and isinstance(evt[1], dict) else {}
+                    if etype == "BaselineCalibrated":
+                        ad = epayload.get("artifact_digest")
+                        if isinstance(ad, dict) and ad.get("artifact_id") and ad.get("content_sha256"):
+                            wal_digests[str(ad["artifact_id"])] = str(ad["content_sha256"])
+                    elif etype == "ProposalAdmitted":
+                        ad = epayload.get("artifact_digest")
+                        if isinstance(ad, dict) and ad.get("artifact_id") and ad.get("content_sha256"):
+                            wal_digests[str(ad["artifact_id"])] = str(ad["content_sha256"])
+                    elif etype == "PromotionApplied":
+                        snap = str(epayload["snapshot_id"])
+                        hid = str(epayload["hypothesis_id"])
+                        bindings[snap] = hid
+                        ad = epayload.get("artifact_digest")
+                        if isinstance(ad, dict) and ad.get("artifact_id") and ad.get("content_sha256"):
+                            wal_digests[str(ad["artifact_id"])] = str(ad["content_sha256"])
+                    elif etype == "ParetoFrontierUpdated":
+                        if epayload.get("is_tradeoff") and epayload.get("snapshot_id") and epayload.get("hypothesis_id"):
+                            bindings[str(epayload["snapshot_id"])] = str(epayload["hypothesis_id"])
+                        ad = epayload.get("artifact_digest")
+                        if isinstance(ad, dict) and ad.get("artifact_id") and ad.get("content_sha256"):
+                            wal_digests[str(ad["artifact_id"])] = str(ad["content_sha256"])
+                    if "job_id" in epayload and isinstance(epayload["job_id"], str):
+                        eval_event_count += 1
+                        m_r = _ROUND_JOB_RE.search(epayload["job_id"])
+                        if m_r:
+                            max_round = max(max_round, int(m_r.group(1)))
+                round_counter = max(max_round, eval_event_count)
+
+                # Verify required active snapshots & pending candidate are supplied
+                for req_snap in (st.get("best_snapshot_id"), st.get("expected_baseline_snapshot_id")):
+                    if req_snap is not None:
+                        mapped = bindings.get(str(req_snap))
+                        if not mapped or mapped not in candidates_by_id:
+                            raise EvalLoopStateError(
+                                f"candidates_by_id is missing active snapshot {req_snap!r} candidate {mapped!r}"
+                            )
+
+                cur_phase = _head(st.get("phase"))
+                pending_id: str | None = None
+                pending_ref: str | None = None
+                pending_phase: str | None = None
+                if cur_phase in _ACTIVE_PENDING_PHASES:
+                    phase_payload = (
+                        st["phase"][1]
+                        if isinstance(st.get("phase"), list) and len(st["phase"]) >= 2
+                        else {}
+                    )
+                    eng_hyp_id = phase_payload.get("hypothesis_id") if isinstance(phase_payload, dict) else None
+                    if not isinstance(eng_hyp_id, str) or eng_hyp_id not in candidates_by_id:
+                        raise EvalLoopStateError(
+                            f"candidates_by_id is missing pending candidate {eng_hyp_id!r} required for phase {cur_phase}"
+                        )
+                    pending_id = eng_hyp_id
+                    pending_ref = st.get("expected_baseline_snapshot_id")
+                    pending_phase = cur_phase
+
+                # Verify WAL SessionProvenance & WAL-bound ArtifactDigests before writing anything
+                ds_src = (
+                    Path(dataset_path).absolute()
+                    if dataset_path is not None
+                    else (session_provenance._dataset_source if session_provenance is not None else None)
+                )
+                ev_src = (
+                    Path(evaluator_path).absolute()
+                    if evaluator_path is not None
+                    else (session_provenance._evaluator_source if session_provenance is not None else None)
+                )
+                verify_args: dict[str, Any] = {
+                    "require_active_artifacts": bool(
+                        cfg.get("require_artifact_digests") or st.get("snapshot_artifact_digests")
+                    ),
+                }
+                ds_scope = "not_checked"
+                ev_scope = "not_checked"
+                if isinstance(cfg.get("provenance"), Mapping):
+                    if session_provenance is None and (ds_src is None or ev_src is None):
+                        raise EvalLoopStateError(
+                            "Provenance-bound session requires both `dataset_path` and `evaluator_path`, "
+                            "or an explicit `session_provenance` spec, when calling EvalLoop.repair_manifest()."
+                        )
+                    if ds_src is not None:
+                        verify_args["expected_dataset_sha256"] = sha256_tree(ds_src)
+                        ds_scope = "live_path_hashed"
+                    if ev_src is not None:
+                        verify_args["expected_evaluator_sha256"] = sha256_tree(ev_src)
+                        ev_scope = "live_path_hashed"
+                    if session_provenance is not None:
+                        verify_args["expected_provenance"] = session_provenance.to_engine_json()
+                        if ds_scope == "not_checked":
+                            ds_scope = "explicit_digest"
+                        if ev_scope == "not_checked":
+                            ev_scope = "explicit_digest"
+
+                supplied_hashes: dict[str, str] = {}
+                for cid, cand in candidates_by_id.items():
+                    h = compute_candidate_digest(cand, fingerprint_fn=fingerprint_fn)
+                    if cid in wal_digests and wal_digests[cid] != h:
+                        raise EvalLoopStateError(
+                            f"Candidate {cid!r} content digest disagrees with WAL ArtifactDigest "
+                            f"(WAL has {wal_digests[cid][:24]}..., supplied {h[:24]}...); refusing to repair manifest."
+                        )
+                    supplied_hashes[cid] = h
+                verify_args["supplied_artifacts"] = supplied_hashes
+                prov_check = cli.call_tool("evalloop_verify_provenance", verify_args)
+                if not prov_check.get("verified", False):
+                    details = "; ".join(
+                        list(prov_check.get("mismatches") or [])
+                        + list(prov_check.get("missing_artifacts") or [])
+                    )
+                    raise EvalLoopStateError(
+                        f"WAL provenance/artifact verification failed during repair_manifest: {details or prov_check}"
+                    )
+
+        merged_digests = dict(wal_digests)
+        merged_digests.update(supplied_hashes)
+        resolved_mode = str(st.get("comparison_mode") or cfg.get("comparison_mode") or "ChainedBest")
+        cfg_ho_sha = (
+            cfg.get("holdout", {}).get("manifest_sha256")
+            if isinstance(cfg.get("holdout"), Mapping)
+            else None
+        )
+        resolved_ho_sha = (
+            holdout_manifest_sha256
+            if holdout_manifest_sha256 is not None
+            else (cfg_ho_sha or existing_manifest.get("holdout_manifest_sha256"))
+        )
+        resolved_prov = (
+            {str(k): str(v) for k, v in provenance.items()}
+            if provenance is not None
+            else {str(k): str(v) for k, v in (existing_manifest.get("provenance") or {}).items()}
+        )
+        repaired_manifest = {
+            "sdk_version": "0.9.1",
+            "mode": resolved_mode,
+            "baseline_id": base_id,
+            "config": cfg,
+            "snapshot_to_candidate": bindings,
+            "candidate_digests": merged_digests,
+            "round_counter": round_counter,
+            "pending_candidate_id": pending_id,
+            "pending_ref_snapshot": pending_ref,
+            "pending_phase": pending_phase,
+            "holdout_manifest_sha256": resolved_ho_sha,
+            "provenance": resolved_prov,
+            "session_provenance": cfg.get("provenance") if isinstance(cfg.get("provenance"), Mapping) else None,
+        }
+        _atomic_write_json(man_path, repaired_manifest)
+        return {
+            "repaired": True,
+            "baseline_id": base_id,
+            "best_snapshot_id": st.get("best_snapshot_id"),
+            "pending_candidate_id": pending_id,
+            "pending_phase": pending_phase,
+            "round_counter": round_counter,
+            "rebuilt_snapshots": bindings,
+            "verification_scope": {
+                "dataset": ds_scope,
+                "evaluator": ev_scope,
+                "artifacts": "live_hashed",
+            },
+        }
 
     @classmethod
     def resume(
@@ -1343,6 +1790,7 @@ class EvalLoop:
         session_provenance: SessionProvenanceSpec | None = None,
         dataset_path: str | Path | None = None,
         evaluator_path: str | Path | None = None,
+        input_check_mode: str = "full",
     ) -> "EvalLoop":
         """Resume an existing session from `run_dir`, verifying WAL, snapshot bindings, provenance, and content digests."""
         rdir = Path(run_dir)
@@ -1359,6 +1807,8 @@ class EvalLoop:
         base_id = manifest["baseline_id"]
         if base_id not in candidates_by_id:
             raise KeyError(f"candidates_by_id is missing baseline '{base_id}'")
+        ds_src = Path(dataset_path).absolute() if dataset_path is not None else None
+        ev_src = Path(evaluator_path).absolute() if evaluator_path is not None else None
         return cls(
             baseline=candidates_by_id[base_id],
             evaluate=evaluate,
@@ -1367,6 +1817,8 @@ class EvalLoop:
             run_dir=rdir,
             binary=binary,
             fingerprint_fn=fingerprint_fn,
+            session_provenance=session_provenance,
+            input_check_mode=input_check_mode,
             _resume_state={
                 "config": manifest["config"],
                 "candidates": dict(candidates_by_id),
@@ -1383,8 +1835,10 @@ class EvalLoop:
                 "provenance": manifest.get("provenance") or {},
                 "expected_provenance": provenance,
                 "expected_session_provenance": session_provenance,
-                "expected_dataset_sha256": sha256_tree(dataset_path) if dataset_path is not None else None,
-                "expected_evaluator_sha256": sha256_tree(evaluator_path) if evaluator_path is not None else None,
+                "dataset_source": ds_src,
+                "evaluator_source": ev_src,
+                "expected_dataset_sha256": sha256_tree(ds_src) if ds_src is not None else None,
+                "expected_evaluator_sha256": sha256_tree(ev_src) if ev_src is not None else None,
             },
         )
 

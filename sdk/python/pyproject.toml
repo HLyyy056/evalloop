@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evalloop-sdk"
-version = "0.9.0"
+version = "0.9.1"
 description = "Zero-dependency Python SDK for EvalLoop — scientific anti-noise experiment governance, reference-bound multi-round optimization, and crash-safe WAL recovery."
 readme = "README.md"
 requires-python = ">=3.10"

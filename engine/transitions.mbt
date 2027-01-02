@@ -93,6 +93,8 @@ pub fn ExperimentEngine::calibrate_baseline(
   bottlenecks : Array[String],
   environment? : @ledger.EnvironmentFingerprint,
   artifact_digest? : @ledger.ArtifactDigest,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   timestamp_ms~ : Int64 = 0L,
 ) -> Double raise EngineError {
   guard self.phase is Uninitialized else {
@@ -101,6 +103,7 @@ pub fn ExperimentEngine::calibrate_baseline(
       actual=self.phase.label(),
     )
   }
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   validate_optional_artifact_digest(
     artifact_digest,
     snapshot_id,
@@ -415,11 +418,14 @@ pub fn ExperimentEngine::propose(
   self : ExperimentEngine,
   hypothesis : @gate.Hypothesis,
   artifact_digest? : @ledger.ArtifactDigest,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   timestamp_ms~ : Int64 = 0L,
 ) -> @gate.AdmissionDecision raise EngineError {
   guard self.phase is Ready else {
     raise EngineError::InvalidPhase(expected="Ready", actual=self.phase.label())
   }
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   validate_optional_artifact_digest(
     artifact_digest,
     hypothesis.hypothesis_id,
@@ -878,6 +884,54 @@ fn validate_optional_artifact_digest(
           "artifact_digest is required on \{stage} for '\{expected_id}' because config.require_artifact_digests is true",
         )
       }
+  }
+}
+
+///|
+/// Validate optional live `dataset_sha256` and `evaluator_sha256` against the
+/// WAL-bound `SessionProvenance` BEFORE mutating state, WAL, or budget.
+fn ExperimentEngine::validate_eval_provenance_hashes(
+  self : ExperimentEngine,
+  dataset_sha256 : String?,
+  evaluator_sha256 : String?,
+) -> Unit raise EngineError {
+  if dataset_sha256 is Some(got) {
+    if @gate.is_blank(got) {
+      raise EngineError::ConfigMismatch(
+        "dataset_sha256 must be non-empty when provided",
+      )
+    }
+    match self.config.provenance {
+      Some(p) =>
+        if got != p.dataset_sha256 {
+          raise EngineError::ConfigMismatch(
+            "dataset_sha256 mismatch during live session: WAL binds '\{p.dataset_sha256}' ('\{p.dataset_id}'), got '\{got}'",
+          )
+        }
+      None =>
+        raise EngineError::ConfigMismatch(
+          "dataset_sha256 supplied, but session config has no bound SessionProvenance",
+        )
+    }
+  }
+  if evaluator_sha256 is Some(got) {
+    if @gate.is_blank(got) {
+      raise EngineError::ConfigMismatch(
+        "evaluator_sha256 must be non-empty when provided",
+      )
+    }
+    match self.config.provenance {
+      Some(p) =>
+        if got != p.evaluator_sha256 {
+          raise EngineError::ConfigMismatch(
+            "evaluator_sha256 mismatch during live session: WAL binds '\{p.evaluator_sha256}' ('\{p.evaluator_id}'), got '\{got}'",
+          )
+        }
+      None =>
+        raise EngineError::ConfigMismatch(
+          "evaluator_sha256 supplied, but session config has no bound SessionProvenance",
+        )
+    }
   }
 }
 
@@ -1897,6 +1951,8 @@ pub fn ExperimentEngine::evaluate_aba(
   baseline_snapshot_id? : String,
   baseline_artifact_sha256? : String,
   candidate_artifact_sha256? : String,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   allow_unverified~ : Bool = false,
   new_bottlenecks~ : Array[String] = [],
   environment? : @ledger.EnvironmentFingerprint,
@@ -1916,6 +1972,7 @@ pub fn ExperimentEngine::evaluate_aba(
   self.validate_eval_artifact_digests(
     hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
   )
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
@@ -2040,6 +2097,8 @@ pub fn ExperimentEngine::evaluate_abba(
   baseline_snapshot_id? : String,
   baseline_artifact_sha256? : String,
   candidate_artifact_sha256? : String,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   min_blocks~ : Int32 = 4,
@@ -2061,6 +2120,7 @@ pub fn ExperimentEngine::evaluate_abba(
   self.validate_eval_artifact_digests(
     hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
   )
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
@@ -2196,6 +2256,8 @@ pub fn ExperimentEngine::evaluate_paired_binary(
   baseline_snapshot_id? : String,
   baseline_artifact_sha256? : String,
   candidate_artifact_sha256? : String,
+  dataset_sha256? : String,
+  evaluator_sha256? : String,
   union_items? : Int32,
   missing_in_candidate~ : Int32 = 0,
   missing_in_baseline~ : Int32 = 0,
@@ -2217,6 +2279,7 @@ pub fn ExperimentEngine::evaluate_paired_binary(
   self.validate_eval_artifact_digests(
     hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
   )
+  self.validate_eval_provenance_hashes(dataset_sha256, evaluator_sha256)
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
     )

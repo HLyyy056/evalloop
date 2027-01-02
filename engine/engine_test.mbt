@@ -6100,4 +6100,86 @@ test "v0.9.0: SessionProvenance, WAL-bound ArtifactDigest enforcement, holdout d
   )
   assert_false(audit_missing.verified)
   assert_eq(audit_missing.missing_artifacts.length(), 1)
+
+  // 7. v0.9.1: Live dataset_sha256 / evaluator_sha256 drift rejected at propose with zero budget spent
+  let wal_before_drift = re_eng.status().wal_entries
+  let hyp2 : @gate.Hypothesis = {
+    hypothesis_id: "cand-2",
+    track: "indexing",
+    title: "cand-2 live drift check",
+    mechanism: "check live input drift rejection",
+    target_metric: "hit_at_5",
+    params: { "block_size": Number(64.0) },
+    target_files: ["src/planner.mbt"],
+    patch_content: "cand-2-patch",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "no gain",
+      guard_invariants: ["hit_at_5"],
+    },
+    cross_bottleneck_reason: None,
+    expected_mechanism: None,
+  }
+  try
+    re_eng.propose(
+      hyp2,
+      artifact_digest={
+        artifact_id: "cand-2",
+        content_sha256: "sha256:cand-222",
+        media_type: None,
+      },
+      dataset_sha256="ds-sha-MUTATED",
+      evaluator_sha256="ev-sha-222",
+      timestamp_ms=10L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("dataset_sha256 mismatch"))
+    other =>
+      fail("expected ConfigMismatch on live dataset drift, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected live dataset_sha256 drift rejection")
+  }
+  assert_eq(re_eng.status().wal_entries, wal_before_drift)
+  // Valid live hashes admit cleanly, then drifted evaluator_sha256 on evaluate_multi_objective fails with zero cost
+  let adm2 = re_eng.propose(
+    hyp2,
+    artifact_digest={
+      artifact_id: "cand-2",
+      content_sha256: "sha256:cand-222",
+      media_type: None,
+    },
+    dataset_sha256="ds-sha-111",
+    evaluator_sha256="ev-sha-222",
+    timestamp_ms=11L,
+  )
+  assert_true(adm2 is Admitted(..))
+  let evals_before_ev_drift = re_eng.status().evals_used
+  let wal_before_ev_drift = re_eng.status().wal_entries
+  try
+    re_eng.evaluate_multi_objective(
+      [{ metric_id: "rule_bytes", a1: [128.0], b: [128.0], a2: [128.0], }],
+      paired_binary_measurements=pb(500, 0, 400, 100),
+      job_id="j-drift-ev",
+      baseline_snapshot_id="best-1",
+      baseline_artifact_sha256="sha256:cand-111",
+      candidate_artifact_sha256="sha256:cand-222",
+      dataset_sha256="ds-sha-111",
+      evaluator_sha256="ev-sha-MUTATED",
+      accuracy_status=Passed,
+      timestamp_ms=12L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(msg) =>
+      assert_true(msg.contains("evaluator_sha256 mismatch"))
+    other =>
+      fail(
+        "expected ConfigMismatch on live evaluator drift, got \{Repr(other)}",
+      )
+  } noraise {
+    _ => fail("expected live evaluator_sha256 drift rejection")
+  }
+  assert_eq(re_eng.status().evals_used, evals_before_ev_drift)
+  assert_eq(re_eng.status().wal_entries, wal_before_ev_drift)
 }

@@ -1,4 +1,4 @@
-"""Unit & native MCP integration tests for the EvalLoop v0.9.0 Python SDK."""
+"""Unit & native MCP integration tests for the EvalLoop v0.9.1 Python SDK."""
 
 from __future__ import annotations
 
@@ -487,6 +487,119 @@ class TestSdkEndToEnd(unittest.TestCase):
             ) as restored_b:
                 self.assertEqual(restored_b.recovery_outcome, "Clean")
                 self.assertEqual(restored_b.best_candidate_id, "v1")
+
+    def test_v091_live_input_drift_verification_scope_and_repair_manifest(self) -> None:
+        """Verify live dataset/evaluator drift blocks winner changes, default verify_provenance hashes local files, and repair_manifest recovers lagging manifests."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ds_file = root / "data.json"
+            ev_file = root / "eval.py"
+            art_base = root / "base.json"
+            art_a = root / "cand_a.json"
+            art_b = root / "cand_b.json"
+
+            ds_file.write_text('{"mode": "orig"}\n', encoding="utf-8")
+            ev_file.write_text("SCALE = 1\n", encoding="utf-8")
+            art_base.write_text('{"name": "base"}\n', encoding="utf-8")
+            art_a.write_text('{"name": "A"}\n', encoding="utf-8")
+            art_b.write_text('{"name": "B"}\n', encoding="utf-8")
+
+            def score_for(name: str) -> int:
+                mode = json.loads(ds_file.read_text(encoding="utf-8"))["mode"]
+                if name == "base":
+                    return 500
+                if name == "A":
+                    return 700
+                return 400 if mode == "orig" else 900
+
+            def evaluate(ref: Candidate, cand: Candidate, split: str) -> EvalObservation:
+                rn = json.loads(Path(ref.payload).read_text(encoding="utf-8"))["name"]
+                cn = json.loads(Path(cand.payload).read_text(encoding="utf-8"))["name"]
+                rs, cs = score_for(rn), score_for(cn)
+                if split == "calibrate":
+                    return EvalObservation(metrics={"exact": rs / 1000.0})
+                return EvalObservation(
+                    metrics={
+                        "exact": PairedBinary.from_outcomes(
+                            [i < rs for i in range(1000)],
+                            [i < cs for i in range(1000)],
+                        )
+                    },
+                    accuracy_passed=True,
+                )
+
+            c_base = Candidate.from_path("base", art_base)
+            c_a = Candidate.from_path("A", art_a)
+            c_b = Candidate.from_path("B", art_b)
+            prov = SessionProvenanceSpec.from_paths(dataset_path=ds_file, evaluator_path=ev_file)
+            run_dir = root / "run"
+
+            with EvalLoop(
+                baseline=c_base,
+                evaluate=evaluate,
+                objectives=Objective("exact", modality="paired_binary"),
+                session_provenance=prov,
+                run_dir=run_dir,
+            ) as loop:
+                self.assertEqual(loop.evaluate(c_a).decision, "Promote")
+                vp_ok = loop.verify_provenance()
+                self.assertTrue(vp_ok["verified"])
+                self.assertEqual(
+                    vp_ok["verification_scope"],
+                    {"dataset": "live_path_hashed", "evaluator": "live_path_hashed", "artifacts": "live_hashed"},
+                )
+
+                # Mutate dataset mid-session so B would jump 40% -> 90%
+                ds_file.write_text('{"mode": "refreshed"}\n', encoding="utf-8")
+                vp_bad = loop.verify_provenance()
+                self.assertFalse(vp_bad["verified"])
+                self.assertFalse(vp_bad["provenance_matched"])
+                with self.assertRaises(EvalLoopStateError):
+                    loop.evaluate(c_b)
+                with self.assertRaises(EvalLoopStateError):
+                    loop.export_bundle(root / "bad_bundle", dataset_path=ds_file, evaluator_path=ev_file)
+                self.assertEqual(loop.best_candidate_id, "A")
+
+            # Restore original dataset, delete sdk_manifest.json, verify resume fails closed then repair_manifest recovers Clean
+            ds_file.write_text('{"mode": "orig"}\n', encoding="utf-8")
+            (run_dir / "sdk_manifest.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                EvalLoop.resume(
+                    run_dir,
+                    candidates_by_id={"base": c_base, "A": c_a, "B": c_b},
+                    evaluate=evaluate,
+                    dataset_path=ds_file,
+                    evaluator_path=ev_file,
+                )
+            rep = EvalLoop.repair_manifest(
+                run_dir,
+                candidates_by_id={"base": c_base, "A": c_a, "B": c_b},
+                dataset_path=ds_file,
+                evaluator_path=ev_file,
+            )
+            self.assertTrue(rep["repaired"])
+            self.assertEqual(rep["best_snapshot_id"], "best-1")
+
+            # Omitting dataset_path/evaluator_path on provenance-bound resume fails closed
+            with self.assertRaises(EvalLoopStateError):
+                EvalLoop.resume(
+                    run_dir,
+                    candidates_by_id={"base": c_base, "A": c_a, "B": c_b},
+                    evaluate=evaluate,
+                )
+
+            with EvalLoop.resume(
+                run_dir,
+                candidates_by_id={"base": c_base, "A": c_a, "B": c_b},
+                evaluate=evaluate,
+                dataset_path=ds_file,
+                evaluator_path=ev_file,
+                input_check_mode="stat_fast",
+            ) as restored:
+                self.assertEqual(restored.recovery_outcome, "Clean")
+                self.assertEqual(restored.best_candidate_id, "A")
+                self.assertEqual(restored.evaluate(c_b).decision, "Revert")
+                self.assertEqual(restored.best_candidate_id, "A")
 
 
 if __name__ == "__main__":

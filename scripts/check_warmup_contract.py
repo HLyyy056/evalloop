@@ -33,7 +33,7 @@ class McpClient:
         )
         self._id = 1
         init = self.send(
-            "initialize", {"clientInfo": {"name": "warmup-contract", "version": "0.9.0"}}
+            "initialize", {"clientInfo": {"name": "warmup-contract", "version": "0.9.1"}}
         )
         assert "result" in init, init
 

@@ -1,4 +1,4 @@
-"""Typed data structures and canonical content fingerprinting for the EvalLoop v0.9.0 Python SDK."""
+"""Typed data structures and canonical content fingerprinting for the EvalLoop v0.9.1 Python SDK."""
 
 from __future__ import annotations
 

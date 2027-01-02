@@ -688,6 +688,14 @@ fn EvalLoopMcpServer::call_tool(
             a => a
           }
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let cal_res = Ok(
         eng.calibrate_baseline(
@@ -696,6 +704,8 @@ fn EvalLoopMcpServer::call_tool(
           bottlenecks,
           environment?=env_opt,
           artifact_digest?=art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
           timestamp_ms=ts,
         ),
       ) catch {
@@ -736,8 +746,24 @@ fn EvalLoopMcpServer::call_tool(
             a => a
           }
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
-      try eng.propose(hyp, artifact_digest?=art_opt, timestamp_ms=ts) catch {
+      try
+        eng.propose(
+          hyp,
+          artifact_digest?=art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
+          timestamp_ms=ts,
+        )
+      catch {
         err => tool_err("propose error: \{Repr(err)}")
       } noraise {
         dec => {
@@ -1105,6 +1131,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_aba(
@@ -1113,6 +1147,8 @@ fn EvalLoopMcpServer::call_tool(
           baseline_snapshot_id?=ref_opt,
           baseline_artifact_sha256?=base_art_opt,
           candidate_artifact_sha256?=cand_art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
           allow_unverified~,
           new_bottlenecks~,
           environment?=env_opt,
@@ -1234,6 +1270,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_abba(
@@ -1243,6 +1287,8 @@ fn EvalLoopMcpServer::call_tool(
           baseline_snapshot_id?=ref_opt,
           baseline_artifact_sha256?=base_art_opt,
           candidate_artifact_sha256?=cand_art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
           accuracy_status~,
           allow_unverified~,
           min_blocks~,
@@ -1333,6 +1379,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let hold_res = Ok(
         eng.evaluate_holdout(
@@ -1341,6 +1395,8 @@ fn EvalLoopMcpServer::call_tool(
           baseline_snapshot_id?=ref_opt,
           baseline_artifact_sha256?=base_art_opt,
           candidate_artifact_sha256?=cand_art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
           allow_unverified~,
           environment?=env_opt,
           manifest_sha256?=manifest_opt,
@@ -1425,6 +1481,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let hold_res = Ok(
         eng.evaluate_multi_objective_holdout(
@@ -1433,6 +1497,8 @@ fn EvalLoopMcpServer::call_tool(
           baseline_snapshot_id?=ref_opt,
           baseline_artifact_sha256?=base_art_opt,
           candidate_artifact_sha256?=cand_art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
           allow_unverified~,
           environment?=env_opt,
           manifest_sha256?=manifest_opt,
@@ -1620,6 +1686,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_paired_binary(
@@ -1629,6 +1703,8 @@ fn EvalLoopMcpServer::call_tool(
           baseline_snapshot_id?=ref_opt,
           baseline_artifact_sha256?=base_art_opt,
           candidate_artifact_sha256?=cand_art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
           union_items?=union_opt,
           missing_in_candidate=miss_c,
           missing_in_baseline=miss_b,
@@ -1757,6 +1833,14 @@ fn EvalLoopMcpServer::call_tool(
         Some(Json::String(s)) => Some(s)
         _ => None
       }
+      let ds_sha_opt : String? = match args.get("dataset_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
+      let ev_sha_opt : String? = match args.get("evaluator_sha256") {
+        Some(Json::String(s)) => Some(s)
+        _ => None
+      }
       let ts = self.next_ts(args)
       let eval_res = Ok(
         eng.evaluate_multi_objective(
@@ -1766,6 +1850,8 @@ fn EvalLoopMcpServer::call_tool(
           baseline_snapshot_id?=ref_opt,
           baseline_artifact_sha256?=base_art_opt,
           candidate_artifact_sha256?=cand_art_opt,
+          dataset_sha256?=ds_sha_opt,
+          evaluator_sha256?=ev_sha_opt,
           accuracy_status~,
           allow_unverified~,
           objective_non_inferiority_margin=obj_margin,
@@ -2322,7 +2408,7 @@ pub fn EvalLoopMcpServer::handle_line(
         }),
         "serverInfo": Json::object({
           "name": Json::string("evalloop-mcp"),
-          "version": Json::string("0.9.0"),
+          "version": Json::string("0.9.1"),
         }),
       })
       Some(encode_result(id, result))

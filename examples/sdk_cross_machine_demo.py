@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real external-artifact cross-machine recovery & independent verification demo (EvalLoop v0.9.0).
+"""Real external-artifact cross-machine recovery & independent verification demo (EvalLoop v0.9.1).
 
 Demonstrates a complete external-artifact optimization loop (catalog-title canonicalization
 backed by standalone dataset JSONL files, a standalone `evaluator.py`, and versioned JSON

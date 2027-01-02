@@ -5,6 +5,31 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2027-01-02
+
+Live in-session input consistency, `verification_scope` transparency, atomic SDK manifest persistence, and WAL-authoritative manifest recovery release addressing both findings (P1 live dataset/evaluator mutation winner-flip and P2 lagging `sdk_manifest.json` recovery) from the independent `v0.9.0` review — pure MoonBit 1.0 core engine (zero new external dependencies, **24 backwards-compatible MCP tools**, full replay compatibility with all **67 archived WAL entries** across `v0.4.0`–`v0.9.0`).
+
+### Fixed
+- **Live In-Session Dataset & Evaluator Consistency (`engine/transitions.mbt`, `engine/multi_objective.mbt`, `engine/holdout.mbt`, `mcp/protocol.mbt`, `mcp/server.mbt`, `sdk/python/evalloop_sdk/provenance.py`, `sdk/python/evalloop_sdk/loop.py`)**:
+  - Added optional live `dataset_sha256` and `evaluator_sha256` validation to MoonBit `calibrate_baseline`, `propose`, `evaluate_aba`, `evaluate_abba`, `evaluate_paired_binary`, `evaluate_multi_objective`, `evaluate_holdout`, and `evaluate_multi_objective_holdout` (plus all 8 corresponding MCP tool schemas/handlers), rejecting mid-session input drift with `ConfigMismatch` before mutating state, WAL, or eval budget.
+  - Retained host-local `_dataset_source` / `_evaluator_source` paths in memory only on `SessionProvenanceSpec.from_paths()` (never serialized into config, WAL, manifest, or portable bundles) and enforced live re-verification before `propose`, before & after every `calibrate`/`dev`/`confirm`/`holdout` callback, inside unargumented `loop.verify_provenance()`, and before & after `export_bundle()` — eliminating the scenario where refreshing the dataset or evaluator mid-session allowed a weaker candidate (`40% -> 90%`) to win under old provenance.
+  - Required `(dataset_path, evaluator_path)` or an explicit `session_provenance` spec when calling `EvalLoop.resume()` on a provenance-bound session (fail-closed instead of silently skipping provenance verification when optional paths were omitted).
+- **Atomic Manifest Persistence (`sdk/python/evalloop_sdk/loop.py`)**:
+  - Replaced direct `write_text()` in `_save_manifest()` with `_atomic_write_json()` (`temp file + fsync + os.replace()` with cleanup on error) so disk-full or mid-write crashes never corrupt or truncate an existing `sdk_manifest.json`.
+
+### Added
+- **Configurable Input Verification Mode & Explicit `verification_scope` (`sdk/python/evalloop_sdk/provenance.py`, `sdk/python/evalloop_sdk/loop.py`)**:
+  - Added `input_check_mode="full"` (default strict SHA-256) and opt-in `input_check_mode="stat_fast"` (metadata `(rel_posix, size, mtime_ns, ino)` fast path between callbacks via `stat_signature_tree()` with automatic full SHA-256 fallback on change, plus full SHA-256 always at `init`, `resume`, `verify_provenance()`, `export_bundle()`, and `repair_manifest()`).
+  - Exposed explicit `verification_scope` (`{"dataset": "live_path_hashed"|"explicit_digest"|"live_path_missing"|"not_checked", "evaluator": ..., "artifacts": "live_hashed"}`) on `loop.verify_provenance()`, `EvalLoop.verify_bundle()`, and `EvalLoop.repair_manifest()`.
+- **WAL-Authoritative Controlled Manifest Recovery (`EvalLoop.repair_manifest()` in `sdk/python/evalloop_sdk/loop.py`)**:
+  - Keeps `EvalLoop.resume()` strictly fail-closed on lagging manifests while providing an explicit recovery API that reconstructs `sdk_manifest.json` (`config`, `snapshot_to_candidate`, `candidate_digests`, `pending_*`, and monotonic `round_counter`) strictly from `session.wal.jsonl` after verifying all active artifacts and `SessionProvenance` via `evalloop_verify_provenance` (refusing to repair if any file is missing or tampered).
+- **26-Check Live Input Consistency & Manifest Recovery CI Gate (`scripts/check_live_inputs_and_manifest_recovery.py`, `sdk/python/tests/test_sdk.py`, `.github/workflows/ci.yml`)**:
+  - Covers all 18 live-input checks (controls, pre-resume mutations, omitted-path resumes, between-round winner-flip mutations, and all 8 mid-callback mutations across calibrate/dev/confirm/holdout) plus `stat_fast`, `verification_scope`, native MCP zero-cost live drift rejection, ENOSPC manifest-lag recovery after `ProposalAdmitted` & `PromotionApplied`, deleted-manifest rebuild, tamper refusal during repair, and atomic preservation on `os.replace` failure.
+
+### Verified
+- **128/128 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck suites / 2,420 generated cases per backend**), 0 warnings.
+- `scripts/check_live_inputs_and_manifest_recovery.py` (26/26), `scripts/check_provenance_contract.py` (15/15), `scripts/check_sdk_identity.py` (23/23), Python SDK `unittest` (9/9, zero `ResourceWarning`), all 3 SDK cross-domain demos, `scripts/check_mode_contract.py` (6/6), `scripts/check_warmup_contract.py` (15/15), `scripts/check_reference_contract.py` (3/3), SciPy (`<= 1e-9`), 24-tool MCP/CLI E2E, external runner (4/4), NPU replay, Node 5-way `0.9.1` parity, and **67/67 archived WAL entries (`v0.4.0`–`v0.9.0`, all `Clean`)**.
+
 ## [0.9.0] - 2027-01-02
 
 Engine/WAL-level cryptographic provenance binding, fail-closed artifact digest enforcement, portable cross-machine verification bundles, and independent CLI/MCP auditing release — pure MoonBit 1.0 core engine (zero new external dependencies, **24 MCP tools** with 100% backwards compatibility across all 23 prior tools, full replay compatibility with all **60 archived WAL entries** across `v0.4.0`–`v0.8.1`).

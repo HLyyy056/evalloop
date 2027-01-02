@@ -96,7 +96,7 @@ jobs:
           if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
             throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
           }
-          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 24 MCP tools + all 5 scenarios + v0.9.0 exports)");
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 24 MCP tools + all 5 scenarios + v0.9.1 exports)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E
@@ -122,11 +122,12 @@ jobs:
       - name: Verify multi-round reference snapshot binding & WAL consistency (v0.8.0 regression gate)
         run: python3 scripts/check_reference_contract.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 
-      - name: Run v0.9.0 Python SDK unit, 23-case identity, 15-case provenance & cross-machine demo acceptance suite
+      - name: Run v0.9.1 Python SDK unit, 23-case identity, 15-case provenance, 26-case live-input/manifest-recovery & cross-machine demo acceptance suite
         run: |
           EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 -W error::ResourceWarning -m unittest discover -s sdk/python/tests -v
           python3 -W error::ResourceWarning scripts/check_sdk_identity.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
           python3 -W error::ResourceWarning scripts/check_provenance_contract.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+          python3 -W error::ResourceWarning scripts/check_live_inputs_and_manifest_recovery.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
           EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_retrieval_demo.py
           EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_cpu_demo.py
           EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_cross_machine_demo.py
