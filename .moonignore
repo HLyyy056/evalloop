@@ -7,3 +7,7 @@ benchmarks/
 scripts/
 sdk/
 tmp/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo

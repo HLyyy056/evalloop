@@ -17,6 +17,7 @@ test "quickcheck: WAL serialize -> parse -> replay is lossless and crash-at-tail
         bottlenecks=["latency"],
         baseline_feasible=None,
         baseline_constraint_statuses=None,
+        artifact_digest=None,
       ),
       timestamp_ms=2L,
     )
@@ -34,6 +35,7 @@ test "quickcheck: WAL serialize -> parse -> replay is lossless and crash-at-tail
           rel_gain=(prev - cur) / prev,
           env_shift_ratio=0.0,
           new_bottlenecks=["latency"],
+          artifact_digest=None,
         ),
         timestamp_ms=(i + 2).to_int64(),
       )

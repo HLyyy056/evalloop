@@ -97,6 +97,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         bottlenecks~,
         baseline_feasible=_,
         baseline_constraint_statuses=_,
+        artifact_digest=_,
       ) => {
         calibrated = true
         best_snapshot_id = Some(snapshot_id)
@@ -106,7 +107,12 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         current_bottlenecks = bottlenecks.copy()
         evals_used += 1
       }
-      ProposalAdmitted(hypothesis~, bucket_key~, source_fingerprint~) => {
+      ProposalAdmitted(
+        hypothesis~,
+        bucket_key~,
+        source_fingerprint~,
+        artifact_digest=_,
+      ) => {
         proposals_used += 1
         active_hypothesis = Some(hypothesis)
         active_bucket_key = Some(bucket_key)
@@ -227,6 +233,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         entry~,
         pruned_snapshot_ids=_,
         is_tradeoff~,
+        artifact_digest=_,
       ) =>
         if is_tradeoff {
           promotions_count += 1
@@ -288,6 +295,7 @@ pub fn replay_entries(entries : ArrayView[LedgerEntry]) -> ReplaySummary {
         rel_gain~,
         env_shift_ratio=_,
         new_bottlenecks~,
+        artifact_digest=_,
       ) => {
         promotions_count += 1
         best_snapshot_id = Some(snapshot_id)

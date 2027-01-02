@@ -1,6 +1,6 @@
 ///|
 /// Semantic version of EvalLoop.
-pub const VERSION : String = "0.8.1"
+pub const VERSION : String = "0.9.0"
 
 ///|
 pub using @stat {
@@ -107,13 +107,16 @@ pub using @gate {
 
 ///|
 pub using @ledger {
+  type ArtifactDigest,
   type InflightJob,
   type EnvironmentFingerprint,
   type HoldoutCategory,
   type HoldoutVerdict,
   type LedgerEntry,
   type LedgerEventKind,
+  type ProvenanceCheckResult,
   type ReplaySummary,
+  type SessionProvenance,
   type TrialRecord,
   type WalError,
   type WalLedger,

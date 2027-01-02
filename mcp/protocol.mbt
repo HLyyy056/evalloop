@@ -418,6 +418,19 @@ pub fn mcp_tools_catalog() -> Json {
           ["hardware", "toolchain", "extra"],
           "Optional runtime EnvironmentFingerprint bound at calibration.",
         ),
+        "artifact_digest": schema_object(
+          {
+            "artifact_id": schema_prop(
+              "string", "Baseline artifact ID (must match snapshot_id).",
+            ),
+            "content_sha256": schema_prop(
+              "string", "Immutable content SHA-256 of the baseline artifact.",
+            ),
+            "media_type": schema_prop("string", "Optional artifact media type."),
+          },
+          ["artifact_id", "content_sha256"],
+          "Optional WAL-chained baseline ArtifactDigest (required when config.require_artifact_digests is true).",
+        ),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -430,6 +443,19 @@ pub fn mcp_tools_catalog() -> Json {
       {
         "session_id": schema_prop("string", "Optional session_id."),
         "hypothesis": hypothesis_schema,
+        "artifact_digest": schema_object(
+          {
+            "artifact_id": schema_prop(
+              "string", "Candidate artifact ID (must match hypothesis.hypothesis_id).",
+            ),
+            "content_sha256": schema_prop(
+              "string", "Immutable content SHA-256 of the candidate artifact.",
+            ),
+            "media_type": schema_prop("string", "Optional artifact media type."),
+          },
+          ["artifact_id", "content_sha256"],
+          "Optional WAL-chained candidate ArtifactDigest (required when config.require_artifact_digests is true).",
+        ),
         "timestamp_ms": schema_prop(
           "integer", "Optional logical timestamp in ms.",
         ),
@@ -557,6 +583,12 @@ pub fn mcp_tools_catalog() -> Json {
         "baseline_snapshot_id": schema_prop(
           "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
         ),
+        "baseline_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "candidate_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
         "measurements": schema_array(
           measurement_schema, "Complete array of measurements covering every frozen case_id.",
         ),
@@ -595,6 +627,12 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "baseline_snapshot_id": schema_prop(
           "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
+        ),
+        "baseline_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "candidate_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
         ),
         "blocks": schema_array(
           schema_object(
@@ -656,6 +694,12 @@ pub fn mcp_tools_catalog() -> Json {
         "baseline_snapshot_id": schema_prop(
           "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
         ),
+        "baseline_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "candidate_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
         "measurements": schema_array(
           measurement_schema, "Private holdout suite CaseMeasurement[] (must not overlap dev cases).",
         ),
@@ -688,6 +732,12 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "baseline_snapshot_id": schema_prop(
           "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
+        ),
+        "baseline_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "candidate_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
         ),
         "cases": schema_array(
           Json::object({ "type": Json::string("object") }),
@@ -834,6 +884,12 @@ pub fn mcp_tools_catalog() -> Json {
         "baseline_snapshot_id": schema_prop(
           "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
         ),
+        "baseline_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "candidate_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
         "min_coverage": schema_prop(
           "number", "Minimum matched-item coverage ratio (default 1.0).",
         ),
@@ -877,6 +933,12 @@ pub fn mcp_tools_catalog() -> Json {
         ),
         "baseline_snapshot_id": schema_prop(
           "string", "Optional reference snapshot ID being compared against (must match expected_baseline_snapshot_id; required when config.require_baseline_snapshot_id is true).",
+        ),
+        "baseline_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound baseline artifact content_sha256 (required when config.require_artifact_digests is true).",
+        ),
+        "candidate_artifact_sha256": schema_prop(
+          "string", "Optional WAL-bound candidate artifact content_sha256 (required when config.require_artifact_digests is true).",
         ),
         "new_bottlenecks": str_arr("Optional updated bottlenecks."),
         "environment": schema_prop(
@@ -949,6 +1011,29 @@ pub fn mcp_tools_catalog() -> Json {
         "theme": schema_enum(["light", "dark"], "SVG/HTML visual theme."),
       },
       ["format"],
+    ),
+    tool_descriptor(
+      "evalloop_verify_provenance",
+      "Read-only independent audit verifying WAL SHA-256 hash-chain integrity, bound SessionProvenance (dataset & evaluator SHA-256), and all WAL-recorded baseline/promoted/pending ArtifactDigests against externally supplied hashes for cross-machine recovery and independent verification.",
+      {
+        "session_id": schema_prop("string", "Optional session_id."),
+        "expected_dataset_sha256": schema_prop(
+          "string", "Optional expected dataset SHA-256 to verify against WAL SessionProvenance.",
+        ),
+        "expected_evaluator_sha256": schema_prop(
+          "string", "Optional expected evaluator SHA-256 to verify against WAL SessionProvenance.",
+        ),
+        "expected_provenance": schema_prop(
+          "object", "Optional full SessionProvenance JSON object to compare against WAL.",
+        ),
+        "supplied_artifacts": schema_prop(
+          "object", "Optional map of snapshot_id or artifact_id -> content_sha256 computed on the verifying host.",
+        ),
+        "require_active_artifacts": schema_prop(
+          "boolean", "If true, require baseline, best, reference, and active pending candidate digests to be supplied and match WAL (default false).",
+        ),
+      },
+      [],
     ),
   ]
   Json::object({ "tools": Json::array(tools) })

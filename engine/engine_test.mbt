@@ -56,6 +56,8 @@ fn make_demo_config(goal? : Double) -> @engine.ExperimentConfig {
     allow_pareto_tradeoff: None,
     comparison_mode: None,
     require_baseline_snapshot_id: None,
+    provenance: None,
+    require_artifact_digests: None,
   }
 }
 
@@ -4997,6 +4999,7 @@ test "v0.7.1: cross-phase MetricModality contract (calibration non-pin, explicit
       bottlenecks=["hit_at_5"],
       baseline_feasible=Some(true),
       baseline_constraint_statuses=None,
+      artifact_digest=None,
     ),
     timestamp_ms=2L,
   )
@@ -5006,6 +5009,7 @@ test "v0.7.1: cross-phase MetricModality contract (calibration non-pin, explicit
       hypothesis=h_leg,
       bucket_key="track=indexing|block_size=b1",
       source_fingerprint="deadbeef",
+      artifact_digest=None,
     ),
     timestamp_ms=3L,
   )
@@ -5448,6 +5452,8 @@ test "v0.8.0: baseline_snapshot_id binding, ChainedBest vs FixedBaseline non-com
         allow_pareto_tradeoff: Some(false),
         comparison_mode: Some(mode),
         require_baseline_snapshot_id: Some(req_ref),
+        provenance: None,
+        require_artifact_digests: None,
       } : @engine.ExperimentConfig)
   }
   let mk_hyp = (id : String, bs : Double) => {
@@ -5715,6 +5721,7 @@ test "v0.8.0: baseline_snapshot_id binding, ChainedBest vs FixedBaseline non-com
       hypothesis=h2,
       bucket_key="track=indexing|block_size=b2",
       source_fingerprint="f2",
+      artifact_digest=None,
     ),
     timestamp_ms=5L,
   )
@@ -5757,6 +5764,7 @@ test "v0.8.0: baseline_snapshot_id binding, ChainedBest vs FixedBaseline non-com
       rel_gain=0.18,
       env_shift_ratio=-0.18,
       new_bottlenecks=[],
+      artifact_digest=None,
     ),
     timestamp_ms=8L,
   )
@@ -5766,4 +5774,330 @@ test "v0.8.0: baseline_snapshot_id binding, ChainedBest vs FixedBaseline non-com
   )
   debug_inspect(out_dom, content="Clean")
   assert_eq(re_dom.status().wal_entries, w.length())
+}
+
+///|
+test "v0.9.0: SessionProvenance, WAL-bound ArtifactDigest enforcement, holdout digest checks, WAL replay, and verify_provenance" {
+  let base_cfg = make_demo_config()
+  let prov : @ledger.SessionProvenance = {
+    dataset_id: "entity-norm-v1",
+    dataset_sha256: "ds-sha-111",
+    evaluator_id: "exact-norm-eval-v1",
+    evaluator_sha256: "ev-sha-222",
+    extra: Some({ "split": "dev+holdout" }),
+  }
+  let mo_metrics : Array[@stat.MetricSpec] = [
+    {
+      metric_id: "hit_at_5",
+      unit: "ratio",
+      direction: HigherIsBetter,
+      role: Objective,
+      min_abs_gain: 0.02,
+      min_rel_gain: 0.0,
+      constraint_stat: None,
+      modality: Some(PairedBinary),
+      sample_unit: Some("per_item"),
+    },
+    {
+      metric_id: "rule_bytes",
+      unit: "bytes",
+      direction: LowerIsBetter,
+      role: HardConstraint(limit=1024.0),
+      min_abs_gain: 0.0,
+      min_rel_gain: 0.0,
+      constraint_stat: Some(Max),
+      modality: Some(DeterministicScalar),
+      sample_unit: Some("snapshot"),
+    },
+  ]
+  let pb = fn(
+    bp : Int32,
+    bo : Int32,
+    co : Int32,
+    bf : Int32,
+  ) -> Array[@stat.PairedBinaryMetricMeasurement] {
+    [
+      {
+        metric_id: "hit_at_5",
+        counts: {
+          both_pass: bp,
+          base_only_pass: bo,
+          cand_only_pass: co,
+          both_fail: bf,
+        },
+        union_items: None,
+        missing_in_candidate: None,
+        missing_in_baseline: None,
+        min_coverage: None,
+      },
+    ]
+  }
+  // 1. Blank provenance field fails config validation
+  let bad_prov_cfg : @engine.ExperimentConfig = {
+    ..base_cfg,
+    direction: HigherIsBetter,
+    aba: { ..base_cfg.aba, direction: HigherIsBetter, },
+    provenance: Some({ ..prov, dataset_sha256: "   ", }),
+  }
+  try @engine.ExperimentEngine::new(bad_prov_cfg) catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other =>
+      fail("expected ConfigMismatch on blank provenance, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected blank provenance rejection")
+  }
+
+  let cfg : @engine.ExperimentConfig = {
+    ..base_cfg,
+    session_id: "v090-prov-test",
+    direction: HigherIsBetter,
+    goal_metric: None,
+    aba: { ..base_cfg.aba, direction: HigherIsBetter, warmup_drop: Some(0), },
+    gate: { ..base_cfg.gate, top_bottlenecks: ["hit_at_5", "rule_bytes"], },
+    cases: [
+      {
+        case_id: "hit_at_5",
+        weight: 0.7,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+      {
+        case_id: "rule_bytes",
+        weight: 0.3,
+        role: Guard,
+        max_regression_ratio: 0.0,
+      },
+    ],
+    holdout: Some({
+      enabled: true,
+      suite_hash: None,
+      manifest_sha256: None,
+      min_cases: 1,
+      max_case_regression_ratio: 0.02,
+      max_aggregate_regression_ratio: 0.02,
+      max_tail_regression_ratio: 0.25,
+      scoring_mode: Some(GeometricMean),
+      max_retests: 1,
+    }),
+    metrics: Some(mo_metrics),
+    comparison_mode: Some(ChainedBest),
+    require_baseline_snapshot_id: Some(true),
+    provenance: Some(prov),
+    require_artifact_digests: Some(true),
+  }
+  let eng = @engine.ExperimentEngine::new(cfg, timestamp_ms=1L)
+  // 2. Missing baseline artifact_digest rejected before mutation
+  try
+    eng.calibrate_baseline(
+      "v0",
+      { "hit_at_5": [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], "rule_bytes": [32.0] },
+      ["hit_at_5"],
+      timestamp_ms=2L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other =>
+      fail(
+        "expected ConfigMismatch on missing baseline digest, got \{Repr(other)}",
+      )
+  } noraise {
+    _ => fail("expected missing baseline digest rejection")
+  }
+  assert_eq(eng.status().wal_entries, 1)
+
+  let d_base : @ledger.ArtifactDigest = {
+    artifact_id: "v0",
+    content_sha256: "sha256:base-000",
+    media_type: Some("application/json"),
+  }
+  let _ = eng.calibrate_baseline(
+    "v0",
+    { "hit_at_5": [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], "rule_bytes": [32.0] },
+    ["hit_at_5"],
+    artifact_digest=d_base,
+    timestamp_ms=2L,
+  )
+  assert_eq(
+    eng.status().expected_baseline_artifact_sha256,
+    Some("sha256:base-000"),
+  )
+
+  let h1 : @gate.Hypothesis = {
+    hypothesis_id: "cand-1",
+    track: "indexing",
+    title: "Lowercase + trim rules",
+    mechanism: "normalize",
+    target_metric: "hit_at_5",
+    cross_bottleneck_reason: None,
+    params: { "block_size": Number(32.0) },
+    target_files: ["src/planner.mbt"],
+    patch_content: "cand-1-rules",
+    falsification: {
+      expected_direction: HigherIsBetter,
+      min_expected_rel_gain: 0.02,
+      falsify_if: "no gain",
+      guard_invariants: ["rule_bytes"],
+    },
+    expected_mechanism: None,
+  }
+  // 3. Mismatched artifact_id on propose rejected before gate mutation
+  try
+    eng.propose(
+      h1,
+      artifact_digest={
+        artifact_id: "wrong-id",
+        content_sha256: "sha256:cand-111",
+        media_type: None,
+      },
+      timestamp_ms=3L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other =>
+      fail("expected ConfigMismatch on wrong artifact_id, got \{Repr(other)}")
+  } noraise {
+    _ => fail("expected wrong artifact_id rejection")
+  }
+  let d_c1 : @ledger.ArtifactDigest = {
+    artifact_id: "cand-1",
+    content_sha256: "sha256:cand-111",
+    media_type: Some("application/json"),
+  }
+  let adm = eng.propose(h1, artifact_digest=d_c1, timestamp_ms=3L)
+  assert_true(adm is Admitted(..))
+  assert_eq(eng.status().active_candidate_artifact_digest, Some(d_c1))
+
+  // 4. Wrong candidate_artifact_sha256 on dev eval rejected before mutation
+  let wal_before = eng.status().wal_entries
+  try
+    eng.evaluate_multi_objective(
+      [{ metric_id: "rule_bytes", a1: [32.0], b: [64.0], a2: [32.0], }],
+      paired_binary_measurements=pb(495, 5, 205, 295),
+      job_id="j-bad",
+      baseline_snapshot_id="v0",
+      baseline_artifact_sha256="sha256:base-000",
+      candidate_artifact_sha256="sha256:TAMPERED",
+      accuracy_status=Passed,
+      timestamp_ms=4L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other =>
+      fail(
+        "expected ConfigMismatch on tampered candidate sha, got \{Repr(other)}",
+      )
+  } noraise {
+    _ => fail("expected tampered candidate sha rejection")
+  }
+  assert_eq(eng.status().wal_entries, wal_before)
+
+  // Genuine dev eval -> PendingHoldout
+  let d_dev = eng.evaluate_multi_objective(
+    [{ metric_id: "rule_bytes", a1: [32.0], b: [64.0], a2: [32.0], }],
+    paired_binary_measurements=pb(495, 5, 205, 295),
+    job_id="j-dev-1",
+    baseline_snapshot_id="v0",
+    baseline_artifact_sha256="sha256:base-000",
+    candidate_artifact_sha256="sha256:cand-111",
+    accuracy_status=Passed,
+    timestamp_ms=4L,
+  )
+  assert_true(d_dev.final_decision is PendingHoldout)
+
+  // 5. Wrong candidate_artifact_sha256 on holdout rejected BEFORE burning retests
+  let wal_pre_ho = eng.status().wal_entries
+  try
+    eng.evaluate_multi_objective_holdout(
+      [
+        {
+          case_id: "ho-1",
+          weight: 1.0,
+          accuracy_status: Some(Passed),
+          measurements: [
+            { metric_id: "rule_bytes", a1: [32.0], b: [64.0], a2: [32.0], },
+          ],
+          paired_binary_measurements: Some(pb(150, 5, 65, 80)),
+        },
+      ],
+      job_id="j-ho-bad",
+      baseline_snapshot_id="v0",
+      baseline_artifact_sha256="sha256:base-000",
+      candidate_artifact_sha256="sha256:SUBSTITUTED-X",
+      timestamp_ms=5L,
+    )
+  catch {
+    @engine.EngineError::ConfigMismatch(_) => ()
+    other =>
+      fail(
+        "expected ConfigMismatch on substituted holdout sha, got \{Repr(other)}",
+      )
+  } noraise {
+    _ => fail("expected substituted holdout sha rejection")
+  }
+  assert_eq(eng.status().wal_entries, wal_pre_ho)
+
+  // Genuine holdout passes -> Promote best-1 bound to sha256:cand-111
+  let ho_ok = eng.evaluate_multi_objective_holdout(
+    [
+      {
+        case_id: "ho-1",
+        weight: 1.0,
+        accuracy_status: Some(Passed),
+        measurements: [
+          { metric_id: "rule_bytes", a1: [32.0], b: [64.0], a2: [32.0], },
+        ],
+        paired_binary_measurements: Some(pb(150, 5, 65, 80)),
+      },
+    ],
+    job_id="j-ho-1",
+    baseline_snapshot_id="v0",
+    baseline_artifact_sha256="sha256:base-000",
+    candidate_artifact_sha256="sha256:cand-111",
+    timestamp_ms=6L,
+  )
+  debug_inspect(ho_ok.verdict, content="Pass")
+  assert_eq(eng.status().expected_baseline_snapshot_id, Some("best-1"))
+  assert_eq(
+    eng.status().expected_baseline_artifact_sha256,
+    Some("sha256:cand-111"),
+  )
+
+  // 6. Recover from WAL on a fresh engine & run verify_provenance (positive + negative)
+  let (re_eng, rec_out) = @engine.ExperimentEngine::recover_from_wal(
+    cfg,
+    eng.export_wal_jsonl(),
+  )
+  debug_inspect(rec_out, content="Clean")
+  assert_eq(re_eng.status().provenance_digest, Some(prov.digest()))
+  assert_eq(
+    re_eng.status().expected_baseline_artifact_sha256,
+    Some("sha256:cand-111"),
+  )
+  let audit_ok = re_eng.verify_provenance(
+    expected_dataset_sha256="ds-sha-111",
+    expected_evaluator_sha256="ev-sha-222",
+    supplied_artifacts={ "v0": "sha256:base-000", "cand-1": "sha256:cand-111" },
+    require_active_artifacts=true,
+  )
+  assert_true(audit_ok.verified)
+  assert_true(audit_ok.wal_integrity_ok)
+  assert_true(audit_ok.provenance_matched)
+  assert_eq(audit_ok.mismatches, [])
+  assert_eq(audit_ok.missing_artifacts, [])
+
+  let audit_tamper = re_eng.verify_provenance(
+    expected_dataset_sha256="ds-sha-WRONG",
+    supplied_artifacts={ "v0": "sha256:base-000", "cand-1": "sha256:FAKE" },
+    require_active_artifacts=true,
+  )
+  assert_false(audit_tamper.verified)
+  assert_false(audit_tamper.provenance_matched)
+  assert_true(audit_tamper.mismatches.length() >= 2)
+
+  let audit_missing = re_eng.verify_provenance(
+    supplied_artifacts={ "v0": "sha256:base-000" },
+    require_active_artifacts=true,
+  )
+  assert_false(audit_missing.verified)
+  assert_eq(audit_missing.missing_artifacts.length(), 1)
 }

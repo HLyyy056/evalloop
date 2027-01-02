@@ -202,6 +202,13 @@ pub(all) struct EngineStatus {
   comparison_mode : ComparisonMode?
   initial_baseline_snapshot_id : String?
   expected_baseline_snapshot_id : String?
+  provenance : @ledger.SessionProvenance?
+  provenance_digest : String?
+  require_artifact_digests : Bool?
+  snapshot_artifact_digests : Map[String, @ledger.ArtifactDigest]?
+  snapshot_hypothesis_ids : Map[String, String]?
+  active_candidate_artifact_digest : @ledger.ArtifactDigest?
+  expected_baseline_artifact_sha256 : String?
 }
 
 ///|
@@ -296,6 +303,9 @@ pub struct ExperimentEngine {
   pinned_metric_modalities : Map[String, @stat.MetricModality]
   legacy_untyped_mo_metrics : Map[String, Bool]
   mut last_mechanism_failure : String?
+  snapshot_artifact_digests : Map[String, @ledger.ArtifactDigest]
+  hypothesis_artifact_digests : Map[String, @ledger.ArtifactDigest]
+  snapshot_hypothesis_ids : Map[String, String]
 }
 
 ///|
@@ -474,6 +484,9 @@ pub fn ExperimentEngine::new(
     pinned_metric_modalities: initial_pinned_metric_modalities(config),
     legacy_untyped_mo_metrics: Map([]),
     last_mechanism_failure: None,
+    snapshot_artifact_digests: Map([]),
+    hypothesis_artifact_digests: Map([]),
+    snapshot_hypothesis_ids: Map([]),
   }
 }
 
@@ -594,6 +607,40 @@ pub fn ExperimentEngine::status(self : ExperimentEngine) -> EngineStatus {
     comparison_mode: self.config.comparison_mode,
     initial_baseline_snapshot_id: self.initial_baseline_snapshot_id,
     expected_baseline_snapshot_id: self.expected_baseline_snapshot_id(),
+    provenance: self.config.provenance,
+    provenance_digest: match self.config.provenance {
+      Some(p) => Some(p.digest())
+      None => None
+    },
+    require_artifact_digests: self.config.require_artifact_digests,
+    snapshot_artifact_digests: if self.snapshot_artifact_digests.is_empty() {
+      None
+    } else {
+      Some(self.snapshot_artifact_digests.copy())
+    },
+    snapshot_hypothesis_ids: if self.snapshot_hypothesis_ids.is_empty() {
+      None
+    } else {
+      Some(self.snapshot_hypothesis_ids.copy())
+    },
+    active_candidate_artifact_digest: match self.phase {
+      PendingCandidate(hypothesis_id~, ..)
+      | Evaluating(hypothesis_id~, ..)
+      | Fixing(hypothesis_id~, ..)
+      | AwaitingConfirmation(hypothesis_id~, ..)
+      | AwaitingHoldout(hypothesis_id~, ..) =>
+        self.hypothesis_artifact_digests.get(hypothesis_id)
+      _ => None
+    },
+    expected_baseline_artifact_sha256: match
+      self.expected_baseline_snapshot_id() {
+      Some(ref_snap) =>
+        match self.snapshot_artifact_digests.get(ref_snap) {
+          Some(d) => Some(d.content_sha256)
+          None => None
+        }
+      None => None
+    },
   }
 }
 

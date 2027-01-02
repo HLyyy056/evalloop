@@ -5,6 +5,32 @@ All notable changes to `HLyyy056/evalloop` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2027-01-02
+
+Engine/WAL-level cryptographic provenance binding, fail-closed artifact digest enforcement, portable cross-machine verification bundles, and independent CLI/MCP auditing release — pure MoonBit 1.0 core engine (zero new external dependencies, **24 MCP tools** with 100% backwards compatibility across all 23 prior tools, full replay compatibility with all **60 archived WAL entries** across `v0.4.0`–`v0.8.1`).
+
+### Added
+- **WAL-Chained `SessionProvenance` & `ArtifactDigest` Core (`ledger/governance.mbt`, `ledger/event.mbt`, `engine/config.mbt`, `engine/state.mbt`, `engine/transitions.mbt`, `engine/multi_objective.mbt`, `engine/holdout.mbt`, `evalloop.mbt`)**:
+  - Added `SessionProvenance` (order-invariant canonical `digest()` and `diff_fields()` over `dataset_id`, `dataset_sha256`, `evaluator_id`, `evaluator_sha256`, and optional `extra`), `ArtifactDigest`, and `ProvenanceCheckResult`.
+  - Embedded optional `artifact_digest~ : ArtifactDigest?` inline in `BaselineCalibrated`, `ProposalAdmitted`, `PromotionApplied`, and `ParetoFrontierUpdated` (legacy WAL events decode missing fields cleanly as `None`).
+  - Added `ExperimentConfig.provenance` (cryptographically locked inside the WAL genesis `SessionInit` config hash) and `ExperimentConfig.require_artifact_digests`, enforcing `artifact_digest` on `calibrate_baseline` / `propose` and `baseline_artifact_sha256` / `candidate_artifact_sha256` on all 6 stateful evaluation & holdout transitions with zero evaluation budget spent on mismatch.
+  - Exposed provenance metadata, `snapshot_artifact_digests`, `snapshot_hypothesis_ids`, `active_candidate_artifact_digest`, and `expected_baseline_artifact_sha256` on `EngineStatus`, plus `ExperimentEngine::verify_provenance(...)`.
+- **MCP Tool #24 (`evalloop_verify_provenance`), Native CLI `verify-provenance` & Report Provenance Tables (`mcp/protocol.mbt`, `mcp/server.mbt`, `cmd/evalloop/main.mbt`, `report/markdown.mbt`, `report/html.mbt`)**:
+  - Added strictly read-only MCP tool `evalloop_verify_provenance` (`McpAccessKind::SessionRead`) and wired `artifact_digest` / `baseline_artifact_sha256` / `candidate_artifact_sha256` across all stateful MCP calibration, proposal, evaluation, and holdout tools.
+  - Added native CLI `evalloop verify-provenance (--run-dir <dir> | --config <f> --wal <f>) [--dataset-sha256 ...] [--evaluator-sha256 ...] [--artifacts-json <f>] [--require-active]`, using strict `load_from_wal` (rejecting missing or torn WALs) and exiting non-zero on any provenance or artifact digest mismatch.
+  - Added deterministic `Provenance & WAL-Bound Artifact Digests` sections to Markdown and HTML reports whenever provenance or WAL artifact digests are present.
+- **Python SDK WAL-Backed Provenance & Cross-Machine Portable Bundles (`sdk/python/evalloop_sdk/provenance.py`, `types.py`, `loop.py`, `tests/test_sdk.py`)**:
+  - Added portable `sha256_file`, `sha256_tree` (host-path-independent sorted POSIX relative paths + sizes + SHA-256), `sha256_callable`, `SessionProvenanceSpec.from_paths(...)`, and `Candidate.from_path(...)` (live disk SHA-256 hashing matching `shasum -a 256` and native CLI `verify-provenance`).
+  - Enabled `require_artifact_digests=True` by default in `EvalLoop`, cross-checking `sdk_manifest.json` directly against the MoonBit WAL SHA-256 chain via `evalloop_verify_provenance` on `EvalLoop.resume(..., dataset_path=..., evaluator_path=...)` — blocking even direct `sdk_manifest.json` forgery.
+  - Added `loop.verify_provenance(...)`, `loop.export_bundle(...)` (host-path-free bundle with `session.wal.jsonl`, `config.json`, `sdk_manifest.json`, `report.md`, `bundle_manifest.json`, and relative artifact/dataset/evaluator copies), and read-only `EvalLoop.verify_bundle(...)` (with path-traversal guards, `Clean` recovery check, `wal_sha256` check, and fail-closed provenance enforcement).
+- **Cross-Machine External-Artifact Acceptance Demo & 15-Check CI Provenance Contract Gate (`examples/sdk_cross_machine_demo.py`, `scripts/check_provenance_contract.py`, `.github/workflows/ci.yml`)**:
+  - Real standalone-file catalog-normalization workflow proving exact parity between an uninterrupted Machine A session and a mid-session `AwaitingHoldout` handoff (`export_bundle()` -> delete Machine A -> Machine B SDK + native CLI `verify-provenance` -> `EvalLoop.resume()` -> final `best-3`).
+  - 15-check CI contract gate testing native MCP/CLI digest enforcement and 9 adversarial Machine B tamper attacks (missing winner, 1-byte file edit, forged `sdk_manifest.json` `candidate_digests` & `config.provenance`, tampered dataset/evaluator, stripped/path-traversal `bundle_manifest.json`, wrong holdout candidate, and live post-resume disk mutation).
+
+### Verified
+- **128/128 tests** across `wasm-gc`, `js`, and `native` (**30 QuickCheck suites / 2,420 generated cases per backend**), 0 warnings.
+- `scripts/check_provenance_contract.py` (15/15), `scripts/check_sdk_identity.py` (23/23), Python SDK `unittest` (8/8, zero `ResourceWarning`), all 3 SDK cross-domain demos (`retrieval`, `cpu`, `cross_machine`), `scripts/check_mode_contract.py` (6/6), `scripts/check_warmup_contract.py` (15/15), `scripts/check_reference_contract.py` (3/3), SciPy (`<= 1e-9`), 24-tool MCP/CLI E2E, external runner (4/4), NPU replay, Node 5-way `0.9.0` parity, and **60/60 archived WAL entries (`v0.4.0`–`v0.8.1`, all `Clean`)**.
+
 ## [0.8.1] - 2027-01-02
 
 Python SDK candidate-identity integrity, content-digest tamper detection, confirmation workflow, and callback-exception recovery release addressing every finding (all 16 trial checks plus all 3 remaining boundaries) from the independent `v0.8.0` review — pure MoonBit 1.0 core engine (zero new external dependencies, **23 backwards-compatible MCP tools**, full replay compatibility with all **53 archived WAL entries** across `v0.4.0`–`v0.8.0`).

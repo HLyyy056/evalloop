@@ -80,8 +80,8 @@ jobs:
             }
           }
           const mcp = JSON.parse(globalThis.evalloop_mcp_handle(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})));
-          if (mcp.result.tools.length !== 23) {
-            console.error("Expected 23 MCP tools, got", mcp.result.tools.length);
+          if (mcp.result.tools.length !== 24) {
+            console.error("Expected 24 MCP tools, got", mcp.result.tools.length);
             process.exit(1);
           }
           const apacheLic = fs.readFileSync("docs/LICENSE-APACHE-2.0", "utf8");
@@ -96,7 +96,7 @@ jobs:
           if (!noticeTxt.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE") || !webBundle.includes("https://github.com/HLyyy056/evalloop/blob/main/LICENSE")) {
             throw new Error("Missing absolute MIT license URL in docs/NOTICE or docs/evalloop_web.js");
           }
-          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 23 MCP tools + all 5 scenarios + v0.8.1 exports)");
+          console.log("JS Workbench, license/NOTICE & 5-way version parity OK (" + modVer + ", 24 MCP tools + all 5 scenarios + v0.9.0 exports)");
           '
 
       - name: Set up Python for SciPy cross-validation & MCP E2E
@@ -122,12 +122,14 @@ jobs:
       - name: Verify multi-round reference snapshot binding & WAL consistency (v0.8.0 regression gate)
         run: python3 scripts/check_reference_contract.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
 
-      - name: Run v0.8.1 Python SDK unit, 23-case identity gate & cross-domain demo acceptance suite
+      - name: Run v0.9.0 Python SDK unit, 23-case identity, 15-case provenance & cross-machine demo acceptance suite
         run: |
           EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 -W error::ResourceWarning -m unittest discover -s sdk/python/tests -v
           python3 -W error::ResourceWarning scripts/check_sdk_identity.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
+          python3 -W error::ResourceWarning scripts/check_provenance_contract.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe
           EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_retrieval_demo.py
           EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_cpu_demo.py
+          EVALLOOP_BIN="$PWD/_build/native/release/build/cmd/evalloop/evalloop.exe" PYTHONPATH="$PWD/sdk/python" python3 examples/sdk_cross_machine_demo.py
 
       - name: Run external study runner adversarial control-flow tests
         run: python3 scripts/test_external_study_runner.py --binary _build/native/release/build/cmd/evalloop/evalloop.exe

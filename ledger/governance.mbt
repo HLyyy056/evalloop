@@ -85,6 +85,131 @@ pub fn EnvironmentFingerprint::diff_fields(
 }
 
 ///|
+/// Immutable provenance triple binding the dataset, evaluator, and optional
+/// extra metadata into the SHA-256 hash-chained WAL at session initialization.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct SessionProvenance {
+  dataset_id : String
+  dataset_sha256 : String
+  evaluator_id : String
+  evaluator_sha256 : String
+  extra : Map[String, String]?
+}
+
+///|
+/// Compute the canonical SHA-256 digest of a `SessionProvenance`, invariant to
+/// `extra` map insertion order.
+pub fn SessionProvenance::digest(self : SessionProvenance) -> String {
+  let sorted_extra : Array[Json] = []
+  if self.extra is Some(ex) {
+    let keys : Array[String] = []
+    for k, _ in ex {
+      keys.push(k)
+    }
+    keys.sort_by(String::lexical_compare)
+    for k in keys {
+      let v = ex.get(k).unwrap_or("")
+      sorted_extra.push(Json::array([Json::string(k), Json::string(v)]))
+    }
+  }
+  let canonical = Json::object({
+    "dataset_id": Json::string(self.dataset_id),
+    "dataset_sha256": Json::string(self.dataset_sha256),
+    "evaluator_id": Json::string(self.evaluator_id),
+    "evaluator_sha256": Json::string(self.evaluator_sha256),
+    "extra": Json::array(sorted_extra),
+  })
+  compute_json_hash(canonical)
+}
+
+///|
+/// Compare two `SessionProvenance` values and return human-readable diffs.
+pub fn SessionProvenance::diff_fields(
+  expected : SessionProvenance,
+  actual : SessionProvenance,
+) -> Array[String] {
+  let diffs : Array[String] = []
+  if expected.dataset_id != actual.dataset_id {
+    diffs.push("dataset_id: \{expected.dataset_id} -> \{actual.dataset_id}")
+  }
+  if expected.dataset_sha256 != actual.dataset_sha256 {
+    diffs.push(
+      "dataset_sha256: \{expected.dataset_sha256} -> \{actual.dataset_sha256}",
+    )
+  }
+  if expected.evaluator_id != actual.evaluator_id {
+    diffs.push(
+      "evaluator_id: \{expected.evaluator_id} -> \{actual.evaluator_id}",
+    )
+  }
+  if expected.evaluator_sha256 != actual.evaluator_sha256 {
+    diffs.push(
+      "evaluator_sha256: \{expected.evaluator_sha256} -> \{actual.evaluator_sha256}",
+    )
+  }
+  let all_keys : Map[String, Bool] = Map([])
+  if expected.extra is Some(m) {
+    for k, _ in m {
+      all_keys[k] = true
+    }
+  }
+  if actual.extra is Some(m) {
+    for k, _ in m {
+      all_keys[k] = true
+    }
+  }
+  let sorted_keys : Array[String] = []
+  for k, _ in all_keys {
+    sorted_keys.push(k)
+  }
+  sorted_keys.sort_by(String::lexical_compare)
+  for k in sorted_keys {
+    let ev = match expected.extra {
+      Some(m) => m.get(k)
+      None => None
+    }
+    let av = match actual.extra {
+      Some(m) => m.get(k)
+      None => None
+    }
+    if ev != av {
+      let e_s = ev.unwrap_or("<unset>")
+      let a_s = av.unwrap_or("<unset>")
+      diffs.push("extra.\{k}: \{e_s} -> \{a_s}")
+    }
+  }
+  diffs
+}
+
+///|
+/// Content-addressed artifact identity recorded inside the SHA-256 WAL for
+/// baselines, admitted hypotheses, and promoted snapshots.
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct ArtifactDigest {
+  artifact_id : String
+  content_sha256 : String
+  media_type : String?
+}
+
+///|
+/// Structured audit output from independent WAL + provenance + artifact
+/// digest verification (used for cross-machine recovery & third-party audits).
+#derive(Debug, Eq, ToJson, FromJson)
+pub(all) struct ProvenanceCheckResult {
+  verified : Bool
+  wal_integrity_ok : Bool
+  wal_entries : Int32
+  wal_tip_hash : String
+  session_provenance : SessionProvenance?
+  session_provenance_digest : String?
+  provenance_matched : Bool
+  snapshot_digests : Map[String, ArtifactDigest]
+  active_candidate_digest : ArtifactDigest?
+  mismatches : Array[String]
+  missing_artifacts : Array[String]
+}
+
+///|
 /// Sanitized verdict emitted by the isolated private Holdout acceptance gate.
 /// Never leaks individual holdout case identifiers or timing measurements.
 #derive(Debug, Eq, ToJson, FromJson)

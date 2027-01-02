@@ -174,6 +174,46 @@ pub fn render_html_report(
       "<tr><td>#\{tr.seq}</td><td><code>\{escape_xml(tr.hypothesis_id)}</code></td><td><code>\{escape_xml(tr.track)}</code></td><td><span class=\"badge badge-\{escape_xml(tr.verdict)}\">\{escape_xml(tr.verdict)}</span></td><td>\{m_s}</td><td>\{g_s}</td><td>\{escape_xml(tr.reason)}</td></tr>\n",
     )
   }
+  let prov_sb = StringBuilder()
+  if st.provenance is Some(_) || st.snapshot_artifact_digests is Some(_) {
+    prov_sb.write_string(
+      "<section class=\"panel\"><h2>Provenance &amp; WAL-Bound Artifact Digests</h2>",
+    )
+    if st.provenance is Some(prov) {
+      prov_sb.write_string("<ul>")
+      prov_sb.write_string(
+        "<li><strong>Dataset:</strong> <code>\{escape_xml(prov.dataset_id)}</code> (<code>\{escape_xml(prov.dataset_sha256)}</code>)</li>",
+      )
+      prov_sb.write_string(
+        "<li><strong>Evaluator:</strong> <code>\{escape_xml(prov.evaluator_id)}</code> (<code>\{escape_xml(prov.evaluator_sha256)}</code>)</li>",
+      )
+      if st.provenance_digest is Some(pd) {
+        prov_sb.write_string(
+          "<li><strong>Canonical Provenance Digest:</strong> <code>\{escape_xml(pd)}</code></li>",
+        )
+      }
+      prov_sb.write_string("</ul>")
+    }
+    if st.snapshot_artifact_digests is Some(digests) {
+      let snap_keys : Array[String] = []
+      for k, _ in digests {
+        snap_keys.push(k)
+      }
+      snap_keys.sort_by(String::lexical_compare)
+      prov_sb.write_string(
+        "<table><thead><tr><th>Snapshot</th><th>Artifact ID</th><th>Content SHA-256</th></tr></thead><tbody>",
+      )
+      for sk in snap_keys {
+        if digests.get(sk) is Some(d) {
+          prov_sb.write_string(
+            "<tr><td><code>\{escape_xml(sk)}</code></td><td><code>\{escape_xml(d.artifact_id)}</code></td><td><code>\{escape_xml(d.content_sha256)}</code></td></tr>",
+          )
+        }
+      }
+      prov_sb.write_string("</tbody></table>")
+    }
+    prov_sb.write_string("</section>\n")
+  }
   let kb_sb = StringBuilder()
   if !kb_matches.is_empty() {
     kb_sb.write_string(
@@ -235,6 +275,7 @@ pub fn render_html_report(
   )
   sb.write_string(rows_sb.to_string())
   sb.write_string("</tbody></table></section>\n")
+  sb.write_string(prov_sb.to_string())
   sb.write_string(kb_sb.to_string())
   sb.write_string("</main>\n</body>\n</html>\n")
   sb.to_string()

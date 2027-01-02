@@ -136,6 +136,7 @@ pub fn KnowledgeBase::harvest_from_engine(
         hypothesis~,
         bucket_key~,
         source_fingerprint~,
+        artifact_digest=_,
       ) =>
         hyp_by_id[hypothesis.hypothesis_id] = (
           hypothesis,

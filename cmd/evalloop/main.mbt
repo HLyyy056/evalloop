@@ -1,5 +1,5 @@
 ///|
-const CLI_VERSION : String = "0.8.1"
+const CLI_VERSION : String = "0.9.0"
 
 ///|
 const DEFAULT_LEASE_TTL_MS : Int64 = 300000L
@@ -41,7 +41,7 @@ fn next_local_nonce() -> Int64 {
 ///|
 fn usage_text() -> String {
   (
-    #|EvalLoop v0.7.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
+    #|EvalLoop v0.9.0 — Pure MoonBit 1.0 Scientific Experimentation & MCP Engine
     #|
     #|USAGE (Universal --run-dir Lifecycle, Cross-Process Locked + Task Leases):
     #|  evalloop preset <perf-bench|llm-eval|multi-objective|rag-eval|npu-kernel> [--session-id <id>] [--title <t>] [--goal <num>]
@@ -72,6 +72,9 @@ fn usage_text() -> String {
     #|                [--warmup 1] [--warmup-drop 0] [--primary-cases 1] [--alpha 0.05] \
     #|                [--require-significance true|false] [--check-stdout-match] [--verify-cmd <cmd>]
     #|  evalloop recover (--run-dir <dir> [--force-recover] | --config <config.json> --wal <session.wal.jsonl>)
+    #|  evalloop verify-provenance (--run-dir <dir> | --config <config.json> --wal <session.wal.jsonl>) \
+    #|                             [--dataset-sha256 <hex>] [--evaluator-sha256 <hex>] \
+    #|                             [--artifacts-json <map.json>] [--require-active]
     #|  evalloop kb-query --run-dir <dir> --query <query.json> [--markdown]
     #|  evalloop report (--run-dir <dir> | --config <cfg> --wal <wal>) [--format md|html|svg] [--theme light|dark] [--out <file>]
     #|
@@ -94,7 +97,7 @@ fn usage_text() -> String {
     #|
     #|MCP SERVER & STANDALONE TOOLS:
     #|  evalloop mcp [--run-dir <dir>] [--force-recover] [--lease-ttl-ms N] [--wal <path>] [--kb <path>]
-    #|      Start standard JSON-RPC 2.0 stdio MCP Server (22 tools + 4 resources).
+    #|      Start standard JSON-RPC 2.0 stdio MCP Server (24 tools + 4 resources).
     #|      With --run-dir, uses cross-process lock, live task leases, and strict R/W separation.
     #|  evalloop stat (--json <payload> | --file <payload.json>)
     #|  evalloop demo [--out-dir <dir>]
@@ -476,6 +479,8 @@ fn demo_config() -> @engine.ExperimentConfig {
     allow_pareto_tradeoff: None,
     comparison_mode: None,
     require_baseline_snapshot_id: None,
+    provenance: None,
+    require_artifact_digests: None,
   }
 }
 
@@ -1458,6 +1463,8 @@ fn build_preset_config(
         allow_pareto_tradeoff: None,
         comparison_mode: None,
         require_baseline_snapshot_id: None,
+        provenance: None,
+        require_artifact_digests: None,
       }
     "multi-objective" =>
       {
@@ -1558,6 +1565,8 @@ fn build_preset_config(
         allow_pareto_tradeoff: Some(true),
         comparison_mode: None,
         require_baseline_snapshot_id: None,
+        provenance: None,
+        require_artifact_digests: None,
       }
     "rag-eval" =>
       {
@@ -1685,6 +1694,8 @@ fn build_preset_config(
         allow_pareto_tradeoff: Some(false),
         comparison_mode: None,
         require_baseline_snapshot_id: None,
+        provenance: None,
+        require_artifact_digests: None,
       }
     "npu-kernel" =>
       {
@@ -1759,6 +1770,8 @@ fn build_preset_config(
         allow_pareto_tradeoff: None,
         comparison_mode: None,
         require_baseline_snapshot_id: None,
+        provenance: None,
+        require_artifact_digests: None,
       }
     _ =>
       {
@@ -1814,6 +1827,8 @@ fn build_preset_config(
         allow_pareto_tradeoff: None,
         comparison_mode: None,
         require_baseline_snapshot_id: None,
+        provenance: None,
+        require_artifact_digests: None,
       }
   }
 }
@@ -2147,6 +2162,49 @@ async fn run_status_cmd(run_dir : String) -> Unit {
     "diagnostics": @json.to_json(@engine.diagnose_session(eng)),
   })
   @stdio.stdout.text.write("\{out.stringify(indent=2)}\n")
+}
+
+///|
+async fn run_verify_provenance_cmd(
+  run_dir : String?,
+  config_path : String,
+  wal_path : String,
+  dataset_sha256 : String?,
+  evaluator_sha256 : String?,
+  artifacts_json_path : String?,
+  require_active : Bool,
+) -> Unit {
+  let eng = match run_dir {
+    Some(dir) => {
+      if !@fs.exists("\{dir}/session.wal.jsonl") {
+        fail("missing session.wal.jsonl in \{dir}")
+      }
+      let (e, _, _) = load_run_dir(dir)
+      e
+    }
+    None => {
+      let cfg : @engine.ExperimentConfig = @json.from_json(
+        @json.parse(@fs.read_text(config_path)),
+      )
+      @engine.ExperimentEngine::load_from_wal(cfg, @fs.read_text(wal_path))
+    }
+  }
+  let supplied : Map[String, String] = match artifacts_json_path {
+    Some(p) => @json.from_json(@json.parse(@fs.read_text(p)))
+    None => Map([])
+  }
+  let res = eng.verify_provenance(
+    expected_dataset_sha256?=dataset_sha256,
+    expected_evaluator_sha256?=evaluator_sha256,
+    supplied_artifacts=supplied,
+    require_active_artifacts=require_active,
+  )
+  @stdio.stdout.text.write("\{@json.to_json(res).stringify(indent=2)}\n")
+  if !res.verified {
+    fail(
+      "provenance verification failed: mismatches=\{res.mismatches.length()}, missing_artifacts=\{res.missing_artifacts.length()}, wal_integrity_ok=\{res.wal_integrity_ok}",
+    )
+  }
 }
 
 ///|
@@ -3880,6 +3938,25 @@ fn main {
         )
       }
       run_recover_cmd(run_dir, cfg, wal, has_flag(args, "--force-recover"))
+    }
+    "verify-provenance" => {
+      let run_dir = find_flag_value(args, "--run-dir")
+      let cfg = find_flag_value(args, "--config").unwrap_or("")
+      let wal = find_flag_value(args, "--wal").unwrap_or("")
+      if run_dir is None && (cfg.is_empty() || wal.is_empty()) {
+        fail(
+          "evalloop verify-provenance requires --run-dir <dir> or (--config <f> --wal <f>)",
+        )
+      }
+      run_verify_provenance_cmd(
+        run_dir,
+        cfg,
+        wal,
+        find_flag_value(args, "--dataset-sha256"),
+        find_flag_value(args, "--evaluator-sha256"),
+        find_flag_value(args, "--artifacts-json"),
+        has_flag(args, "--require-active"),
+      )
     }
     "report" => {
       let run_dir = find_flag_value(args, "--run-dir")

@@ -1,4 +1,4 @@
-"""Typed data structures and canonical content fingerprinting for the EvalLoop v0.8.1 Python SDK."""
+"""Typed data structures and canonical content fingerprinting for the EvalLoop v0.9.0 Python SDK."""
 
 from __future__ import annotations
 
@@ -83,6 +83,10 @@ def _canonicalize(obj: Any, seen: set[int] | None = None) -> Any:
     if isinstance(obj, Path):
         if obj.is_file():
             return ["path_file", obj.name, hashlib.sha256(obj.read_bytes()).hexdigest()]
+        if obj.is_dir():
+            from .provenance import sha256_tree
+
+            return ["path_dir", obj.name, sha256_tree(obj)]
         return ["path", str(obj)]
     if isinstance(obj, type):
         return ["type", obj.__module__, obj.__qualname__]
@@ -211,12 +215,48 @@ class Candidate:
     patch_content: str | None = None
     min_expected_rel_gain: float | None = None
     digest: str | None = None
+    artifact_path: str | Path | None = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.strip():
             raise ValueError("Candidate.id must be a non-empty string")
         if self.digest is not None and not self.digest.strip():
             raise ValueError("Candidate.digest, when provided, must be a non-empty string")
+
+    @classmethod
+    def from_path(
+        cls,
+        id: str,
+        path: str | Path,
+        *,
+        track: str = "default",
+        title: str = "",
+        mechanism: str = "",
+        params: dict[str, Any] | None = None,
+        target_files: list[str] | None = None,
+        patch_content: str | None = None,
+        min_expected_rel_gain: float | None = None,
+    ) -> "Candidate":
+        """Create a `Candidate` backed by a real file or directory artifact on disk.
+
+        Its content digest is computed live via portable `sha256_tree(path)` (`sha256:<hex>`),
+        matching `shasum -a 256`, `EvalLoop.verify_bundle()`, and `evalloop verify-provenance`.
+        """
+        p = Path(path)
+        if not p.exists():
+            raise FileNotFoundError(f"Candidate artifact path not found: {p}")
+        return cls(
+            id=id,
+            payload=p,
+            track=track,
+            title=title or id,
+            mechanism=mechanism,
+            params=params,
+            target_files=target_files,
+            patch_content=patch_content,
+            min_expected_rel_gain=min_expected_rel_gain,
+            artifact_path=p,
+        )
 
 
 def compute_candidate_digest(
@@ -227,17 +267,24 @@ def compute_candidate_digest(
     """Compute a deterministic content digest for a `Candidate`.
 
     Resolution priority:
-      1. Caller-provided `fingerprint_fn(candidate)` -> `"custom:<digest>"`
-      2. Explicit `candidate.digest` -> `"explicit:<digest>"`
-      3. Canonical SHA-256 over candidate metadata + deterministic payload serialization
+      1. Caller-provided `fingerprint_fn(candidate)` -> bare `"sha256:..."` or `"custom:<digest>"`
+      2. Explicit `candidate.digest` -> bare `"sha256:..."` or `"explicit:<digest>"`
+      3. Disk-backed `candidate.artifact_path` -> live `sha256_tree(artifact_path)` (`"sha256:..."`)
+      4. Canonical SHA-256 over candidate metadata + deterministic payload serialization
     """
     if fingerprint_fn is not None:
         raw = fingerprint_fn(candidate)
         if not isinstance(raw, str) or not raw.strip():
             raise ValueError("fingerprint_fn(candidate) must return a non-empty string")
-        return f"custom:{raw.strip()}"
+        cleaned = raw.strip()
+        return cleaned if cleaned.startswith("sha256:") else f"custom:{cleaned}"
     if candidate.digest is not None:
-        return f"explicit:{candidate.digest.strip()}"
+        cleaned = candidate.digest.strip()
+        return cleaned if cleaned.startswith("sha256:") else f"explicit:{cleaned}"
+    if candidate.artifact_path is not None:
+        from .provenance import sha256_tree
+
+        return sha256_tree(candidate.artifact_path)
     canonical = {
         "id": candidate.id,
         "track": candidate.track,

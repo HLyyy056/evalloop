@@ -92,6 +92,7 @@ pub fn ExperimentEngine::calibrate_baseline(
   case_samples : Map[String, Array[Double]],
   bottlenecks : Array[String],
   environment? : @ledger.EnvironmentFingerprint,
+  artifact_digest? : @ledger.ArtifactDigest,
   timestamp_ms~ : Int64 = 0L,
 ) -> Double raise EngineError {
   guard self.phase is Uninitialized else {
@@ -100,6 +101,12 @@ pub fn ExperimentEngine::calibrate_baseline(
       actual=self.phase.label(),
     )
   }
+  validate_optional_artifact_digest(
+    artifact_digest,
+    snapshot_id,
+    self.config.requires_artifact_digests(),
+    "calibrate_baseline",
+  )
   let warmup = self.config.aba.effective_warmup_drop()
   // Pre-validate & compute optional multi-objective baseline Pareto entry BEFORE mutating state or WAL.
   // When `config.metrics` is configured, calibrate baseline strictly from the anchor Objective metric
@@ -340,6 +347,10 @@ pub fn ExperimentEngine::calibrate_baseline(
   }
   self.initial_baseline_snapshot_id = Some(snapshot_id)
   self.best_snapshot_id = Some(snapshot_id)
+  self.snapshot_hypothesis_ids[snapshot_id] = snapshot_id
+  if artifact_digest is Some(ad) {
+    self.snapshot_artifact_digests[snapshot_id] = ad
+  }
   self.baseline_metric = Some(weighted)
   self.best_metric = Some(weighted)
   self.last_raw_best_metric = Some(weighted)
@@ -370,6 +381,7 @@ pub fn ExperimentEngine::calibrate_baseline(
       } else {
         None
       },
+      artifact_digest~,
     ),
     timestamp_ms~,
   )
@@ -387,6 +399,7 @@ pub fn ExperimentEngine::calibrate_baseline(
         entry~,
         pruned_snapshot_ids=[],
         is_tradeoff=false,
+        artifact_digest~,
       ),
       timestamp_ms~,
     )
@@ -401,10 +414,26 @@ pub fn ExperimentEngine::calibrate_baseline(
 pub fn ExperimentEngine::propose(
   self : ExperimentEngine,
   hypothesis : @gate.Hypothesis,
+  artifact_digest? : @ledger.ArtifactDigest,
   timestamp_ms~ : Int64 = 0L,
 ) -> @gate.AdmissionDecision raise EngineError {
   guard self.phase is Ready else {
     raise EngineError::InvalidPhase(expected="Ready", actual=self.phase.label())
+  }
+  validate_optional_artifact_digest(
+    artifact_digest,
+    hypothesis.hypothesis_id,
+    self.config.requires_artifact_digests(),
+    "propose",
+  )
+  if artifact_digest is Some(ad) {
+    if self.hypothesis_artifact_digests.get(hypothesis.hypothesis_id)
+      is Some(prev_d) &&
+      prev_d.content_sha256 != ad.content_sha256 {
+      raise EngineError::ConfigMismatch(
+        "hypothesis '\{hypothesis.hypothesis_id}' already bound to artifact digest '\{prev_d.content_sha256}'; refusing replacement digest '\{ad.content_sha256}'",
+      )
+    }
   }
   // Enforce declared multi-objective target_metric before mutating gate budgets.
   if self.config.metrics is Some(ms) {
@@ -446,11 +475,15 @@ pub fn ExperimentEngine::propose(
   let decision = self.gate.submit(hypothesis)
   match decision {
     Admitted(hypothesis_id~, track~, bucket_key~, source_fingerprint~) => {
+      if artifact_digest is Some(ad) {
+        self.hypothesis_artifact_digests[hypothesis_id] = ad
+      }
       let _ = self.wal.append(
         @ledger.LedgerEventKind::ProposalAdmitted(
           hypothesis~,
           bucket_key~,
           source_fingerprint~,
+          artifact_digest~,
         ),
         timestamp_ms~,
       )
@@ -707,6 +740,11 @@ fn ExperimentEngine::apply_promotion(
   } else {
     self.gate.record_promotion(track, new_bottlenecks~)
   }
+  let promoted_digest = self.hypothesis_artifact_digests.get(hypothesis_id)
+  self.snapshot_hypothesis_ids[snap_id] = hypothesis_id
+  if promoted_digest is Some(ad) {
+    self.snapshot_artifact_digests[snap_id] = ad
+  }
   let _ = self.wal.append(
     @ledger.LedgerEventKind::PromotionApplied(
       hypothesis_id~,
@@ -718,6 +756,7 @@ fn ExperimentEngine::apply_promotion(
       rel_gain=weighted_rel_gain,
       env_shift_ratio~,
       new_bottlenecks=self.gate.top_bottlenecks.copy(),
+      artifact_digest=promoted_digest,
     ),
     timestamp_ms~,
   )
@@ -748,6 +787,7 @@ fn ExperimentEngine::apply_promotion(
             entry~,
             pruned_snapshot_ids=pruned,
             is_tradeoff=false,
+            artifact_digest=promoted_digest,
           ),
           timestamp_ms~,
         )
@@ -808,6 +848,317 @@ fn ExperimentEngine::validate_baseline_snapshot_id(
           "baseline_snapshot_id is required by session config (expected '\{exp_lbl}' under \{mode_lbl} mode)",
         )
       }
+  }
+}
+
+///|
+/// Validate an optional `ArtifactDigest` supplied at calibration or proposal time.
+fn validate_optional_artifact_digest(
+  artifact_digest : @ledger.ArtifactDigest?,
+  expected_id : String,
+  required : Bool,
+  stage : String,
+) -> Unit raise EngineError {
+  match artifact_digest {
+    Some(ad) => {
+      if @gate.is_blank(ad.artifact_id) || @gate.is_blank(ad.content_sha256) {
+        raise EngineError::ConfigMismatch(
+          "artifact_digest on \{stage} requires non-empty artifact_id and content_sha256",
+        )
+      }
+      if ad.artifact_id != expected_id {
+        raise EngineError::ConfigMismatch(
+          "artifact_digest.artifact_id '\{ad.artifact_id}' on \{stage} must match '\{expected_id}'",
+        )
+      }
+    }
+    None =>
+      if required {
+        raise EngineError::ConfigMismatch(
+          "artifact_digest is required on \{stage} for '\{expected_id}' because config.require_artifact_digests is true",
+        )
+      }
+  }
+}
+
+///|
+/// Validate optional `baseline_artifact_sha256` and `candidate_artifact_sha256`
+/// against WAL-bound artifact digests BEFORE mutating state, WAL, or budget.
+fn ExperimentEngine::validate_eval_artifact_digests(
+  self : ExperimentEngine,
+  hyp_id : String,
+  baseline_artifact_sha256 : String?,
+  candidate_artifact_sha256 : String?,
+) -> Unit raise EngineError {
+  let req = self.config.requires_artifact_digests()
+  if req || baseline_artifact_sha256 is Some(_) {
+    let ref_snap = match self.expected_baseline_snapshot_id() {
+      Some(s) => s
+      None =>
+        raise EngineError::ConfigMismatch(
+          "cannot verify baseline_artifact_sha256 before baseline calibration",
+        )
+    }
+    let expected_bd = match self.snapshot_artifact_digests.get(ref_snap) {
+      Some(d) => d
+      None =>
+        raise EngineError::ConfigMismatch(
+          "reference snapshot '\{ref_snap}' has no WAL-bound artifact_digest",
+        )
+    }
+    match baseline_artifact_sha256 {
+      None =>
+        raise EngineError::ConfigMismatch(
+          "baseline_artifact_sha256 is required by config.require_artifact_digests (expected '\{expected_bd.content_sha256}' for snapshot '\{ref_snap}')",
+        )
+      Some(got) => {
+        if @gate.is_blank(got) {
+          raise EngineError::ConfigMismatch(
+            "baseline_artifact_sha256 must be non-empty when provided",
+          )
+        }
+        if got != expected_bd.content_sha256 {
+          raise EngineError::ConfigMismatch(
+            "baseline_artifact_sha256 mismatch for reference snapshot '\{ref_snap}' ('\{expected_bd.artifact_id}'): expected '\{expected_bd.content_sha256}', got '\{got}'",
+          )
+        }
+      }
+    }
+  }
+  if req || candidate_artifact_sha256 is Some(_) {
+    let expected_cd = match self.hypothesis_artifact_digests.get(hyp_id) {
+      Some(d) => d
+      None =>
+        raise EngineError::ConfigMismatch(
+          "active candidate '\{hyp_id}' has no WAL-bound artifact_digest",
+        )
+    }
+    match candidate_artifact_sha256 {
+      None =>
+        raise EngineError::ConfigMismatch(
+          "candidate_artifact_sha256 is required by config.require_artifact_digests (expected '\{expected_cd.content_sha256}' for candidate '\{hyp_id}')",
+        )
+      Some(got) => {
+        if @gate.is_blank(got) {
+          raise EngineError::ConfigMismatch(
+            "candidate_artifact_sha256 must be non-empty when provided",
+          )
+        }
+        if got != expected_cd.content_sha256 {
+          raise EngineError::ConfigMismatch(
+            "candidate_artifact_sha256 mismatch for active candidate '\{hyp_id}': expected '\{expected_cd.content_sha256}', got '\{got}'",
+          )
+        }
+      }
+    }
+  }
+}
+
+///|
+/// Independently audit WAL hash-chain integrity, `SessionProvenance`, and
+/// every WAL-bound baseline/promoted/pending `ArtifactDigest` against external
+/// hashes supplied on a potentially different host or machine.
+pub fn ExperimentEngine::verify_provenance(
+  self : ExperimentEngine,
+  expected_dataset_sha256? : String,
+  expected_evaluator_sha256? : String,
+  expected_provenance? : @ledger.SessionProvenance,
+  supplied_artifacts~ : Map[String, String] = Map([]),
+  require_active_artifacts~ : Bool = false,
+) -> @ledger.ProvenanceCheckResult {
+  let wal_ok = @ledger.verify_integrity(self.wal.entries)
+  let mismatches : Array[String] = []
+  let missing_artifacts : Array[String] = []
+  let mut provenance_matched = true
+  match expected_provenance {
+    Some(exp_p) =>
+      match self.config.provenance {
+        None => {
+          provenance_matched = false
+          mismatches.push(
+            "session WAL has no bound SessionProvenance, but caller expected dataset='\{exp_p.dataset_id}' evaluator='\{exp_p.evaluator_id}'",
+          )
+        }
+        Some(actual_p) => {
+          let diffs = @ledger.SessionProvenance::diff_fields(exp_p, actual_p)
+          if !diffs.is_empty() {
+            provenance_matched = false
+            for d in diffs {
+              mismatches.push("provenance mismatch: \{d}")
+            }
+          }
+        }
+      }
+    None => ()
+  }
+  if expected_dataset_sha256 is Some(exp_ds) {
+    match self.config.provenance {
+      None => {
+        provenance_matched = false
+        mismatches.push(
+          "session WAL has no bound SessionProvenance for dataset_sha256 check",
+        )
+      }
+      Some(actual_p) =>
+        if actual_p.dataset_sha256 != exp_ds {
+          provenance_matched = false
+          mismatches.push(
+            "dataset_sha256 mismatch: WAL has '\{actual_p.dataset_sha256}', caller supplied '\{exp_ds}'",
+          )
+        }
+    }
+  }
+  if expected_evaluator_sha256 is Some(exp_ev) {
+    match self.config.provenance {
+      None => {
+        provenance_matched = false
+        mismatches.push(
+          "session WAL has no bound SessionProvenance for evaluator_sha256 check",
+        )
+      }
+      Some(actual_p) =>
+        if actual_p.evaluator_sha256 != exp_ev {
+          provenance_matched = false
+          mismatches.push(
+            "evaluator_sha256 mismatch: WAL has '\{actual_p.evaluator_sha256}', caller supplied '\{exp_ev}'",
+          )
+        }
+    }
+  }
+  // Build lookup by artifact_id across both snapshots and hypotheses
+  let digest_by_artifact_id : Map[String, @ledger.ArtifactDigest] = Map([])
+  for _, d in self.hypothesis_artifact_digests {
+    digest_by_artifact_id[d.artifact_id] = d
+  }
+  for _, d in self.snapshot_artifact_digests {
+    digest_by_artifact_id[d.artifact_id] = d
+  }
+  // Verify every supplied artifact digest against WAL-bound digests
+  let supplied_keys : Array[String] = []
+  for k, _ in supplied_artifacts {
+    supplied_keys.push(k)
+  }
+  supplied_keys.sort_by(String::lexical_compare)
+  for k in supplied_keys {
+    let got_sha = supplied_artifacts.get(k).unwrap_or("")
+    match self.snapshot_artifact_digests.get(k) {
+      Some(d) =>
+        if got_sha != d.content_sha256 {
+          mismatches.push(
+            "snapshot '\{k}' ('\{d.artifact_id}') content_sha256 mismatch: WAL has '\{d.content_sha256}', supplied '\{got_sha}'",
+          )
+        }
+      None =>
+        match digest_by_artifact_id.get(k) {
+          Some(d) =>
+            if got_sha != d.content_sha256 {
+              mismatches.push(
+                "artifact '\{k}' content_sha256 mismatch: WAL has '\{d.content_sha256}', supplied '\{got_sha}'",
+              )
+            }
+          None => ()
+        }
+    }
+  }
+  let active_cand_digest : @ledger.ArtifactDigest? = match self.phase {
+    PendingCandidate(hypothesis_id~, ..)
+    | Evaluating(hypothesis_id~, ..)
+    | Fixing(hypothesis_id~, ..)
+    | AwaitingConfirmation(hypothesis_id~, ..)
+    | AwaitingHoldout(hypothesis_id~, ..) =>
+      self.hypothesis_artifact_digests.get(hypothesis_id)
+    _ => None
+  }
+  if require_active_artifacts {
+    let req_snaps : Array[String] = []
+    if self.initial_baseline_snapshot_id is Some(s) {
+      req_snaps.push(s)
+    }
+    if self.best_snapshot_id is Some(s) && !req_snaps.contains(s) {
+      req_snaps.push(s)
+    }
+    if self.expected_baseline_snapshot_id() is Some(s) && !req_snaps.contains(s) {
+      req_snaps.push(s)
+    }
+    for snap_id in req_snaps {
+      match self.snapshot_artifact_digests.get(snap_id) {
+        None =>
+          if self.config.requires_artifact_digests() {
+            missing_artifacts.push(
+              "snapshot '\{snap_id}' has no WAL-bound artifact_digest",
+            )
+          }
+        Some(d) => {
+          let got_opt = match supplied_artifacts.get(snap_id) {
+            Some(v) => Some(v)
+            None => supplied_artifacts.get(d.artifact_id)
+          }
+          match got_opt {
+            None =>
+              missing_artifacts.push(
+                "missing active snapshot artifact '\{snap_id}' ('\{d.artifact_id}')",
+              )
+            Some(got_sha) =>
+              if got_sha != d.content_sha256 {
+                let msg = "active snapshot '\{snap_id}' ('\{d.artifact_id}') content_sha256 mismatch: WAL has '\{d.content_sha256}', supplied '\{got_sha}'"
+                if !mismatches.contains(msg) {
+                  mismatches.push(msg)
+                }
+              }
+          }
+        }
+      }
+    }
+    match self.phase {
+      PendingCandidate(hypothesis_id~, ..)
+      | Evaluating(hypothesis_id~, ..)
+      | Fixing(hypothesis_id~, ..)
+      | AwaitingConfirmation(hypothesis_id~, ..)
+      | AwaitingHoldout(hypothesis_id~, ..) =>
+        match self.hypothesis_artifact_digests.get(hypothesis_id) {
+          None =>
+            if self.config.requires_artifact_digests() {
+              missing_artifacts.push(
+                "active pending candidate '\{hypothesis_id}' has no WAL-bound artifact_digest",
+              )
+            }
+          Some(d) =>
+            match supplied_artifacts.get(hypothesis_id) {
+              None =>
+                missing_artifacts.push(
+                  "missing active pending candidate artifact '\{hypothesis_id}'",
+                )
+              Some(got_sha) =>
+                if got_sha != d.content_sha256 {
+                  let msg = "active pending candidate '\{hypothesis_id}' content_sha256 mismatch: WAL has '\{d.content_sha256}', supplied '\{got_sha}'"
+                  if !mismatches.contains(msg) {
+                    mismatches.push(msg)
+                  }
+                }
+            }
+        }
+      _ => ()
+    }
+  }
+  let verified = wal_ok &&
+    provenance_matched &&
+    mismatches.is_empty() &&
+    missing_artifacts.is_empty()
+  {
+    verified,
+    wal_integrity_ok: wal_ok,
+    wal_entries: self.wal.length(),
+    wal_tip_hash: self.wal.tip_hash(),
+    session_provenance: self.config.provenance,
+    session_provenance_digest: match self.config.provenance {
+      Some(p) => Some(p.digest())
+      None => None
+    },
+    provenance_matched,
+    snapshot_digests: self.snapshot_artifact_digests.copy(),
+    active_candidate_digest: active_cand_digest,
+    mismatches,
+    missing_artifacts,
   }
 }
 
@@ -1544,6 +1895,8 @@ pub fn ExperimentEngine::evaluate_aba(
   measurements : Array[@stat.CaseMeasurement],
   job_id? : String,
   baseline_snapshot_id? : String,
+  baseline_artifact_sha256? : String,
+  candidate_artifact_sha256? : String,
   allow_unverified~ : Bool = false,
   new_bottlenecks~ : Array[String] = [],
   environment? : @ledger.EnvironmentFingerprint,
@@ -1560,6 +1913,9 @@ pub fn ExperimentEngine::evaluate_aba(
     job_id,
   )
   self.validate_baseline_snapshot_id(baseline_snapshot_id)
+  self.validate_eval_artifact_digests(
+    hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
+  )
   // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
@@ -1682,6 +2038,8 @@ pub fn ExperimentEngine::evaluate_abba(
   case_id? : String,
   job_id? : String,
   baseline_snapshot_id? : String,
+  baseline_artifact_sha256? : String,
+  candidate_artifact_sha256? : String,
   accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   min_blocks~ : Int32 = 4,
@@ -1700,6 +2058,9 @@ pub fn ExperimentEngine::evaluate_abba(
     job_id,
   )
   self.validate_baseline_snapshot_id(baseline_snapshot_id)
+  self.validate_eval_artifact_digests(
+    hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
+  )
   // 1b. Enforce bound runtime environment fingerprint before stat evaluation.
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
@@ -1833,6 +2194,8 @@ pub fn ExperimentEngine::evaluate_paired_binary(
   case_id? : String,
   job_id? : String,
   baseline_snapshot_id? : String,
+  baseline_artifact_sha256? : String,
+  candidate_artifact_sha256? : String,
   union_items? : Int32,
   missing_in_candidate~ : Int32 = 0,
   missing_in_baseline~ : Int32 = 0,
@@ -1851,6 +2214,9 @@ pub fn ExperimentEngine::evaluate_paired_binary(
     job_id,
   )
   self.validate_baseline_snapshot_id(baseline_snapshot_id)
+  self.validate_eval_artifact_digests(
+    hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
+  )
   if self.check_eval_environment(
       hyp_id, hyp_track, environment, active_job_opt, timestamp_ms,
     )
@@ -2096,6 +2462,9 @@ fn replay_engine_from_entries(
     pinned_metric_modalities: initial_pinned_metric_modalities(config),
     legacy_untyped_mo_metrics: Map([]),
     last_mechanism_failure: None,
+    snapshot_artifact_digests: Map([]),
+    hypothesis_artifact_digests: Map([]),
+    snapshot_hypothesis_ids: Map([]),
   }
   let mut last_case_medians : Array[(String, Double)] = []
   let mut last_mo_bottlenecks : Array[String] = []
@@ -2109,10 +2478,15 @@ fn replay_engine_from_entries(
         bottlenecks~,
         baseline_feasible~,
         baseline_constraint_statuses~,
+        artifact_digest~,
       ) => {
         let is_feas = baseline_feasible.unwrap_or(true)
         engine.initial_baseline_snapshot_id = Some(snapshot_id)
         engine.best_snapshot_id = Some(snapshot_id)
+        engine.snapshot_hypothesis_ids[snapshot_id] = snapshot_id
+        if artifact_digest is Some(ad) {
+          engine.snapshot_artifact_digests[snapshot_id] = ad
+        }
         engine.baseline_metric = Some(weighted_metric)
         engine.best_metric = Some(weighted_metric)
         engine.last_raw_best_metric = Some(weighted_metric)
@@ -2167,7 +2541,15 @@ fn replay_engine_from_entries(
         engine.evals_used += 1
         engine.phase = Ready
       }
-      ProposalAdmitted(hypothesis~, bucket_key~, source_fingerprint~) => {
+      ProposalAdmitted(
+        hypothesis~,
+        bucket_key~,
+        source_fingerprint~,
+        artifact_digest~,
+      ) => {
+        if artifact_digest is Some(ad) {
+          engine.hypothesis_artifact_digests[hypothesis.hypothesis_id] = ad
+        }
         engine.gate.replay_admitted(
           hypothesis.hypothesis_id,
           hypothesis.track,
@@ -2375,13 +2757,25 @@ fn replay_engine_from_entries(
         }
       }
       ParetoFrontierUpdated(
-        hypothesis_id=_,
+        hypothesis_id~,
         track~,
-        snapshot_id=_,
+        snapshot_id~,
         entry~,
         pruned_snapshot_ids=_,
         is_tradeoff~,
+        artifact_digest~,
       ) => {
+        if is_tradeoff {
+          engine.snapshot_hypothesis_ids[snapshot_id] = hypothesis_id
+          match artifact_digest {
+            Some(ad) => engine.snapshot_artifact_digests[snapshot_id] = ad
+            None =>
+              if engine.hypothesis_artifact_digests.get(hypothesis_id)
+                is Some(hd) {
+                engine.snapshot_artifact_digests[snapshot_id] = hd
+              }
+          }
+        }
         if engine.config.metrics is Some(specs) {
           let (next_frontier, upd_kind) = @stat.update_pareto_frontier(
             engine.pareto_frontier,
@@ -2471,7 +2865,16 @@ fn replay_engine_from_entries(
         rel_gain~,
         env_shift_ratio~,
         new_bottlenecks~,
+        artifact_digest~,
       ) => {
+        engine.snapshot_hypothesis_ids[snapshot_id] = hypothesis_id
+        match artifact_digest {
+          Some(ad) => engine.snapshot_artifact_digests[snapshot_id] = ad
+          None =>
+            if engine.hypothesis_artifact_digests.get(hypothesis_id) is Some(hd) {
+              engine.snapshot_artifact_digests[snapshot_id] = hd
+            }
+        }
         let step_factor = match engine.config.direction {
           LowerIsBetter => Double::max(0.0, 1.0 - rel_gain)
           HigherIsBetter => 1.0 + rel_gain
@@ -2978,6 +3381,7 @@ pub fn ExperimentEngine::recover_from_wal(
         entry~,
         pruned_snapshot_ids=pruned,
         is_tradeoff=false,
+        artifact_digest=engine.snapshot_artifact_digests.get(snap_id),
       ),
       timestamp_ms~,
     )

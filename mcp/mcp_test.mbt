@@ -77,6 +77,8 @@ test "MCP JSON-RPC 2.0 server handles full experiment lifecycle and resources" {
     allow_pareto_tradeoff: None,
     comparison_mode: None,
     require_baseline_snapshot_id: None,
+    provenance: None,
+    require_artifact_digests: None,
   }
   let init_call = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -351,7 +353,7 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
     ) else {
     fail("expected tools/list array")
   }
-  inspect(tools.length(), content="23")
+  inspect(tools.length(), content="24")
   assert_true(list_raw.contains("evalloop_evaluate_paired_binary_session"))
   assert_true(list_raw.contains("evalloop_evaluate_multi_objective"))
   assert_true(list_raw.contains("evalloop_evaluate_multi_objective_holdout"))
@@ -446,6 +448,8 @@ test "MCP v0.4.1 exposes 18 tools, unified three-layer falsification, native eva
     allow_pareto_tradeoff: None,
     comparison_mode: None,
     require_baseline_snapshot_id: None,
+    provenance: None,
+    require_artifact_digests: None,
   }
   let init_req = Json::object({
     "jsonrpc": Json::string("2.0"),
@@ -809,6 +813,8 @@ test "MCP v0.5.0 exposes evalloop_evaluate_holdout, environment drift, and mecha
     allow_pareto_tradeoff: None,
     comparison_mode: None,
     require_baseline_snapshot_id: None,
+    provenance: None,
+    require_artifact_digests: None,
   }
   let env_a : @ledger.EnvironmentFingerprint = {
     hardware: "hw-1",
@@ -1011,6 +1017,8 @@ test "MCP v0.6.0: evalloop_evaluate_sequential and strict boolean validation on 
     allow_pareto_tradeoff: None,
     comparison_mode: None,
     require_baseline_snapshot_id: None,
+    provenance: None,
+    require_artifact_digests: None,
   }
   assert_true(
     call(602.0, "evalloop_init_session", { "config": @json.to_json(pb_cfg) }).contains(
@@ -1058,4 +1066,132 @@ test "MCP v0.6.0: evalloop_evaluate_sequential and strict boolean validation on 
     ]),
   })
   assert_true(bad_bool_resp.contains("\"isError\":true"))
+}
+
+///|
+test "v0.9.0: MCP evalloop_verify_provenance is SessionRead and verifies WAL provenance & artifact digests" {
+  let req_line = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"evalloop_verify_provenance\",\"arguments\":{}}}"
+  assert_eq(@mcp.classify_mcp_request(req_line), SessionRead)
+  let srv = @mcp.EvalLoopMcpServer::new()
+  let call = fn(
+    id : Double,
+    name : String,
+    args : Map[String, Json],
+  ) -> String {
+    let req = Json::object({
+      "jsonrpc": Json::string("2.0"),
+      "id": Json::number(id),
+      "method": Json::string("tools/call"),
+      "params": Json::object({
+        "name": Json::string(name),
+        "arguments": Json::object(args),
+      }),
+    })
+    srv.handle_line(req.stringify()).unwrap()
+  }
+  let cfg : @engine.ExperimentConfig = {
+    session_id: "mcp-v090",
+    title: "MCP v0.9.0 Provenance Test",
+    description: "Verify WAL-chained provenance and artifact digests via MCP",
+    direction: LowerIsBetter,
+    goal_metric: None,
+    max_evals: 8,
+    max_fix_attempts: 1,
+    aba: @stat.AbaConfig::default(bootstrap_resamples=100),
+    gate: {
+      tracks: [{ name: "algo", max_proposals: 4, max_consecutive_failures: 2, }],
+      global_proposal_budget: 6,
+      top_bottlenecks: ["latency_ms"],
+      allowed_files: ["src/core.mbt"],
+      param_schemas: [
+        {
+          name: "chunk",
+          required: true,
+          spec: NumericStep(step=8.0, origin=0.0),
+        },
+      ],
+      strict_params: true,
+      permanent_blacklist: [],
+    },
+    cases: [
+      {
+        case_id: "main",
+        weight: 1.0,
+        role: Primary,
+        max_regression_ratio: 0.02,
+      },
+    ],
+    require_confirmation_run: None,
+    scoring_mode: None,
+    min_guard_weight_fraction: None,
+    holdout: None,
+    enforce_environment_match: None,
+    metrics: None,
+    allow_pareto_tradeoff: None,
+    comparison_mode: None,
+    require_baseline_snapshot_id: None,
+    provenance: Some({
+      dataset_id: "ds-v1",
+      dataset_sha256: "ds-hex-01",
+      evaluator_id: "ev-v1",
+      evaluator_sha256: "ev-hex-02",
+      extra: None,
+    }),
+    require_artifact_digests: Some(true),
+  }
+  assert_true(
+    call(1.0, "evalloop_init_session", { "config": @json.to_json(cfg) }).contains(
+      "mcp-v090",
+    ),
+  )
+  // Missing artifact_digest fails
+  assert_true(
+    call(2.0, "evalloop_calibrate_baseline", {
+      "snapshot_id": Json::string("base"),
+      "case_samples": Json::object({
+        "main": Json::array([
+          Json::number(100.0),
+          Json::number(100.0),
+          Json::number(100.0),
+          Json::number(100.0),
+          Json::number(100.0),
+        ]),
+      }),
+    }).contains("\"isError\":true"),
+  )
+  assert_true(
+    !call(3.0, "evalloop_calibrate_baseline", {
+      "snapshot_id": Json::string("base"),
+      "case_samples": Json::object({
+        "main": Json::array([
+          Json::number(100.0),
+          Json::number(100.0),
+          Json::number(100.0),
+          Json::number(100.0),
+          Json::number(100.0),
+        ]),
+      }),
+      "artifact_digest": Json::object({
+        "artifact_id": Json::string("base"),
+        "content_sha256": Json::string("sha256:base-v1"),
+      }),
+    }).contains("\"isError\":true"),
+  )
+  let ok_prov = call(4.0, "evalloop_verify_provenance", {
+    "expected_dataset_sha256": Json::string("ds-hex-01"),
+    "expected_evaluator_sha256": Json::string("ev-hex-02"),
+    "supplied_artifacts": Json::object({
+      "base": Json::string("sha256:base-v1"),
+    }),
+    "require_active_artifacts": Json::boolean(true),
+  })
+  assert_true(ok_prov.contains("\"verified\":true"))
+  let bad_prov = call(5.0, "evalloop_verify_provenance", {
+    "expected_dataset_sha256": Json::string("ds-hex-WRONG"),
+    "supplied_artifacts": Json::object({
+      "base": Json::string("sha256:base-WRONG"),
+    }),
+    "require_active_artifacts": Json::boolean(true),
+  })
+  assert_true(bad_prov.contains("\"verified\":false"))
 }

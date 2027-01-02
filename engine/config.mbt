@@ -62,6 +62,18 @@ pub(all) struct ExperimentConfig {
   allow_pareto_tradeoff : Bool?
   comparison_mode : ComparisonMode?
   require_baseline_snapshot_id : Bool?
+  provenance : @ledger.SessionProvenance?
+  require_artifact_digests : Bool?
+}
+
+///|
+/// Return whether callers must bind and pass content-addressed `ArtifactDigest`
+/// hashes on baseline calibration, proposal admission, evaluation, and holdout
+/// calls (default `false` for backwards compatibility).
+pub fn ExperimentConfig::requires_artifact_digests(
+  self : ExperimentConfig,
+) -> Bool {
+  self.require_artifact_digests.unwrap_or(false)
 }
 
 ///|
@@ -197,6 +209,16 @@ pub fn ExperimentConfig::validate(
     }
     if hp.max_retests < 0 {
       raise EngineError::ConfigMismatch("holdout.max_retests must be >= 0")
+    }
+  }
+  if self.provenance is Some(prov) {
+    if @gate.is_blank(prov.dataset_id) ||
+      @gate.is_blank(prov.dataset_sha256) ||
+      @gate.is_blank(prov.evaluator_id) ||
+      @gate.is_blank(prov.evaluator_sha256) {
+      raise EngineError::ConfigMismatch(
+        "SessionProvenance requires non-empty dataset_id, dataset_sha256, evaluator_id, and evaluator_sha256",
+      )
     }
   }
   if self.metrics is Some(ms) {

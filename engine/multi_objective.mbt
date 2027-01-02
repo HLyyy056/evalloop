@@ -302,6 +302,11 @@ fn ExperimentEngine::settle_multi_objective(
             DominatedAndPruned(ids) => ids
             _ => []
           }
+          let trade_digest = self.hypothesis_artifact_digests.get(hyp_id)
+          self.snapshot_hypothesis_ids[snap_id] = hyp_id
+          if trade_digest is Some(ad) {
+            self.snapshot_artifact_digests[snap_id] = ad
+          }
           self.promotions_count += 1
           self.pareto_frontier = next_frontier
           let _ = self.wal.append(
@@ -312,6 +317,7 @@ fn ExperimentEngine::settle_multi_objective(
               entry=cand_entry,
               pruned_snapshot_ids=pruned,
               is_tradeoff=true,
+              artifact_digest=trade_digest,
             ),
             timestamp_ms~,
           )
@@ -475,6 +481,8 @@ pub fn ExperimentEngine::evaluate_multi_objective(
   paired_binary_measurements~ : Array[@stat.PairedBinaryMetricMeasurement] = [],
   job_id? : String,
   baseline_snapshot_id? : String,
+  baseline_artifact_sha256? : String,
+  candidate_artifact_sha256? : String,
   accuracy_status~ : @stat.AccuracyStatus = Unverified,
   allow_unverified~ : Bool = false,
   objective_non_inferiority_margin~ : Double = 0.01,
@@ -492,6 +500,9 @@ pub fn ExperimentEngine::evaluate_multi_objective(
     job_id,
   )
   self.validate_baseline_snapshot_id(baseline_snapshot_id)
+  self.validate_eval_artifact_digests(
+    hyp_id, baseline_artifact_sha256, candidate_artifact_sha256,
+  )
   // Validate cross-phase metric modality consistency BEFORE environment checks,
   // start_eval, WAL mutation, or budget spending.
   let meas_by_id : Map[String, @stat.MetricMeasurement] = Map([])

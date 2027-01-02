@@ -245,6 +245,38 @@ pub fn render_markdown_report(
     }
     sb.write_string("\n")
   }
+  if st.provenance is Some(_) || st.snapshot_artifact_digests is Some(_) {
+    sb.write_string("## Provenance & WAL-Bound Artifact Digests\n\n")
+    if st.provenance is Some(prov) {
+      sb.write_string(
+        "- **Dataset**: `\{prov.dataset_id}` (`\{prov.dataset_sha256}`)\n",
+      )
+      sb.write_string(
+        "- **Evaluator**: `\{prov.evaluator_id}` (`\{prov.evaluator_sha256}`)\n",
+      )
+      if st.provenance_digest is Some(pd) {
+        sb.write_string("- **Canonical Provenance Digest**: `\{pd}`\n")
+      }
+      sb.write_string("\n")
+    }
+    if st.snapshot_artifact_digests is Some(digests) {
+      let snap_keys : Array[String] = []
+      for k, _ in digests {
+        snap_keys.push(k)
+      }
+      snap_keys.sort_by(String::lexical_compare)
+      sb.write_string("| Snapshot | Artifact ID | Content SHA-256 |\n")
+      sb.write_string("|---|---|---|\n")
+      for sk in snap_keys {
+        if digests.get(sk) is Some(d) {
+          sb.write_string(
+            "| `\{sk}` | `\{d.artifact_id}` | `\{d.content_sha256}` |\n",
+          )
+        }
+      }
+      sb.write_string("\n")
+    }
+  }
   if !kb_matches.is_empty() {
     sb.write_string("## Relevant Knowledge Base Guidance\n\n")
     for m in kb_matches {

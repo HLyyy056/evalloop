@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-domain SDK acceptance demo #2: Independent CPU Workload Optimization.
 
-Uses the EXACT SAME EvalLoop v0.8.1 four-element Python SDK as the retrieval
+Uses the EXACT SAME EvalLoop v0.9.0 four-element Python SDK as the retrieval
 demo, applied to an independent pure-CPU telemetry log aggregation workload:
   - Objective: `parse_ms` (LowerIsBetter, ContinuousAba via real wall-clock `AbaSamples.measure()`)
   - HardConstraint: `peak_mem_kb` (LowerIsBetter, Max <= 1024 KB, DeterministicScalar — deterministic
@@ -242,7 +242,7 @@ def run_demo(binary: str | None = None) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="EvalLoop v0.8.1 SDK CPU Acceptance Demo")
+    parser = argparse.ArgumentParser(description="EvalLoop v0.9.0 SDK CPU Acceptance Demo")
     parser.add_argument("--binary", default=None)
     args = parser.parse_args()
     res = run_demo(binary=args.binary)

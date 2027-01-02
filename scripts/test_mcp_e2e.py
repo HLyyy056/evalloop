@@ -314,14 +314,15 @@ def run_e2e(binary: str) -> None:
 
         # --- Phase 1: Live session over stdio with --run-dir atomic persistence ---
         client = McpClient(binary, ["--run-dir", str(run_dir)])
-        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.8.1"}})
+        init = client.send("initialize", {"clientInfo": {"name": "e2e-test", "version": "0.9.0"}})
         assert init["result"]["serverInfo"]["name"] == "evalloop-mcp"
-        assert init["result"]["serverInfo"]["version"] == "0.8.1"
+        assert init["result"]["serverInfo"]["version"] == "0.9.0"
         client.notify("notifications/initialized")
 
         tools = client.send("tools/list")["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 23, f"Expected 23 tools, got {len(tools)}: {tool_names}"
+        assert len(tools) == 24, f"Expected 24 tools, got {len(tools)}: {tool_names}"
+        assert "evalloop_verify_provenance" in tool_names
         assert "evalloop_evaluate_multi_objective_holdout" in tool_names
         assert {
             "evalloop_start_eval",
@@ -512,7 +513,7 @@ def run_e2e(binary: str) -> None:
     run_v041_raw_stdout_and_plan_e2e(binary)
     run_v050_governance_e2e(binary)
     print(
-        "MCP stdio (23 tools, MultiObjective Holdout, PairedBinary/MultiObjective Pareto/Sequential e-values, preset CLI, leak-free Holdout Gate, EnvironmentFingerprint, MechanismContract, GeometricMean, atomic exec-aba reservation/CAS, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
+        "MCP stdio (24 tools incl. verify_provenance, MultiObjective Holdout, PairedBinary/MultiObjective Pareto/Sequential e-values, preset CLI, leak-free Holdout Gate, EnvironmentFingerprint, MechanismContract, GeometricMean, atomic exec-aba reservation/CAS, raw-byte stdout check & sample-size planner) & full CLI E2E PASSED!"
     )
 
 
@@ -2387,7 +2388,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         assert r_seq.returncode == 0 and json.loads(r_seq.stdout)["verdict"] == "EarlyStopPromote"
         # Multi-objective MCP round-trip
         mc_mo = McpClient(binary, ["--run-dir", str(run_mo)])
-        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.8.1"}})
+        mc_mo.send("initialize", {"clientInfo": {"name": "e2e-v060", "version": "0.9.0"}})
         mc_mo.notify("notifications/initialized")
         mk = lambda v, s: [v, v + s, v - s, v + s * 0.5, v - s * 0.5, v]
         call_tool(mc_mo, "evalloop_calibrate_baseline", {
@@ -2418,7 +2419,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb = d2 / "pb_run"
         assert ev2("init", "--run-dir", str(run_pb), "--preset", "llm-eval", "--session-id", "e2e-v060-pb").returncode == 0
         mc_pb = McpClient(binary, ["--run-dir", str(run_pb)])
-        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.8.1"}})
+        mc_pb.send("initialize", {"clientInfo": {"name": "e2e-v060-pb", "version": "0.9.0"}})
         mc_pb.notify("notifications/initialized")
         call_tool(mc_pb, "evalloop_calibrate_baseline", {
             "snapshot_id": "b0", "case_samples": {"eval_suite": [0.70, 0.70, 0.70]}, "bottlenecks": ["accuracy"],
@@ -2492,7 +2493,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         run_pb2 = d2 / "pb2_run"
         assert ev2("init", "--run-dir", str(run_pb2), "--preset", "llm-eval", "--session-id", "e2e-v061-pb2", "--goal", "0.725").returncode == 0
         mc_pb2 = McpClient(binary, ["--run-dir", str(run_pb2)])
-        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.8.1"}})
+        mc_pb2.send("initialize", {"clientInfo": {"name": "e2e-v061-pb2", "version": "0.9.0"}})
         mc_pb2.notify("notifications/initialized")
         call_tool(mc_pb2, "evalloop_calibrate_baseline", {"snapshot_id": "b0", "case_samples": {"eval_suite": [0.70] * 6}, "bottlenecks": ["accuracy"]})
         call_tool(mc_pb2, "evalloop_propose_hypothesis", {
@@ -2728,7 +2729,7 @@ def run_v050_governance_e2e(binary: str) -> None:
         # Unified paired-binary + continuous + scalar Max + integer Sum Dev + Holdout + WAL recovery over MCP
         rag_dir = d2 / "v070_rag_mcp"
         mc_rag = McpClient(binary, ["--run-dir", str(rag_dir)])
-        mc_rag.send("initialize", {"clientInfo": {"name": "e2e-v081-rag", "version": "0.8.1"}})
+        mc_rag.send("initialize", {"clientInfo": {"name": "e2e-v090-rag", "version": "0.9.0"}})
         rag_cfg["enforce_environment_match"] = False
         assert call_tool(mc_rag, "evalloop_init_session", {"config": rag_cfg}) is not None
         assert call_tool(mc_rag, "evalloop_calibrate_baseline", {
